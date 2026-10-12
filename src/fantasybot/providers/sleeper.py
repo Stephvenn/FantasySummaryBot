@@ -148,6 +148,7 @@ class SleeperProvider:
             scoring="points",
             in_season=lg.get("status") in ("in_season", "post_season"),
             faab=settings.get("waiver_type") == 2,
+            median_wins=bool(settings.get("league_average_match")),
         )
 
     def teams(self) -> list[Team]:

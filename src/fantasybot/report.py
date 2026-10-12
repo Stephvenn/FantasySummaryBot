@@ -36,19 +36,41 @@ def past_weeks(info: LeagueInfo, schedule: list[Matchup]) -> list[int]:
     return sorted({m.week for m in schedule if m.started and m.week < info.current_week})
 
 
-def as_of(teams: list[Team], results) -> list[Team]:
-    """Team records rebuilt from game results, for reports about past weeks."""
+def median_results(results, last_week: int) -> dict[str, list[str]]:
+    """Extra W/L per week vs the league median (top half of scores wins)."""
+    by_week: dict[int, list[tuple[str, float]]] = {}
+    for tid, hist in results.items():
+        for r in hist:
+            if r.week <= last_week:
+                by_week.setdefault(r.week, []).append((tid, r.score))
+    out: dict[str, list[str]] = {}
+    for scores in by_week.values():
+        ranked = sorted(scores, key=lambda x: x[1], reverse=True)
+        half = len(ranked) // 2
+        for i, (tid, _) in enumerate(ranked):
+            out.setdefault(tid, []).append("W" if i < half else "L")
+    return out
+
+
+def as_of(teams: list[Team], results, last_week: int, median_wins: bool = False) -> list[Team]:
+    """Team records rebuilt from game scores through `last_week` (regular season only).
+
+    Used for every report, so records never depend on when the platform finishes
+    "processing" a week, and past-week reports don't leak later results.
+    """
+    medians = median_results(results, last_week) if median_wins else {}
     out = []
     for t in teams:
-        hist = results.get(t.id, [])
+        hist = [r for r in results.get(t.id, []) if r.week <= last_week]
+        outcomes = [r.outcome for r in hist] + medians.get(t.id, [])
         out.append(
             replace(
                 t,
-                wins=sum(r.outcome == "W" for r in hist),
-                losses=sum(r.outcome == "L" for r in hist),
-                ties=sum(r.outcome == "T" for r in hist),
-                points_for=sum(r.score for r in hist),
-                points_against=sum(r.opp_score for r in hist),
+                wins=outcomes.count("W"),
+                losses=outcomes.count("L"),
+                ties=outcomes.count("T"),
+                points_for=round(sum(r.score for r in hist), 2),
+                points_against=round(sum(r.opp_score for r in hist), 2),
             )
         )
     return out
@@ -134,11 +156,8 @@ def build_facts(
     through = week if report == "recap" else week - 1
     results = results_by_team(schedule, through)
 
-    # Reports about past weeks rebuild records from results so nothing leaks from the future.
-    # (Live reports keep the platform's own records, which include median/bonus wins.)
     historical = through < latest_started_week(info, schedule)
-    if historical:
-        teams_list = as_of(teams_list, results)
+    teams_list = as_of(teams_list, results, min(through, info.reg_season_weeks), info.median_wins)
     teams = {t.id: t for t in teams_list}
 
     power = power_rankings(teams_list, schedule, through)

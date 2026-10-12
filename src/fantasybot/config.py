@@ -70,6 +70,8 @@ def load_config(path: str | Path = "config.yaml") -> Config:
     for lg in raw.get("leagues") or []:
         lg = dict(lg)
         lg["league_id"] = str(lg["league_id"])
+        lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]  # skip blank "- " entries
+        lg["context"] = (lg.get("context") or "").strip()
         leagues.append(LeagueConfig(**lg))
     return Config(
         leagues=leagues,

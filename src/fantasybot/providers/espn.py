@@ -66,6 +66,7 @@ class EspnProvider:
             scoring="categories" if ("CATEGOR" in scoring_type or "ROTO" in scoring_type) else "points",
             in_season=lg.scoringPeriodId <= lg.finalScoringPeriod,
             faab=bool(getattr(st, "faab", False)),
+            median_wins=bool(getattr(st, "median_scoring", False)),
         )
 
     def info(self) -> LeagueInfo:

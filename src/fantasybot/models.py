@@ -21,6 +21,7 @@ class LeagueInfo:
     scoring: str = "points"  # "points" or "categories"
     in_season: bool = True
     faab: bool = False
+    median_wins: bool = False  # each week also counts a W/L vs the league median
 
 
 @dataclass

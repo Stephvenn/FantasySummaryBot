@@ -61,10 +61,13 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
-          # Extra leagues with their own channel/ESPN login: add lines like
-          # DISCORD_WEBHOOK_WORK_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_WORK_LEAGUE }}
-          # ESPN_S2_WORK_LEAGUE: ${{ secrets.ESPN_S2_WORK_LEAGUE }}
-          # ESPN_SWID_WORK_LEAGUE: ${{ secrets.ESPN_SWID_WORK_LEAGUE }}
+          # One webhook per league (each in its own Discord server). The suffix is the
+          # league's `name` from config.yaml, uppercased, with spaces/dashes as underscores.
+          DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE }}
+          DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL }}
+          # An ESPN league on a different ESPN account would add, e.g.:
+          # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
+          # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           IN_REPORT: ${{ inputs.report }}
