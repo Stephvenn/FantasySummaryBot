@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace as NS
 
+import pytest
+
 from fantasybot.providers.espn import EspnProvider
 
 RAW_SCHEDULE = [
@@ -17,10 +19,11 @@ def make_league():
     box = NS(home_team=t1, home_score=101.5, home_projected=95.0, home_lineup=[player("A", "RB", 20), player("B", "BE", 25, "OUT")],
              away_team=t2, away_score=99, away_projected=100.0, away_lineup=[player("C", "RB", 5, "QUESTIONABLE")])
     item = lambda t, pid, frm, to: NS(type=t, playerId=pid, player="x", from_team_id=frm, to_team_id=to)  # noqa: E731
+    sun_week1 = 1_789_300_000_000  # Sun 2026-09-13, inside NFL week 1
     txs = [
-        NS(team_id=1, type="WAIVER", status="EXECUTED", bid_amount=12, items=[item("ADD", 10, -1, 1), item("DROP", 11, 1, -1)]),
-        NS(team_id=2, type="TRADE_ACCEPT", status="EXECUTED", bid_amount=0, items=[item("TRADE", 12, 2, 1), item("TRADE", 13, 1, 2)]),
-        NS(team_id=2, type="FREEAGENT", status="CANCELED", bid_amount=0, items=[item("ADD", 11, -1, 2)]),
+        NS(team_id=1, type="WAIVER", status="EXECUTED", bid_amount=12, date=sun_week1, items=[item("ADD", 10, -1, 1), item("DROP", 11, 1, -1)]),
+        NS(team_id=2, type="TRADE_ACCEPT", status="EXECUTED", bid_amount=0, date=sun_week1, items=[item("TRADE", 12, 2, 1), item("TRADE", 13, 1, 2)]),
+        NS(team_id=2, type="FREEAGENT", status="CANCELED", bid_amount=0, date=sun_week1, items=[item("ADD", 11, -1, 2)]),
     ]
     return NS(
         year=2026, current_week=2, currentMatchupPeriod=2, scoringPeriodId=2, finalScoringPeriod=17,
@@ -34,29 +37,30 @@ def make_league():
     )
 
 
-def provider():
-    return EspnProvider("1", sport="nfl", season=2026, league=make_league())
+@pytest.fixture
+def provider(tmp_path):
+    return lambda: EspnProvider("1", sport="nfl", season=2026, league=make_league(), cache_dir=tmp_path)
 
 
-def test_info_and_teams():
+def test_info_and_teams(provider):
     p = provider()
     assert p.info().current_week == 2 and p.info().scoring == "points"
     assert p.teams()[0].owner == "Ann Lee"
 
 
-def test_schedule():
+def test_schedule(provider):
     s = provider().schedule()
     assert s[0].winner() == "1" and not s[1].started
 
 
-def test_matchups_lineups():
+def test_matchups_lineups(provider):
     m = provider().matchups(1)[0]
     assert [p.starter for p in m.home.lineup] == [True, False]
     assert m.home.lineup[0].injury_status is None
     assert m.away.lineup[0].injury_status == "QUESTIONABLE"
 
 
-def test_transactions():
+def test_transactions(provider):
     txs = provider().transactions(1)
     assert len(txs) == 2
     waiver, trade = txs
@@ -66,6 +70,6 @@ def test_transactions():
     assert ("Traded A", "1") in trade.adds and ("Traded B", "2") in trade.adds
 
 
-def test_draft():
+def test_draft(provider):
     d = provider().draft()
     assert d.picks[0].player == "Josh Allen" and d.picks[0].position == "QB"

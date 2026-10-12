@@ -4,7 +4,18 @@ from __future__ import annotations
 
 import pytest
 
+from fantasybot.net import DEFAULT_LIMITS, budget
 from fantasybot.providers.sleeper import SleeperProvider
+
+
+@pytest.fixture(autouse=True)
+def isolated(tmp_path, monkeypatch):
+    """Every test: fresh call budget with no pacing delays, and a temp working dir
+    so history/ and .cache/ never land in the repo."""
+    budget.configure({k: {"min_interval": 0} for k in DEFAULT_LIMITS})
+    monkeypatch.chdir(tmp_path)
+    for var in ("GEMINI_API_KEY", "DISCORD_WEBHOOK_URL"):
+        monkeypatch.delenv(var, raising=False)
 
 PAIRS = {1: [(1, 2), (3, 4)], 2: [(1, 3), (2, 4)], 3: [(1, 4), (2, 3)], 4: [(1, 2), (3, 4)], 5: [(1, 3), (2, 4)]}
 SCORES = {  # week -> roster_id -> points
@@ -73,3 +84,13 @@ def fake_routes() -> dict:
 def sleeper(tmp_path):
     routes = fake_routes()
     return SleeperProvider("111", cache_dir=tmp_path, get=lambda path: routes[path])
+
+
+@pytest.fixture
+def cli_main(sleeper, tmp_path, monkeypatch):
+    """Runs the CLI against the fake league (named "Test League") from a temp config.yaml."""
+    from fantasybot import __main__ as cli
+
+    (tmp_path / "config.yaml").write_text("leagues:\n  - name: Test League\n    platform: sleeper\n    league_id: '111'\n")
+    monkeypatch.setattr(cli, "make_provider", lambda lg: sleeper)
+    return lambda *args: cli.main(["--config", "config.yaml", *args])

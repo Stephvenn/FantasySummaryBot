@@ -5,55 +5,28 @@ Docs: https://docs.sleeper.com
 
 from __future__ import annotations
 
-import json
 import re
-import threading
-import time
 from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable
 
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 from ..models import Draft, DraftPick, LeagueInfo, Matchup, PlayerLine, Side, Team, Transaction
+from ..net import client
+from .base import CachingMixin
 
 BASE = "https://api.sleeper.app/v1"
 PLAYERS_MAX_AGE = 20 * 3600  # Sleeper asks that the players dump be fetched at most once a day
-MIN_INTERVAL = 0.1  # <= 600 calls/min, well under Sleeper's documented 1000/min limit
-
-_session = requests.Session()
-_session.headers["User-Agent"] = "FantasySummaryBot (+https://github.com/Stephvenn/FantasySummaryBot)"
-_session.mount(
-    "https://",
-    HTTPAdapter(
-        max_retries=Retry(
-            total=4,
-            backoff_factor=2,  # 2s, 4s, 8s, ...
-            status_forcelist=(429, 500, 502, 503, 504),
-            allowed_methods=("GET",),
-            respect_retry_after_header=True,
-        )
-    ),
-)
-_lock = threading.Lock()
-_last_call = 0.0
 
 
 def _http_get(path: str) -> Any:
-    global _last_call
-    with _lock:
-        wait = _last_call + MIN_INTERVAL - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-        _last_call = time.monotonic()
-    r = _session.get(BASE + path, timeout=30)
-    r.raise_for_status()
-    return r.json()
+    return client("sleeper").get_json(BASE + path)
 
 
-class SleeperProvider:
+class SleeperProvider(CachingMixin):
+    platform = "sleeper"
+
     def __init__(
         self,
         league_id: str,
@@ -62,10 +35,10 @@ class SleeperProvider:
     ):
         if not re.fullmatch(r"\d{1,25}", str(league_id)):
             raise ValueError(f"Sleeper league_id should be all digits, got {league_id!r}")
-        self.league_id = league_id
-        self.cache_dir = Path(cache_dir)
+        self.league_id = str(league_id)
         self._get = get
-        self._matchup_cache: dict[int, list[dict]] = {}
+        self._init_cache(cache_dir)
+        self._matchup_memo: dict[int, list[dict]] = {}
 
     # --- raw data -----------------------------------------------------------------
 
@@ -96,35 +69,30 @@ class SleeperProvider:
 
     @cached_property
     def _players(self) -> dict[str, dict]:
-        path = self.cache_dir / f"sleeper_players_{self._sport}.json"
-        # Age is stored inside the file: CI cache restores don't reliably keep file mtimes.
-        try:
-            cached = json.loads(path.read_text())
-            if time.time() - cached["fetched_at"] < PLAYERS_MAX_AGE:
-                return cached["players"]
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-        data = self._get(f"/players/{self._sport}")
-        # Keep only the fields we use; the full dump is several MB.
-        slim = {
-            pid: {
-                "name": p.get("full_name")
-                or f"{p.get('first_name', '')} {p.get('last_name', '')}".strip()
-                or pid,
-                "position": p.get("position") or "",
-                "team": p.get("team") or "",
-                "injury_status": p.get("injury_status"),
+        """Slimmed players dump (the full one is several MB), shared by all Sleeper leagues of a sport."""
+
+        def fetch() -> dict:
+            return {
+                pid: {
+                    "name": p.get("full_name") or f"{p.get('first_name', '')} {p.get('last_name', '')}".strip() or pid,
+                    "position": p.get("position") or "",
+                    "team": p.get("team") or "",
+                    "injury_status": p.get("injury_status"),
+                }
+                for pid, p in self._get(f"/players/{self._sport}").items()
             }
-            for pid, p in data.items()
-        }
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"fetched_at": time.time(), "players": slim}))
-        return slim
+
+        return self.cache.get_or_fetch(f"sleeper-players-{self._sport}", fetch, max_age=PLAYERS_MAX_AGE, service="sleeper")
+
+    def _player(self, pid: str) -> dict:
+        return self._players.get(pid) or {"name": pid, "position": "", "team": "", "injury_status": None}
 
     def _matchups_raw(self, week: int) -> list[dict]:
-        if week not in self._matchup_cache:
-            self._matchup_cache[week] = self._get(f"/league/{self.league_id}/matchups/{week}") or []
-        return self._matchup_cache[week]
+        if week not in self._matchup_memo:
+            self._matchup_memo[week] = self.cached_week(
+                "matchups-raw", week, lambda: self._get(f"/league/{self.league_id}/matchups/{week}") or []
+            )
+        return self._matchup_memo[week]
 
     # --- Provider interface ------------------------------------------------------
 
@@ -198,7 +166,7 @@ class SleeperProvider:
         starters = [p for p in entry.get("starters") or [] if p and p != "0"]
         points = entry.get("players_points") or {}
         for pid in starters + [p for p in entry.get("players") or [] if p not in starters]:
-            meta = self._players.get(pid, {"name": pid, "position": "", "team": ""})
+            meta = self._player(pid)
             side.lineup.append(
                 PlayerLine(
                     name=meta["name"],
@@ -221,12 +189,17 @@ class SleeperProvider:
     def matchups(self, week: int) -> list[Matchup]:
         return self._pair(week, self._matchups_raw(week), with_lineups=True)
 
-    def transactions(self, week: int) -> list[Transaction]:
+    def _fetch_period(self, leg: int) -> list[Transaction]:
         out = []
-        for t in self._get(f"/league/{self.league_id}/transactions/{week}") or []:
+        name = lambda pid: self._player(pid)["name"]  # noqa: E731
+        team_names = {t.id: t.name for t in self.teams()}
+        for t in self._get(f"/league/{self.league_id}/transactions/{leg}") or []:
             if t.get("status") != "complete":
                 continue
-            name = lambda pid: self._players.get(pid, {}).get("name", pid)  # noqa: E731
+            picks = [
+                (f"{dp['season']} round {dp['round']} pick (originally {team_names.get(str(dp.get('roster_id')), '?')})", str(dp["owner_id"]))
+                for dp in t.get("draft_picks") or []
+            ]
             out.append(
                 Transaction(
                     kind=t.get("type", "unknown"),
@@ -234,6 +207,8 @@ class SleeperProvider:
                     adds=[(name(p), str(r)) for p, r in (t.get("adds") or {}).items()],
                     drops=[(name(p), str(r)) for p, r in (t.get("drops") or {}).items()],
                     bid=(t.get("settings") or {}).get("waiver_bid"),
+                    picks=picks,
+                    timestamp=t.get("status_updated") or t.get("created"),
                 )
             )
         return out
@@ -255,7 +230,7 @@ class SleeperProvider:
                     round=p.get("round") or (p["pick_no"] - 1) // teams_n + 1,
                     pick=(p["pick_no"] - 1) % teams_n + 1,
                     team_id=str(p.get("roster_id")),
-                    player=name or self._players.get(p.get("player_id"), {}).get("name", p.get("player_id")),
+                    player=name or self._player(p.get("player_id"))["name"],
                     position=meta.get("position", ""),
                     pro_team=meta.get("team", ""),
                     price=int(amount) if amount else None,

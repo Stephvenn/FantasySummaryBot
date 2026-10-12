@@ -2,13 +2,30 @@
 # never go here; they're GitHub repo secrets / environment variables. See README.
 
 writer:
-  model: gemini-flash-latest   # any Gemini model your free API key can use
-  temperature: 0.9
-  prompt_dir: prompts          # prompts/<report>.md, e.g. recap.md, preview.md, draft.md
+  # Tried in order; any that isn't set up is skipped, and the plain template is the last resort.
+  #   claude: Claude Code CLI on your Claude subscription (local login, or CLAUDE_CODE_OAUTH_TOKEN on GitHub)
+  #   gemini: Google Gemini free tier (GEMINI_API_KEY)
+  provider: [claude, gemini]
+  models:
+    claude: sonnet               # or opus for the strongest writing (uses more of your plan)
+    gemini: gemini-flash-latest  # any Gemini model your free API key can use
+  temperature: 0.9               # Gemini only
+  prompt_dir: prompts            # prompts/<report>.md, e.g. recap.md, preview.md, draft.md
 
 discord:
   username: Fantasy Summary        # name shown on webhook posts
   # avatar_url: https://...
+
+# history:
+#   dir: history                 # saved reports (on GitHub: the `history` branch)
+#   previous_posts: 2            # earlier posts the AI sees, for running storylines
+
+# limits:                        # per-run caps and pacing; defaults are in src/fantasybot/net.py
+#   gemini: { max_calls: 25, min_interval: 10 }
+#   claude: { max_calls: 30, min_interval: 5 }
+#   sleeper: { max_calls: 300 }
+#   espn: { max_calls: 150 }
+#   discord: { max_calls: 60 }
 
 leagues:
   - name: 7G Dynasty League            # used in CLI (--league my-league) and secret names (DISCORD_WEBHOOK_MY_LEAGUE)

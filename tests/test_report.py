@@ -34,9 +34,15 @@ def test_backfilled_week_uses_records_as_of_that_week(sleeper):
 
 def test_playoff_odds_sum(sleeper):
     f = build_facts(sleeper, "recap")
-    total = sum(r["playoff_pct"] for r in f["playoff_odds"])
+    total = sum(r["playoff_pct"] for r in f["standings"])
     assert abs(total - 200) < 0.5  # 2 playoff spots
-    assert all(0 <= r["playoff_pct"] <= 100 for r in f["playoff_odds"])
+    assert all(0 <= r["playoff_pct"] <= 100 for r in f["standings"])
+
+
+def test_standings_show_movement(sleeper):
+    rows = {r["team"]: r for r in build_facts(sleeper, "recap")["standings"]}
+    # After week 2 all four were 1-1 (order by points: 1, 4, 3, 2); after week 3: 1, 3, 2, 4.
+    assert [rows[f"Team {n}"]["rank_change"] for n in (1, 2, 3, 4)] == [0, 1, 1, -2]
 
 
 def test_all_play(sleeper):
@@ -63,3 +69,41 @@ def test_fallback_renders(sleeper):
     for report, kw in (("recap", {}), ("preview", {}), ("draft", {}), ("recap", {"week": 1})):
         text = write_fallback(build_facts(sleeper, report, **kw))
         assert text.startswith("# Test League")
+
+
+def test_tables_fill_placeholders_and_fit_on_a_phone(sleeper):
+    from fantasybot.writer.tables import render_tables
+
+    facts = build_facts(sleeper, "recap")
+    text = render_tables("Intro\n{{SCOREBOARD_TABLE}}\nMore", facts)
+    assert "{{" not in text and "Team 1        140.0 - 70.0" in text
+    assert "## 📊 Standings" in text  # standings appended even when the writer forgot it
+    table_lines = [l for l in text.splitlines() if l and not l.startswith(("#", "Intro", "More", "```"))]
+    assert max(map(len, table_lines)) <= 44
+
+
+def test_banter_facts():
+    from fantasybot.analysis.weekly import lineup_blunders, move_impact, swing_factors
+    from fantasybot.models import Matchup, PlayerLine, Side, Team, Transaction
+
+    teams = {i: Team(id=i, name=f"T{i}", owner="o") for i in ("1", "2")}
+    win = Side("1", 100.0, lineup=[PlayerLine("Star", "WR", points=40.0), PlayerLine("Pickup", "RB", points=12.0)])
+    lose = Side("2", 96.0, lineup=[
+        PlayerLine("Dud", "RB", points=2.0, projected=15.0),
+        PlayerLine("Benchwarmer", "RB", points=20.0, starter=False),
+        PlayerLine("Dropped Guy", "WR", points=9.0),
+    ])
+    games = [Matchup(week=3, home=win, away=lose)]
+
+    blunder = lineup_blunders(games, teams)[0]
+    assert blunder["team"] == "T2" and blunder["points_left"] == 18.0 and blunder["cost_them_the_game"]
+
+    swing = swing_factors(games, teams)[0]
+    assert swing["carried_by"].startswith("Star (40.0)")
+    assert "Benchwarmer" in swing["loser_would_have_won_by_starting"]
+    assert swing["loser_sunk_by"].startswith("Dud scored 2.0 vs 15.0")
+
+    tx = Transaction(kind="waiver", team_ids=["1", "1"], adds=[("Pickup", "1")], drops=[("Dropped Guy", "1")])
+    impact = move_impact([tx], games, teams)
+    assert {i["move"] for i in impact} == {"added Pickup", "dropped Dropped Guy"}
+    assert any("for T2" in i["result"] for i in impact)

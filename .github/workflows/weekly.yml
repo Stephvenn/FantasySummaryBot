@@ -25,10 +25,19 @@ on:
         description: Print to the log instead of posting to Discord
         type: boolean
         default: true
+      repost:
+        description: Post again even if this report was already posted
+        type: boolean
+        default: false
+      regenerate:
+        description: Write new text even if the data hasn't changed (uses an AI call)
+        type: boolean
+        default: false
 
-# The job only needs to read the repo; the default token gets nothing else.
+# Write access is only so the final step can save to the `history` branch. The token is
+# never stored on disk (persist-credentials: false) and only that step receives it.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: fantasybot
@@ -38,14 +47,40 @@ jobs:
   post:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # true/false only (never the token itself): whether to install Claude Code below.
+      USE_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Saved reports live on their own branch, separate from the code.
+      - id: hist
+        uses: actions/checkout@v7
+        continue-on-error: true  # the branch doesn't exist until the first save
+        with:
+          ref: history
+          path: history
+          persist-credentials: false
+      - name: Start history branch
+        if: steps.hist.outcome == 'failure'
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          rm -rf history
+          git init -q -b history history
+          git -C history remote add origin "https://github.com/$REPO.git"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
       # Exact pins + wheels only: no package build scripts run, and no secrets exist in this step.
       - run: "pip install --only-binary=:all: -r requirements.txt"
+      # Only when the CLAUDE_CODE_OAUTH_TOKEN secret exists (writer.provider: claude). Exact
+      # version pinned; like the pip step, this step has no secrets.
+      - name: Install Claude Code
+        if: env.USE_CLAUDE == 'true'
+        run: npm install -g @anthropic-ai/claude-code@2.1.280
       - id: day
         run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
@@ -58,6 +93,7 @@ jobs:
         env:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
@@ -75,6 +111,8 @@ jobs:
           IN_WEEK: ${{ inputs.week }}
           IN_BACKFILL: ${{ inputs.backfill }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
+          IN_REPOST: ${{ inputs.repost }}
+          IN_REGENERATE: ${{ inputs.regenerate }}
         run: |
           args=()
           if [ "$EVENT" = "schedule" ]; then
@@ -89,5 +127,26 @@ jobs:
             fi
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
             if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
+            if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
           fi
-          python -m fantasybot "${args[@]}"
+          python -m fantasybot --history-dir history "${args[@]}"
+      - name: Save history
+        # Runs even if a league failed, so anything that was posted is remembered (no double posts).
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+        run: |
+          cd history
+          git add -A
+          if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
+          safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
+          git "${safe[@]}" commit -q -m "Reports from run $RUN"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          for attempt in 1 2 3; do
+            git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
+            if git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD:history; then exit 0; fi
+            sleep 5
+          done
+          echo "Could not save history" >&2; exit 1

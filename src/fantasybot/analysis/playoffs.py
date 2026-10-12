@@ -13,6 +13,7 @@ from collections import defaultdict
 from statistics import mean, pstdev
 
 from ..models import LeagueInfo, Matchup, Team
+from .weekly import scores_by_team, top_half
 
 
 def playoff_odds(
@@ -24,11 +25,7 @@ def playoff_odds(
     seed: int | None = 42,
 ) -> list[dict]:
     rng = random.Random(seed)
-    history: dict[str, list[float]] = defaultdict(list)
-    for m in schedule:
-        if m.week <= through_week and m.started:
-            for s in m.sides:
-                history[s.team_id].append(s.score)
+    history = scores_by_team(schedule, through_week)
 
     all_scores = [x for v in history.values() for x in v] or [100.0]
     league_sd = pstdev(all_scores) or 1.0
@@ -75,8 +72,7 @@ def playoff_odds(
                 wins[a if sa > sb else b] += 1
                 week_scores[a], week_scores[b] = sa, sb
             if info.median_wins and week_scores:
-                ranked = sorted(week_scores, key=week_scores.get, reverse=True)
-                for tid in ranked[: len(ranked) // 2]:
+                for tid in top_half(week_scores):
                     wins[tid] += 1
         order = sorted(wins, key=lambda tid: (wins[tid], pf[tid]), reverse=True)
         for tid in order[:n_teams]:

@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from statistics import mean
 
-from ..models import Matchup, Team
+from ..models import Matchup, PlayerLine, Side, Team, Transaction, team_name
 
 
 @dataclass
@@ -18,14 +18,37 @@ class Result:
     outcome: str  # W / L / T
 
 
-def completed_weeks(schedule: list[Matchup], through_week: int) -> list[int]:
-    return sorted({m.week for m in schedule if m.week <= through_week and m.started})
+def played(schedule: list[Matchup], through_week: int) -> list[Matchup]:
+    """Games with scores up to and including `through_week`, oldest first."""
+    return sorted((m for m in schedule if m.week <= through_week and m.started), key=lambda m: m.week)
+
+
+def scores_by_week(schedule: list[Matchup], through_week: int) -> dict[int, dict[str, float]]:
+    out: dict[int, dict[str, float]] = defaultdict(dict)
+    for m in played(schedule, through_week):
+        for s in m.sides:
+            out[m.week][s.team_id] = s.score
+    return out
+
+
+def scores_by_team(schedule: list[Matchup], through_week: int) -> dict[str, list[float]]:
+    out: dict[str, list[float]] = defaultdict(list)
+    for m in played(schedule, through_week):
+        for s in m.sides:
+            out[s.team_id].append(s.score)
+    return out
+
+
+def top_half(scores: dict[str, float]) -> set[str]:
+    """Teams that beat the weekly median (median-scoring leagues award these a win)."""
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    return set(ranked[: len(ranked) // 2])
 
 
 def results_by_team(schedule: list[Matchup], through_week: int) -> dict[str, list[Result]]:
     out: dict[str, list[Result]] = defaultdict(list)
-    for m in sorted(schedule, key=lambda m: m.week):
-        if m.week > through_week or not m.away or not m.started:
+    for m in played(schedule, through_week):
+        if not m.away:
             continue
         for me, opp in ((m.home, m.away), (m.away, m.home)):
             outcome = "W" if me.score > opp.score else "L" if me.score < opp.score else "T"
@@ -60,7 +83,7 @@ def game_summaries(matchups: list[Matchup], teams: dict[str, Team]) -> list[dict
             "away": _line(teams, m.away),
             "playoff": m.is_playoff,
         }
-        for key, side in (("home", m.home), ("away", m.away)):
+        for key, side in m.labeled_sides:
             if side.projected is not None:
                 g[key]["projected"] = round(side.projected, 2)
             starters = [p for p in side.lineup if p.starter]
@@ -70,17 +93,17 @@ def game_summaries(matchups: list[Matchup], teams: dict[str, Team]) -> list[dict
         if m.started:
             w = m.winner()
             g["winner"] = teams[w].name if w else "TIE"
-            g["margin"] = round(abs(m.home.score - m.away.score), 2)
+            g["margin"] = round(m.margin, 2)
         games.append(g)
     return games
 
 
 def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, list[Result]]) -> dict:
     """Weekly superlatives for a completed week."""
-    played = [m for m in matchups if m.away and m.started]
-    if not played:
+    games = [m for m in matchups if m.away and m.started]
+    if not games:
         return {}
-    sides = [s for m in played for s in m.sides]
+    sides = [s for m in games for s in m.sides]
     name = lambda tid: teams[tid].name  # noqa: E731
     out: dict = {}
 
@@ -89,19 +112,18 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
     out["high_score"] = {"team": name(hi.team_id), "score": round(hi.score, 2)}
     out["low_score"] = {"team": name(lo.team_id), "score": round(lo.score, 2)}
 
-    margin = lambda m: abs(m.home.score - m.away.score)  # noqa: E731
-    close, blow = min(played, key=margin), max(played, key=margin)
+    close, blow = min(games, key=lambda m: m.margin), max(games, key=lambda m: m.margin)
     for key, m in (("closest_game", close), ("biggest_blowout", blow)):
-        w = m.winner()
-        loser = m.away if w == m.home.team_id else m.home
+        w, l = m.winner_side(), m.loser_side()
         out[key] = {
-            "winner": name(w) if w else "TIE",
-            "loser": name(loser.team_id),
-            "margin": round(margin(m), 2),
+            "winner": name(w.team_id) if w else "TIE",
+            "loser": name(l.team_id) if l else name(m.away.team_id),
+            "margin": round(m.margin, 2),
         }
 
-    losers = [m.away if m.winner() == m.home.team_id else m.home for m in played if m.winner()]
-    winners = [m.home if m.winner() == m.home.team_id else m.away for m in played if m.winner()]
+    decided = [m for m in games if m.winner_side()]
+    losers = [m.loser_side() for m in decided]
+    winners = [m.winner_side() for m in decided]
     if losers:
         bb = max(losers, key=lambda s: s.score)
         out["bad_beat"] = {"team": name(bb.team_id), "score": round(bb.score, 2), "note": "highest score in a loss"}
@@ -113,18 +135,9 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
     median = sorted(s.score for s in sides)[len(sides) // 2]
     out["league_median"] = round(median, 2)
 
-    # Upsets: winner had a lower scoring average coming in.
-    upsets = []
-    for m in played:
-        w = m.winner()
-        if not w:
-            continue
-        l_id = m.away.team_id if w == m.home.team_id else m.home.team_id
-        w_avg = mean([r.score for r in prior.get(w, [])] or [0])
-        l_avg = mean([r.score for r in prior.get(l_id, [])] or [0])
-        if prior.get(w) and w_avg < l_avg:
-            upsets.append({"winner": name(w), "loser": name(l_id), "winner_avg_before": round(w_avg, 1), "loser_avg_before": round(l_avg, 1)})
-    out["upsets"] = upsets
+    out["upsets"] = upsets(decided, teams, prior)
+    if out["upsets"]:
+        out["biggest_upset"] = out["upsets"][0]
 
     starters = [(s, p) for s in sides for p in s.lineup if p.starter]
     if starters:
@@ -134,29 +147,108 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
         if projected:
             s, p = min(projected, key=lambda sp: sp[1].points - sp[1].projected)
             out["biggest_bust"] = {"player": p.name, "points": round(p.points, 2), "projected": round(p.projected, 2), "team": name(s.team_id)}
-        out["bench_regret"] = bench_regret(played, teams)
+        blunders = lineup_blunders(games, teams)
+        if blunders:
+            out["bench_regret"] = blunders[0]
     return out
 
 
-def bench_regret(played: list[Matchup], teams: dict[str, Team]) -> dict | None:
-    """Biggest gap where a benched player outscored a starter at the same position."""
-    worst = None
-    for m in played:
+def upsets(decided: list[Matchup], teams: dict[str, Team], prior: dict[str, list[Result]]) -> list[dict]:
+    """Winners who were underdogs: by projection when the platform has one, else by season average. Biggest first."""
+    out = []
+    for m in decided:
+        w, l = m.winner_side(), m.loser_side()
+        if w.projected and l.projected:
+            basis, w_exp, l_exp = "projection", w.projected, l.projected
+        elif prior.get(w.team_id) and prior.get(l.team_id):
+            basis = "season average"
+            w_exp, l_exp = (mean(r.score for r in prior[s.team_id]) for s in (w, l))
+        else:
+            continue
+        if w_exp < l_exp:
+            out.append({
+                "winner": teams[w.team_id].name, "loser": teams[l.team_id].name, "based_on": basis,
+                "winner_expected": round(w_exp, 1), "loser_expected": round(l_exp, 1), "underdog_by": round(l_exp - w_exp, 1),
+            })
+    return sorted(out, key=lambda u: -u["underdog_by"])
+
+
+def best_swap(side: Side) -> tuple[PlayerLine, PlayerLine, float] | None:
+    """The benched player who outscored a same-position starter by the most: (benched, started, gap)."""
+    best = None
+    for b in (p for p in side.lineup if not p.starter and p.position):
+        same = [p for p in side.lineup if p.starter and p.position == b.position]
+        if not same:
+            continue
+        weakest = min(same, key=lambda p: p.points)
+        gap = b.points - weakest.points
+        if gap > 0 and (best is None or gap > best[2]):
+            best = (b, weakest, gap)
+    return best
+
+
+def lineup_blunders(games: list[Matchup], teams: dict[str, Team], min_gap: float = 5.0) -> list[dict]:
+    """Every team that left real points on the bench, worst first, flagging ones that cost the game."""
+    out = []
+    for m in games:
+        loser = m.loser_side()
         for side in m.sides:
-            for b in (p for p in side.lineup if not p.starter and p.position):
-                same = [p for p in side.lineup if p.starter and p.position == b.position]
-                if not same:
-                    continue
-                weakest = min(same, key=lambda p: p.points)
-                gap = b.points - weakest.points
-                if gap > 0 and (worst is None or gap > worst["points_left"]):
-                    worst = {
-                        "team": teams[side.team_id].name,
-                        "benched": f"{b.name} {b.points:.1f}",
-                        "started": f"{weakest.name} {weakest.points:.1f}",
-                        "points_left": round(gap, 2),
-                    }
-    return worst
+            swap = best_swap(side)
+            if not swap or swap[2] < min_gap:
+                continue
+            b, st, gap = swap
+            out.append({
+                "team": teams[side.team_id].name,
+                "benched": f"{b.name} ({b.position}) {b.points:.1f}",
+                "started_instead": f"{st.name} {st.points:.1f}",
+                "points_left": round(gap, 2),
+                "cost_them_the_game": side is loser and gap > m.margin,
+            })
+    return sorted(out, key=lambda x: -x["points_left"])
+
+
+def swing_factors(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
+    """What decided each game: one player carrying it, a lineup mistake, a bust, or a razor-thin margin."""
+    out = []
+    for m in games:
+        w, l = m.winner_side(), m.loser_side()
+        if not w or not (w.lineup or m.margin < 3):
+            continue
+        f: dict = {"winner": teams[w.team_id].name, "loser": teams[l.team_id].name, "margin": round(m.margin, 2)}
+        w_starters = [p for p in w.lineup if p.starter]
+        if w_starters:
+            top = max(w_starters, key=lambda p: p.points)
+            if top.points > m.margin:
+                f["carried_by"] = f"{top.name} ({top.points:.1f}): without them, {f['winner']} loses"
+        swap = best_swap(l)
+        if swap and swap[2] > m.margin:
+            f["loser_would_have_won_by_starting"] = f"{swap[0].name} ({swap[0].points:.1f}) over {swap[1].name} ({swap[1].points:.1f})"
+        busts = [p for p in l.lineup if p.starter and p.projected and p.projected - p.points > m.margin]
+        if busts:
+            b = max(busts, key=lambda p: p.projected - p.points)
+            f["loser_sunk_by"] = f"{b.name} scored {b.points:.1f} vs {b.projected:.1f} projected"
+        if m.margin < 3:
+            f["heartbreaker"] = True
+        if len(f) > 3:
+            out.append(f)
+    return sorted(out, key=lambda f: f["margin"])
+
+
+def move_impact(transactions: list[Transaction], games: list[Matchup], teams: dict[str, Team], min_points: float = 8.0) -> list[dict]:
+    """How this week's adds and drops actually played out (e.g. dropped a guy who went off for a rival)."""
+    where = {p.name: (side.team_id, p) for m in games for side in m.sides for p in side.lineup}
+    name = lambda tid: team_name(teams, tid)  # noqa: E731
+    out = []
+    for tx in transactions:
+        for player, tid in tx.adds:
+            if player in where and where[player][0] == tid and where[player][1].points >= min_points:
+                p = where[player][1]
+                out.append({"team": name(tid), "move": f"added {player}", "result": f"scored {p.points:.1f}" + ("" if p.starter else " ON THE BENCH"), "points": p.points})
+        for player, tid in tx.drops:
+            if player in where and where[player][0] != tid and where[player][1].points >= min_points:
+                new_tid, p = where[player]
+                out.append({"team": name(tid), "move": f"dropped {player}", "result": f"who scored {p.points:.1f} for {name(new_tid)}", "points": p.points})
+    return sorted(out, key=lambda x: -x["points"])
 
 
 def injured_starters(matchups: list[Matchup], teams: dict[str, Team]) -> list[dict]:

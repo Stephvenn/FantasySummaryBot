@@ -40,6 +40,10 @@ class Team:
         return f"{self.wins}-{self.losses}" + (f"-{self.ties}" if self.ties else "")
 
 
+def team_name(teams: dict[str, "Team"], team_id: str) -> str:
+    return teams[team_id].name if team_id in teams else "?"
+
+
 @dataclass
 class PlayerLine:
     name: str
@@ -58,6 +62,10 @@ class Side:
     projected: float | None = None
     lineup: list[PlayerLine] = field(default_factory=list)
 
+    @classmethod
+    def from_dict(cls, d: dict) -> "Side":
+        return cls(**{**d, "lineup": [PlayerLine(**p) for p in d.get("lineup") or []]})
+
 
 @dataclass
 class Matchup:
@@ -71,14 +79,40 @@ class Matchup:
         return [self.home] + ([self.away] if self.away else [])
 
     @property
+    def labeled_sides(self) -> list[tuple[str, Side]]:
+        return [("home", self.home)] + ([("away", self.away)] if self.away else [])
+
+    @property
     def started(self) -> bool:
         return any(s.score for s in self.sides)
 
-    def winner(self) -> str | None:
-        """Team id of the winner, or None for a tie/bye/unplayed game."""
+    def winner_side(self) -> Side | None:
+        """The winning side, or None for a tie/bye/unplayed game."""
         if not self.away or not self.started or self.home.score == self.away.score:
             return None
-        return self.home.team_id if self.home.score > self.away.score else self.away.team_id
+        return self.home if self.home.score > self.away.score else self.away
+
+    def loser_side(self) -> Side | None:
+        w = self.winner_side()
+        return None if w is None else (self.away if w is self.home else self.home)
+
+    def winner(self) -> str | None:
+        """Team id of the winner, or None for a tie/bye/unplayed game."""
+        w = self.winner_side()
+        return w.team_id if w else None
+
+    @property
+    def margin(self) -> float:
+        return abs(self.home.score - self.away.score) if self.away else 0.0
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Matchup":
+        return cls(
+            week=d["week"],
+            home=Side.from_dict(d["home"]),
+            away=Side.from_dict(d["away"]) if d.get("away") else None,
+            is_playoff=d.get("is_playoff", False),
+        )
 
 
 @dataclass
@@ -88,6 +122,13 @@ class Transaction:
     adds: list[tuple[str, str]] = field(default_factory=list)  # (player name, team id)
     drops: list[tuple[str, str]] = field(default_factory=list)
     bid: int | None = None
+    picks: list[tuple[str, str]] = field(default_factory=list)  # (draft pick description, receiving team id)
+    timestamp: float | None = None  # epoch ms when it went through
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Transaction":
+        pairs = {k: [tuple(x) for x in d.get(k) or []] for k in ("adds", "drops", "picks")}
+        return cls(**{**d, **pairs})
 
 
 @dataclass

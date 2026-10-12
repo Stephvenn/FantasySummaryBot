@@ -1,0 +1,113 @@
+"""Saved reports: what was collected, what was written, and whether it was posted.
+
+Layout: <root>/<league-slug>/<season>/<label>.json, e.g.
+    history/7g-espn-fantasy-football/2026/week05-recap.json
+
+Used to (1) never post the same report twice, (2) reuse already-written text
+instead of paying for another AI call, and (3) give the AI week-over-week
+trends and recent posts so it can follow storylines.
+
+On GitHub Actions this folder is the repo's `history` branch (see the workflow).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .net import write_json_atomic
+
+REPORT_ORDER = {"draft": 0, "preview": 1, "recap": 2}
+MAX_TREND_WEEKS = 10
+MAX_POST_CHARS = 4000
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "league"
+
+
+def label_for(report: str, week: int | None) -> str:
+    return "draft" if report == "draft" else f"week{week:02d}-{report}"
+
+
+def sort_key(report: str, week: int | None) -> tuple[int, int]:
+    """Chronological order: draft, then week 1 preview, week 1 recap, week 2 preview..."""
+    return (0 if report == "draft" else week or 0, REPORT_ORDER.get(report, 1))
+
+
+def facts_hash(facts: dict) -> str:
+    return hashlib.sha256(json.dumps(facts, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class HistoryStore:
+    def __init__(self, root: str | Path = "history"):
+        self.root = Path(root)
+
+    def _dir(self, league: str, season: int) -> Path:
+        return self.root / slug(league) / str(season)
+
+    def path(self, league: str, season: int, label: str) -> Path:
+        return self._dir(league, season) / f"{label}.json"
+
+    def load(self, league: str, season: int, label: str) -> dict | None:
+        try:
+            return json.loads(self.path(league, season, label).read_text())
+        except (OSError, ValueError):
+            return None
+
+    def save(self, record: dict) -> Path:
+        p = self.path(record["league"], record["season"], record["label"])
+        write_json_atomic(p, record, indent=1, ensure_ascii=False)
+        return p
+
+    def records(self, league: str, season: int) -> list[dict]:
+        out = []
+        for p in sorted(self._dir(league, season).glob("*.json")):
+            try:
+                out.append(json.loads(p.read_text()))
+            except ValueError:
+                continue
+        out.sort(key=lambda r: sort_key(r["report"], r.get("week")))
+        return out
+
+    def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2) -> dict:
+        """History the AI sees: trends from earlier weeks plus the most recent posts."""
+        before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week")) < sort_key(report, week)]
+        if not before:
+            return {}
+        ctx: dict = {}
+
+        trends: dict[str, dict] = {}
+        recaps = [r for r in before if r["report"] == "recap"][-MAX_TREND_WEEKS:]
+        for r in recaps:
+            f, w = r.get("facts") or {}, r.get("week")
+            for s in f.get("standings", []):
+                t = trends.setdefault(s["team"], {"week": [], "record": [], "standing": [], "power_rank": [], "playoff_pct": []})
+                t["week"].append(w)
+                t["record"].append(s["record"])
+                t["standing"].append(s["rank"])
+                t["power_rank"].append(s.get("power_rank"))
+                t["playoff_pct"].append(s.get("playoff_pct"))
+        if trends:
+            ctx["trends_by_team"] = trends
+            ctx["trends_note"] = "Values by week from earlier recaps (oldest first). Compare with this week's numbers to describe movement."
+
+        weekly_awards = [
+            {"week": r.get("week"), "high_score": a.get("high_score"), "low_score": a.get("low_score"), "player_of_the_week": a.get("player_of_the_week")}
+            for r in recaps
+            if (a := (r.get("facts") or {}).get("awards"))
+        ]
+        if weekly_awards:
+            ctx["past_awards"] = weekly_awards
+
+        written = [r for r in before if r.get("message")][-previous_posts:] if previous_posts else []
+        if written:
+            ctx["previous_posts"] = [{"report": r["label"], "text": r["message"][:MAX_POST_CHARS]} for r in written]
+        return ctx

@@ -1,0 +1,54 @@
+"""Writes the post with Claude via the Claude Code CLI (`claude -p`), using your Claude subscription.
+
+No API key or per-call fees: it runs on whatever account `claude` is logged into.
+Locally that's your normal login; on GitHub Actions it's a long-lived token from
+`claude setup-token`, stored as the CLAUDE_CODE_OAUTH_TOKEN secret. Calls count
+toward your plan's usage limits like any other Claude Code session.
+
+The CLI runs with every tool disabled, no MCP servers and no saved session, from an
+empty temp directory, so it can only read the prompt and write text back.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import tempfile
+import time
+
+from ..net import budget
+from .common import WriterError, redact
+
+DEFAULT_MODEL = "sonnet"  # or "opus" for the strongest writing (uses more of your plan)
+TIMEOUT = 300
+
+
+def available() -> bool:
+    return shutil.which("claude") is not None
+
+
+def write(system: str, user: str, model: str, temperature: float | None = None, sleep=time.sleep, run=subprocess.run) -> str:
+    """`temperature` is accepted for a uniform writer interface; the CLI doesn't expose it."""
+    cmd = [
+        "claude", "-p",
+        "--output-format", "text",
+        "--model", model,
+        "--system-prompt", system,
+        "--tools", "",  # no file, shell or web access
+        "--strict-mcp-config",  # and no MCP servers
+        "--no-session-persistence",
+    ]
+    last_err = "unknown error"
+    for attempt in range(2):
+        budget.spend("claude", sleep)
+        try:
+            with tempfile.TemporaryDirectory() as empty_dir:
+                r = run(cmd, input=user, capture_output=True, text=True, timeout=TIMEOUT, cwd=empty_dir)
+        except (subprocess.TimeoutExpired, OSError) as e:
+            last_err = type(e).__name__
+        else:
+            if r.returncode == 0 and r.stdout.strip():
+                return r.stdout.strip()
+            last_err = (r.stderr or r.stdout or f"exit code {r.returncode}").strip()[-300:]
+        sleep(30 * (attempt + 1))
+    raise WriterError(redact(f"Claude Code failed: {last_err}"))

@@ -36,24 +36,37 @@ class LeagueConfig:
             return today.year + 1 if today.month >= 9 else today.year
         return today.year
 
+    def secret(self, name: str, shared: str | None = None) -> str | None:
+        """This league's own secret (e.g. ESPN_S2_WORK_LEAGUE), else the shared one (ESPN_S2)."""
+        return os.environ.get(f"{name}_{self.env_key}") or os.environ.get(shared or name)
+
     def webhook_url(self) -> str | None:
-        return os.environ.get(f"DISCORD_WEBHOOK_{self.env_key}") or os.environ.get("DISCORD_WEBHOOK_URL")
+        return self.secret("DISCORD_WEBHOOK", shared="DISCORD_WEBHOOK_URL")
 
 
 @dataclass
 class Config:
     leagues: list[LeagueConfig]
-    model: str = "gemini-flash-latest"
+    writers: list[str] = field(default_factory=lambda: ["gemini"])  # tried in order, then the plain template
+    models: dict[str, str] = field(default_factory=dict)  # writer name -> model; defaults per writer module
     temperature: float = 0.9
     prompt_dir: str = "prompts"
     discord_username: str | None = None
     discord_avatar_url: str | None = None
+    limits: dict[str, dict[str, float]] = field(default_factory=dict)  # see net.DEFAULT_LIMITS
+    history_dir: str = "history"
+    previous_posts: int = 2  # how many earlier posts the AI sees for continuity
 
     def league(self, name: str) -> LeagueConfig:
         for lg in self.leagues:
             if lg.name == name:
                 return lg
         raise SystemExit(f"No league named {name!r} in config. Options: {[l.name for l in self.leagues]}")
+
+    def model_for(self, writer: str) -> str:
+        from .writer.registry import WRITERS
+
+        return self.models.get(writer) or WRITERS[writer].DEFAULT_MODEL
 
     def prompt_for(self, league: LeagueConfig, report: str) -> str:
         path = Path(league.prompts.get(report) or Path(self.prompt_dir) / f"{report}.md")
@@ -73,11 +86,27 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]  # skip blank "- " entries
         lg["context"] = (lg.get("context") or "").strip()
         leagues.append(LeagueConfig(**lg))
-    return Config(
-        leagues=leagues,
-        model=writer.get("model", "gemini-flash-latest"),
-        temperature=float(writer.get("temperature", 0.9)),
-        prompt_dir=writer.get("prompt_dir", "prompts"),
-        discord_username=discord.get("username"),
-        discord_avatar_url=discord.get("avatar_url"),
-    )
+    history = raw.get("history") or {}
+    writers = writer.get("provider") or ["gemini"]
+    writers = [writers] if isinstance(writers, str) else list(writers)
+    from .writer.registry import WRITERS
+
+    unknown = [w for w in writers if w not in WRITERS]
+    if unknown:
+        raise SystemExit(f"Unknown writer.provider {unknown}; choose from {list(WRITERS)}")
+    models = dict(writer.get("models") or {})
+    if writer.get("model"):  # single `model:` applies to the first writer
+        models.setdefault(writers[0], writer["model"])
+    options = {
+        "writers": writers,
+        "models": models,
+        "temperature": writer.get("temperature"),
+        "prompt_dir": writer.get("prompt_dir"),
+        "discord_username": discord.get("username"),
+        "discord_avatar_url": discord.get("avatar_url"),
+        "limits": raw.get("limits"),
+        "history_dir": history.get("dir"),
+        "previous_posts": history.get("previous_posts"),
+    }
+    # Only pass what's set, so the dataclass defaults above are the single source of truth.
+    return Config(leagues=leagues, **{k: v for k, v in options.items() if v is not None})

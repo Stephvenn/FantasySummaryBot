@@ -1,4 +1,3 @@
-from fantasybot import __main__ as cli
 from fantasybot.delivery.discord import split_message
 
 
@@ -13,21 +12,13 @@ def test_short_message_single_chunk():
     assert split_message("hi\n\nthere") == ["hi\n\nthere"]
 
 
-def test_backfill_writes_draft_and_every_past_week(sleeper, tmp_path, monkeypatch):
-    cfg = tmp_path / "config.yaml"
-    cfg.write_text("leagues:\n  - name: test\n    platform: sleeper\n    league_id: '111'\n")
-    monkeypatch.setattr(cli, "make_provider", lambda lg: sleeper)
-    out = tmp_path / "out"
-    cli.main(["--config", str(cfg), "--backfill", "--no-llm", "--out-dir", str(out)])
-    files = sorted(p.name for p in (out / "test").iterdir())
-    assert files == ["draft.md", "week01-recap.md", "week02-recap.md", "week03-recap.md"]
-    assert "1-0" in (out / "test" / "week01-recap.md").read_text()
+def test_backfill_writes_draft_and_every_past_week(cli_main, tmp_path):
+    cli_main("--backfill", "--no-llm", "--out-dir", "out")
+    out = tmp_path / "out" / "Test League"
+    assert sorted(p.name for p in out.iterdir()) == ["draft.md", "week01-recap.md", "week02-recap.md", "week03-recap.md"]
+    assert "1-0" in (out / "week01-recap.md").read_text()
 
 
-def test_backfill_week_range(sleeper, tmp_path, monkeypatch):
-    cfg = tmp_path / "config.yaml"
-    cfg.write_text("leagues:\n  - name: test\n    platform: sleeper\n    league_id: '111'\n")
-    monkeypatch.setattr(cli, "make_provider", lambda lg: sleeper)
-    out = tmp_path / "out"
-    cli.main(["--config", str(cfg), "--backfill", "--from-week", "2", "--to-week", "2", "--no-llm", "--out-dir", str(out)])
-    assert sorted(p.name for p in (out / "test").iterdir()) == ["week02-recap.md"]
+def test_backfill_week_range(cli_main, tmp_path):
+    cli_main("--backfill", "--from-week", "2", "--to-week", "2", "--no-llm", "--out-dir", "out")
+    assert sorted(p.name for p in (tmp_path / "out" / "Test League").iterdir()) == ["week02-recap.md"]

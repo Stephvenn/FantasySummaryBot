@@ -6,34 +6,24 @@ from collections import defaultdict
 from statistics import mean
 
 from ..models import Matchup, Team
+from .weekly import scores_by_team, scores_by_week
 
 
 def all_play(schedule: list[Matchup], through_week: int) -> dict[str, tuple[int, int]]:
     """Record each team would have if it played every other team every week."""
-    by_week: dict[int, list[tuple[str, float]]] = defaultdict(list)
-    for m in schedule:
-        if m.week <= through_week and m.started:
-            for s in m.sides:
-                by_week[m.week].append((s.team_id, s.score))
     rec: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    for scores in by_week.values():
-        for tid, sc in scores:
-            for other, osc in scores:
-                if other == tid:
-                    continue
-                rec[tid][0 if sc > osc else 1] += 1 if sc != osc else 0
+    for scores in scores_by_week(schedule, through_week).values():
+        for tid, sc in scores.items():
+            rec[tid][0] += sum(sc > o for o in scores.values())
+            rec[tid][1] += sum(sc < o for o in scores.values())
     return {tid: (w, l) for tid, (w, l) in rec.items()}
 
 
 def power_rankings(teams: list[Team], schedule: list[Matchup], through_week: int) -> list[dict]:
-    ap = all_play(schedule, through_week)
-    scores: dict[str, list[float]] = defaultdict(list)
-    for m in sorted(schedule, key=lambda m: m.week):
-        if m.week <= through_week and m.started:
-            for s in m.sides:
-                scores[s.team_id].append(s.score)
+    scores = scores_by_team(schedule, through_week)
     if not scores:
         return []
+    ap = all_play(schedule, through_week)
     best_avg = max(mean(v) for v in scores.values()) or 1
     rows = []
     for t in teams:

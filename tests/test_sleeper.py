@@ -47,3 +47,23 @@ def test_players_dump_cached(tmp_path):
     SleeperProvider("111", cache_dir=tmp_path, get=get).matchups(1)
     SleeperProvider("111", cache_dir=tmp_path, get=get).matchups(1)
     assert calls.count("/players/nfl") == 1
+
+
+def test_moves_land_in_the_game_week_they_happened(tmp_path):
+    """Sleeper files a Tuesday trade made after week 2's games under leg 2; it belongs to week 3."""
+    from datetime import datetime, timezone
+
+    from conftest import fake_routes
+    from fantasybot.providers.sleeper import SleeperProvider
+
+    ms = lambda *d: datetime(*d, tzinfo=timezone.utc).timestamp() * 1000  # noqa: E731
+    routes = fake_routes()
+    routes["/league/111/transactions/2"] = [
+        {"type": "free_agent", "status": "complete", "roster_ids": [1], "adds": {"p12": 1}, "status_updated": ms(2026, 9, 20, 17)},  # Sun, week 2
+        {"type": "trade", "status": "complete", "roster_ids": [1, 2], "adds": {"p13": 2, "p22": 1}, "status_updated": ms(2026, 9, 22, 21),  # Tue after week 2
+         "draft_picks": [{"season": "2027", "round": 1, "roster_id": 1, "owner_id": 2}]},
+    ]
+    p = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: routes[path])
+    assert [t.kind for t in p.transactions(2)] == ["free_agent"]
+    week3 = [t for t in p.transactions(3) if t.kind == "trade"]
+    assert len(week3) == 1 and week3[0].picks == [("2027 round 1 pick (originally Team 1)", "2")]

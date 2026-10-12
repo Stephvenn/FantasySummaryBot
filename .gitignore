@@ -5,3 +5,4 @@ __pycache__/
 backfill/
 .env
 .pytest_cache/
+history/

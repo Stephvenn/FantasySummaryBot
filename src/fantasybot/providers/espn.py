@@ -7,10 +7,13 @@ and `SWID` cookies from a logged-in browser session.
 from __future__ import annotations
 
 import importlib
-import time
 from functools import cached_property
+from pathlib import Path
+from types import SimpleNamespace
 
 from ..models import Draft, DraftPick, LeagueInfo, Matchup, PlayerLine, Side, Team, Transaction
+from ..net import client
+from .base import CachingMixin
 
 ESPN_SPORT_MODULES = {
     "nfl": "football",
@@ -23,7 +26,21 @@ BENCH_SLOTS = {"BE", "IR", "Bench"}
 HEALTHY = {None, "", "ACTIVE", "NORMAL"}
 
 
-class EspnProvider:
+def _route_espn_through_budget() -> None:
+    """espn-api calls `requests.get` directly; send those through our throttled, budgeted client."""
+    import espn_api.requests.espn_requests as espn_requests
+
+    espn_requests.requests = SimpleNamespace(get=lambda *a, **kw: client("espn").get(*a, **kw))
+
+
+def _team_id(raw) -> str | None:
+    """ESPN uses None or -1 for 'no team' (free agents, waivers)."""
+    return None if raw in (None, -1) else str(raw)
+
+
+class EspnProvider(CachingMixin):
+    platform = "espn"
+
     def __init__(
         self,
         league_id: str,
@@ -32,18 +49,24 @@ class EspnProvider:
         espn_s2: str | None = None,
         swid: str | None = None,
         league=None,  # inject a pre-built league object (used in tests)
+        cache_dir: str | Path = ".cache",
     ):
         self.sport = sport
+        self.league_id = str(league_id)
+        self._init_cache(cache_dir)
         if league is None:
+            _route_espn_through_budget()
             module = importlib.import_module(f"espn_api.{ESPN_SPORT_MODULES[sport]}")
-            league = module.League(
-                league_id=int(league_id), year=season, espn_s2=espn_s2, swid=swid
-            )
+            league = module.League(league_id=int(league_id), year=season, espn_s2=espn_s2, swid=swid)
         self.league = league
 
     @property
     def _is_football(self) -> bool:
         return self.sport == "nfl"
+
+    @property
+    def _categories(self) -> bool:
+        return self._info.scoring == "categories"
 
     @cached_property
     def _raw_schedule(self) -> list[dict]:
@@ -97,7 +120,7 @@ class EspnProvider:
         return out
 
     def _score(self, side: dict) -> float:
-        if self._info.scoring == "categories":
+        if self._categories:
             return float((side.get("cumulativeScore") or {}).get("wins", 0))
         return float(side.get("totalPoints") or 0)
 
@@ -116,17 +139,20 @@ class EspnProvider:
             )
         return out
 
+    def _scores_only(self, week: int) -> list[Matchup]:
+        return [m for m in self.schedule() if m.week == week]
+
     def matchups(self, week: int) -> list[Matchup]:
-        if self._info.scoring == "categories":
-            return [m for m in self.schedule() if m.week == week]
+        if self._categories:
+            return self._scores_only(week)
+        return self.cached_matchups(week, lambda: self._fetch_matchups(week))
+
+    def _fetch_matchups(self, week: int) -> list[Matchup]:
         try:
-            if self._is_football:
-                boxes = self.league.box_scores(week)
-            else:
-                boxes = self.league.box_scores(matchup_period=week)
+            boxes = self.league.box_scores(week) if self._is_football else self.league.box_scores(matchup_period=week)
         except Exception:
             # Box scores fail for old seasons / some private settings; fall back to scores only.
-            return [m for m in self.schedule() if m.week == week]
+            return self._scores_only(week)
         out = []
         for b in boxes:
             home = self._box_side(b.home_team, b.home_score, getattr(b, "home_projected", None), b.home_lineup)
@@ -171,63 +197,33 @@ class EspnProvider:
         periods = self.league.settings.matchup_periods or {}
         return list(periods.get(str(week)) or periods.get(week) or [week])
 
-    def transactions(self, week: int) -> list[Transaction]:
-        names = self._player_names
-        out = []
+    def _periods_around(self, week: int) -> list[int]:
+        # ESPN may file a move under the period it takes effect, so look one either side.
+        return [p for p in (week - 1, week, week + 1) if 1 <= p <= self.info().current_week]
+
+    def _fetch_period(self, week: int) -> list[Transaction]:
         try:
             raw = [
                 t
                 for sp in self._scoring_periods(week)
-                for t in self.league.transactions(
-                    scoring_period=sp, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"}
-                )
+                for t in self.league.transactions(scoring_period=sp, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"})
             ]
         except Exception:
-            return self._recent_activity_fallback()
+            return []  # transactions are a nice-to-have; never fail a report over them
+        out = []
         for t in raw:
             if getattr(t, "status", "EXECUTED") != "EXECUTED":
                 continue
             kind = {"WAIVER": "waiver", "TRADE_ACCEPT": "trade"}.get(t.type, "free_agent")
-            tx = Transaction(kind=kind, team_ids=[str(t.team_id)], bid=t.bid_amount or None)
+            tx = Transaction(kind=kind, team_ids=[str(t.team_id)], bid=t.bid_amount or None, timestamp=t.date)
             for item in t.items:
-                pname = names.get(item.playerId) or str(item.player)
-                if item.type in ("ADD", "TRADE") and item.to_team_id not in (None, -1):
-                    tx.adds.append((pname, str(item.to_team_id)))
-                if item.type in ("DROP", "TRADE") and item.from_team_id not in (None, -1):
-                    tx.drops.append((pname, str(item.from_team_id)))
-                for tid in (item.to_team_id, item.from_team_id):
-                    if tid not in (None, -1) and str(tid) not in tx.team_ids:
-                        tx.team_ids.append(str(tid))
-            if tx.adds or tx.drops:
-                out.append(tx)
-        return out
-
-    def _recent_activity_fallback(self) -> list[Transaction]:
-        """Older/limited leagues: last 7 days of the activity feed."""
-        try:
-            activity = self.league.recent_activity(size=50)
-        except Exception:
-            return []
-        cutoff_ms = (time.time() - 7 * 86400) * 1000
-        out = []
-        for a in activity:
-            if a.date < cutoff_ms:
-                continue
-            tx = Transaction(kind="free_agent", team_ids=[])
-            for team, action, player, *rest in a.actions:
-                tid = str(getattr(team, "team_id", "")) if team else ""
-                pname = getattr(player, "name", str(player))
-                if tid and tid not in tx.team_ids:
-                    tx.team_ids.append(tid)
-                if "TRADE" in action:
-                    tx.kind = "trade"
-                if "WAIVER" in action and tx.kind != "trade":
-                    tx.kind = "waiver"
-                    tx.bid = rest[0] if rest and rest[0] else tx.bid
-                if action in ("DROPPED", "TRADE_SENT"):
-                    tx.drops.append((pname, tid))
-                elif "ADDED" in action or action in ("TRADE_RECEIVED", "TRADED"):
-                    tx.adds.append((pname, tid))
+                pname = self._player_names.get(item.playerId) or str(item.player)
+                to_id, from_id = _team_id(item.to_team_id), _team_id(item.from_team_id)
+                if item.type in ("ADD", "TRADE") and to_id:
+                    tx.adds.append((pname, to_id))
+                if item.type in ("DROP", "TRADE") and from_id:
+                    tx.drops.append((pname, from_id))
+                tx.team_ids += [tid for tid in (to_id, from_id) if tid and tid not in tx.team_ids]
             if tx.adds or tx.drops:
                 out.append(tx)
         return out
