@@ -1,0 +1,75 @@
+"""A tiny fake 4-team Sleeper league: 5 regular-season weeks, weeks 1-3 played, now week 4."""
+
+from __future__ import annotations
+
+import pytest
+
+from fantasybot.providers.sleeper import SleeperProvider
+
+PAIRS = {1: [(1, 2), (3, 4)], 2: [(1, 3), (2, 4)], 3: [(1, 4), (2, 3)], 4: [(1, 2), (3, 4)], 5: [(1, 3), (2, 4)]}
+SCORES = {  # week -> roster_id -> points
+    1: {1: 120.5, 2: 100.0, 3: 90.0, 4: 130.0},
+    2: {1: 110.0, 2: 95.0, 3: 111.0, 4: 80.0},
+    3: {1: 140.0, 2: 99.5, 3: 100.0, 4: 70.0},
+}
+PLAYERS = {
+    f"p{r}{i}": {"full_name": f"Player {r}{i}", "position": "RB" if i < 2 else "WR", "team": "KC", "injury_status": "Questionable" if (r, i) == (2, 0) else None}
+    for r in range(1, 5)
+    for i in range(3)
+}
+
+
+def _record(rid: int) -> dict:
+    w = l = 0
+    pf = pa = 0.0
+    for week, pairs in PAIRS.items():
+        if week not in SCORES:
+            continue
+        for a, b in pairs:
+            if rid in (a, b):
+                opp = b if rid == a else a
+                me, them = SCORES[week][rid], SCORES[week][opp]
+                w += me > them
+                l += me < them
+                pf += me
+                pa += them
+    return {"wins": w, "losses": l, "ties": 0, "fpts": int(pf), "fpts_decimal": round((pf % 1) * 100), "fpts_against": int(pa), "fpts_against_decimal": round((pa % 1) * 100)}
+
+
+def fake_routes() -> dict:
+    routes = {
+        "/league/111": {"name": "Test League", "season": "2026", "sport": "nfl", "status": "in_season", "settings": {"playoff_week_start": 6, "playoff_teams": 2, "leg": 4, "waiver_type": 2}},
+        "/state/nfl": {"week": 4},
+        "/league/111/users": [{"user_id": f"u{r}", "display_name": f"owner{r}", "metadata": {"team_name": f"Team {r}"}} for r in range(1, 5)],
+        "/league/111/rosters": [{"roster_id": r, "owner_id": f"u{r}", "settings": _record(r)} for r in range(1, 5)],
+        "/players/nfl": PLAYERS,
+        "/league/111/drafts": [{"draft_id": "D1", "status": "complete", "type": "snake", "settings": {"teams": 4}}],
+        "/draft/D1/picks": [
+            {"pick_no": n, "round": (n - 1) // 4 + 1, "roster_id": (n - 1) % 4 + 1, "player_id": f"p{(n - 1) % 4 + 1}{(n - 1) // 4}",
+             "metadata": {"first_name": "Player", "last_name": f"{(n - 1) % 4 + 1}{(n - 1) // 4}", "position": "RB", "team": "KC"}}
+            for n in range(1, 9)
+        ],
+    }
+    for week, pairs in PAIRS.items():
+        entries = []
+        for mid, (a, b) in enumerate(pairs, 1):
+            for r in (a, b):
+                pts = SCORES.get(week, {}).get(r, 0)
+                entries.append({
+                    "roster_id": r, "matchup_id": mid, "points": pts,
+                    "starters": [f"p{r}0", f"p{r}1"], "players": [f"p{r}0", f"p{r}1", f"p{r}2"],
+                    "players_points": {f"p{r}0": pts * 0.6, f"p{r}1": pts * 0.4, f"p{r}2": pts * 0.5 if week in SCORES else 0},
+                })
+        routes[f"/league/111/matchups/{week}"] = entries
+        routes[f"/league/111/transactions/{week}"] = []
+    routes["/league/111/transactions/3"] = [
+        {"type": "waiver", "status": "complete", "roster_ids": [1], "adds": {"p12": 1}, "drops": {"p32": 1}, "settings": {"waiver_bid": 17}},
+        {"type": "free_agent", "status": "failed", "roster_ids": [2], "adds": {"p22": 2}},
+    ]
+    return routes
+
+
+@pytest.fixture
+def sleeper(tmp_path):
+    routes = fake_routes()
+    return SleeperProvider("111", cache_dir=tmp_path, get=lambda path: routes[path])

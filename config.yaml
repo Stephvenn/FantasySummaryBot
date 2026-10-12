@@ -1,0 +1,31 @@
+# FantasySummaryBot configuration. Secrets (webhook URLs, API keys, ESPN cookies)
+# never go here; they're GitHub repo secrets / environment variables. See README.
+
+writer:
+  model: gemini-flash-latest   # any Gemini model your free API key can use
+  temperature: 0.9
+  prompt_dir: prompts          # prompts/<report>.md, e.g. recap.md, preview.md, draft.md
+
+discord:
+  username: Fantasy Summary        # name shown on webhook posts
+  # avatar_url: https://...
+
+leagues:
+  - name: 7G Dynasty League            # used in CLI (--league my-league) and secret names (DISCORD_WEBHOOK_MY_LEAGUE)
+    platform: sleeper          # sleeper | espn
+    league_id: "1401004659988004864"
+    sport: nfl                 # nfl | nba | mlb | nhl | wnba (ESPN); nfl | nba (Sleeper)
+    reports: [recap, preview]  # which scheduled reports this league gets
+    # season: 2026             # ESPN only; defaults to the current season
+    context: |
+      A
+    reminders:
+      - 
+
+  - name: 7G ESPN Fantasy Football
+    platform: espn
+    league_id: "792227136"
+    sport: nfl
+    reports: [recap, preview]
+    season: 2026
+    # prompts: { recap: prompts/recap_spicy.md }   # per-league prompt override

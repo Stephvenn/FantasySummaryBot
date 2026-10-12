@@ -1,0 +1,71 @@
+"""ESPN adapter against a hand-built stand-in for an espn_api League object."""
+
+from types import SimpleNamespace as NS
+
+from fantasybot.providers.espn import EspnProvider
+
+RAW_SCHEDULE = [
+    {"matchupPeriodId": 1, "home": {"teamId": 1, "totalPoints": 101.5}, "away": {"teamId": 2, "totalPoints": 99}, "playoffTierType": "NONE"},
+    {"matchupPeriodId": 2, "home": {"teamId": 2, "totalPoints": 0}, "away": {"teamId": 1, "totalPoints": 0}, "playoffTierType": "NONE"},
+]
+
+
+def make_league():
+    t1 = NS(team_id=1, team_name="Alpha", owners=[{"firstName": "Ann", "lastName": "Lee"}], wins=1, losses=0, ties=0, points_for=101.5, points_against=99, roster=[NS(playerId=10, position="QB", proTeam="BUF")])
+    t2 = NS(team_id=2, team_name="Beta", owners=[], wins=0, losses=1, ties=0, points_for=99, points_against=101.5, roster=[])
+    player = lambda name, slot, pts, inj="ACTIVE": NS(name=name, position="RB", proTeam="KC", points=pts, projected_points=10.0, injuryStatus=inj, slot_position=slot)  # noqa: E731
+    box = NS(home_team=t1, home_score=101.5, home_projected=95.0, home_lineup=[player("A", "RB", 20), player("B", "BE", 25, "OUT")],
+             away_team=t2, away_score=99, away_projected=100.0, away_lineup=[player("C", "RB", 5, "QUESTIONABLE")])
+    item = lambda t, pid, frm, to: NS(type=t, playerId=pid, player="x", from_team_id=frm, to_team_id=to)  # noqa: E731
+    txs = [
+        NS(team_id=1, type="WAIVER", status="EXECUTED", bid_amount=12, items=[item("ADD", 10, -1, 1), item("DROP", 11, 1, -1)]),
+        NS(team_id=2, type="TRADE_ACCEPT", status="EXECUTED", bid_amount=0, items=[item("TRADE", 12, 2, 1), item("TRADE", 13, 1, 2)]),
+        NS(team_id=2, type="FREEAGENT", status="CANCELED", bid_amount=0, items=[item("ADD", 11, -1, 2)]),
+    ]
+    return NS(
+        year=2026, current_week=2, currentMatchupPeriod=2, scoringPeriodId=2, finalScoringPeriod=17,
+        settings=NS(name="ESPN League", scoring_type="H2H_POINTS", reg_season_count=14, playoff_team_count=4, faab=True, matchup_periods={}),
+        teams=[t1, t2],
+        espn_request=NS(league_get=lambda params: {"schedule": RAW_SCHEDULE}),
+        box_scores=lambda week: [box],
+        transactions=lambda scoring_period, types: txs,
+        player_map={10: "Josh Allen", 11: "Dropped Guy", 12: "Traded A", 13: "Traded B"},
+        draft=[NS(team=t1, playerId=10, playerName="Josh Allen", round_num=1, round_pick=1, bid_amount=0, keeper_status=False)],
+    )
+
+
+def provider():
+    return EspnProvider("1", sport="nfl", season=2026, league=make_league())
+
+
+def test_info_and_teams():
+    p = provider()
+    assert p.info().current_week == 2 and p.info().scoring == "points"
+    assert p.teams()[0].owner == "Ann Lee"
+
+
+def test_schedule():
+    s = provider().schedule()
+    assert s[0].winner() == "1" and not s[1].started
+
+
+def test_matchups_lineups():
+    m = provider().matchups(1)[0]
+    assert [p.starter for p in m.home.lineup] == [True, False]
+    assert m.home.lineup[0].injury_status is None
+    assert m.away.lineup[0].injury_status == "QUESTIONABLE"
+
+
+def test_transactions():
+    txs = provider().transactions(1)
+    assert len(txs) == 2
+    waiver, trade = txs
+    assert waiver.kind == "waiver" and waiver.bid == 12
+    assert waiver.adds == [("Josh Allen", "1")] and waiver.drops == [("Dropped Guy", "1")]
+    assert trade.kind == "trade" and set(trade.team_ids) == {"1", "2"}
+    assert ("Traded A", "1") in trade.adds and ("Traded B", "2") in trade.adds
+
+
+def test_draft():
+    d = provider().draft()
+    assert d.picks[0].player == "Josh Allen" and d.picks[0].position == "QB"

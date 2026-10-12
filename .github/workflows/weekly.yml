@@ -1,0 +1,90 @@
+name: Fantasy updates
+
+on:
+  schedule:
+    - cron: "0 14 * * 2"   # Tuesday 14:00 UTC (10am ET): last week's recap
+    - cron: "0 22 * * 4"   # Thursday 22:00 UTC (6pm ET): preview before the Thursday game
+  workflow_dispatch:
+    inputs:
+      report:
+        description: Report type (ignored when backfill is on, except recap/preview picks the weekly type)
+        type: choice
+        options: [recap, preview, draft]
+        default: recap
+      league:
+        description: League name from config.yaml, or "all"
+        default: all
+      week:
+        description: Week number (blank = auto)
+        required: false
+      backfill:
+        description: Post the draft + a recap for every week that already happened
+        type: boolean
+        default: false
+      dry_run:
+        description: Print to the log instead of posting to Discord
+        type: boolean
+        default: true
+
+# The job only needs to read the repo; the default token gets nothing else.
+permissions:
+  contents: read
+
+concurrency:
+  group: fantasybot
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Exact pins + wheels only: no package build scripts run, and no secrets exist in this step.
+      - run: pip install --only-binary=:all: -r requirements.txt
+      - id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: sleeper-players-${{ steps.day.outputs.day }}
+          restore-keys: sleeper-players-
+      - name: Run
+        # Secrets are exposed to this step only, never to the install step above.
+        env:
+          PYTHONPATH: src
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          # Extra leagues with their own channel/ESPN login: add lines like
+          # DISCORD_WEBHOOK_WORK_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_WORK_LEAGUE }}
+          # ESPN_S2_WORK_LEAGUE: ${{ secrets.ESPN_S2_WORK_LEAGUE }}
+          # ESPN_SWID_WORK_LEAGUE: ${{ secrets.ESPN_SWID_WORK_LEAGUE }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          IN_REPORT: ${{ inputs.report }}
+          IN_LEAGUE: ${{ inputs.league }}
+          IN_WEEK: ${{ inputs.week }}
+          IN_BACKFILL: ${{ inputs.backfill }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ "$EVENT" = "schedule" ]; then
+            if [ "$SCHEDULE" = "0 22 * * 4" ]; then args+=(--report preview); else args+=(--report recap); fi
+          else
+            args+=(--league "$IN_LEAGUE")
+            if [ "$IN_BACKFILL" = "true" ]; then
+              args+=(--backfill)
+              if [ "$IN_REPORT" != "draft" ]; then args+=(--report "$IN_REPORT"); fi
+            else
+              args+=(--report "$IN_REPORT")
+            fi
+            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+            if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          fi
+          python -m fantasybot "${args[@]}"
