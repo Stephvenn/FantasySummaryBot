@@ -31,6 +31,7 @@ DEFAULT_LIMITS: dict[str, dict[str, float]] = {
     "claude": {"min_interval": 5.0, "max_calls": 30},  # Claude Code on your subscription; counts toward plan limits
     "discord": {"min_interval": 2.5, "max_calls": 60},  # 30 msgs/min per channel
     "fantasycalc": {"min_interval": 2.0, "max_calls": 10},  # dynasty values; one call per format per day
+    "nflverse": {"min_interval": 0.5, "max_calls": 80},  # player model data (GitHub release files); past seasons cached forever
 }
 
 

@@ -154,6 +154,51 @@ It opens `http://127.0.0.1:8765` in your browser. Stop it with Ctrl+C.
 - **ESPN leagues need your cookies on this Mac.** Create a file named `.env` in the repo folder. Git ignores it, so it never gets committed. Add your cookies as `ESPN_S2=…` and `ESPN_SWID={…}`, the same values as the GitHub secrets.
 - **Customize:** change how it talks in `prompts/chat.md`. The trade and draft advice follow `prompts/trade.md` and `prompts/draft_plan.md`.
 
+## Player projection model (in progress)
+
+Our own model of player value, built only from free, independent [nflverse](https://github.com/nflverse/nflverse-data) data. It uses no ADP, expert rankings or trade values, so it never just echoes the market. It isn't used by the posts or tools yet.
+
+It predicts each player's season as points per game × games played, using only what's known before week 1:
+
+- **Past scoring and availability:** last season's and a 3-year weighted points per game, plus games played.
+- **Week-1 depth chart:** starter or backup. This is the strongest input.
+- **Week-1 roster status:** injured reserve, PUP, released or practice squad. It's used only for games played.
+- **Profile:** age vs. the position's prime, and draft pick.
+- **Situation:** a new team, and the week-1 Vegas implied total.
+
+Rookies get their own model: draft pick, Vegas total, depth chart.
+
+**How well it works.** The backtest walks forward: each season is predicted using only earlier seasons. Inputs were chosen on 2016–2022, and 2023–2025 is the holdout. Scores are rank correlations (1 = perfect order), and the headline group is **draftable players**: the top 32 QB / 64 RB / 80 WR / 32 TE by last season's points, plus top-64 rookies, chosen from preseason information only. The **fair baseline** repeats last season, but knows the same roster statuses and draft picks the model does.
+
+| 2023–2025 holdout | Model | Fair baseline | Repeat last season |
+|---|---|---|---|
+| Draftable players | **0.629** | 0.504 | 0.415 |
+| On the active roster at week 1 | **0.763** | 0.707 | 0.680 |
+| All relevant players (includes easy-to-rank cut and IR players) | **0.821** | 0.772 | 0.707 |
+| Points-per-game error | **2.63** | 3.02 | 3.11 |
+
+The model beat the fair baseline in every season from 2016 to 2025. An independent audit found no leakage:
+- the depth charts and roster statuses are pre-kickoff snapshots;
+- feeding in later charts inflates the score, so the test can catch a leak;
+- shuffling the depth chart removes its gain.
+
+**Tried and dropped,** because they added nothing on top of the inputs above:
+- usage shares and expected fantasy points;
+- snap share and injury-report history;
+- combine athleticism;
+- teammate competition and QB quality;
+- schedule strength and coaching changes;
+- weighting recent seasons, boosted trees, and predicting season totals directly.
+
+Most of the remaining error is games played: new injuries and lost jobs.
+
+```bash
+.venv/bin/python -m fantasybot.model.backtest            # PPR; --rec 0.5 for half PPR
+.venv/bin/python -m fantasybot.model.backtest --ablate   # what each input adds
+```
+
+The data downloads once into `.cache/`.
+
 ## Short commands
 
 Run this once to get short commands (they work from any folder):

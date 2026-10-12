@@ -1,0 +1,213 @@
+"""Walk-forward backtest: for each season, train only on earlier seasons, predict every
+fantasy-relevant player's season (points per game x games), and compare with what happened.
+
+    python -m fantasybot.model.backtest                 # PPR, 2016-2025
+    python -m fantasybot.model.backtest --rec 0.5 --from 2019
+
+Baselines:
+  fair baseline  last season's points per game and games, but told the same preseason facts the
+                 model gets: who isn't on the active roster at week 1 (they get the typical games
+                 such players play) and each rookie's draft pick (a pick-only model)
+  last season    repeat last year; every rookie gets the average rookie season
+  3-year         weighted average of the last three seasons
+
+Rank correlation (Spearman of projected vs actual season points, 1 = perfect) for three groups,
+all chosen from preseason information only:
+  draftable   the players fantasy drafts are about: the top 32 QB / 64 RB / 80 WR / 32 TE by last
+              season's points, plus rookies drafted in the top 64. The hardest and the headline.
+  active      everyone on an active roster going into week 1
+  all         every fantasy-relevant player, including the cut, injured and practice-squad ones
+              who are easy to rank last
+Plus ppg error (average miss in points per game, players with 4+ games) and top-N hit (share
+of the predicted top 12 QB/TE, 24 RB, 30 WR who finished top N).
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+from collections import defaultdict
+from statistics import mean
+
+from ..net import DiskCache, budget
+from .data import depth_chart, games, week1_rosters, weekly_stats
+from .features import Row, SeasonData, attach_outcomes, build_rows, season_games
+from .fit import MIN_GAMES, MIN_ROWS, POSITIONS, Projector, Ridge
+
+TOP_N = {"QB": 12, "RB": 24, "WR": 30, "TE": 12}
+DRAFTABLE = {"QB": 32, "RB": 64, "WR": 80, "TE": 32}  # veterans, by last season's points
+DRAFTABLE_ROOKIE_PICK = 64
+FIRST_DATA = 2010
+FIRST_TRAIN = 2013  # needs three seasons of history behind it
+
+
+def _ranks(xs: list[float]) -> list[float]:
+    order = sorted(range(len(xs)), key=lambda i: xs[i])
+    ranks = [0.0] * len(xs)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            ranks[order[k]] = (i + j) / 2
+        i = j + 1
+    return ranks
+
+
+def spearman(a: list[float], b: list[float]) -> float:
+    ra, rb = _ranks(a), _ranks(b)
+    ma, mb = mean(ra), mean(rb)
+    cov = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    var = (sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb)) ** 0.5
+    return cov / var if var else 0.0
+
+
+def last_season_points(r: Row) -> float:
+    return r.x.get("ppg1", 0.0) * r.x.get("games1", 0.0) * season_games(r.season - 1)
+
+
+def draftable(rows: list[Row], pos: str) -> list[Row]:
+    vets = sorted((r for r in rows if r.pos == pos and not r.rookie), key=lambda r: -last_season_points(r))[: DRAFTABLE[pos]]
+    rookies = [r for r in rows if r.pos == pos and r.rookie and r.x["pick"] <= math.log(DRAFTABLE_ROOKIE_PICK)]
+    return vets + rookies
+
+
+def baselines(train: list[Row]) -> dict[str, callable]:
+    """Simple rules to beat."""
+    rookie_ppg = {p: mean([r.ppg for r in train if r.pos == p and r.rookie and (r.games or 0) >= MIN_GAMES] or [0]) for p in POSITIONS}
+    rookie_g = {p: mean([(r.games or 0) / season_games(r.season) for r in train if r.pos == p and r.rookie] or [0.5]) for p in POSITIONS}
+    # Fair baseline: the typical games share of players not active at week 1, and a pick-only rookie model.
+    inactive_g = {p: mean([(r.games or 0) / season_games(r.season) for r in train if r.pos == p and not r.rookie and r.x["inactive"]] or [0.3])
+                  for p in POSITIONS}
+    by_pick = {}
+    for p in POSITIONS:
+        rk = [r for r in train if r.pos == p and r.rookie]
+        scored = [r for r in rk if (r.games or 0) >= MIN_GAMES]
+        if len(scored) >= MIN_ROWS:
+            by_pick[p] = (Ridge(("pick",)).fit([r.x for r in scored], [r.ppg for r in scored]),
+                          Ridge(("pick",)).fit([r.x for r in rk], [(r.games or 0) / season_games(r.season) for r in rk]))
+
+    def last(r: Row):
+        if r.rookie:
+            return rookie_ppg[r.pos], rookie_g[r.pos] * season_games(r.season)
+        return r.x["ppg1"] or r.x["ppg3"], max(r.x["games1"], 0.25) * season_games(r.season)
+
+    def three(r: Row):
+        if r.rookie:
+            return rookie_ppg[r.pos], rookie_g[r.pos] * season_games(r.season)
+        return r.x["ppg3"], r.x["games3"] * season_games(r.season)
+
+    def fair(r: Row):
+        if r.rookie and r.pos in by_pick:
+            ppg_m, games_m = by_pick[r.pos]
+            return max(0.0, ppg_m.predict(r.x)), min(1.0, max(0.0, games_m.predict(r.x))) * season_games(r.season)
+        ppg, games = last(r)
+        return ppg, (inactive_g[r.pos] * season_games(r.season) if r.x["inactive"] else games)
+
+    return {"fair baseline": fair, "last season": last, "3-year": three}
+
+
+def evaluate(rows: list[Row], predict: dict[str, callable]) -> dict[str, dict[str, dict[str, float]]]:
+    """Metrics per method per position for one season."""
+    out: dict[str, dict[str, dict[str, float]]] = defaultdict(dict)
+    for pos in POSITIONS:
+        group = [r for r in rows if r.pos == pos]
+        n = TOP_N[pos]
+        preds = {m: {r.id: f(r) for r in group} for m, f in predict.items()}
+        actual_top = {r.id for r in sorted(group, key=lambda r: -(r.total or 0))[:n]}
+        populations = {"draftable": draftable(rows, pos), "active": [r for r in group if not r.x["inactive"]], "all": group}
+        for m, p in preds.items():
+            total = lambda rs: [p[r.id][0] * p[r.id][1] for r in rs]  # noqa: E731
+            scored = [r for r in group if (r.games or 0) >= MIN_GAMES]
+            top = {pid for pid in sorted(p, key=lambda i: -(p[i][0] * p[i][1]))[:n]}
+            out[m][pos] = {
+                **{name: spearman(total(rs), [r.total or 0 for r in rs]) for name, rs in populations.items()},
+                "ppg error": mean(abs(p[r.id][0] - r.ppg) for r in scored) if scored else 0.0,
+                "top-N hit": len(top & actual_top) / n,
+            }
+    return out
+
+
+def load(seasons: range, rec: float, cache: DiskCache) -> tuple[dict[int, SeasonData], dict[int, dict]]:
+    sched = games(cache)
+    rosters = {s: week1_rosters(s, cache) for s in seasons}
+    kickoff = {s: min((g["gameday"] for g in sched if int(g["season"]) == s and g["gameday"]), default=f"{s}-09-05") for s in seasons}
+    data = {s: SeasonData(s, weekly_stats(s, cache), sched, rec, depth_chart(s, kickoff[s], cache)) for s in seasons}
+    return data, rosters
+
+
+FEATURE_GROUPS = {
+    "depth chart (starter or backup)": ("depth", "starter"),
+    "roster status (reserve, released, practice squad)": ("inactive",),
+    "availability (games played)": ("games1", "games3"),
+    "draft pick": ("pick",),
+    "age": ("age_dev", "age_over"),
+    "team change and Vegas total": ("team_change", "implied"),
+}
+
+
+def run(first: int, last: int, rec: float, cache: DiskCache, drop: tuple[str, ...] = ()) -> dict:
+    data, rosters = load(range(FIRST_DATA, last + 1), rec, cache)
+    rows_by_season = {}
+    for s in range(FIRST_TRAIN, last + 1):
+        history = {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}
+        rows = build_rows(s, history, rosters[s], data[s])
+        attach_outcomes(rows, data[s])
+        rows_by_season[s] = rows
+
+    results, model = {}, None
+    for s in range(first, last + 1):
+        train = [r for y, rows in rows_by_season.items() if y < s for r in rows]
+        model = Projector(drop=drop).fit(train)
+        methods = {"model": model.project, **baselines(train)}
+        results[s] = evaluate(rows_by_season[s], methods)
+    return {"results": results, "model": model, "rows": rows_by_season}
+
+
+def report(results: dict) -> str:
+    methods = list(next(iter(results.values())))
+    lines = []
+    for metric, better in (("draftable", "rank corr, higher"), ("active", "rank corr, higher"), ("all", "rank corr, higher"),
+                           ("ppg error", "lower"), ("top-N hit", "higher")):
+        lines.append(f"\n{metric} ({better} is better), average over {len(results)} seasons")
+        lines.append(f"{'':14}" + "".join(f"{p:>8}" for p in POSITIONS) + f"{'all':>8}")
+        for m in methods:
+            vals = [mean(results[s][m][p][metric] for s in results) for p in POSITIONS]
+            lines.append(f"{m:14}" + "".join(f"{v:8.3f}" for v in vals) + f"{mean(vals):8.3f}")
+    lines.append("\ndraftable rank corr by season (all positions)")
+    lines.append(f"{'':14}" + "".join(f"{s:>7}" for s in results))
+    for m in methods:
+        lines.append(f"{m:14}" + "".join(f"{mean(results[s][m][p]['draftable'] for p in POSITIONS):7.3f}" for s in results))
+    return "\n".join(lines)
+
+
+def _score(results: dict, population: str = "draftable") -> float:
+    return mean(results[s]["model"][p][population] for s in results for p in POSITIONS)
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(prog="fantasybot.model.backtest", description="Backtest the player projection model")
+    p.add_argument("--from", dest="first", type=int, default=2016)
+    p.add_argument("--to", dest="last", type=int, default=2025)
+    p.add_argument("--rec", type=float, default=1.0, help="points per reception (1 = PPR)")
+    p.add_argument("--ablate", action="store_true", help="also re-run without each feature group, to see what helps")
+    args = p.parse_args(argv)
+    out = run(args.first, args.last, args.rec, DiskCache())
+    print(report(out["results"]))
+    if args.ablate:
+        base = _score(out["results"])
+        print("\nWithout each feature group (change in rank corr, draftable / all; negative = the group helps):")
+        for name, feats in FEATURE_GROUPS.items():
+            res = run(args.first, args.last, args.rec, DiskCache(), feats)["results"]
+            print(f"  {name:52} {_score(res) - base:+.4f} / {_score(res, 'all') - _score(out['results'], 'all'):+.4f}")
+    print("\nWhat the latest model leans on (points per game, one standard deviation of each feature):")
+    for pos in POSITIONS:
+        m = out["model"].models.get((pos, "vet", "ppg"))
+        if m:
+            print(f"  {pos}: " + ", ".join(f"{k} {v:+}" for k, v in list(m.weights().items())[:6]))
+    print("\n" + budget.summary())
+
+
+if __name__ == "__main__":
+    main()
