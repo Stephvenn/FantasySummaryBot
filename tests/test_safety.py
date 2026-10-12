@@ -156,8 +156,8 @@ def test_claude_code_runs_locked_down():
 
     seen = {}
 
-    def fake_run(cmd, input, capture_output, text, timeout, cwd):
-        seen.update(cmd=cmd, input=input, cwd=cwd)
+    def fake_run(cmd, input, capture_output, text, timeout, cwd, env):
+        seen.update(cmd=cmd, input=input, cwd=cwd, env=env)
         return NS(returncode=0, stdout="  the post \n", stderr="")
 
     assert claude_code.write("SYS", "DATA", "sonnet", sleep=lambda s: None, run=fake_run) == "the post"
@@ -165,6 +165,16 @@ def test_claude_code_runs_locked_down():
     assert cmd[:2] == ["claude", "-p"] and cmd[cmd.index("--tools") + 1] == ""  # no tools at all
     assert "--strict-mcp-config" in cmd and cmd[cmd.index("--system-prompt") + 1] == "SYS"
     assert seen["input"] == "DATA" and "FantasySummaryBot" not in seen["cwd"]  # runs outside the repo
+
+
+def test_claude_token_line_breaks_are_removed(monkeypatch):
+    from fantasybot.writer import claude_code
+
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-abc\ndef \n")
+    seen = {}
+    ok = lambda cmd, **kw: seen.update(kw) or NS(returncode=0, stdout="post", stderr="")  # noqa: E731
+    claude_code.write("s", "u", "sonnet", sleep=lambda s: None, run=ok)
+    assert seen["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "sk-ant-oat01-abcdef"
 
 
 def test_claude_code_failure_is_redacted(monkeypatch):

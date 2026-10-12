@@ -11,6 +11,7 @@ empty temp directory, so it can only read the prompt and write text back.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -25,6 +26,15 @@ TIMEOUT = 300
 
 def available() -> bool:
     return shutil.which("claude") is not None
+
+
+def _env() -> dict[str, str]:
+    """Copy of the environment with the login token cleaned up: tokens pasted into a
+    secret often pick up a line break where the terminal wrapped them."""
+    env = dict(os.environ)
+    if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = "".join(env["CLAUDE_CODE_OAUTH_TOKEN"].split())
+    return env
 
 
 def write(system: str, user: str, model: str, temperature: float | None = None, sleep=time.sleep, run=subprocess.run) -> str:
@@ -43,7 +53,7 @@ def write(system: str, user: str, model: str, temperature: float | None = None, 
         budget.spend("claude", sleep)
         try:
             with tempfile.TemporaryDirectory() as empty_dir:
-                r = run(cmd, input=user, capture_output=True, text=True, timeout=TIMEOUT, cwd=empty_dir)
+                r = run(cmd, input=user, capture_output=True, text=True, timeout=TIMEOUT, cwd=empty_dir, env=_env())
         except (subprocess.TimeoutExpired, OSError) as e:
             last_err = type(e).__name__
         else:
