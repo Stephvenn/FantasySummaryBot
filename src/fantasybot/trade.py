@@ -51,11 +51,12 @@ def pick_league(cfg: Config, name: str | None) -> LeagueConfig:
     raise LookupError(f"which league? {', '.join(x.name for x in cfg.leagues)}")
 
 
-def load_league(cfg: Config, name: str | None) -> LeagueData:
+def load_league(cfg: Config, name: str | None, values: str | None = None) -> LeagueData:
+    """`values` overrides the league's `values` setting (fantasycalc or model)."""
     lg = pick_league(cfg, name)
     provider = make_provider(lg)
     dynasty = lg.is_dynasty(provider)
-    info, teams, assets = dynasty_assets(provider, dynasty)
+    info, teams, assets = dynasty_assets(provider, dynasty, values or lg.values)
     return LeagueData(lg, provider, info, teams, assets, dynasty)
 
 
@@ -143,12 +144,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--find", action="store_true", help="suggest fair trades that fill your needs")
     p.add_argument("--no-llm", action="store_true", help="numbers only, no AI verdict")
     p.add_argument("--json", action="store_true", help="print the raw analysis as JSON")
+    p.add_argument("--values", choices=("fantasycalc", "model"), help="value source (default: the league's `values` setting)")
     args = p.parse_args(argv)
 
     cfg = load_config(args.config)
     budget.configure(cfg.limits)
     try:
-        data = load_league(cfg, args.league)
+        data = load_league(cfg, args.league, args.values)
         team = args.team or data.lg.my_team or p.error("--team is required (or set my_team for this league in config.yaml)")
         if args.find:
             facts = idea_facts(data, team, args.partner)

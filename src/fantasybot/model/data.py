@@ -135,3 +135,17 @@ def depth_chart(season: int, kickoff: str, cache: DiskCache) -> dict[str, int]:
                 out[r["gsis_id"]] = min(out.get(r["gsis_id"], 9), int(_num(r["depth_team"]) or 9))
         return out
     return cache.get_or_fetch(f"nflverse-depth-v2-{season}", fetch, max_age=_max_age(season), service="nflverse")
+
+
+def latest_status(season: int, cache: DiskCache) -> dict[str, dict]:
+    """Each player's most recent roster week this season: team and status (ACT, RES, CUT, ...), by player id."""
+    def fetch() -> dict[str, dict]:
+        out: dict[str, dict] = {}
+        for r in _rows(f"weekly_rosters/roster_weekly_{season}.csv"):
+            if not r["gsis_id"] or r["position"] not in POSITIONS | {"FB"} or r.get("game_type", "REG") != "REG":
+                continue
+            week = int(_num(r["week"]))
+            if r["gsis_id"] not in out or out[r["gsis_id"]]["week"] <= week:
+                out[r["gsis_id"]] = {"week": week, "team": team_code(r["team"]), "status": r["status"]}
+        return out
+    return cache.get_or_fetch(f"nflverse-status-{season}", fetch, max_age=_max_age(season), service="nflverse")

@@ -110,6 +110,17 @@ def fake_fantasycalc(params):
 
 
 @pytest.fixture(autouse=True)
+def no_real_nflverse(monkeypatch):
+    """The player model's data (nflverse downloads) is never fetched in tests."""
+    from fantasybot.model import data
+
+    def offline(path):
+        raise ConnectionError(f"tests don't download {path}")
+
+    monkeypatch.setattr(data, "_rows", offline)
+
+
+@pytest.fixture(autouse=True)
 def no_real_fantasycalc(monkeypatch):
     from fantasybot import values
 

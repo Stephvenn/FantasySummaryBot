@@ -7,6 +7,7 @@ Edit this file to change the briefing; the bot sends it to the AI unchanged.
 - `buy_low_targets`: players at your need positions whose value fell this month, on teams likely to sell.
 - `best_trade_partners`: teams whose surplus matches your needs and vice versa.
 - `watchlist`: players you asked to track: value, 30-day trend, and who has them.
+- `model_vs_market`: where our own projection model and the market disagree, in position ranks (positive gap = the model likes him more): sell-high candidates on your team and buy-low targets elsewhere.
 
 ## What to write
 1. `# 📋 Your Week N Briefing`
@@ -15,6 +16,7 @@ Edit this file to change the briefing; the bot sends it to the AI unchanged.
 4. `## 📉 Buy Low`: up to 3 targets and who to call.
 5. `## 🤝 Trade Partners`: the best fit in one or two lines.
 6. `## 👀 Watchlist`: one line per player, only if present.
+7. `## 🧮 Model vs Market`: up to 2 sell-high and 2 buy-low names, one line each, only if present.
 
 ## Rules
 - Use only the data. Never invent injuries, news, projections or values.

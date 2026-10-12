@@ -154,9 +154,22 @@ It opens `http://127.0.0.1:8765` in your browser. Stop it with Ctrl+C.
 - **ESPN leagues need your cookies on this Mac.** Create a file named `.env` in the repo folder. Git ignores it, so it never gets committed. Add your cookies as `ESPN_S2=…` and `ESPN_SWID={…}`, the same values as the GitHub secrets.
 - **Customize:** change how it talks in `prompts/chat.md`. The trade and draft advice follow `prompts/trade.md` and `prompts/draft_plan.md`.
 
-## Player projection model (in progress)
+## Player projection model
 
-Our own model of player value, built only from free, independent [nflverse](https://github.com/nflverse/nflverse-data) data. It uses no ADP, expert rankings or trade values, so it never just echoes the market. It isn't used by the posts or tools yet.
+Our own model of player value, built only from free, independent [nflverse](https://github.com/nflverse/nflverse-data) data. It uses no ADP, expert rankings or trade values, so it never just echoes the market.
+
+**Using it**
+- **As a league's value source:** add `values: model` to a league in `config.yaml`. The trade tool, draft planner, waiver targets, lineup check and Dynasty Outlook then use the model instead of FantasyCalc. For a one-off, use `--values model` on `fantasy-trade` or `fantasy-draft`.
+- **Model vs. market:** ask the chat "where does the model disagree with the market?". It lists sell-high candidates on your team and buy-low targets elsewhere, measured in position ranks. Your personal briefing includes this too.
+- **During the season:** each player's projection blends in what he has actually scored and how many games he has played, plus his current roster status.
+  - **Tuning:** backtested on past seasons. Actual scoring counts as much as the preseason projection after 3 games, and actual availability after 4 weeks.
+  - **Result:** the rest-of-season ranking after week 6 improves from 0.52 (preseason only) to 0.64.
+- **How it turns into value:**
+  - **This season:** expected points above a realistic replacement, meaning the best player still available after teams fill their rosters for your league's lineup and bench. In superflex, stashed quarterbacks make the free QB far worse.
+  - **Uncertainty:** "Expected" counts the range of outcomes. A player near replacement keeps his upside, so he still has value.
+  - **Dynasty:** adds the next four seasons. Each is aged on curves fitted from real careers since 2010 (RBs decline from about 27–28, WRs from 28–29, QBs stay flat into their mid-30s) and discounted for uncertainty.
+  - **Rookie picks:** valued as the rookie the model expects at that spot.
+  - **Scale:** the league's best player is 10,000.
 
 It predicts each player's season as points per game × games played, using only what's known before week 1:
 
@@ -195,6 +208,7 @@ Most of the remaining error is games played: new injuries and lost jobs.
 ```bash
 .venv/bin/python -m fantasybot.model.backtest            # PPR; --rec 0.5 for half PPR
 .venv/bin/python -m fantasybot.model.backtest --ablate   # what each input adds
+.venv/bin/python -m fantasybot.model.backtest --inseason # tune in-season blending
 ```
 
 The data downloads once into `.cache/`.

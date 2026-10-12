@@ -31,7 +31,7 @@ from statistics import mean
 
 from ..net import DiskCache, budget
 from .data import depth_chart, games, week1_rosters, weekly_stats
-from .features import Row, SeasonData, attach_outcomes, build_rows, season_games
+from .features import Row, SeasonData, attach_outcomes, build_rows, points, season_games
 from .fit import MIN_GAMES, MIN_ROWS, POSITIONS, Projector, Ridge
 
 TOP_N = {"QB": 12, "RB": 24, "WR": 30, "TE": 12}
@@ -165,6 +165,45 @@ def run(first: int, last: int, rec: float, cache: DiskCache, drop: tuple[str, ..
     return {"results": results, "model": model, "rows": rows_by_season}
 
 
+def inseason(first: int, last: int, rec: float, cache: DiskCache, cut_weeks=(4, 6, 9), priors=(0, 1, 2, 3, 4, 6, 1000),
+             share_priors=(0, 4, 8, 16, 1000)) -> dict:
+    """How much weight a player's actual scoring should get against his preseason projection.
+    For each season, cut it after week w, predict the rest of the season as
+    blend_ppg(preseason ppg, points so far, games so far, prior) x games share x weeks left, where
+    the games share blends the preseason share with the share of games played so far (`share_priors`,
+    in weeks, the same way),
+    and score the ranking of rest-of-season points over the draftable group. prior 0 = actual only,
+    1000 = preseason only."""
+    from .project import blend_ppg, blend_share
+
+    data, rosters = load(range(FIRST_DATA, last + 1), rec, cache)
+    rows_by_season = {}
+    for s in range(FIRST_TRAIN, last + 1):
+        rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
+        attach_outcomes(rows, data[s])
+        rows_by_season[s] = rows
+    scores: dict[tuple[int, float], list[float]] = defaultdict(list)
+    for s in range(first, last + 1):
+        model = Projector().fit([r for y, rows in rows_by_season.items() if y < s for r in rows])
+        weekly: dict[str, dict[int, float]] = defaultdict(dict)
+        for r in weekly_stats(s, cache):
+            weekly[r["id"]][r["week"]] = points(r, rec)
+        for w in cut_weeks:
+            for pos in POSITIONS:
+                pool = draftable(rows_by_season[s], pos)
+                actual = [sum(v for wk, v in weekly[r.id].items() if wk > w) for r in pool]
+                for k in priors:
+                    for g in share_priors:
+                        pred = []
+                        for r in pool:
+                            ppg, games_ = model.project(r)
+                            so_far = [v for wk, v in weekly[r.id].items() if wk <= w]
+                            share = blend_share(games_ / season_games(s), len(so_far), w, g)
+                            pred.append(blend_ppg(ppg, sum(so_far), len(so_far), k) * share * (season_games(s) + 1 - w))
+                        scores[(w, k, g)].append(spearman(pred, actual))
+    return {key: mean(v) for key, v in scores.items()}
+
+
 def report(results: dict) -> str:
     methods = list(next(iter(results.values())))
     lines = []
@@ -192,7 +231,17 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--to", dest="last", type=int, default=2025)
     p.add_argument("--rec", type=float, default=1.0, help="points per reception (1 = PPR)")
     p.add_argument("--ablate", action="store_true", help="also re-run without each feature group, to see what helps")
+    p.add_argument("--inseason", action="store_true", help="tune how actual scoring is blended in during the season")
     args = p.parse_args(argv)
+    if args.inseason:
+        res = inseason(args.first, args.last, args.rec, DiskCache())
+        weeks = sorted({w for w, _, _ in res})
+        print("Rest-of-season rank corr (draftable) after week w, by ppg prior and games-share prior (0 = actual only, 1000 = preseason only)")
+        print(f"{'ppg':>5}{'share':>7}" + "".join(f"{'wk ' + str(w):>8}" for w in weeks) + f"{'mean':>8}")
+        for k, g in sorted({(k, g) for _, k, g in res}):
+            vals = [res[(w, k, g)] for w in weeks]
+            print(f"{k:>5}{g:>7}" + "".join(f"{v:8.3f}" for v in vals) + f"{mean(vals):8.3f}")
+        return
     out = run(args.first, args.last, args.rec, DiskCache())
     print(report(out["results"]))
     if args.ablate:

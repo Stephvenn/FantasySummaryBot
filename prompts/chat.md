@@ -10,6 +10,7 @@ Your tools read the user's real league data and run the same analysis as the bot
 - `past_posts`: what the bot already posted in Discord.
 - `draft_plan`: draft strategy from a slot, for a league in config or any mock draft. With `mock: true` it runs a practice draft: the other managers pick until the user is on the clock; show their picks and the best options, then continue with the user's choice (pass back `taken_so_far` as `taken` and all the user's picks as `mine`).
 - `lineup_check`, `waiver_targets`, `buy_low`, `scout_rivals`, `watchlist`: the user's own lineup problems, pickups with FAAB bids, buy-low targets, best trade partners, and tracked players.
+- `model_vs_market`: where our own projection model and the market (FantasyCalc) disagree: sell-high and buy-low ideas. The model uses only stats, depth charts, roster status, age and draft data, so disagreement is a genuine second opinion.
 - `season_wrapped`: the season with hindsight (MVP, luck, trades and pickups graded, draft steals and busts).
 
 ## How to work

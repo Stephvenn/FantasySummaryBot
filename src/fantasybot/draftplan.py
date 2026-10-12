@@ -47,6 +47,7 @@ def plan_facts(
     taken: list[str] = (),
     mine: list[str] = (),
     mock: bool = False,
+    values: str | None = None,
 ) -> dict:
     """Anything not given comes from the league (when one is named), else common defaults.
     With `mock`, the other managers make their picks until you're on the clock (a practice draft):
@@ -79,7 +80,9 @@ def plan_facts(
         ppr=ppr if ppr is not None else (info.ppr if info else 1.0),
     )
     fmt = info or LeagueInfo(name="Mock draft", platform="sleeper", sport="nfl", season=0, current_week=0, reg_season_weeks=0, playoff_teams=0)
-    book = load_values(replace(fmt, superflex=setup.superflex, ppr=setup.ppr), n_teams, cache, dynasty=setup.dynasty)
+    source = values or (lg.values if lg else "fantasycalc")
+    book = load_values(replace(fmt, superflex=setup.superflex, ppr=setup.ppr, lineup=setup.lineup), n_teams, cache,
+                       dynasty=setup.dynasty, source=source)
 
     # A short dynasty draft after the startup is a rookie draft: only the newest class.
     if rookies_only is None:
@@ -149,6 +152,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--rookies", action="store_true", help="rookie draft: only the newest rookie class")
     p.add_argument("--taken", help="players already drafted by other teams, comma-separated")
     p.add_argument("--mine", help="players you've already drafted, comma-separated")
+    p.add_argument("--values", choices=("fantasycalc", "model"), help="value source (default: the league's `values` setting)")
     p.add_argument("--no-llm", action="store_true")
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
@@ -159,7 +163,7 @@ def main(argv: list[str] | None = None) -> None:
         facts = plan_facts(
             cfg, args.league, args.team, args.slot, args.teams, args.rounds, "linear" if args.linear else None,
             args.third_round_reversal or None, split_list(args.lineup) or None, args.superflex or None, args.ppr,
-            args.dynasty or None, args.rookies or None, split_list(args.taken), split_list(args.mine),
+            args.dynasty or None, args.rookies or None, split_list(args.taken), split_list(args.mine), values=args.values,
         )
     except LookupError as e:
         sys.exit(f"error: {e}")

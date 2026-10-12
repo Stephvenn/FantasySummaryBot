@@ -68,3 +68,44 @@ def test_rosters_treat_late_signings_as_free_agents(monkeypatch, tmp_path):
     assert out["a"]["status"] == "ACT" and out["b"]["status"] == "RES"
     assert out["c"]["status"] == "FA" and out["c"]["team"] == ""  # signed mid-season: unknown before week 1
     assert out["d"]["status"] == "ACT" and out["d"]["team"] == "B"
+
+
+def test_inseason_blending():
+    from fantasybot.model.project import blend_ppg, blend_share
+
+    assert blend_ppg(15.0, 0.0, 0) == 15.0  # nothing played yet: the preseason projection
+    assert blend_ppg(15.0, 5 * 25.0, 5, prior_games=3) == (15 * 3 + 125) / 8  # actual games outweigh the prior
+    assert blend_share(0.9, 0, 5, prior_weeks=4) == 0.9 * 4 / 9  # missed every game so far
+
+
+def test_value_above_replacement_counts_upside():
+    from fantasybot.model.value import expected_above
+
+    assert expected_above(100, 0, 80) == 20 and expected_above(70, 0, 80) == 0
+    near = expected_above(80, 30, 80)
+    assert 10 < near < 13  # at replacement, but could finish well above it (sd x 0.399)
+    assert expected_above(150, 30, 80) > expected_above(120, 30, 80) > near
+
+
+def test_replacement_reflects_lineup_and_bench():
+    from fantasybot.model.value import replacement
+    from fantasybot.models import LeagueInfo
+
+    players = [{"id": f"{pos}{i}", "pos": pos, "x": 300 - 5 * i} for pos in ("QB", "RB", "WR", "TE") for i in range(60)]
+    base = dict(name="L", platform="sleeper", sport="nfl", season=2026, current_week=1, reg_season_weeks=14, playoff_teams=6)
+    one_qb = LeagueInfo(**base, lineup=("QB", "RB", "RB", "WR", "WR", "TE", "FLEX"), roster_size=14, starter_slots=7)
+    superflex = LeagueInfo(**base, lineup=("QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "SUPER_FLEX"), roster_size=16, starter_slots=8)
+    r1, r2 = replacement(players, "x", one_qb, 10), replacement(players, "x", superflex, 10)
+    assert r2["QB"] < r1["QB"]  # superflex: teams roster far more QBs, so the free one is worse
+    assert r1["QB"] == 300 - 5 * 20  # 10 starting QBs x (14 / 7) bench depth = 20 rostered
+
+
+def test_market_gaps():
+    from fantasybot.model.value import model_vs_market
+    from fantasybot.values import PlayerValue, ValueBook
+
+    def book(order):
+        return ValueBook(players={pid: PlayerValue(pid, "WR", value=100 - i, redraft=0) for i, pid in enumerate(order)})
+
+    gaps = {g["id"]: g["gap"] for g in model_vs_market(book(["c", "a", "b"]), book(["a", "b", "c"]))}
+    assert gaps == {"c": 2, "a": -1, "b": -1}  # the model has c 2 spots higher than the market

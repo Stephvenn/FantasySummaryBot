@@ -58,6 +58,7 @@ TOOL_STATUS = {
     "scout_rivals": "Scouting the league",
     "watchlist": "Checking your watchlist",
     "season_wrapped": "Reviewing the whole season",
+    "model_vs_market": "Comparing our model with the market",
 }
 GIT_TIMEOUT = 60
 

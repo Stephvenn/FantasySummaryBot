@@ -26,6 +26,7 @@ class LeagueConfig:
     dynasty: bool | None = None  # None = detect from the platform (Sleeper marks dynasty leagues)
     my_team: str | None = None  # your team's name: the default side for the trade tool, chat and personal report
     watchlist: list[str] = field(default_factory=list)  # players to track in your personal report
+    values: str = "fantasycalc"  # player values for trades, drafts, waivers and the outlook: fantasycalc (market) or model (ours)
 
     @property
     def env_key(self) -> str:
@@ -123,6 +124,8 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         lg["league_id"] = str(lg["league_id"])
         lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]  # skip blank "- " entries
         lg["context"] = (lg.get("context") or "").strip()
+        if lg.get("values", "fantasycalc") not in ("fantasycalc", "model"):
+            raise SystemExit(f"{lg['name']}: values must be fantasycalc or model, not {lg['values']!r}")
         leagues.append(LeagueConfig(**lg))
     history = raw.get("history") or {}
     writers = writer.get("provider") or ["gemini"]

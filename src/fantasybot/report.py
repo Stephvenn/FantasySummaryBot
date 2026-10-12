@@ -133,16 +133,17 @@ def build_facts(
         if league is None:
             raise LookupError("the personal report needs the league's config (my_team, watchlist)")
         return personal_facts(provider, league, dynasty, week)
+    source = league.values if league else "fantasycalc"
     if report == "draft":
         facts = _draft_facts(provider)
     elif report == "wrapped":
         facts = wrapped_facts(provider)
     elif report == "dynasty":
-        facts = dynasty_facts(provider, resolve_week(provider, report, week))
+        facts = dynasty_facts(provider, resolve_week(provider, report, week), source)
     else:
         facts = _week_facts(provider, report, resolve_week(provider, report, week), reminders)
         if dynasty and report == "recap" and not facts["league"].get("historical"):
-            add_dynasty_watch(provider, facts)
+            add_dynasty_watch(provider, facts, source)
     if extra_context:
         facts["commissioner_notes"] = extra_context
     return facts

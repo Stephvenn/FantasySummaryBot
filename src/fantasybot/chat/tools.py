@@ -71,7 +71,7 @@ class Tools:
         data = self._league(league)
         team = self._team(data, team)
         return self._cached(f"personal:{data.lg.name}:{team}", lambda: Personal(
-            data.provider, team, data.dynasty, loaded=(data.info, data.teams, data.assets)))
+            data.provider, team, data.dynasty, loaded=(data.info, data.teams, data.assets), source=data.lg.values))
 
     def _team(self, data, team: str | None) -> str:
         team = team or data.lg.my_team
@@ -137,6 +137,9 @@ class Tools:
             return "No players given, and no watchlist in config.yaml for this league."
         return self._personal(league).watchlist(names)
 
+    def model_vs_market(self, league: str | None = None, team: str | None = None) -> Any:
+        return self._personal(league, team).market_gaps()
+
     def season_wrapped(self, league: str | None = None) -> Any:
         data = self._league(league)
         return self._cached(f"wrapped:{data.lg.name}", lambda: wrapped_facts(data.provider))
@@ -184,6 +187,11 @@ SPECS: dict[str, tuple[str, dict]] = {
     "scout_rivals": ("Every rival's needs, surplus and buyer/seller mode, ranked by how well they match the user as a trade partner.",
                      _schema(league=LEAGUE, team=TEAM)),
     "watchlist": ("Value, 30-day trend and current team for players (default: the watchlist in config.yaml).", _schema(players=_list, league=LEAGUE)),
+    "model_vs_market": (
+        "Where our own projection model and the market (FantasyCalc) disagree most, in position ranks: "
+        "sell-high candidates on the user's team, buy-low targets elsewhere. Positive gap = the model likes him more.",
+        _schema(league=LEAGUE, team=TEAM),
+    ),
     "season_wrapped": ("The season so far with hindsight: awards, MVP, luck, schedule swaps, rivalries, trades and pickups graded, "
                        "draft steals and busts, a card per team.", _schema(league=LEAGUE)),
 }

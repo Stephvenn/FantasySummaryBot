@@ -66,9 +66,18 @@ def _http_values(params: dict[str, Any]) -> list[dict]:
     return r.json()
 
 
+SOURCES = ("fantasycalc", "model")
+
+
 def load_values(
-    info: LeagueInfo, teams: int, cache: DiskCache, fetch: Callable[[dict], list[dict]] | None = None, dynasty: bool = True
+    info: LeagueInfo, teams: int, cache: DiskCache, fetch: Callable[[dict], list[dict]] | None = None, dynasty: bool = True,
+    source: str = "fantasycalc",
 ) -> ValueBook:
+    """Player and pick values for a league format: the market's (FantasyCalc) or our own model's (model/value.py)."""
+    if source == "model":
+        from .model.value import model_book
+
+        return model_book(info, teams, cache, dynasty)
     fetch = fetch or _http_values
     params = _query(info, teams, dynasty)
     key = "fantasycalc-" + "-".join(f"{k}{v}" for k, v in sorted(params.items()))
