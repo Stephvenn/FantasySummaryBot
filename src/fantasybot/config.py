@@ -9,6 +9,9 @@ from pathlib import Path
 import yaml
 
 
+PRIVATE_REPORTS = {"personal"}  # for you only (lineup check, waiver targets, ...); run on your computer, never on GitHub
+
+
 @dataclass
 class LeagueConfig:
     name: str
@@ -20,6 +23,9 @@ class LeagueConfig:
     context: str = ""
     reminders: list[str] = field(default_factory=list)
     prompts: dict[str, str] = field(default_factory=dict)
+    dynasty: bool | None = None  # None = detect from the platform (Sleeper marks dynasty leagues)
+    my_team: str | None = None  # your team's name: the default side for the trade tool, chat and personal report
+    watchlist: list[str] = field(default_factory=list)  # players to track in your personal report
 
     @property
     def env_key(self) -> str:
@@ -40,7 +46,13 @@ class LeagueConfig:
         """This league's own secret (e.g. ESPN_S2_WORK_LEAGUE), else the shared one (ESPN_S2)."""
         return os.environ.get(f"{name}_{self.env_key}") or os.environ.get(shared or name)
 
-    def webhook_url(self) -> str | None:
+    def is_dynasty(self, provider) -> bool:
+        return self.dynasty if self.dynasty is not None else provider.info().dynasty
+
+    def webhook_url(self, report: str | None = None) -> str | None:
+        """Where a report posts. Private reports only ever go to your personal webhook, never the league's."""
+        if report in PRIVATE_REPORTS:
+            return self.secret("DISCORD_WEBHOOK_PERSONAL")
         return self.secret("DISCORD_WEBHOOK", shared="DISCORD_WEBHOOK_URL")
 
 
@@ -58,10 +70,12 @@ class Config:
     previous_posts: int = 2  # how many earlier posts the AI sees for continuity
 
     def league(self, name: str) -> LeagueConfig:
-        for lg in self.leagues:
-            if lg.name == name:
-                return lg
-        raise SystemExit(f"No league named {name!r} in config. Options: {[l.name for l in self.leagues]}")
+        """Exact name, or a unique case-insensitive part of one (e.g. "espn")."""
+        exact = [lg for lg in self.leagues if lg.name == name]
+        partial = [lg for lg in self.leagues if name.lower() in lg.name.lower()]
+        if exact or len(partial) == 1:
+            return (exact or partial)[0]
+        raise LookupError(f"No league matching {name!r} in config. Options: {[l.name for l in self.leagues]}")
 
     def model_for(self, writer: str) -> str:
         from .writer.registry import WRITERS
@@ -75,8 +89,32 @@ class Config:
         return path.read_text()
 
 
+def load_env_file(path: str | Path) -> None:
+    """Secrets for running on your own computer: KEY=value lines in a gitignored .env file.
+    Variables already set (e.g. GitHub secrets) win."""
+    p = Path(path)
+    if not p.is_file():
+        return
+    for line in p.read_text().splitlines():
+        key, sep, value = line.strip().removeprefix("export ").partition("=")
+        key = key.strip()
+        if sep and re.fullmatch(r"[A-Z][A-Z0-9_]*", key) and key not in os.environ:
+            os.environ[key] = value.strip().strip("'\"")
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def find_config(path: str | Path) -> Path:
+    """`path` if it exists, else the repo's own config.yaml (so the short commands work from any folder)."""
+    p = Path(path)
+    return p if p.exists() or p.is_absolute() else REPO_ROOT / p
+
+
 def load_config(path: str | Path = "config.yaml") -> Config:
-    raw = yaml.safe_load(Path(path).read_text()) or {}
+    path = find_config(path).resolve()
+    load_env_file(path.parent / ".env")
+    raw = yaml.safe_load(path.read_text()) or {}
     writer = raw.get("writer") or {}
     discord = raw.get("discord") or {}
     leagues = []
@@ -109,4 +147,8 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         "previous_posts": history.get("previous_posts"),
     }
     # Only pass what's set, so the dataclass defaults above are the single source of truth.
-    return Config(leagues=leagues, **{k: v for k, v in options.items() if v is not None})
+    cfg = Config(leagues=leagues, **{k: v for k, v in options.items() if v is not None})
+    # Relative folders are relative to config.yaml, wherever the command is run from.
+    cfg.prompt_dir = str(path.parent / cfg.prompt_dir)
+    cfg.history_dir = str(path.parent / cfg.history_dir)
+    return cfg

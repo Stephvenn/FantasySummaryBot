@@ -4,12 +4,13 @@ on:
   schedule:
     - cron: "0 14 * * 2"   # Tuesday 14:00 UTC (10am ET): last week's recap
     - cron: "0 22 * * 4"   # Thursday 22:00 UTC (6pm ET): preview before the Thursday game
+    - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
   workflow_dispatch:
     inputs:
       report:
         description: Report type (ignored when backfill is on, except recap/preview picks the weekly type)
         type: choice
-        options: [recap, preview, draft]
+        options: [recap, preview, draft, dynasty, wrapped]
         default: recap
       league:
         description: League name from config.yaml, or "all"
@@ -78,9 +79,15 @@ jobs:
       - run: "pip install --only-binary=:all: -r requirements.txt"
       # Only when the CLAUDE_CODE_OAUTH_TOKEN secret exists (writer.provider: claude). Exact
       # version pinned; like the pip step, this step has no secrets.
+      # npm's download cache, so the install below doesn't re-download Claude Code every run.
+      - uses: actions/cache@v6
+        if: env.USE_CLAUDE == 'true'
+        with:
+          path: ~/.npm
+          key: npm-claude-code-2.1.280
       - name: Install Claude Code
         if: env.USE_CLAUDE == 'true'
-        run: npm install -g @anthropic-ai/claude-code@2.1.280
+        run: npm install -g --prefer-offline --no-audit --no-fund @anthropic-ai/claude-code@2.1.280
       - id: day
         run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
@@ -116,7 +123,14 @@ jobs:
         run: |
           args=()
           if [ "$EVENT" = "schedule" ]; then
-            if [ "$SCHEDULE" = "0 22 * * 4" ]; then args+=(--report preview); else args+=(--report recap); fi
+            case "$SCHEDULE" in
+              "0 22 * * 4") args+=(--report preview) ;;
+              "0 22 * * 3")
+                # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
+                if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
+                args+=(--report dynasty) ;;
+              *) args+=(--report recap) ;;
+            esac
           else
             args+=(--league "$IN_LEAGUE")
             if [ "$IN_BACKFILL" = "true" ]; then

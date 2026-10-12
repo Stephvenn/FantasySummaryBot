@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Chat</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16181d; --muted: #6b7280; --line: #e3e6eb;
+    --accent: #2f6fed; --accent-ink: #ffffff; --me: #2f6fed; --me-ink: #ffffff; --code: #eef1f5; --warn: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --ink: #e8eaee; --muted: #9aa3b2; --line: #272c36;
+      --accent: #5b8cff; --accent-ink: #0b0d12; --me: #2b4fa8; --me-ink: #ffffff; --code: #222733; --warn: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; }
+  button { font: inherit; cursor: pointer; }
+
+  aside { width: 250px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  aside header { padding: 16px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  #new { margin: 0 12px 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; }
+  #new:hover { border-color: var(--accent); }
+  #chats { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
+  .chat-item { display: flex; align-items: center; border-radius: 8px; }
+  .chat-item button.open { flex: 1; text-align: left; padding: 8px 10px; border: 0; background: none; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
+  .chat-item.active, .chat-item:hover { background: var(--bg); }
+  .chat-item button.del { border: 0; background: none; color: var(--muted); padding: 4px 8px; visibility: hidden; }
+  .chat-item:hover button.del { visibility: visible; }
+
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #log { flex: 1; overflow-y: auto; padding: 24px 16px 8px; }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  .msg { margin: 0 0 18px; display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .bubble { max-width: 100%; overflow-wrap: anywhere; }
+  .user .bubble { background: var(--me); color: var(--me-ink); padding: 9px 14px; border-radius: 16px 16px 4px 16px; max-width: 80%; white-space: pre-wrap; }
+  .assistant .bubble { width: 100%; }
+  .bubble p { margin: 0 0 10px; } .bubble p:last-child { margin-bottom: 0; }
+  .bubble h1, .bubble h2, .bubble h3 { font-size: 1.05em; margin: 14px 0 6px; }
+  .bubble ul, .bubble ol { margin: 0 0 10px; padding-left: 22px; }
+  .bubble code { background: var(--code); padding: 1px 5px; border-radius: 5px; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bubble pre { background: var(--code); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+  .bubble pre code { background: none; padding: 0; }
+  .bubble table { border-collapse: collapse; margin: 6px 0 12px; display: block; overflow-x: auto; }
+  .bubble th, .bubble td { border: 1px solid var(--line); padding: 4px 9px; text-align: left; }
+  .bubble th { background: var(--code); }
+  .status { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { opacity: .25 } to { opacity: 1 } }
+  .error { color: var(--warn); }
+
+  #empty { text-align: center; color: var(--muted); padding-top: 12vh; }
+  #empty h1 { color: var(--ink); font-size: 24px; margin: 0 0 6px; }
+  #chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 12px; border-radius: 999px; font-size: 14px; }
+  .chip:hover { border-color: var(--accent); }
+
+  form { padding: 10px 16px 18px; }
+  .composer { max-width: 780px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px 8px 8px 14px; }
+  .composer:focus-within { border-color: var(--accent); }
+  textarea { flex: 1; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font: inherit; max-height: 200px; padding: 6px 0; }
+  #send { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 8px 14px; font-weight: 600; }
+  #send:disabled { opacity: .45; cursor: default; }
+  .hint { max-width: 780px; margin: 6px auto 0; color: var(--muted); font-size: 12px; text-align: center; }
+  #menu { display: none; }
+
+  #tb-open { margin: 0 12px 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; }
+  #tb-open:hover { border-color: var(--accent); }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 0; width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .tb { display: flex; flex-direction: column; max-height: calc(100vh - 50px); }
+  .tb header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); font-weight: 650; }
+  .tb header button { border: 0; background: none; color: var(--muted); font-size: 18px; }
+  .tb .row { display: flex; gap: 10px; flex-wrap: wrap; padding: 12px 16px 0; }
+  .tb select, .tb input[type=search] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+  .tb .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 16px; overflow: hidden; min-height: 0; flex: 1; }
+  .tb .col { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 10px; }
+  .tb .col h3 { margin: 0; padding: 8px 10px; font-size: 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  .tb .col h3 span { color: var(--muted); font-weight: 500; }
+  .tb .col input[type=search] { margin: 8px; }
+  .tb .list { overflow-y: auto; padding: 0 4px 6px; max-height: 46vh; }
+  .tb label { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+  .tb label:hover { background: var(--bg); }
+  .tb label .v { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tb footer { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .tb footer .sum { color: var(--muted); font-size: 14px; flex: 1; }
+  .tb footer button { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 8px 14px; font-weight: 600; }
+  .tb footer button:disabled { opacity: .45; }
+  @media (max-width: 720px) { .tb .cols { grid-template-columns: 1fr; overflow-y: auto; } .tb .list { max-height: 30vh; } }
+
+  @media (max-width: 720px) {
+    aside { position: fixed; inset: 0 auto 0 0; z-index: 5; transform: translateX(-100%); transition: transform .2s; }
+    aside.open { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.3); }
+    #menu { display: block; position: fixed; top: 10px; left: 10px; z-index: 4; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 4px 10px; }
+    #log { padding-top: 52px; }
+  }
+</style>
+</head>
+<body>
+<button id="menu" aria-label="Chats">☰</button>
+<aside id="side">
+  <header>🏈 Fantasy Chat</header>
+  <button id="new">＋ New chat</button>
+  <button id="tb-open">⇄ Trade builder</button>
+  <div id="chats"></div>
+</aside>
+<main>
+  <div id="log"><div class="wrap" id="msgs"></div></div>
+  <form id="form">
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="Ask about trades, your roster, the standings, or your draft…"></textarea>
+      <button id="send" type="submit">Send</button>
+    </div>
+    <div class="hint">Runs on your Mac with your Claude login. Claude can only read league data; it can't post or change anything.</div>
+  </form>
+</main>
+<dialog id="tb">
+  <div class="tb">
+    <header>Trade builder <button id="tb-close" aria-label="Close">✕</button></header>
+    <div class="row">
+      <select id="tb-league" aria-label="League"></select>
+      <select id="tb-me" aria-label="Your team"></select>
+      <select id="tb-them" aria-label="Trade partner"></select>
+    </div>
+    <div class="cols">
+      <div class="col"><h3>You give <span id="tb-give-sum"></span></h3><input type="search" id="tb-give-q" placeholder="Filter…"><div class="list" id="tb-give"></div></div>
+      <div class="col"><h3>You get <span id="tb-get-sum"></span></h3><input type="search" id="tb-get-q" placeholder="Filter…"><div class="list" id="tb-get"></div></div>
+    </div>
+    <footer><div class="sum" id="tb-note">Values are consensus trade values; the chat adjusts for package size and team fit.</div><button id="tb-go" disabled>Evaluate in chat</button></footer>
+  </div>
+</dialog>
+<script>
+const TOKEN = "__TOKEN__";
+const LEAGUES = __LEAGUES__;
+const STORE = "fantasy-chat-v1";
+const $ = (id) => document.getElementById(id);
+
+let state = { chats: [], current: null };
+try { state = JSON.parse(localStorage.getItem(STORE)) || state; } catch (e) {}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
+const chat = () => state.chats.find((c) => c.id === state.current);
+let busy = false;
+
+// ---- markdown (escaped first, so model output can never inject HTML) ----
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const inline = (s) => esc(s)
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+  .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+function markdown(src) {
+  const lines = src.replace(/\r/g, "").split("\n");
+  let html = "", i = 0;
+  const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^```/.test(line)) {
+      const body = [];
+      for (i++; i < lines.length && !/^```/.test(lines[i]); i++) body.push(lines[i]);
+      html += `<pre><code>${esc(body.join("\n"))}</code></pre>`; i++;
+    } else if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|?[\s:-]+\|/.test(lines[i + 1] || "")) {
+      const head = cells(line); i += 2;
+      let rows = "";
+      for (; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows += "<tr>" + cells(lines[i]).map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>";
+      html += `<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+    } else if (/^#{1,6}\s/.test(line)) {
+      const level = Math.min(3, line.match(/^#+/)[0].length);
+      html += `<h${level}>${inline(line.replace(/^#+\s*/, ""))}</h${level}>`; i++;
+    } else if (/^\s*([-*•]|\d+[.)])\s+/.test(line)) {
+      const ordered = /^\s*\d/.test(line), items = [];
+      for (; i < lines.length && /^\s*([-*•]|\d+[.)])\s+/.test(lines[i]); i++) items.push(lines[i].replace(/^\s*([-*•]|\d+[.)])\s+/, ""));
+      const tag = ordered ? "ol" : "ul";
+      html += `<${tag}>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</${tag}>`;
+    } else if (!line.trim()) {
+      i++;
+    } else {
+      const para = [];
+      for (; i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|\s*([-*•]|\d+[.)])\s+|\s*\|)/.test(lines[i]); i++) para.push(inline(lines[i]));
+      if (!para.length) { para.push(inline(lines[i])); i++; }
+      html += `<p>${para.join("<br>")}</p>`;
+    }
+  }
+  return html;
+}
+
+// ---- rendering ----
+function suggestions() {
+  const mine = LEAGUES.find((l) => l.team);
+  const espn = LEAGUES.find((l) => /espn/i.test(l.name));
+  return [
+    mine ? `Find trades for ${mine.team} in ${mine.name}` : "Find trades for my team",
+    espn ? `Who is most likely to make the playoffs in ${espn.name}?` : "Who is most likely to make the playoffs?",
+    "Is this fair: I give Jahmyr Gibbs, I get Puka Nacua and a 2027 1st?",
+    "Plan my draft: 12 teams, I pick 5th, half PPR, 15 rounds",
+    mine ? `How does ${mine.team} stack up long term?` : "Rank every team's future",
+  ];
+}
+
+function render() {
+  const c = chat();
+  $("chats").innerHTML = "";
+  for (const x of [...state.chats].reverse()) {
+    const row = document.createElement("div");
+    row.className = "chat-item" + (x.id === state.current ? " active" : "");
+    const open = document.createElement("button");
+    open.className = "open"; open.textContent = x.title || "New chat";
+    open.onclick = () => { if (busy) return; state.current = x.id; save(); render(); $("side").classList.remove("open"); };
+    const del = document.createElement("button");
+    del.className = "del"; del.textContent = "✕"; del.title = "Delete chat";
+    del.onclick = () => { if (busy) return; state.chats = state.chats.filter((y) => y.id !== x.id); if (state.current === x.id) state.current = null; save(); render(); };
+    row.append(open, del);
+    $("chats").append(row);
+  }
+  const msgs = $("msgs");
+  msgs.innerHTML = "";
+  if (!c || !c.messages.length) {
+    msgs.innerHTML = `<div id="empty"><h1>What's on your mind?</h1><div>Trades, rosters, standings, playoff odds, past recaps or your draft. Ask about ${LEAGUES.map((l) => esc(l.name)).join(" or ")}.</div><div id="chips"></div></div>`;
+    for (const s of suggestions()) {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = s;
+      b.onclick = () => { $("input").value = s; $("input").focus(); grow(); };
+      $("chips").append(b);
+    }
+    return;
+  }
+  for (const m of c.messages) msgs.append(bubble(m.role, m.text, m.error));
+  scroll();
+}
+
+function bubble(role, text, error) {
+  const row = document.createElement("div");
+  row.className = "msg " + role;
+  const b = document.createElement("div");
+  b.className = "bubble" + (error ? " error" : "");
+  if (role === "user") b.textContent = text; else b.innerHTML = markdown(text);
+  row.append(b);
+  return row;
+}
+const scroll = () => { const log = $("log"); log.scrollTop = log.scrollHeight; };
+const grow = () => { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 200) + "px"; };
+
+// ---- sending ----
+async function send(text) {
+  if (busy || !text.trim()) return;
+  let c = chat();
+  if (!c) {
+    c = { id: crypto.randomUUID(), session: null, title: text.slice(0, 48), messages: [] };
+    state.chats.push(c); state.current = c.id;
+  }
+  c.messages.push({ role: "user", text });
+  save(); render();
+  busy = true; $("send").disabled = true;
+
+  const row = document.createElement("div");
+  row.className = "msg assistant";
+  const box = document.createElement("div");
+  box.className = "bubble";
+  box.innerHTML = `<div class="status"><span class="dot"></span><span>Thinking…</span></div>`;
+  row.append(box); $("msgs").append(row); scroll();
+  const status = (t) => { const s = box.querySelector(".status span:last-child"); if (s) s.textContent = t; };
+
+  let answer = "", error = false;
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Chat-Token": TOKEN },
+      body: JSON.stringify({ message: text, session: c.session }),
+    });
+    if (!res.ok) throw new Error(res.status === 403 ? "The chat server restarted; reload this page." : `Server error ${res.status}`);
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "session") { c.session = ev.id; save(); }
+        else if (ev.type === "status") status(ev.text);
+        else if (ev.type === "draft") status(ev.text.length > 90 ? ev.text.slice(0, 90) + "…" : ev.text);
+        else if (ev.type === "done") { answer = ev.text; error = ev.error; }
+      }
+    }
+    if (!answer) { answer = "No answer came back. Try again?"; error = true; }
+  } catch (e) {
+    answer = String(e.message || e); error = true;
+  }
+  c.messages.push({ role: "assistant", text: answer, error });
+  save();
+  busy = false; $("send").disabled = false;
+  render(); $("input").focus();
+}
+
+$("form").onsubmit = (e) => { e.preventDefault(); const t = $("input").value; $("input").value = ""; grow(); send(t); };
+$("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
+$("input").addEventListener("input", grow);
+$("new").onclick = () => { if (busy) return; state.current = null; save(); render(); $("side").classList.remove("open"); $("input").focus(); };
+$("menu").onclick = () => $("side").classList.toggle("open");
+
+// ---- trade builder ----
+const tb = { data: null, give: new Set(), get: new Set() };
+const team = (name) => (tb.data?.teams || []).find((t) => t.name === name);
+async function loadLeague(name) {
+  $("tb-note").textContent = "Loading rosters…";
+  try {
+    const res = await fetch("/api/league?name=" + encodeURIComponent(name), { headers: { "X-Chat-Token": TOKEN } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+    tb.data = data; tb.give.clear(); tb.get.clear();
+    const names = data.teams.map((t) => t.name);
+    const fill = (sel, pick) => { sel.innerHTML = names.map((n) => `<option>${esc(n)}</option>`).join(""); sel.value = pick; };
+    const mine = names.find((n) => data.your_team && n.toLowerCase() === data.your_team.toLowerCase()) || names[0];
+    fill($("tb-me"), mine);
+    fill($("tb-them"), names.find((n) => n !== mine));
+    $("tb-note").textContent = "Values are consensus trade values; the chat adjusts for package size and team fit.";
+    drawSides();
+  } catch (e) { $("tb-note").textContent = String(e.message || e); }
+}
+function drawSide(listId, teamName, picked, query) {
+  const t = team(teamName), q = query.trim().toLowerCase();
+  $(listId).innerHTML = "";
+  for (const a of t ? t.assets : []) {
+    if (q && !a.label.toLowerCase().includes(q) && !picked.has(a.label)) continue;
+    const row = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.checked = picked.has(a.label);
+    box.onchange = () => { box.checked ? picked.add(a.label) : picked.delete(a.label); drawTotals(); };
+    const text = document.createElement("span"); text.textContent = `${a.label} · ${a.position}`;
+    const v = document.createElement("span"); v.className = "v"; v.textContent = a.value.toLocaleString();
+    row.append(box, text, v); $(listId).append(row);
+  }
+}
+function drawTotals() {
+  const sum = (teamName, picked) => (team(teamName)?.assets || []).filter((a) => picked.has(a.label)).reduce((s, a) => s + a.value, 0);
+  $("tb-give-sum").textContent = tb.give.size ? sum($("tb-me").value, tb.give).toLocaleString() : "";
+  $("tb-get-sum").textContent = tb.get.size ? sum($("tb-them").value, tb.get).toLocaleString() : "";
+  $("tb-go").disabled = busy || !(tb.give.size || tb.get.size);
+}
+function drawSides() {
+  drawSide("tb-give", $("tb-me").value, tb.give, $("tb-give-q").value);
+  drawSide("tb-get", $("tb-them").value, tb.get, $("tb-get-q").value);
+  drawTotals();
+}
+$("tb-league").innerHTML = LEAGUES.map((l) => `<option>${esc(l.name)}</option>`).join("");
+$("tb-league").onchange = () => loadLeague($("tb-league").value);
+$("tb-me").onchange = () => { tb.give.clear(); drawSides(); };
+$("tb-them").onchange = () => { tb.get.clear(); drawSides(); };
+$("tb-give-q").oninput = drawSides;
+$("tb-get-q").oninput = drawSides;
+$("tb-open").onclick = () => { $("tb").showModal(); $("side").classList.remove("open"); if (!tb.data) loadLeague($("tb-league").value); };
+$("tb-close").onclick = () => $("tb").close();
+$("tb-go").onclick = () => {
+  const list = (s) => [...s].join(", ") || "nothing";
+  const msg = `In ${tb.data.league}, evaluate this trade for ${$("tb-me").value} with ${$("tb-them").value}: ` +
+              `${$("tb-me").value} gives ${list(tb.give)}; ${$("tb-me").value} gets ${list(tb.get)}.`;
+  $("tb").close(); send(msg);
+};
+render();
+$("input").focus();
+</script>
+</body>
+</html>

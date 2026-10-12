@@ -1,7 +1,8 @@
 import json
 
 from fantasybot.analysis.power import all_play
-from fantasybot.report import build_facts, default_week, past_weeks
+from fantasybot.report import build_facts
+from fantasybot.season import default_week, past_weeks
 from fantasybot.writer.fallback import write_fallback
 
 

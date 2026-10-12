@@ -38,7 +38,37 @@ def write_fallback(facts: dict) -> str:
         )
         return "\n".join(lines)
 
+    if facts["report"] == "dynasty":
+        notes = facts.get("league_notes") or {}
+        lines = [f"# {lg['name']} — Dynasty Outlook", "{{DYNASTY_TABLE}}"]
+        _section(lines, "Top young players", notes.get("top_young_players") or [])
+        _section(lines, "Value risers (30 days)", notes.get("value_risers_30d") or [])
+        _section(lines, "Value fallers (30 days)", notes.get("value_fallers_30d") or [])
+        _section(lines, "Most draft capital", notes.get("most_draft_capital") or [])
+        return "\n".join(lines)
+
+    if facts["report"] == "personal":
+        lc = facts.get("lineup_check") or {}
+        lines = [f"# 📋 {facts['you']}: Week {lg['week']} Briefing"]
+        _section(lines, "Lineup", [*lc.get("starters_not_playing", []), *(f"Start {s['start']} over {s['instead_of']} ({s['why']})" for s in lc.get("suggested_swaps", []))]
+                 + ([f"{lc['empty_starting_spots']} empty starting spot(s)"] if lc.get("empty_starting_spots") else []))
+        _section(lines, "Waiver targets", (f"{w['player']}" + (f" (bid ${w['bid']})" if w.get("bid") else "") for w in facts.get("waiver_targets") or []))
+        _section(lines, "Buy low", (f"{b['player']} from {b['team']} ({b['trend_30d']} in 30 days)" for b in facts.get("buy_low_targets") or []))
+        _section(lines, "Watchlist", (f"{w['player']}: {w.get('value', '?')} ({w.get('team', '')})" for w in facts.get("watchlist") or []))
+        return "\n".join(lines)
+
+    if facts["report"] == "wrapped":
+        champ = lg.get("champion")
+        lines = [f"# {lg['name']} — {lg['season']} Wrapped", f"🏆 Champion: **{champ}**" if champ else "", "{{STANDINGS_TABLE}}"]
+        _section(lines, "Season highlights", (f"{k.replace('_', ' ').capitalize()}: {v}" for k, v in (facts.get("season_highlights") or {}).items()))
+        _section(lines, "Player awards", (f"{k.replace('_', ' ').capitalize()}: {v}" for k, v in (facts.get("player_awards") or {}).items()))
+        _section(lines, "Luck", (f"{r['team']}: {r['luck']:+} wins vs expected" for r in (facts.get("luck") or [])[:1] + (facts.get("luck") or [])[-1:]))
+        _section(lines, "Trades in hindsight", (f"Week {t['week']}: " + " / ".join(f"{s['team']} {s['points_started_since']}" for s in t["sides"]) for t in facts.get("trades") or []))
+        _section(lines, "Best pickups", (f"{a['player']} ({a['team']}): {a['points_started']}" for a in (facts.get("waivers") or {}).get("best_adds") or []))
+        return "\n".join(x for x in lines if x)
+
     lines = [f"# {lg['name']} — Week {lg['week']} {facts['report'].title()}"]
+    _section(lines, "🚨 Playoff Alerts", facts.get("playoff_alerts") or [])
     if facts.get("games"):
         lines += ["\n## Results", "{{SCOREBOARD_TABLE}}"]
     _section(lines, "Awards", _award_lines(facts.get("awards") or {}))

@@ -1,0 +1,279 @@
+"""Local chat UI: a web page on your Mac where you talk to Claude about your leagues.
+
+    python -m fantasybot.chat            (then open the printed link)
+
+Each message runs Claude Code (`claude -p`) on your own Claude login, so there's no
+API fee; it counts toward your plan's usage like any Claude Code session. Claude
+gets no shell, file or web access, only the read-only league tools in chat/tools.py,
+which this server hosts itself (at /mcp), so league data stays loaded between messages.
+Claude Code runs without any of your secrets (ESPN cookies, webhooks); only this
+server has them, to fetch league data.
+
+The server listens on 127.0.0.1 only, accepts requests only with the per-launch
+token baked into the page and only for its own address, so other websites and
+other computers can't use it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import uuid
+import webbrowser
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs
+
+from ..config import Config, load_config
+from ..net import budget, redact
+from ..writer.claude_code import _env
+from .tools import SYNCED_HISTORY, Tools, handle
+
+ROOT = Path(__file__).resolve().parents[3]  # the repo folder
+PAGE = Path(__file__).with_name("page.html")
+TIMEOUT = 300
+MAX_MESSAGE = 8000
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+TOOL_STATUS = {
+    "list_leagues": "Checking your leagues",
+    "league_overview": "Ranking every team",
+    "team_roster": "Looking at a roster",
+    "evaluate_trade": "Evaluating the trade",
+    "find_trades": "Searching for trades",
+    "league_report": "Pulling standings, scores and odds",
+    "past_posts": "Reading past posts",
+    "draft_plan": "Simulating the draft",
+    "lineup_check": "Checking your lineup",
+    "waiver_targets": "Scanning the waiver wire",
+    "buy_low": "Looking for buy-low targets",
+    "scout_rivals": "Scouting the league",
+    "watchlist": "Checking your watchlist",
+    "season_wrapped": "Reviewing the whole season",
+}
+GIT_TIMEOUT = 60
+
+
+def system_prompt(cfg: Config) -> str:
+    """prompts/chat.md, plus the trade and draft advice guides and the user's leagues."""
+    prompts = Path(cfg.prompt_dir)
+    parts = [(prompts / "chat.md").read_text()]
+    for title, name in (("Trade advice guide", "trade.md"), ("Draft advice guide", "draft_plan.md")):
+        parts.append(f"# {title} (when a tool returns that kind of data)\n\n" + (prompts / name).read_text())
+    leagues = "\n".join(f"- {lg.name} ({lg.platform}); user's team: {lg.my_team or 'unknown, ask'}" for lg in cfg.leagues)
+    parts.append("# The user's leagues\n\n" + leagues)
+    return "\n\n".join(parts)
+
+
+def claude_command(cfg: Config, session: str, resume: bool, port: int, token: str) -> list[str]:
+    tools = {"fantasy": {"type": "http", "url": f"http://127.0.0.1:{port}/mcp", "headers": {"Authorization": f"Bearer {token}"}}}
+    return [
+        "claude", "-p",
+        "--output-format", "stream-json", "--verbose",
+        "--model", cfg.model_for("claude"),
+        "--system-prompt", system_prompt(cfg),
+        "--tools", "",  # no shell, files or web
+        "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": tools}),
+        "--allowedTools", "mcp__fantasy",  # only the league tools, without asking
+        *(["--resume", session] if resume else ["--session-id", session]),
+    ]
+
+
+def events(proc: subprocess.Popen):
+    """Turn Claude Code's stream into chat events: tool status lines, then the answer."""
+    for line in proc.stdout:
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if ev.get("type") == "assistant":
+            for block in (ev.get("message") or {}).get("content") or []:
+                if block.get("type") == "tool_use":
+                    name = block.get("name", "").removeprefix("mcp__fantasy__")
+                    yield {"type": "status", "text": TOOL_STATUS.get(name, "Working") + "…"}
+                elif block.get("type") == "text" and block.get("text", "").strip():
+                    yield {"type": "draft", "text": block["text"]}
+        elif ev.get("type") == "result":
+            yield {"type": "done", "text": ev.get("result") or "", "error": bool(ev.get("is_error"))}
+            return
+
+
+def sync_history(root: Path, folder: Path) -> str:
+    """Download the latest saved posts from the repo's `history` branch into `folder` (a git worktree)."""
+    git = lambda *a, cwd=root: subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, timeout=GIT_TIMEOUT,  # noqa: E731
+                                              env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    try:
+        if git("fetch", "-q", "origin", "history").returncode:
+            return "couldn't reach GitHub; using the posts already on this computer"
+        if (folder / ".git").exists():
+            r = git("checkout", "-q", "--detach", "origin/history", cwd=folder)
+        elif folder.exists() and any(folder.iterdir()):
+            return f"{folder.name}/ exists but isn't from git; leaving it alone"
+        else:
+            r = git("worktree", "add", "-q", "--detach", str(folder), "origin/history")
+        return "past posts are up to date" if r.returncode == 0 else "couldn't update past posts: " + r.stderr.strip()[-200:]
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"couldn't update past posts ({type(e).__name__})"
+
+
+class ChatHandler(BaseHTTPRequestHandler):
+    cfg: Config
+    token: str
+    port: int
+    tools: Tools
+
+    def log_message(self, *args) -> None:  # keep the terminal quiet
+        pass
+
+    def _host_ok(self) -> bool:
+        # Blocks DNS-rebinding: a page on another site that resolves to 127.0.0.1 still sends its own Host.
+        return self.headers.get("Host") in (f"127.0.0.1:{self.port}", f"localhost:{self.port}")
+
+    def _send(self, status: int, body: bytes, ctype: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _authorized(self, header: str = "X-Chat-Token", prefix: str = "") -> bool:
+        return self._host_ok() and secrets.compare_digest(self.headers.get(header, ""), prefix + self.token)
+
+    def _json(self, value, status: int = HTTPStatus.OK) -> None:
+        self._send(status, json.dumps(value).encode(), "application/json")
+
+    def do_GET(self) -> None:
+        path, _, query = self.path.partition("?")
+        if path == "/api/league":
+            return self._league_data(parse_qs(query).get("name", [""])[0])
+        if path == "/mcp":
+            return self._send(HTTPStatus.METHOD_NOT_ALLOWED, b"", "text/plain")  # no server-to-client stream
+        if not self._host_ok() or path != "/":
+            return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
+        leagues = [{"name": lg.name, "team": lg.my_team} for lg in self.cfg.leagues]
+        page = PAGE.read_text().replace("__TOKEN__", self.token).replace("__LEAGUES__", json.dumps(leagues).replace("<", "\\u003c"))
+        self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
+
+    def _league_data(self, name: str) -> None:
+        """Rosters for the trade builder: every team's players and picks with values."""
+        if not self._authorized():
+            return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
+        try:
+            data = self.tools._league(name or None)
+        except Exception as e:
+            from ..services import friendly_error
+
+            return self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
+        self._json({
+            "league": data.lg.name,
+            "your_team": data.lg.my_team,
+            "teams": [{"name": t.name, "assets": [{"label": a.label, "position": a.position, "value": a.value if data.dynasty else a.redraft}
+                                                   for a in t.assets if (a.value if data.dynasty else a.redraft)]}
+                      for t in data.assets.values()],
+        })
+
+    def _mcp(self) -> None:
+        """The league tools over MCP's HTTP transport (JSON responses), for this server's own Claude Code runs."""
+        if not self._authorized("Authorization", "Bearer "):
+            return self._send(HTTPStatus.UNAUTHORIZED, b"unauthorized", "text/plain")
+        try:
+            msg = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1_000_000)))
+        except ValueError:
+            return self._send(HTTPStatus.BAD_REQUEST, b"bad request", "text/plain")
+        batch = msg if isinstance(msg, list) else [msg]
+        replies = [r for r in (handle(self.tools, m) for m in batch if isinstance(m, dict)) if r is not None]
+        if not replies:
+            return self._send(HTTPStatus.ACCEPTED, b"", "text/plain")  # notifications only
+        self._json(replies if isinstance(msg, list) else replies[0])
+
+    def do_POST(self) -> None:
+        if self.path == "/mcp":
+            return self._mcp()
+        if self.path != "/api/chat" or not self._authorized():
+            return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
+        budget.new_run()  # API limits count per message in this long-running server
+        try:
+            body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64_000)))
+            message = str(body.get("message") or "").strip()[:MAX_MESSAGE]
+            session = str(body.get("session") or "")
+        except ValueError:
+            return self._send(HTTPStatus.BAD_REQUEST, b"bad request", "text/plain")
+        resume = bool(UUID.fullmatch(session))
+        session = session if resume else str(uuid.uuid4())
+        if not message:
+            return self._send(HTTPStatus.BAD_REQUEST, b"empty message", "text/plain")
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        workdir = ROOT / ".cache" / "chat"  # Claude Code keeps chat sessions per folder; this one is empty
+        workdir.mkdir(parents=True, exist_ok=True)
+        errors = tempfile.TemporaryFile("w+")  # a file, not a pipe, so a chatty stderr can't stall Claude
+        proc = subprocess.Popen(
+            claude_command(self.cfg, session, resume, self.port, self.token), cwd=workdir, env=_env(), text=True,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
+        )
+        timer = threading.Timer(TIMEOUT, proc.kill)
+        timer.start()
+        try:
+            proc.stdin.write(message)
+            proc.stdin.close()
+            self._emit({"type": "session", "id": session})
+            done = False
+            for ev in events(proc):
+                done = done or ev["type"] == "done"
+                self._emit(ev)
+            if not done:
+                proc.wait()
+                errors.seek(0)
+                err = redact(errors.read().strip()[-400:]) or "Claude Code stopped without answering (timed out?)"
+                self._emit({"type": "done", "text": err, "error": True})
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the page was closed or the chat cleared; stop Claude
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+            errors.close()
+
+    def _emit(self, ev: dict) -> None:
+        self.wfile.write((json.dumps(ev) + "\n").encode())
+        self.wfile.flush()
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(prog="fantasybot.chat", description="Chat with Claude about your leagues, in your browser")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true", help="don't open the page automatically")
+    p.add_argument("--no-sync", action="store_true", help="don't download the latest past posts from GitHub")
+    args = p.parse_args(argv)
+    if not shutil.which("claude"):
+        sys.exit("Claude Code isn't installed: npm install -g @anthropic-ai/claude-code, then run `claude` once to log in.")
+    os.chdir(ROOT)  # config, prompts and .env are relative to the repo
+    cfg = load_config("config.yaml")
+    budget.configure(cfg.limits)
+    if not args.no_sync:
+        threading.Thread(target=lambda: print("History:", sync_history(ROOT, ROOT / SYNCED_HISTORY), flush=True), daemon=True).start()
+    handler = type("Handler", (ChatHandler,), {"cfg": cfg, "token": secrets.token_urlsafe(24), "port": args.port, "tools": Tools(cfg)})
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    url = f"http://127.0.0.1:{args.port}/"
+    print(f"Fantasy chat running at {url}  (Ctrl+C to stop)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")

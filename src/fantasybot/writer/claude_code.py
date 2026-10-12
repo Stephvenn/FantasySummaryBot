@@ -11,13 +11,12 @@ empty temp directory, so it can only read the prompt and write text back.
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import tempfile
 import time
 
-from ..net import budget, redact
+from ..net import budget, env_without_secrets, redact
 from .common import WriterError
 
 DEFAULT_MODEL = "sonnet"  # or "opus" for the strongest writing (uses more of your plan)
@@ -29,9 +28,10 @@ def available() -> bool:
 
 
 def _env() -> dict[str, str]:
-    """Copy of the environment with the login token cleaned up: tokens pasted into a
-    secret often pick up a line break where the terminal wrapped them."""
-    env = dict(os.environ)
+    """The environment Claude Code runs with: no secrets except its own login token
+    (Discord webhooks, ESPN cookies and API keys stay out), and that token cleaned up:
+    tokens pasted into a secret often pick up a line break where the terminal wrapped them."""
+    env = env_without_secrets(keep=("CLAUDE_CODE_OAUTH_TOKEN",))
     if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
         env["CLAUDE_CODE_OAUTH_TOKEN"] = "".join(env["CLAUDE_CODE_OAUTH_TOKEN"].split())
     return env

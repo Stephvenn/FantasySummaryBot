@@ -22,6 +22,18 @@ class LeagueInfo:
     in_season: bool = True
     faab: bool = False
     median_wins: bool = False  # each week also counts a W/L vs the league median
+    dynasty: bool = False
+    superflex: bool = False  # 2-QB / superflex lineups (QBs worth far more in dynasty)
+    ppr: float = 1.0  # points per reception
+    starter_slots: int = 9  # lineup size, i.e. how many players make a team's "core"
+    lineup: tuple[str, ...] = ()  # starting slots, e.g. ("QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "SUPER_FLEX")
+    roster_size: int = 0  # starters + bench (excluding IR/taxi)
+    final_week: int = 0  # the championship week (0 = unknown)
+    faab_budget: int = 0  # each team's season FAAB budget (0 = no FAAB)
+
+    @property
+    def last_week(self) -> int:
+        return self.final_week or self.reg_season_weeks + 3
 
 
 @dataclass
@@ -53,6 +65,8 @@ class PlayerLine:
     projected: float | None = None
     injury_status: str | None = None
     starter: bool = True
+    bye: bool = False  # the player's NFL team doesn't play this week
+    slot: str = ""  # the lineup slot a starter fills (e.g. "RB", "FLEX"), when known
 
 
 @dataclass
@@ -148,3 +162,31 @@ class DraftPick:
 class Draft:
     kind: str  # "snake", "auction", "linear", ...
     picks: list[DraftPick] = field(default_factory=list)
+
+
+@dataclass
+class DraftBoard:
+    """An upcoming or in-progress draft: its order and the picks made so far."""
+
+    kind: str  # "snake", "linear", "auction"
+    teams: int
+    rounds: int
+    reversal_round: int = 0  # "third-round reversal": from this round on the snake flips again
+    slot_by_team: dict[str, int] = field(default_factory=dict)  # team id -> draft slot (1 = first pick)
+    picks: list[tuple[int, str, str]] = field(default_factory=list)  # (overall pick, team id, platform player id)
+    status: str = "pre_draft"
+
+
+@dataclass
+class RosterPlayer:
+    platform_id: str  # the platform's own player id (Sleeper id / ESPN id)
+    name: str
+    position: str = ""
+    age: float | None = None
+
+
+@dataclass
+class FuturePick:
+    season: int
+    round: int
+    original_team_id: str  # whose pick it was originally (decides how early it's likely to be)

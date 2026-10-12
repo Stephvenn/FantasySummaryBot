@@ -13,62 +13,29 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
-from .config import Config, LeagueConfig, load_config
+from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
 from .delivery.discord import DiscordError, post_to_discord, validate_webhook
 from .history import HistoryStore, facts_hash, label_for, now
-from .net import budget, redact
-from .report import build_facts, past_weeks, resolve_week
-from .writer.common import build_request
-from .writer.fallback import write_fallback
+from .net import budget
+from .report import build_facts
+from .season import past_weeks, resolve_week
+from .services import friendly_error, make_provider, usable_writers, write_message
 from .writer.registry import WRITERS
-from .writer.tables import render_tables
+from .wrapped import season_over
 
 
-def make_provider(lg: LeagueConfig):
-    if lg.platform == "sleeper":
-        from .providers.sleeper import SleeperProvider
-
-        return SleeperProvider(lg.league_id)
-    if lg.platform == "espn":
-        from .providers.espn import EspnProvider
-
-        return EspnProvider(
-            lg.league_id,
-            sport=lg.sport,
-            season=lg.resolved_season(),
-            espn_s2=lg.secret("ESPN_S2"),
-            swid=lg.secret("ESPN_SWID"),
-        )
-    raise SystemExit(f"Unknown platform {lg.platform!r} (use 'espn' or 'sleeper')")
-
-
-def usable_writers(cfg: Config, args) -> list[str]:
-    """Configured AI writers that are set up on this machine, in preference order."""
-    return [] if args.no_llm else [w for w in cfg.writers if WRITERS[w].available()]
-
-
-def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str]:
-    """Try each AI writer in order, then the plain template. Returns (text with tables, writer used)."""
-    if writers:
-        system, user = build_request(cfg.prompt_for(lg, report), facts)
-    for name in writers:
-        try:
-            text = WRITERS[name].write(system, user, cfg.model_for(name), cfg.temperature)
-            return render_tables(text, facts), name
-        except Exception as e:
-            print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)
-    return render_tables(write_fallback(facts), facts), "template"
-
-
-def check_webhook(lg: LeagueConfig, args) -> None:
+def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
     """Fail before spending API calls if we'd have nowhere valid to post."""
     if args.dry_run or args.out_dir:
         return
-    url = lg.webhook_url()
+    url = lg.webhook_url(report)
+    if not url and report in PRIVATE_REPORTS:
+        raise DiscordError(f"no personal webhook: set DISCORD_WEBHOOK_PERSONAL (or DISCORD_WEBHOOK_PERSONAL_{lg.env_key})")
     if not url:
         raise DiscordError(f"no webhook: set DISCORD_WEBHOOK_{lg.env_key} or DISCORD_WEBHOOK_URL")
     validate_webhook(url)
@@ -85,7 +52,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         print(f"[{lg.name}] {label} already posted {record['posted_at']}; skipping (use --repost to send again)")
         return
 
-    facts = build_facts(provider, report, week, lg.context, lg.reminders)
+    facts = build_facts(provider, report, week, lg.context, lg.reminders, dynasty=lg.is_dynasty(provider), league=lg)
     if args.dump_facts:
         print(json.dumps(facts, indent=2))
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
@@ -115,20 +82,33 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         print(message)
     if not sending:
         return
-    post_to_discord(lg.webhook_url(), message, cfg.discord_username, cfg.discord_avatar_url)
+    post_to_discord(lg.webhook_url(report), message, cfg.discord_username, cfg.discord_avatar_url)
     record["posted_at"] = now()
     store.save(record)  # saved right away, so a later failure can't cause a double post
     print(f"[{lg.name}] posted {label}")
 
 
 def run_league(cfg: Config, lg: LeagueConfig, args, store: HistoryStore) -> None:
-    check_webhook(lg, args)
+    if args.report in PRIVATE_REPORTS and os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"[{lg.name}] your {args.report} briefing only runs on your own computer; skipping")
+        return
+    if args.report in PRIVATE_REPORTS and not (args.dry_run or args.out_dir or lg.webhook_url(args.report)):
+        print(f"[{lg.name}] no DISCORD_WEBHOOK_PERSONAL in .env; skipping your {args.report} briefing (or add --dry-run to just print it)")
+        return
+    check_webhook(lg, args, args.report)
     provider = make_provider(lg)
-    if not provider.info().in_season and not args.force and not args.backfill and args.report != "draft":
+    if args.report == "dynasty" and not lg.is_dynasty(provider):
+        print(f"[{lg.name}] not a dynasty league; skipping the dynasty outlook (set dynasty: true in config to force)")
+        return
+    year_round = args.report in ("draft", "dynasty", "wrapped")  # these make sense in the off-season too
+    if not provider.info().in_season and not args.force and not args.backfill and not year_round:
         print(f"[{lg.name}] league is not in season; skipping (use --force to override)")
         return
     if not args.backfill:
         run_one(cfg, lg, args.report, args, store, provider)
+        # The recap of the championship week is followed by the season's Wrapped post.
+        if args.report == "recap" and "wrapped" in lg.reports and season_over(provider, resolve_week(provider, "recap", args.week)):
+            run_one(cfg, lg, "wrapped", args, store, provider)
         return
 
     jobs: list[tuple[str, int | None]] = []
@@ -149,7 +129,7 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="fantasybot", description="Weekly fantasy league updates for Discord")
     p.add_argument("--config", default="config.yaml")
     p.add_argument("--league", default="all", help="league name from config, or 'all'")
-    p.add_argument("--report", help="report type: recap, preview, draft (matches prompts/<report>.md)")
+    p.add_argument("--report", help="report type: recap, preview, draft, dynasty (matches prompts/<report>.md)")
     p.add_argument("--week", type=int, help="override the week (default: auto-detect)")
     p.add_argument("--dry-run", action="store_true", help="print instead of posting")
     p.add_argument("--no-llm", action="store_true", help="skip Gemini and use the plain template")
@@ -174,7 +154,10 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config(args.config)
     budget.configure(cfg.limits)
     store = HistoryStore(args.history_dir or cfg.history_dir)
-    leagues = cfg.leagues if args.league == "all" else [cfg.league(args.league)]
+    try:
+        leagues = cfg.leagues if args.league == "all" else [cfg.league(args.league)]
+    except LookupError as e:
+        sys.exit(str(e))
     failures = 0
     for lg in leagues:
         if args.league == "all" and not args.backfill and args.report not in lg.reports:
@@ -185,7 +168,7 @@ def main(argv: list[str] | None = None) -> None:
             raise
         except Exception as e:
             failures += 1
-            print(redact(f"[{lg.name}] failed: {type(e).__name__}: {e}"), file=sys.stderr)
+            print(f"[{lg.name}] failed: {friendly_error(e)}", file=sys.stderr)
     print(budget.summary())
     if failures:
         sys.exit(1)

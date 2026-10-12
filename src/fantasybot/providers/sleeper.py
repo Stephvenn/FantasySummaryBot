@@ -12,11 +12,12 @@ from typing import Any, Callable
 
 import requests
 
-from ..models import Draft, DraftPick, LeagueInfo, Matchup, PlayerLine, Side, Team, Transaction
+from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
 from ..net import client
 from .base import CachingMixin
 
 BASE = "https://api.sleeper.app/v1"
+BENCH_SLOTS = {"BN", "IR", "TAXI"}
 PLAYERS_MAX_AGE = 20 * 3600  # Sleeper asks that the players dump be fetched at most once a day
 
 
@@ -78,6 +79,7 @@ class SleeperProvider(CachingMixin):
                     "position": p.get("position") or "",
                     "team": p.get("team") or "",
                     "injury_status": p.get("injury_status"),
+                    "age": p.get("age"),
                 }
                 for pid, p in self._get(f"/players/{self._sport}").items()
             }
@@ -105,6 +107,7 @@ class SleeperProvider(CachingMixin):
         settings = lg.get("settings", {})
         playoff_start = settings.get("playoff_week_start") or 15
         week = settings.get("leg") or self._state.get("week") or 1
+        slots = lg.get("roster_positions") or []
         return LeagueInfo(
             name=lg.get("name", "League"),
             platform="sleeper",
@@ -117,7 +120,22 @@ class SleeperProvider(CachingMixin):
             in_season=lg.get("status") in ("in_season", "post_season"),
             faab=settings.get("waiver_type") == 2,
             median_wins=bool(settings.get("league_average_match")),
+            dynasty=settings.get("type") == 2,  # Sleeper league types: 0 redraft, 1 keeper, 2 dynasty
+            superflex="SUPER_FLEX" in slots or slots.count("QB") >= 2,
+            ppr=float((lg.get("scoring_settings") or {}).get("rec", 1.0)),
+            starter_slots=sum(s not in BENCH_SLOTS for s in slots) or 9,
+            lineup=tuple(s for s in slots if s not in BENCH_SLOTS),
+            roster_size=sum(s not in ("IR", "TAXI") for s in slots),
+            final_week=self._final_week(int(playoff_start), int(settings.get("playoff_teams", 6)), settings.get("playoff_round_type") or 0),
+            faab_budget=int(settings.get("waiver_budget") or 0) if settings.get("waiver_type") == 2 else 0,
         )
+
+    @staticmethod
+    def _final_week(start: int, playoff_teams: int, round_type: int) -> int:
+        """Sleeper playoff_round_type: 0 one week per round, 1 two-week final, 2 two weeks per round."""
+        rounds = max(1, (playoff_teams - 1).bit_length())
+        weeks = rounds + 1 if round_type == 1 else rounds * 2 if round_type == 2 else rounds
+        return start + weeks - 1
 
     def teams(self) -> list[Team]:
         teams = []
@@ -163,7 +181,9 @@ class SleeperProvider(CachingMixin):
         side = Side(team_id=str(entry["roster_id"]), score=float(entry.get("points") or 0))
         if not with_lineups:
             return side
-        starters = [p for p in entry.get("starters") or [] if p and p != "0"]
+        raw_starters = entry.get("starters") or []
+        slot_of = dict(zip(raw_starters, self.info().lineup)) if len(raw_starters) == len(self.info().lineup) else {}
+        starters = [p for p in raw_starters if p and p != "0"]
         points = entry.get("players_points") or {}
         for pid in starters + [p for p in entry.get("players") or [] if p not in starters]:
             meta = self._player(pid)
@@ -175,6 +195,7 @@ class SleeperProvider(CachingMixin):
                     points=float(points.get(pid, 0) or 0),
                     injury_status=meta.get("injury_status"),
                     starter=pid in starters,
+                    slot=slot_of.get(pid, "") if pid in starters else "",
                 )
             )
         return side
@@ -237,4 +258,69 @@ class SleeperProvider(CachingMixin):
                     keeper=bool(p.get("is_keeper")),
                 )
             )
+        return out
+
+    def champion(self) -> str | None:
+        for game in self._get(f"/league/{self.league_id}/winners_bracket") or []:
+            if game.get("p") == 1 and game.get("w"):  # p=1 is the championship game
+                return str(game["w"])
+        return None
+
+    def faab_left(self) -> dict[str, int]:
+        budget = self.info().faab_budget
+        if not budget:
+            return {}
+        return {str(r["roster_id"]): budget - int((r.get("settings") or {}).get("waiver_budget_used") or 0) for r in self._rosters}
+
+    def trending_adds(self, hours: int = 48, limit: int = 25) -> list[tuple[str, int]]:
+        """Players being added most across all Sleeper leagues: (player id, adds)."""
+        rows = self._get(f"/players/{self._sport}/trending/add?lookback_hours={int(hours)}&limit={int(limit)}") or []
+        return [(str(r["player_id"]), int(r.get("count") or 0)) for r in rows]
+
+    def upcoming_draft(self) -> DraftBoard | None:
+        drafts = [d for d in self._get(f"/league/{self.league_id}/drafts") or [] if d.get("status") != "complete"]
+        if not drafts:
+            return None
+        d = self._get(f"/draft/{drafts[0]['draft_id']}")
+        settings = d.get("settings") or {}
+        slots = {str(rid): int(slot) for slot, rid in (d.get("slot_to_roster_id") or {}).items() if rid}
+        picks = self._get(f"/draft/{d['draft_id']}/picks") or [] if d.get("status") != "pre_draft" else []
+        return DraftBoard(
+            kind=d.get("type", "snake"),
+            teams=int(settings.get("teams") or len(self._rosters)),
+            rounds=int(settings.get("rounds") or 15),
+            reversal_round=int(settings.get("reversal_round") or 0),
+            slot_by_team=slots,
+            picks=[(p["pick_no"], str(p.get("roster_id")), str(p.get("player_id"))) for p in picks],
+            status=d.get("status", "pre_draft"),
+        )
+
+    def rosters(self) -> dict[str, list[RosterPlayer]]:
+        out = {}
+        for r in self._rosters:
+            ids = dict.fromkeys((r.get("players") or []) + (r.get("taxi") or []) + (r.get("reserve") or []))
+            out[str(r["roster_id"])] = [
+                RosterPlayer(platform_id=pid, name=self._player(pid)["name"], position=self._player(pid)["position"], age=self._player(pid).get("age"))
+                for pid in ids
+            ]
+        return out
+
+    def future_picks(self) -> dict[str, list[FuturePick]]:
+        """Each team's own picks for the next 3 rookie drafts, adjusted for every traded pick."""
+        settings = self._league.get("settings", {})
+        rounds = int(settings.get("draft_rounds") or 4)
+        first = self.info().season + 1
+        owner = {
+            (season, rnd, str(r["roster_id"])): str(r["roster_id"])
+            for season in range(first, first + 3)
+            for rnd in range(1, rounds + 1)
+            for r in self._rosters
+        }
+        for t in self._get(f"/league/{self.league_id}/traded_picks") or []:
+            key = (int(t["season"]), int(t["round"]), str(t["roster_id"]))
+            if key in owner and t.get("owner_id") is not None:
+                owner[key] = str(t["owner_id"])
+        out: dict[str, list[FuturePick]] = {}
+        for (season, rnd, original), holder in sorted(owner.items()):
+            out.setdefault(holder, []).append(FuturePick(season=season, round=rnd, original_team_id=original))
         return out

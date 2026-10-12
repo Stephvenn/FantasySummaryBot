@@ -12,7 +12,7 @@ from functools import cached_property
 from pathlib import Path
 from types import SimpleNamespace
 
-from ..models import Draft, DraftPick, LeagueInfo, Matchup, PlayerLine, Side, Team, Transaction
+from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
 from ..net import client, redact
 from .base import CachingMixin
 
@@ -40,6 +40,11 @@ def _team_id(raw) -> str | None:
         return str(raw) if int(raw) > 0 else None
     except (TypeError, ValueError):
         return None
+
+
+ESPN_BENCH_SLOTS = {"BE", "IR"}
+# ESPN slot labels -> the Sleeper-style names the analysis uses.
+ESPN_SLOT_NAMES = {"RB/WR/TE": "FLEX", "OP": "SUPER_FLEX", "RB/WR": "WRRB_FLEX", "WR/TE": "REC_FLEX", "D/ST": "DEF"}
 
 
 class EspnProvider(CachingMixin):
@@ -94,7 +99,25 @@ class EspnProvider(CachingMixin):
             in_season=lg.scoringPeriodId <= lg.finalScoringPeriod,
             faab=bool(getattr(st, "faab", False)),
             median_wins=bool(getattr(st, "median_scoring", False)),
+            final_week=max((m["matchupPeriodId"] for m in self._raw_schedule), default=0) if self._is_football else 0,
+            faab_budget=int(getattr(st, "acquisition_budget", 0) or 0) if getattr(st, "faab", False) else 0,
+            **self._lineup_format(st),
         )
+
+    @staticmethod
+    def _lineup_format(st) -> dict:
+        """Superflex, points per reception and lineup size, for consensus values (football only)."""
+        slots = getattr(st, "position_slot_counts", None) or {}
+        rec = [i.get("points", 0) for i in getattr(st, "scoring_format", None) or [] if i.get("id") == 53]
+        if not slots:
+            return {}
+        return {
+            "superflex": slots.get("OP", 0) > 0 or slots.get("QB", 0) > 1,
+            "ppr": float(rec[0]) if rec else 0.0,
+            "starter_slots": sum(n for pos, n in slots.items() if pos not in ESPN_BENCH_SLOTS),
+            "lineup": tuple(ESPN_SLOT_NAMES.get(pos, pos) for pos, n in slots.items() if pos not in ESPN_BENCH_SLOTS for _ in range(n)),
+            "roster_size": sum(n for pos, n in slots.items() if pos != "IR"),
+        }
 
     def info(self) -> LeagueInfo:
         return self._info
@@ -189,6 +212,8 @@ class EspnProvider(CachingMixin):
                     if getattr(p, "injuryStatus", None) in HEALTHY
                     else p.injuryStatus,
                     starter=getattr(p, "slot_position", "") not in BENCH_SLOTS,
+                    bye=bool(getattr(p, "on_bye_week", False)),
+                    slot=ESPN_SLOT_NAMES.get(getattr(p, "slot_position", ""), getattr(p, "slot_position", "")),
                 )
                 for p in lineup or []
             ],
@@ -265,3 +290,26 @@ class EspnProvider(CachingMixin):
                 )
             )
         return out
+
+    def rosters(self) -> dict[str, list[RosterPlayer]]:
+        return {
+            str(t.team_id): [RosterPlayer(platform_id=str(p.playerId), name=p.name, position=getattr(p, "position", "")) for p in t.roster]
+            for t in self.league.teams
+        }
+
+    def future_picks(self) -> dict[str, list[FuturePick]]:
+        return {}  # ESPN doesn't expose tradeable future picks
+
+    def champion(self) -> str | None:
+        final = self.info().final_week
+        for m in self._raw_schedule:
+            if m["matchupPeriodId"] == final and m.get("playoffTierType") == "WINNERS_BRACKET" and m.get("winner") in ("HOME", "AWAY"):
+                return str((m.get(m["winner"].lower()) or {}).get("teamId"))
+        return None
+
+    def faab_left(self) -> dict[str, int]:
+        budget = self.info().faab_budget
+        return {str(t.team_id): budget - int(getattr(t, "acquisition_budget_spent", 0) or 0) for t in self.league.teams} if budget else {}
+
+    def upcoming_draft(self) -> DraftBoard | None:
+        return None  # ESPN's API doesn't expose the draft order before the draft; pass your slot instead

@@ -27,6 +27,9 @@ def _block(lines: list[str]) -> str:
     return "```\n" + "\n".join(lines) + "\n```" if lines else ""
 
 
+STATUS_MARK = {"clinched_top_seed": " ✓1", "clinched": " ✓", "eliminated": " ✗"}
+
+
 def standings_table(facts: dict) -> str:
     rows = facts.get("standings") or []
     with_odds = any("playoff_pct" in r for r in rows)
@@ -35,6 +38,7 @@ def standings_table(facts: dict) -> str:
         line = f"{r['rank']:>2} {_name(r['team'])} {r['record']:>5} {r['points_for']:>7.1f} {r.get('power_rank') or '':>2}{_move(r.get('power_change')):<3}"
         if with_odds:
             line += f"{r.get('playoff_pct', 0):>5.0f}%"
+        line += STATUS_MARK.get(r.get("playoff_status"), "")
         lines.append(line.rstrip())
     return _block(lines) if rows else ""
 
@@ -58,19 +62,32 @@ def matchups_table(facts: dict) -> str:
     return _block(lines)
 
 
+def dynasty_table(facts: dict) -> str:
+    rows = facts.get("outlook") or []
+    lines = [" # Team         Fut Now  Age Picks"]
+    for r in rows:
+        age = f"{r['avg_age']:.1f}" if r.get("avg_age") else "  - "
+        picks = f"{r['pick_value'] / 1000:.0f}k"
+        lines.append(f"{r['future_rank']:>2} {_name(r['team'])} {r['future_score']:>3} #{r['win_now_rank']:<2} {age:>4} {picks:>4}  {r['window'].split()[0]}")
+    return _block(lines) if rows else ""
+
+
 PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
     "{{STANDINGS_TABLE}}": standings_table,
     "{{SCOREBOARD_TABLE}}": scoreboard_table,
     "{{MATCHUPS_TABLE}}": matchups_table,
+    "{{DYNASTY_TABLE}}": dynasty_table,
 }
 
 
 def render_tables(text: str, facts: dict) -> str:
-    """Swap placeholders for real tables. The standings table is always included."""
+    """Swap placeholders for real tables; a report's main table is added even if the writer forgot it."""
+    main = "{{DYNASTY_TABLE}}" if facts.get("report") == "dynasty" else "{{STANDINGS_TABLE}}"
+    heading = "## 🔮 Dynasty Outlook" if facts.get("report") == "dynasty" else "## 📊 Standings"
     for token, build in PLACEHOLDERS.items():
-        table = build(facts) if token in text or token == "{{STANDINGS_TABLE}}" else ""
+        table = build(facts) if token in text or token == main else ""
         if token in text:
             text = text.replace(token, table)
-        elif token == "{{STANDINGS_TABLE}}" and table:
-            text = text.rstrip() + "\n\n## 📊 Standings\n" + table
+        elif token == main and table:
+            text = text.rstrip() + f"\n\n{heading}\n" + table
     return text

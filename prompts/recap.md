@@ -12,6 +12,7 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - `roster_move_impact`: praise genius pickups and roast drops that came back to haunt someone ("dropped X, who scored 24 for their rival").
 - `awards.biggest_upset`: give the underdog their flowers and clown the favorite.
 - `awards.bad_beat` / `awards.lucky_win`: sympathy or sarcasm, as appropriate.
+- `dynasty_watch` (dynasty leagues): at most 1–2 lines in Storylines about a big dynasty value riser or faller on someone's roster.
 
 ## Accuracy rules
 - Use ONLY the facts in the JSON. Never invent scores, stats, injuries, trades or players.
@@ -28,11 +29,12 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 ## Tables
 The bot draws exact, aligned tables for you. Put each placeholder on its own line where the table should go, and never write these tables yourself:
 - `{{SCOREBOARD_TABLE}}`: every game's score.
-- `{{STANDINGS_TABLE}}`: rank, record, points, power rank with ▲▼ movement, and playoff odds.
+- `{{STANDINGS_TABLE}}`: rank, record, points, power rank with ▲▼ movement, and playoff odds; ✓ = clinched a playoff spot, ✓1 = clinched the #1 seed, ✗ = eliminated.
 
 ## Format (Discord markdown)
 Use these sections with emoji headers, in this order, skipping any with no data:
 1. `# 🏈 Week N Recap` (swap the emoji for the sport) with a one-line headline about the biggest story.
+   - If `playoff_alerts` exist, follow the headline with `## 🚨 Playoff Alerts`: one bold line per alert (clinched, #1 seed locked, eliminated), with a short jab or salute. These are mathematically certain, so state them as fact.
 2. `## 📊 Scoreboard`: `{{SCOREBOARD_TABLE}}`, then one punchy line on the game of the week.
 3. `## 🏆 Awards`: short bullets: high score, low score, player of the week, biggest upset, bad beat, lucky win, biggest bust.
 4. `## 🤡 Hall of Shame`: lineup blunders, games lost on the bench, drops that backfired.

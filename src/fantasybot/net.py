@@ -30,6 +30,7 @@ DEFAULT_LIMITS: dict[str, dict[str, float]] = {
     "gemini": {"min_interval": 10.0, "max_calls": 25},  # free tier: a few/min, capped per day
     "claude": {"min_interval": 5.0, "max_calls": 30},  # Claude Code on your subscription; counts toward plan limits
     "discord": {"min_interval": 2.5, "max_calls": 60},  # 30 msgs/min per channel
+    "fantasycalc": {"min_interval": 2.0, "max_calls": 10},  # dynasty values; one call per format per day
 }
 
 
@@ -42,6 +43,11 @@ def redact(text: str) -> str:
         if key.startswith(SECRET_ENV_PREFIXES) and len(value) >= 8:
             text = text.replace(value, "***")
     return text
+
+
+def env_without_secrets(keep: tuple[str, ...] = ()) -> dict[str, str]:
+    """A copy of the environment for child processes, minus every secret not in `keep`."""
+    return {k: v for k, v in os.environ.items() if k in keep or not k.startswith(SECRET_ENV_PREFIXES)}
 
 
 class BudgetExceeded(RuntimeError):
@@ -75,6 +81,11 @@ class Budget:
         self.throttles = {k: Throttle(v["min_interval"]) for k, v in self.limits.items()}
         self.used: Counter[str] = Counter()
         self.cache_hits: Counter[str] = Counter()
+
+    def new_run(self) -> None:
+        """Start counting afresh (a long-running process, like the chat, counts per message). Throttles carry on."""
+        self.used.clear()
+        self.cache_hits.clear()
 
     def spend(self, service: str, sleep: Callable[[float], Any] = time.sleep) -> None:
         cap = self.limits[service]["max_calls"]

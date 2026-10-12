@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
-from ..models import Draft, LeagueInfo, Matchup, Team, Transaction
+from ..models import Draft, DraftBoard, FuturePick, LeagueInfo, Matchup, RosterPlayer, Team, Transaction
 from ..net import DiskCache
 from ..weeks import in_nfl_week
 
@@ -31,6 +31,26 @@ class Provider(Protocol):
 
     def draft(self) -> Draft | None:
         """The season's completed draft, or None if there isn't one yet."""
+        ...
+
+    def rosters(self) -> dict[str, list[RosterPlayer]]:
+        """Every player on every team (starters, bench, IR, taxi), by team id."""
+        ...
+
+    def future_picks(self) -> dict[str, list[FuturePick]]:
+        """Future rookie-draft picks each team currently owns (empty for non-dynasty platforms)."""
+        ...
+
+    def champion(self) -> str | None:
+        """Team id of the league champion once the final is played, else None."""
+        ...
+
+    def faab_left(self) -> dict[str, int]:
+        """Each team's remaining FAAB budget by team id (empty if the league doesn't use FAAB)."""
+        ...
+
+    def upcoming_draft(self) -> DraftBoard | None:
+        """The league's next (or in-progress) draft, or None if the platform doesn't expose one."""
         ...
 
 

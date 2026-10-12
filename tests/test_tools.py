@@ -1,0 +1,193 @@
+"""Draft strategy, redraft trades, name matching, and the local chat (tool server + web server)."""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from fantasybot import draftplan
+from fantasybot.analysis.draft_strategy import DraftSetup, build_pool, draft_plan, my_picks, pick_order, tiers
+from fantasybot.analysis.names import match
+from fantasybot.analysis.trade import evaluate_trade, suggest_trades
+from fantasybot.chat import server, tools
+from fantasybot.config import load_config, load_env_file
+from fantasybot.providers.espn import EspnProvider
+from fantasybot.providers.sleeper import SleeperProvider
+from fantasybot.dynasty_report import dynasty_assets
+from fantasybot.values import load_values
+
+from conftest import CONFIG, fake_routes
+
+def test_pick_order_snake_linear_and_third_round_reversal():
+    assert pick_order(DraftSetup(teams=3, rounds=3, slot=1)) == [1, 2, 3, 3, 2, 1, 1, 2, 3]
+    assert pick_order(DraftSetup(teams=3, rounds=2, slot=1, kind="linear")) == [1, 2, 3, 1, 2, 3]
+    assert pick_order(DraftSetup(teams=3, rounds=4, slot=1, reversal_round=3)) == [1, 2, 3, 3, 2, 1, 3, 2, 1, 1, 2, 3]
+    assert my_picks(DraftSetup(teams=4, rounds=2, slot=2)) == [(1, 2), (2, 7)]
+    with pytest.raises(LookupError):
+        DraftSetup(teams=4, rounds=2, slot=5)
+
+
+def test_mock_draft_plan(sleeper):
+    pool = build_pool(load_values(sleeper.info(), 4, sleeper.cache))
+    setup = DraftSetup(teams=4, rounds=3, slot=4, lineup=("RB", "WR", "FLEX"))
+    plan = draft_plan(pool, setup, sims=50)
+    assert [p["overall"] for p in plan["your_picks"]] == [4, 5, 12]
+    # The best player always goes before pick 4; the 4th-best is usually still there at pick 5.
+    first = plan["your_picks"][0]
+    assert not any("Player 10 " in x for x in first["likely_available"])
+    assert plan["current_pick"] == 1 and plan["on_the_clock_now"] is False
+    assert tiers(pool, "RB")[0][0].name == "Player 10"
+
+
+def test_mid_draft_plan_from_names(sleeper):
+    pool = build_pool(load_values(sleeper.info(), 4, sleeper.cache))
+    setup = DraftSetup(teams=4, rounds=3, slot=4, lineup=("RB", "WR", "FLEX"))  # picks 4 and 5
+    plan = draft_plan(pool, setup, taken=["p20", "p30", "p40"], mine=["p10"], sims=20)
+    assert plan["current_pick"] == 5 and plan["on_the_clock_now"] is True
+    assert plan["your_roster_so_far"][0].startswith("Player 10")
+    assert not any(x.startswith(("Player 10", "Player 20")) for x in plan["best_available_now"])
+
+
+def test_live_sleeper_draft_board(cfg, tmp_path, monkeypatch):
+    routes = fake_routes()
+    routes["/league/111/drafts"] = [{"draft_id": "D2", "status": "drafting"}]
+    routes["/draft/D2"] = {"draft_id": "D2", "status": "drafting", "type": "snake", "settings": {"teams": 4, "rounds": 3},
+                           "slot_to_roster_id": {"1": 3, "2": 2, "3": 1, "4": 4}}
+    routes["/draft/D2/picks"] = [{"pick_no": 1, "roster_id": 3, "player_id": "p10"}]
+    live = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: routes[path])
+    monkeypatch.setattr(draftplan, "make_provider", lambda lg: live)
+    facts = draftplan.plan_facts(cfg, "Test League", lineup=["RB", "WR", "FLEX"], rookies_only=False)
+    assert facts["setup"]["your_slot"] == 2  # Team 2 (my_team) is roster 2 -> slot 2
+    assert facts["current_pick"] == 2 and facts["on_the_clock_now"] is True
+    assert facts["draft_status"] == "drafting"
+    assert not any(x.startswith("Player 10 ") for x in facts["best_available_now"])
+
+
+def test_draft_needs_a_slot(cfg):
+    with pytest.raises(LookupError, match="slot"):
+        draftplan.plan_facts(cfg, "Test League")  # the fake league's only draft is complete
+
+
+def test_name_matching():
+    names = ["Jaxon Smith-Njigba", "Jahmyr Gibbs", "2027 1st (Early)"]
+    assert match("jsn", names, str) == ["Jaxon Smith-Njigba"]
+    assert match("gibbs", names, str) == ["Jahmyr Gibbs"]
+    assert match("2027 1st", names, str) == ["2027 1st (Early)"]
+    assert match("Jahmir Gibs", names, str) == ["Jahmyr Gibbs"]
+    assert match("", names, str) == []
+
+
+def test_redraft_trades_use_this_season_values(sleeper):
+    info, _, assets = dynasty_assets(sleeper, dynasty=False)
+    r = evaluate_trade(assets, "Team 1", ["Player 10"], "Team 2", ["Player 20"], info.starter_slots, dynasty=False)
+    assert r["value_basis"] == "this-season value"
+    assert "future_rank" not in r["your_side"]["before"] and "win_now_rank" in r["your_side"]["before"]
+    assert "this-season" not in r["your_side"]["sends"][0]
+    assert all("you_give" in i for i in suggest_trades(assets, "Team 4", info.starter_slots, dynasty=False))
+
+
+def test_espn_lineup_format():
+    st = SimpleNamespace(
+        position_slot_counts={"QB": 1, "RB": 2, "WR": 2, "TE": 1, "OP": 1, "RB/WR/TE": 1, "D/ST": 1, "K": 1, "BE": 6, "IR": 1},
+        scoring_format=[{"id": 53, "points": 0.5}],
+    )
+    f = EspnProvider._lineup_format(st)
+    assert f["superflex"] and f["ppr"] == 0.5 and f["starter_slots"] == 10 and f["roster_size"] == 16
+    assert f["lineup"].count("RB") == 2 and "SUPER_FLEX" in f["lineup"] and "FLEX" in f["lineup"] and "DEF" in f["lineup"]
+    assert EspnProvider._lineup_format(SimpleNamespace()) == {}
+
+
+def test_league_lookup_is_forgiving(tmp_path):
+    (tmp_path / "config.yaml").write_text(CONFIG + "  - name: Work ESPN\n    platform: espn\n    league_id: '9'\n")
+    cfg = load_config("config.yaml")
+    assert cfg.league("espn").name == "Work ESPN" and cfg.league("Test League").name == "Test League"
+    with pytest.raises(LookupError):
+        cfg.league("e")  # matches both
+
+
+def test_env_file(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text('# comment\nESPN_S2="abc"\nexport ESPN_SWID={x}\nlower=no\nGEMINI_API_KEY=keep\n')
+    monkeypatch.setenv("GEMINI_API_KEY", "already-set")
+    load_env_file(tmp_path / ".env")
+    import os
+
+    assert os.environ["ESPN_S2"] == "abc" and os.environ["ESPN_SWID"] == "{x}"
+    assert os.environ["GEMINI_API_KEY"] == "already-set" and "lower" not in os.environ
+
+
+def _rpc(t, method, mid=1, **params):
+    return tools.handle(t, {"jsonrpc": "2.0", "id": mid, "method": method, "params": params})
+
+
+def test_tool_server_protocol(cfg):
+    t = tools.Tools(cfg)
+    assert _rpc(t, "initialize", protocolVersion="2025-06-18")["result"]["capabilities"] == {"tools": {}}
+    assert tools.handle(t, {"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    names = {x["name"] for x in _rpc(t, "tools/list")["result"]["tools"]}
+    assert {"evaluate_trade", "find_trades", "draft_plan", "league_report", "past_posts"} <= names
+    assert "error" in _rpc(t, "resources/list")
+
+    bad = _rpc(t, "tools/call", name="rm_rf", arguments={})["result"]
+    assert bad["isError"]
+    res = _rpc(t, "tools/call", name="evaluate_trade", arguments={"partner": "Team 1", "give": ["Player 20"], "get": ["Player 10"], "sneaky": 1})["result"]
+    facts = json.loads(res["content"][0]["text"])
+    assert not res["isError"] and facts["you"] == "Team 2" and facts["fairness"]["verdict"] == "clearly favors Team 2"
+    missing = _rpc(t, "tools/call", name="team_roster", arguments={"team": "Nobody FC"})["result"]
+    assert missing["isError"] and "no team" in missing["content"][0]["text"]
+
+
+def test_tool_server_reports_and_posts(cfg):
+    t = tools.Tools(cfg)
+    report = json.loads(tools._call(t, "league_report", {"report": "recap", "week": 3})[0])
+    assert report["report"] == "recap" and report["standings"]
+    assert "No saved posts" in tools._call(t, "past_posts", {})[0]
+
+
+def test_tool_server_keeps_stdout_clean(cfg, capsys):
+    import io
+
+    out = io.StringIO()
+    lines = [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"}), "not json", ""]
+    tools.serve(tools.Tools(cfg), stdin=iter(line + "\n" for line in lines), stdout=out)
+    assert [json.loads(x) for x in out.getvalue().splitlines()] == [{"jsonrpc": "2.0", "id": 1, "result": {}}]
+
+
+def test_chat_runs_claude_locked_down(cfg):
+    cfg.prompt_dir = str(server.ROOT / "prompts")
+    cmd = server.claude_command(cfg, "s1", False, 8765, "tok")
+    assert cmd[cmd.index("--tools") + 1] == ""
+    assert "--strict-mcp-config" in cmd and cmd[cmd.index("--allowedTools") + 1] == "mcp__fantasy"
+    assert cmd[cmd.index("--session-id") + 1] == "s1" and "--resume" in server.claude_command(cfg, "s1", True, 8765, "tok")
+    mcp = json.loads(cmd[cmd.index("--mcp-config") + 1])["mcpServers"]
+    assert list(mcp) == ["fantasy"] and mcp["fantasy"]["url"] == "http://127.0.0.1:8765/mcp"
+    assert mcp["fantasy"]["headers"] == {"Authorization": "Bearer tok"}
+
+
+def test_chat_stream_events():
+    lines = [
+        {"type": "system", "subtype": "init"},
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__fantasy__evaluate_trade"}]}},
+        {"type": "assistant", "message": {"content": [{"type": "text", "text": "Accept."}]}},
+        {"type": "result", "result": "Accept.", "is_error": False},
+    ]
+    proc = SimpleNamespace(stdout=[json.dumps(x) + "\n" for x in lines] + ["garbage\n"])
+    evs = list(server.events(proc))
+    assert evs[0] == {"type": "status", "text": "Evaluating the trade…"}
+    assert evs[-1] == {"type": "done", "text": "Accept.", "error": False}
+
+
+def test_chat_server_rejects_other_sites_and_missing_token():
+    class Fake(server.ChatHandler):
+        port, token = 8765, "secret"
+
+        def __init__(self, host, token=""):
+            self.headers = {"Host": host, "X-Chat-Token": token}
+            self.path, self.sent = "/api/chat", None
+
+        def _send(self, status, body, ctype):
+            self.sent = status
+
+    for host, token in (("evil.example:8765", "secret"), ("127.0.0.1:8765", "wrong"), ("127.0.0.1:8765", "")):
+        h = Fake(host, token)
+        h.do_POST()
+        assert h.sent == 403

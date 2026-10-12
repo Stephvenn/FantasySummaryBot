@@ -100,8 +100,40 @@ def test_gives_up_instead_of_silently_dropping(posts):
 def test_redact_scrubs_env_secrets(monkeypatch):
     monkeypatch.setenv("DISCORD_WEBHOOK_MY_LEAGUE", HOOK)
     monkeypatch.setenv("ESPN_S2", "AEBsupersecretcookie")
-    out = cli.redact(f"error posting to {HOOK} with AEBsupersecretcookie")
+    from fantasybot.net import env_without_secrets, redact
+
+    out = redact(f"error posting to {HOOK} with AEBsupersecretcookie")
     assert "SECRET" not in out and "supersecret" not in out
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "tok")
+    child = env_without_secrets(keep=("CLAUDE_CODE_OAUTH_TOKEN",))
+    assert "ESPN_S2" not in child and "DISCORD_WEBHOOK_MY_LEAGUE" not in child and child["CLAUDE_CODE_OAUTH_TOKEN"] == "tok"
+
+
+def test_claude_writer_gets_no_other_secrets(monkeypatch):
+    from fantasybot.writer import claude_code
+
+    monkeypatch.setenv("ESPN_SWID", "{cookie}")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "abc\ndef")
+    env = claude_code._env()
+    assert "ESPN_SWID" not in env and env["CLAUDE_CODE_OAUTH_TOKEN"] == "abcdef"
+
+
+def test_friendly_errors():
+    from fantasybot.services import friendly_error
+
+    class ESPNAccessDenied(Exception):
+        pass
+
+    assert "ESPN_S2" in friendly_error(ESPNAccessDenied("espn_s2 and swid are required"))
+    assert friendly_error(ValueError("x")) == "ValueError: x"
+
+
+def test_number_check():
+    from fantasybot.writer.checks import unsupported_numbers
+
+    facts = {"games": [{"score": 123.44, "note": "won by 12.5"}], "pct": 45.25}
+    assert unsupported_numbers("Scored 123.4 (123.44), won by 12.5, 45.3% and {{STANDINGS_TABLE}} week 3", facts) == []
+    assert unsupported_numbers("Scored 132.4 and 99.9", facts) == ["132.4", "99.9"]
 
 
 def _gemini_client(responses):

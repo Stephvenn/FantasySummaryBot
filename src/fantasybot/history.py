@@ -29,13 +29,18 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "league"
 
 
+SEASON_REPORTS = {"draft": "draft", "wrapped": "season-wrapped"}  # one per season, not per week
+
+
 def label_for(report: str, week: int | None) -> str:
-    return "draft" if report == "draft" else f"week{week:02d}-{report}"
+    if report in SEASON_REPORTS:
+        return SEASON_REPORTS[report]
+    return f"week{week:02d}-{report}"
 
 
 def sort_key(report: str, week: int | None) -> tuple[int, int]:
     """Chronological order: draft, then week 1 preview, week 1 recap, week 2 preview..."""
-    return (0 if report == "draft" else week or 0, REPORT_ORDER.get(report, 1))
+    return (0 if report == "draft" else 999 if report == "wrapped" else week or 0, REPORT_ORDER.get(report, 1))
 
 
 def facts_hash(facts: dict) -> str:
@@ -66,6 +71,11 @@ class HistoryStore:
         p = self.path(record["league"], record["season"], record["label"])
         write_json_atomic(p, record, indent=1, ensure_ascii=False)
         return p
+
+    def seasons(self, league: str) -> list[int]:
+        """Seasons with saved records, newest first."""
+        folder = self.root / slug(league)
+        return sorted((int(p.name) for p in folder.glob("*") if p.name.isdigit()), reverse=True) if folder.is_dir() else []
 
     def records(self, league: str, season: int) -> list[dict]:
         out = []
@@ -106,6 +116,17 @@ class HistoryStore:
         ]
         if weekly_awards:
             ctx["past_awards"] = weekly_awards
+
+        outlooks = [r for r in before if r["report"] == "dynasty"]
+        if report == "dynasty" and outlooks:
+            last = outlooks[-1]
+            ctx["last_outlook"] = {
+                "label": last["label"],
+                "teams": {
+                    o["team"]: {k: o.get(k) for k in ("future_rank", "win_now_rank", "future_score", "window")}
+                    for o in (last.get("facts") or {}).get("outlook", [])
+                },
+            }
 
         written = [r for r in before if r.get("message")][-previous_posts:] if previous_posts else []
         if written:

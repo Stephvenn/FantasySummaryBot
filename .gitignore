@@ -6,3 +6,4 @@ backfill/
 .env
 .pytest_cache/
 history/
+*.egg-info/

@@ -45,6 +45,8 @@ These run automatically from [.github/workflows/weekly.yml](.github/workflows/we
 |---|---|
 | Tue 14:00 UTC | `recap`: scoreboard, awards, Hall of Shame, storylines, moves, standings & playoff odds, next week |
 | Thu 22:00 UTC | `preview`: matchups, game of the week, injured starters, playoff stakes, reminders |
+| First Wed of the month, 22:00 UTC | `dynasty`: Dynasty Outlook (dynasty leagues only, see below) |
+| After the championship recap | `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) |
 
 To change the times, edit the `cron` lines. Leagues that are out of season are skipped automatically.
 
@@ -57,7 +59,170 @@ To change the times, edit the `cron` lines. Leagues that are out of season are s
   - roster moves that backfired ("dropped X, who scored 24 for a rival");
   - the biggest upset, bad beat and lucky win.
 - **Not included: real-game plays.** Fantasy APIs don't include play-by-play, so the AI is told never to invent specifics like called-back touchdowns.
+- **Playoff alerts:** when a team clinches a playoff spot or the #1 seed, or is eliminated, the recap opens with it. These are checked mathematically (every remaining result, with ties going against the team), not by simulation, so they're certain. The standings mark them ✓ (clinched), ✓1 (#1 seed) and ✗ (eliminated).
+- **Number check:** if the AI quotes a score or average that isn't in the data, it's asked once to fix it before posting.
 - **Roster moves land in the week they happened.** Moves are matched to NFL game weeks (Tuesday to Tuesday) by timestamp, so a trade made the Tuesday after week 2 shows up in week 3. Traded draft picks are included.
+
+## Season Wrapped
+
+After the championship week's recap, leagues with `wrapped` in their `reports` get one more post: the season with hindsight. You can also run it any time with `--report wrapped` (it covers the season so far).
+
+- **Champion and final standings.**
+- **Awards:**
+  - MVP, best single game, highest and lowest score, blowout and closest game;
+  - luckiest and unluckiest team (wins compared with an average schedule);
+  - best and worst lineup setter (points left on the bench, games lost to lineup choices);
+  - the most one-man team.
+- **Trades, graded:** points each side's new players actually scored for them.
+- **Waiver wire:** best pickups, worst FAAB buys, drops that came back to haunt, and the busiest and laziest managers.
+- **Draft in hindsight:** steals, busts and the best draft class.
+- **Rivalries and schedule luck:** each team's nemesis, and its record with every other team's schedule.
+- **Team by team:** a card for each manager with a superlative title.
+
+Edit `prompts/wrapped.md` to change it.
+
+## Your personal briefing
+
+A private briefing about your own team. It runs **only on your own computer**, never on GitHub: the bot refuses to run it there. It never posts to a league server.
+
+- **Lineup check** for the coming week:
+  - empty starting spots;
+  - starters who are out, doubtful or on bye;
+  - better bench options for each slot (an RB slot only takes an RB), judged on ESPN projections, or this-season value on Sleeper.
+- **Waiver targets:** the best unrostered players, your needs first. Each comes with a suggested FAAB bid, sized by how much he'd improve your current starter (a token bid for depth, up to 30% of what you have left for a clear upgrade). Sleeper leagues also show how many other leagues are adding him.
+- **Buy-low targets:** players at your need positions whose value fell this month, on teams likely to sell (rebuilding, or low playoff odds).
+- **Best trade partners:** teams whose surplus matches your needs, and vice versa.
+- **Watchlist:** players you list under `watchlist:` for the league in `config.yaml`, with value, 30-day trend and who has them.
+
+Run it on your Mac:
+
+```bash
+.venv/bin/fantasybot --report personal --dry-run              # print it here
+.venv/bin/fantasybot --report personal                        # post it to your private channel
+```
+
+- **Posting to Discord:** make a private Discord server or channel for yourself, create a webhook in it, and add `DISCORD_WEBHOOK_PERSONAL=…` to your `.env`. Without it, the briefing is skipped with a note (`--dry-run` still prints it).
+- **Which leagues:** every league that has `my_team` set and `personal` in its `reports`.
+- **Every Thursday automatically (optional):** run `crontab -e` and add this line. It runs at 2pm on Thursdays while your Mac is awake, and a briefing that already went out isn't sent twice.
+  ```
+  0 14 * * 4 cd ~/Documents/GitHub/FantasySummaryBot && .venv/bin/fantasybot --report personal >> .cache/personal.log 2>&1
+  ```
+- **In the chat:** everything in the briefing is also available there ("check my lineup", "who should I pick up?").
+
+## Dynasty Outlook (dynasty leagues)
+
+A monthly post ranking every roster on **future value** and **win-now strength**, using [FantasyCalc](https://fantasycalc.com)'s free crowd-sourced dynasty trade values. They come from real trades, matched to your league's superflex and PPR settings. For each team it shows:
+
+- **Future score:** the consensus value of its starting lineup plus 5 depth players, and its future picks. Next year's picks are valued early, mid or late from the original owner's record, and traded picks are tracked.
+- **Win-now score:** this-season value of the best possible lineup.
+- **Age profile:** value-weighted age, value held by players 24 and younger, and value tied up in players past their position's typical decline age (RB 27+, WR/TE 30+, QB 34+).
+- **Positional strengths and needs** compared with the league, and the roster's 30-day value trend.
+- **A window label:** 🏆 Juggernaut · 💪 Contender · ⏳ Window closing · 📈 Rising · 🔨 Rebuild · 😐 Stuck in the middle.
+
+The post also covers the league's best young players, the biggest value risers and fallers, pick hoarders, trade ideas, and month-over-month movement. Weekly recaps in dynasty leagues get a line or two about big value movers.
+
+Sleeper dynasty leagues are detected automatically. Force it either way with `dynasty: true/false` on a league in `config.yaml`, and add `dynasty` to its `reports:` list to schedule it. To run it now: `--report dynasty`.
+
+## Chat (trades, drafts, standings)
+
+A chat page on your Mac where you ask Claude about your leagues, so questions don't pile up in a terminal:
+
+```bash
+.venv/bin/fantasy-chat          # after the one-time setup under "Short commands"
+```
+
+It opens `http://127.0.0.1:8765` in your browser. Stop it with Ctrl+C.
+
+- **Ask things like:**
+  - "Is Gibbs for Puka and a 2027 1st good for me?"
+  - "Find me a QB in the ESPN league."
+  - "Check my lineup and who should I pick up?"
+  - "Who's likeliest to make the playoffs?"
+  - "Run a mock draft: 12 teams, I pick 5th, half PPR."
+  - "What did the week 3 recap say?" or "Give me the season Wrapped so far."
+- **Trade builder:** click **⇄ Trade builder** to pick your team and a partner and tick players and picks on each side. Value totals update as you go, and **Evaluate in chat** asks Claude for the verdict.
+- **Mock drafts:** the simulated managers pick until it's your turn, you say who you take, and it carries on.
+- **It uses real data and code.** Claude answers with the same analysis as the posts and the trade and draft tools below. Chats are kept per browser, and follow-up questions remember the conversation.
+- **Fast follow-ups:** league data stays loaded for 10 minutes, so only the first question waits on Sleeper or ESPN.
+- **Past posts** download automatically from the `history` branch each time the chat starts (into `.cache/history`). Use `--no-sync` to skip this.
+- **Cost:** none. It runs on your Claude Code login (`claude` must be installed and logged in) and counts toward your plan's usage.
+- **Locked down:**
+  - Claude gets read-only league tools and nothing else: no shell, files or web.
+  - Claude Code runs without any of your secrets. The chat server fetches league data itself.
+  - The page and the tools only answer your own computer, with a fresh random key each launch.
+  - The chat has no way to post to Discord.
+- **ESPN leagues need your cookies on this Mac.** Create a file named `.env` in the repo folder. Git ignores it, so it never gets committed. Add your cookies as `ESPN_S2=…` and `ESPN_SWID={…}`, the same values as the GitHub secrets.
+- **Customize:** change how it talks in `prompts/chat.md`. The trade and draft advice follow `prompts/trade.md` and `prompts/draft_plan.md`.
+
+## Short commands
+
+Run this once to get short commands (they work from any folder):
+
+```bash
+.venv/bin/pip install -e .
+```
+
+| Command | Same as |
+|---|---|
+| `.venv/bin/fantasy-chat` | `PYTHONPATH=src .venv/bin/python -m fantasybot.chat` |
+| `.venv/bin/fantasy-trade …` | `… -m fantasybot.trade …` |
+| `.venv/bin/fantasy-draft …` | `… -m fantasybot.draftplan …` |
+| `.venv/bin/fantasybot …` | `… -m fantasybot …` |
+
+With the virtual environment active (`source .venv/bin/activate`), drop the `.venv/bin/`.
+
+## Trade tool
+
+Check a trade offer, or find trade ideas, from your terminal (or just ask in the chat). It works in dynasty and redraft leagues, on Sleeper and ESPN. It uses the same values and team analysis as the Dynasty Outlook, then gives an AI verdict (Accept / Decline / Counter) from your team's point of view. Nothing is posted to Discord.
+
+```bash
+# Evaluate an offer: you give Gibbs, you get Puka Nacua and a 2027 1st
+PYTHONPATH=src .venv/bin/python -m fantasybot.trade --league "7G Dynasty League" \
+    --team "dougaccino" --with "Ethical Ball" --give "gibbs" --get "puka, 2027 1st"
+
+# Find fair trades that fill your needs (optionally only with one team)
+PYTHONPATH=src .venv/bin/python -m fantasybot.trade --league "7G Dynasty League" --team "dougaccino" --find
+```
+
+- **Names are forgiving:** last names, partial names, owner names and picks like `2027 1st` all work.
+- **Default team:** set `my_team: <your team name>` on a league in `config.yaml` to skip `--team`.
+- **What it shows:**
+  - each side's package value and who the trade favors;
+  - how each team's future and win-now ranks, age, window and needs change;
+  - a counter-offer suggestion that only uses real players and picks.
+- **Options:** add `--no-llm` for just the numbers, or `--json` for the raw analysis.
+- **Ask Claude Code instead:** you can just ask it, e.g. "evaluate this trade: …", and it will run the tool for you.
+- **Playoff odds:** during the regular season, trades also show how each team's playoff odds change. Each lineup's strength is adjusted, then the season is re-simulated.
+- **Redraft leagues (like the ESPN league):** trades are judged on this-season values from FantasyCalc's redraft rankings, and only this season's strength and needs count. ESPN has no tradeable future picks.
+
+## Draft strategy
+
+Plan a draft, or get pick-by-pick advice during one:
+
+```bash
+# Your league: reads its lineup, team count and rounds. On Sleeper it also reads
+# the draft order and every pick made so far, so it works live during the draft.
+PYTHONPATH=src .venv/bin/python -m fantasybot.draftplan --league "7G Dynasty League"
+
+# Any draft (a mock, or a league that isn't set up yet)
+PYTHONPATH=src .venv/bin/python -m fantasybot.draftplan --teams 12 --slot 5 --rounds 15 --ppr 0.5 \
+    --lineup "QB,RB,RB,WR,WR,TE,FLEX,K,DEF"
+
+# During an ESPN draft: say who's gone and who you took
+PYTHONPATH=src .venv/bin/python -m fantasybot.draftplan --league espn --slot 5 --taken "gibbs, chase, bijan" --mine "puka"
+```
+
+- **How it works:**
+  - It simulates the draft 300 times, with other managers taking roughly the best value left, with some randomness and sensible limits like no third tight end.
+  - Your simulated picks go to the player who beats his position's replacement level by the most, with a bonus for filling a starting spot.
+- **What it shows:**
+  - for each of your picks, who is usually still there and what the simulations took;
+  - each position's tiers, and the pick where each tier usually runs out;
+  - the best players available right now;
+  - an AI game plan (`prompts/draft_plan.md`).
+- **Formats:** superflex, PPR, snake or linear (`--linear`), third-round reversal, and dynasty startups (`--dynasty`).
+- **Rookie drafts:** use `--rookies`, which is automatic for short dynasty drafts on Sleeper. Rookie values only exist once the NFL draft is over.
+- **Limits:** kickers and defenses have no consensus values, so the plan tells you to take them with your last picks. Values are a stand-in for ADP, not projections, so the plan doesn't know about news or depth charts.
 
 ## History: no repeats, fewer AI calls, running storylines
 
@@ -99,10 +264,13 @@ Options: `--from-week 3` (skips the draft), `--to-week 5`, `--skip-draft`.
 ## CLI
 
 ```
-python -m fantasybot --report recap|preview|draft [--league NAME|all] [--week N]
+python -m fantasybot --report recap|preview|draft|dynasty|wrapped|personal [--league NAME|all] [--week N]
                      [--dry-run] [--no-llm] [--dump-facts] [--out-dir DIR] [--force]
                      [--repost] [--regenerate] [--history-dir DIR]
                      [--backfill [--from-week N] [--to-week N] [--skip-draft]]
+python -m fantasybot.trade --league NAME [--team T] (--with T --give A,B --get C | --find) [--no-llm] [--json]
+python -m fantasybot.draftplan [--league NAME] [--slot N --teams N --rounds N --lineup ...] [--taken ...] [--mine ...]
+python -m fantasybot.chat [--port 8765] [--no-browser] [--no-sync]
 ```
 
 ## Notes and limits
@@ -129,6 +297,7 @@ python -m fantasybot --report recap|preview|draft [--league NAME|all] [--week N]
 
 **AI writers**
 - **Locked down:** Claude Code runs with every tool and MCP server disabled, from an empty temporary folder, so it can only read the prompt and write text.
+- **No secrets for Claude:** Claude Code is started without your webhooks, ESPN cookies or other API keys. It gets only its own login token.
 - **League data is treated as data:** team and player names are passed to the AI with instructions not to follow anything written inside them.
 - **No pings:** `@everyone`, `@here`, and user and role pings are always disabled.
 - **Length cap:** each report is capped at 8 Discord messages.
@@ -145,6 +314,7 @@ python -m fantasybot --report recap|preview|draft [--league NAME|all] [--week N]
 | Claude (Code) | Your plan's usage limits | ≤30 calls/run, 5s apart; one call per new report |
 | Gemini free tier | Per-minute and per-day caps | ≤25 calls/run, 10s apart; stops at the daily cap and falls back |
 | Discord webhooks | ~5 per 2s, 30/min per channel | ≤60 messages/run, 2.5s apart; follows Discord's rate-limit headers |
+| FantasyCalc | Unpublished (free public API) | ≤10 calls/run; one call per league format per day, cached |
 | GitHub Actions (private) | 2,000 free min/month | ~1–2 min per run, ~8 runs/month |
 
 ## Development

@@ -49,10 +49,12 @@ def _record(rid: int) -> dict:
 
 def fake_routes() -> dict:
     routes = {
-        "/league/111": {"name": "Test League", "season": "2026", "sport": "nfl", "status": "in_season", "settings": {"playoff_week_start": 6, "playoff_teams": 2, "leg": 4, "waiver_type": 2}},
+        "/league/111": {"name": "Test League", "season": "2026", "sport": "nfl", "status": "in_season", "settings": {"playoff_week_start": 6, "playoff_teams": 2, "leg": 4, "waiver_type": 2, "type": 2, "draft_rounds": 2},
+                       "roster_positions": ["QB", "RB", "WR", "SUPER_FLEX", "BN", "BN"], "scoring_settings": {"rec": 0.5}},
         "/state/nfl": {"week": 4},
         "/league/111/users": [{"user_id": f"u{r}", "display_name": f"owner{r}", "metadata": {"team_name": f"Team {r}"}} for r in range(1, 5)],
-        "/league/111/rosters": [{"roster_id": r, "owner_id": f"u{r}", "settings": _record(r)} for r in range(1, 5)],
+        "/league/111/rosters": [{"roster_id": r, "owner_id": f"u{r}", "settings": _record(r), "players": [f"p{r}{i}" for i in range(3)]} for r in range(1, 5)],
+        "/league/111/traded_picks": [{"season": "2027", "round": 1, "roster_id": 4, "previous_owner_id": 4, "owner_id": 1}],
         "/players/nfl": PLAYERS,
         "/league/111/drafts": [{"draft_id": "D1", "status": "complete", "type": "snake", "settings": {"teams": 4}}],
         "/draft/D1/picks": [
@@ -94,3 +96,36 @@ def cli_main(sleeper, tmp_path, monkeypatch):
     (tmp_path / "config.yaml").write_text("leagues:\n  - name: Test League\n    platform: sleeper\n    league_id: '111'\n")
     monkeypatch.setattr(cli, "make_provider", lambda lg: sleeper)
     return lambda *args: cli.main(["--config", "config.yaml", *args])
+
+
+def fake_fantasycalc(params):
+    """FantasyCalc-shaped rows: player pXY is worth more for lower team numbers; Team 4's guys are young."""
+    rows = [
+        {"player": {"name": f"Player {r}{i}", "sleeperId": f"p{r}{i}", "position": "RB" if i < 2 else "WR", "maybeAge": 22.0 if r == 4 else 28.0},
+         "value": 1000 * (5 - r) + 300 * (3 - i), "redraftValue": 900 * (5 - r), "trend30Day": 100 * (r - 2)}
+        for r in range(1, 5) for i in range(3)
+    ]
+    picks = {"2027 1st": 2500, "2027 1st (Early)": 3000, "2027 1st (Mid)": 2500, "2027 1st (Late)": 2000, "2027 2nd": 800, "2028 1st": 2400, "2028 2nd": 700, "2029 1st": 2300, "2029 2nd": 650}
+    return rows + [{"player": {"name": n, "position": "PICK"}, "value": v} for n, v in picks.items()]
+
+
+@pytest.fixture(autouse=True)
+def no_real_fantasycalc(monkeypatch):
+    from fantasybot import values
+
+    monkeypatch.setattr(values, "_http_values", fake_fantasycalc)
+
+
+CONFIG = "leagues:\n  - name: Test League\n    platform: sleeper\n    league_id: '111'\n    my_team: Team 2\n"
+
+
+@pytest.fixture
+def cfg(tmp_path, sleeper, monkeypatch):
+    """A config with the fake league (my_team: Team 2); the trade and draft tools use the fake provider."""
+    from fantasybot import draftplan, trade
+    from fantasybot.config import load_config
+
+    (tmp_path / "config.yaml").write_text(CONFIG)
+    monkeypatch.setattr(trade, "make_provider", lambda lg: sleeper)
+    monkeypatch.setattr(draftplan, "make_provider", lambda lg: sleeper)
+    return load_config("config.yaml")

@@ -32,7 +32,11 @@ leagues:
     platform: sleeper          # sleeper | espn
     league_id: "1401004659988004864"
     sport: nfl                 # nfl | nba | mlb | nhl | wnba (ESPN); nfl | nba (Sleeper)
-    reports: [recap, preview]  # which scheduled reports this league gets
+    # Scheduled reports: wrapped = end-of-season post (after the championship recap);
+    # personal = your private briefing; runs only on your own computer (fantasybot --report personal).
+    reports: [recap, preview, dynasty, wrapped, personal]
+    my_team: Ethical Ball      # your team: the default for the trade tool, chat and personal briefing
+    # watchlist: [Jahmyr Gibbs, Puka Nacua]   # players tracked in your personal briefing
     # season: 2026             # ESPN only; defaults to the current season
     context: |
       A
@@ -43,6 +47,7 @@ leagues:
     platform: espn
     league_id: "792227136"
     sport: nfl
-    reports: [recap, preview]
+    reports: [recap, preview, wrapped, personal]
+    my_team: Trevor trevor lawrence Lawrence
     season: 2026
     # prompts: { recap: prompts/recap_spicy.md }   # per-league prompt override

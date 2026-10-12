@@ -1,7 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "fantasybot"
 version = "0.1.0"
 requires-python = ">=3.10"
+
+# Short commands after a one-time `.venv/bin/pip install -e .` (the scheduled posts don't need this).
+[project.scripts]
+fantasybot = "fantasybot.__main__:main"
+fantasy-chat = "fantasybot.chat.server:main"
+fantasy-trade = "fantasybot.trade:main"
+fantasy-draft = "fantasybot.draftplan:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"fantasybot.chat" = ["page.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

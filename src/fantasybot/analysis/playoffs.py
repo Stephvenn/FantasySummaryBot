@@ -23,7 +23,9 @@ def playoff_odds(
     through_week: int,
     sims: int = 10_000,
     seed: int | None = 42,
+    strength: dict[str, float] | None = None,
 ) -> list[dict]:
+    """`strength` scales a team's expected score in remaining games (e.g. 1.05 = 5% better after a trade)."""
     rng = random.Random(seed)
     history = scores_by_team(schedule, through_week)
 
@@ -36,7 +38,7 @@ def playoff_odds(
         n = len(h)
         # Regress toward the league average: after 4 games a team's average counts half.
         weight = n / (n + 4)
-        mu = weight * (mean(h) if h else league_avg) + (1 - weight) * league_avg
+        mu = (weight * (mean(h) if h else league_avg) + (1 - weight) * league_avg) * (strength or {}).get(t.id, 1.0)
         # Weekly noise: mostly the league-wide spread (team spreads are unreliable on few games).
         sd = (pstdev(h) * n + league_sd * 4) / (n + 4) if n else league_sd
         # Uncertainty in the team's true level shrinks as games accumulate.
@@ -90,3 +92,37 @@ def playoff_odds(
     ]
     rows.sort(key=lambda r: (r["playoff_pct"], r["top_seed_pct"]), reverse=True)
     return rows
+
+
+def clinch_status(info: LeagueInfo, teams: list[Team], schedule: list[Matchup], through_week: int) -> dict[str, str]:
+    """Mathematical (not simulated) playoff status by team id: "clinched_top_seed", "clinched",
+    "eliminated" or "". Points tiebreakers are unknown until played, so ties count against
+    clinching and in favour of staying alive: a status here is certain."""
+    remaining = defaultdict(int)
+    for m in schedule:
+        if m.away and through_week < m.week <= info.reg_season_weeks and not m.is_playoff:
+            remaining[m.home.team_id] += 1
+            remaining[m.away.team_id] += 1
+    weeks_left = max(info.reg_season_weeks - through_week, 0)
+    spots = min(info.playoff_teams, len(teams))
+    if not weeks_left:  # regular season over: the standings (with points tiebreaks) are final
+        order = sorted(teams, key=lambda t: (t.wins + 0.5 * t.ties, t.points_for), reverse=True)
+        return {t.id: "clinched_top_seed" if i == 0 else "clinched" if i < spots else "eliminated" for i, t in enumerate(order)}
+    now = {t.id: t.wins + 0.5 * t.ties for t in teams}
+    best = {t.id: now[t.id] + remaining[t.id] + (weeks_left if info.median_wins else 0) for t in teams}
+    out = {}
+    for t in teams:
+        could_catch = sum(best[o.id] >= now[t.id] for o in teams if o.id != t.id)
+        surely_ahead = sum(now[o.id] > best[t.id] for o in teams if o.id != t.id)
+        out[t.id] = (
+            "clinched_top_seed" if could_catch == 0 else
+            "clinched" if could_catch < spots else
+            "eliminated" if surely_ahead >= spots else ""
+        )
+    return out
+
+
+def playoff_alerts(before: dict[str, str], after: dict[str, str], names: dict[str, str]) -> list[str]:
+    """What changed this week: newly clinched or eliminated teams."""
+    text = {"clinched_top_seed": "clinched the #1 seed", "clinched": "clinched a playoff spot", "eliminated": "was eliminated from playoff contention"}
+    return [f"{names[tid]} {text[s]}" for tid, s in after.items() if s and s != before.get(tid) and tid in names]
