@@ -1,0 +1,409 @@
+{
+ "league": "7G ESPN Fantasy Football",
+ "season": 2026,
+ "report": "draft",
+ "week": null,
+ "label": "draft",
+ "facts": {
+  "report": "draft",
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "espn",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "teams": 12
+  },
+  "draft": {
+   "draft_type": "snake",
+   "total_picks": 192,
+   "rounds": 16,
+   "picks_by_team": {
+    "Biggie H": {
+     "owner": "Ilya Beuermann",
+     "picks": [
+      "R1.01 Jahmyr Gibbs RB, DET",
+      "R2.12 Nico Collins WR, HOU",
+      "R3.01 Javonte Williams RB, DAL",
+      "R4.12 Terry McLaurin WR, WSH",
+      "R5.01 Bhayshul Tuten RB, JAX",
+      "R6.12 Courtland Sutton WR, DEN",
+      "R7.01 Mike Evans WR, SF",
+      "R8.12 J.K. Dobbins RB, DEN",
+      "R9.01 Patrick Mahomes QB, KC",
+      "R10.12 Mark Andrews TE, BAL",
+      "R11.01 Matthew Golden WR, GB",
+      "R12.12 Ka'imi Fairbairn K, HOU",
+      "R13.01 Patriots D/ST D/ST, NE",
+      "R14.12 Fernando Mendoza",
+      "R15.01 Harrison Butker",
+      "R16.12 Denzel Boston WR, CLE"
+     ],
+     "positions": {
+      "RB": 4,
+      "WR": 6,
+      "QB": 1,
+      "TE": 1,
+      "K": 1,
+      "D/ST": 1
+     }
+    },
+    "Patriots 2": {
+     "owner": "Josh Hutter",
+     "picks": [
+      "R1.02 Bijan Robinson RB, ATL",
+      "R2.11 Brock Bowers TE, LV",
+      "R3.02 Rashee Rice WR, KC",
+      "R4.11 Zay Flowers WR, BAL",
+      "R5.02 David Montgomery RB, HOU",
+      "R6.11 Dak Prescott QB, DAL",
+      "R7.02 Marvin Harrison Jr. WR, ARI",
+      "R8.11 Aaron Jones Sr. RB, MIN",
+      "R9.02 Brian Thomas Jr. WR, JAX",
+      "R10.11 Xavier Worthy WR, KC",
+      "R11.02 Bo Nix QB, DEN",
+      "R12.11 Alvin Kamara RB, NO",
+      "R13.02 Dalton Kincaid TE, BUF",
+      "R14.11 Eddy Pineiro K, SF",
+      "R15.02 Lions D/ST",
+      "R16.11 Calvin Ridley"
+     ],
+     "positions": {
+      "RB": 4,
+      "TE": 2,
+      "WR": 5,
+      "QB": 2,
+      "K": 1
+     }
+    },
+    "9 Vicious": {
+     "owner": "David Evans",
+     "picks": [
+      "R1.03 Ja'Marr Chase WR, CIN",
+      "R2.10 Jeremiyah Love RB, ARI",
+      "R3.03 George Pickens WR, DAL",
+      "R4.10 Tyler Warren TE, IND",
+      "R5.03 TreVeyon Henderson RB, NE",
+      "R6.10 Michael Pittman Jr. WR, PIT",
+      "R7.03 Matthew Stafford QB, LAR",
+      "R8.10 Kyle Monangai RB, CHI",
+      "R9.03 RJ Harvey RB, DEN",
+      "R10.10 Wan'Dale Robinson WR, TEN",
+      "R11.03 Texans D/ST D/ST, HOU",
+      "R12.10 Tank Dell WR, HOU",
+      "R13.03 T.J. Hockenson TE, MIN",
+      "R14.10 Will Reichard K, MIN",
+      "R15.03 Sam Darnold QB, SEA",
+      "R16.10 Jerry Jeudy WR, CLE"
+     ],
+     "positions": {
+      "WR": 6,
+      "RB": 4,
+      "TE": 2,
+      "QB": 2,
+      "D/ST": 1,
+      "K": 1
+     }
+    },
+    "Trevor trevor lawrence Lawrence": {
+     "owner": "Stephen Shin",
+     "picks": [
+      "R1.04 Puka Nacua WR, LAR",
+      "R2.09 Chris Olave WR, NO",
+      "R3.04 Trey McBride TE, ARI",
+      "R4.09 Breece Hall RB, NYJ",
+      "R5.04 Drake Maye QB, NE",
+      "R6.09 Josh Jacobs RB, GB",
+      "R7.04 Michael Wilson WR, ARI",
+      "R8.09 Chuba Hubbard RB, CAR",
+      "R9.04 Cam Little K, JAX",
+      "R10.09 Broncos D/ST D/ST, DEN",
+      "R11.04 De'Zhaun Stribling",
+      "R12.09 Isiah Pacheco",
+      "R13.04 Kenyon Sadiq TE, NYJ",
+      "R14.09 Dylan Sampson",
+      "R15.04 Jonah Coleman",
+      "R16.09 Isaac TeSlaa"
+     ],
+     "positions": {
+      "WR": 3,
+      "TE": 2,
+      "RB": 3,
+      "QB": 1,
+      "K": 1,
+      "D/ST": 1
+     }
+    },
+    "San Antonio Spurs": {
+     "owner": "Owen Gray",
+     "picks": [
+      "R1.05 Jaxon Smith-Njigba WR, SEA",
+      "R2.08 Ashton Jeanty RB, LV",
+      "R3.05 DeVonta Smith WR, PHI",
+      "R4.08 Bucky Irving RB, TB",
+      "R5.05 Emeka Egbuka WR, TB",
+      "R6.08 Jaylen Warren RB, PIT",
+      "R7.05 Caleb Williams QB, CHI",
+      "R8.08 MarShawn Lloyd RB, GB",
+      "R9.05 George Kittle TE, SF",
+      "R10.08 Jayden Reed WR, GB",
+      "R11.05 Jacory Croskey-Merritt RB, WSH",
+      "R12.08 Chargers D/ST",
+      "R13.05 Juwan Johnson TE, NO",
+      "R14.08 Tyler Loop K, BAL",
+      "R15.05 Tyler Shough QB, NO",
+      "R16.08 Tre Tucker WR, LV"
+     ],
+     "positions": {
+      "WR": 5,
+      "RB": 5,
+      "QB": 2,
+      "TE": 2,
+      "K": 1
+     }
+    },
+    "LaTorta Time": {
+     "owner": "john korak",
+     "picks": [
+      "R1.06 Christian McCaffrey RB, SF",
+      "R2.07 Drake London WR, ATL",
+      "R3.06 Kyren Williams RB, LAR",
+      "R4.07 Jaylen Waddle WR, DEN",
+      "R5.06 Lamar Jackson QB, BAL",
+      "R6.07 Sam LaPorta TE, DET",
+      "R7.06 DK Metcalf WR, PIT",
+      "R8.07 Alec Pierce WR, IND",
+      "R9.06 Rachaad White",
+      "R10.07 Jordan Mason RB, MIN",
+      "R11.06 Jakobi Meyers WR, JAX",
+      "R12.07 Eagles D/ST",
+      "R13.06 Brock Purdy QB, SF",
+      "R14.07 Harrison Mevis K, LAR",
+      "R15.06 Rashid Shaheed",
+      "R16.07 Samaje Perine RB, CIN"
+     ],
+     "positions": {
+      "RB": 4,
+      "WR": 5,
+      "QB": 2,
+      "TE": 1,
+      "K": 1
+     }
+    },
+    "St. Brown Town ": {
+     "owner": "Louis Struzik",
+     "picks": [
+      "R1.07 Amon-Ra St. Brown WR, DET",
+      "R2.06 Kenneth Walker III RB, KC",
+      "R3.07 Garrett Wilson WR, NYJ",
+      "R4.06 Quinshon Judkins RB, CLE",
+      "R5.07 Rome Odunze WR, CHI",
+      "R6.06 Jalen Hurts QB, PHI",
+      "R7.07 Tucker Kraft TE, GB",
+      "R8.06 Stefon Diggs WR, WSH",
+      "R9.07 Blake Corum RB, LAR",
+      "R10.06 Tyjae Spears",
+      "R11.07 Khalil Shakir WR, BUF",
+      "R12.06 Tyler Allgeier RB, ARI",
+      "R13.07 Jared Goff QB, DET",
+      "R14.06 Keenan Allen WR, IND",
+      "R15.07 Chiefs D/ST D/ST, KC",
+      "R16.06 Jake Bates K, DET"
+     ],
+     "positions": {
+      "WR": 6,
+      "RB": 4,
+      "QB": 2,
+      "TE": 1,
+      "D/ST": 1,
+      "K": 1
+     }
+    },
+    "Dak4President ": {
+     "owner": "Tyler Mueller",
+     "picks": [
+      "R1.08 James Cook III RB, BUF",
+      "R2.05 A.J. Brown WR, NE",
+      "R3.08 Ladd McConkey WR, LAC",
+      "R4.05 D'Andre Swift RB, CHI",
+      "R5.08 Jameson Williams WR, DET",
+      "R6.05 Joe Burrow QB, CIN",
+      "R7.08 Tony Pollard RB, TEN",
+      "R8.05 Brandon Aubrey K, DAL",
+      "R9.08 Josh Downs WR, IND",
+      "R10.05 Dallas Goedert TE, PHI",
+      "R11.08 Deebo Samuel Sr. WR, SF",
+      "R12.05 Steelers D/ST D/ST, PIT",
+      "R13.08 Mike Washington Jr.",
+      "R14.05 Terrance Ferguson TE, LAR",
+      "R15.08 Jordan Love QB, GB",
+      "R16.05 Jordyn Tyson WR, NO"
+     ],
+     "positions": {
+      "RB": 3,
+      "WR": 6,
+      "QB": 2,
+      "K": 1,
+      "TE": 2,
+      "D/ST": 1
+     }
+    },
+    "The Real 49ers WR 💸": {
+     "owner": "Leo Li",
+     "picks": [
+      "R1.09 Jonathan Taylor RB, IND",
+      "R2.04 Saquon Barkley RB, PHI",
+      "R3.09 Malik Nabers WR, NYG",
+      "R4.04 Davante Adams WR, LAR",
+      "R5.09 DJ Moore WR, BUF",
+      "R6.04 Kyle Pitts Sr. TE, ATL",
+      "R7.09 Rico Dowdle RB, PIT",
+      "R8.04 Rams D/ST",
+      "R9.09 Chris Godwin Jr. WR, TB",
+      "R10.04 Jake Ferguson TE, DAL",
+      "R11.09 Trevor Lawrence QB, JAX",
+      "R12.04 Woody Marks RB, HOU",
+      "R13.09 Ravens D/ST",
+      "R14.04 Baker Mayfield QB, TB",
+      "R15.09 Trey Smack",
+      "R16.04 Chase McLaughlin K, TB"
+     ],
+     "positions": {
+      "RB": 4,
+      "WR": 4,
+      "TE": 2,
+      "QB": 2,
+      "K": 1
+     }
+    },
+    "CeeDeez nuts": {
+     "owner": "Joey Ding",
+     "picks": [
+      "R1.10 CeeDee Lamb WR, DAL",
+      "R2.03 Derrick Henry RB, BAL",
+      "R3.10 Tetairoa McMillan WR, CAR",
+      "R4.03 Cam Skattebo RB, NYG",
+      "R5.10 Jayden Daniels QB, WSH",
+      "R6.03 Rhamondre Stevenson RB, NE",
+      "R7.10 Parker Washington WR, JAX",
+      "R8.03 Travis Kelce TE, KC",
+      "R9.10 Jordan Addison WR, MIN",
+      "R10.03 Cameron Dicker K, LAC",
+      "R11.10 Isaiah Likely TE, NYG",
+      "R12.03 Seahawks D/ST D/ST, SEA",
+      "R13.10 Chris Rodriguez Jr.",
+      "R14.03 Keaton Mitchell RB, LAC",
+      "R15.10 Daniel Jones QB, IND",
+      "R16.03 Brian Robinson Jr. RB, ATL"
+     ],
+     "positions": {
+      "WR": 4,
+      "RB": 5,
+      "QB": 2,
+      "TE": 2,
+      "K": 1,
+      "D/ST": 1
+     }
+    },
+    "T Etty Jr Believer": {
+     "owner": "Andrew Benn",
+     "picks": [
+      "R1.11 De'Von Achane",
+      "R2.02 Omarion Hampton RB, LAC",
+      "R3.11 Josh Allen QB, BUF",
+      "R4.02 Travis Etienne Jr. RB, NO",
+      "R5.11 Luther Burden III WR, CHI",
+      "R6.02 Carnell Tate WR, TEN",
+      "R7.11 Harold Fannin Jr. TE, CLE",
+      "R8.02 Kenny Gainwell RB, TB",
+      "R9.11 Jaxson Dart",
+      "R10.02 Justin Herbert",
+      "R11.11 Romeo Doubs WR, NE",
+      "R12.02 Jason Myers K, SEA",
+      "R13.11 Jalen Coker WR, CAR",
+      "R14.02 Travis Hunter",
+      "R15.11 Jalen McMillan",
+      "R16.02 Browns D/ST D/ST, CLE"
+     ],
+     "positions": {
+      "RB": 3,
+      "QB": 1,
+      "WR": 4,
+      "TE": 1,
+      "K": 1,
+      "D/ST": 1
+     }
+    },
+    "Welcome 2 the Loveland": {
+     "owner": "Ben Helleman",
+     "picks": [
+      "R1.12 Chase Brown RB, CIN",
+      "R2.01 Justin Jefferson WR, MIN",
+      "R3.12 Tee Higgins WR, CIN",
+      "R4.01 Colston Loveland TE, CHI",
+      "R5.12 Jadarian Price",
+      "R6.01 Christian Watson WR, GB",
+      "R7.12 Jonathon Brooks",
+      "R8.01 Quentin Johnston WR, LAC",
+      "R9.12 Makai Lemon WR, PHI",
+      "R10.01 Kyler Murray QB, MIN",
+      "R11.12 KC Concepcion WR, CLE",
+      "R12.01 Zach Charbonnet RB, SEA",
+      "R13.12 Tank Bigsby",
+      "R14.01 Hunter Henry",
+      "R15.12 Cairo Santos",
+      "R16.01 Bears D/ST D/ST, CHI"
+     ],
+     "positions": {
+      "RB": 2,
+      "WR": 6,
+      "TE": 1,
+      "QB": 1,
+      "D/ST": 1
+     }
+    }
+   },
+   "first_round": [
+    "1. Biggie H: Jahmyr Gibbs RB",
+    "2. Patriots 2: Bijan Robinson RB",
+    "3. 9 Vicious: Ja'Marr Chase WR",
+    "4. Trevor trevor lawrence Lawrence: Puka Nacua WR",
+    "5. San Antonio Spurs: Jaxon Smith-Njigba WR",
+    "6. LaTorta Time: Christian McCaffrey RB",
+    "7. St. Brown Town : Amon-Ra St. Brown WR",
+    "8. Dak4President : James Cook III RB",
+    "9. The Real 49ers WR 💸: Jonathan Taylor RB",
+    "10. CeeDeez nuts: CeeDee Lamb WR",
+    "11. T Etty Jr Believer: De'Von Achane",
+    "12. Welcome 2 the Loveland: Chase Brown RB"
+   ],
+   "first_player_at_each_position": {
+    "RB": "#1 Jahmyr Gibbs by Biggie H",
+    "WR": "#3 Ja'Marr Chase by 9 Vicious",
+    "TE": "#23 Brock Bowers by Patriots 2",
+    "QB": "#35 Josh Allen by T Etty Jr Believer",
+    "K": "#89 Brandon Aubrey by Dak4President ",
+    "D/ST": "#117 Broncos D/ST by Trevor trevor lawrence Lawrence"
+   },
+   "positional_runs": [
+    "3 straight WRs starting at pick #3",
+    "3 straight RBs starting at pick #14",
+    "4 straight WRs starting at pick #31",
+    "3 straight RBs starting at pick #49",
+    "3 straight WRs starting at pick #55",
+    "3 straight WRs starting at pick #72",
+    "5 straight RBs starting at pick #92",
+    "3 straight WRs starting at pick #104",
+    "3 straight WRs starting at pick #126",
+    "4 straight TEs starting at pick #146"
+   ]
+  }
+ },
+ "facts_hash": "0a399e0ea0997a46",
+ "message": "# 📝 2026 Draft Recap\nTwelve managers, sixteen rounds, and at least one guy who drafted a kicker *twice*. Let's get into it.\n\n## 🥇 First Round\nClean board, zero surprises at the very top — Gibbs, Bijan, Chase, Puka all went in order like everyone did their homework. JSN at 5 is a nice floor pick, and CMC at 6 is either a genius move or a prayer to the injury gods. Chase Brown closing out Round 1 for Loveland quietly set up the best draft in the room.\n\n## 💰 Big Spenders / Reactions\nRB-WR-RB-WR-RB-WR... the top of this draft was pure chalk until pick 11 when De'Von Achane broke the RB streak and Loveland snuck Justin Jefferson in as basically the 13th pick. That's a league-winning turn right there.\n\n## 📈 Best Drafts\n**Welcome 2 the Loveland** — Chase Brown, then Justin Jefferson falls into your lap at the top of Round 2? Add Tee Higgins and Colston Loveland and this roster is absurd.\n**San Antonio Spurs** — JSN, Ashton Jeanty, DeVonta Smith, Bucky Irving, Egbuka. Five legit weekly starters before Round 6 even hits.\n**Patriots 2** — Bijan + Bowers + Rashee Rice + Zay Flowers through four rounds. Textbook value stacking.\n\n## 📉 Questionable Drafts\n**Biggie H** — Gibbs is a great anchor, but then it's Javonte Williams, Bhayshul Tuten, and J.K. Dobbins trying to fill RB2. And somehow this team used TWO picks (R12, R15) on kickers. Ka'imi Fairbairn AND Harrison Butker? One of them is riding the pine all season.\n**CeeDeez nuts** — Lamb/Henry is a strong floor, but the back half turned into a flyer bin (Chris Rodriguez Jr., Keaton Mitchell, Daniel Jones as QB2). Bold strategy.\n\n## 💎 Steals & 🤔 Reaches\n**Steal:** Justin Jefferson going 13th overall is the heist of the night — Loveland should be sending thank-you cards.\n**Steal:** Jordan Love in Round 15 for Dak4President is pure free real estate at QB.\n**Reach:** Drafting a backup kicker in Round 15 when you already have one (looking at you, Biggie H) is a wasted roster spot no matter how you slice it.\n**Reach:** Woody Marks in Round 12 as a pure handcuff flier is a lot of faith in a committee backfield.\n\n## 🏃 Position Runs\nWRs came off the board in a flurry early — three straight starting at pick #3, then a four-pack starting at #31. RBs had their moment too, with five straight flying off the board starting at pick #92 (RB-needy teams panicking mid-draft). Quarterbacks were an afterthought early (Josh Allen the first one off the board at pick #35!) but got a nice late surge, and tight ends partied late with four straight starting at pick #146. Kickers, as always, waited until everyone else was done — first one off the board at pick #89.\n\n## 🗂️ Team-by-Team Grades\n- **Biggie H:** C+ — Gibbs is great, two kickers is not.\n- **Patriots 2:** A- — Bijan/Bowers/Rice/Flowers is a stacked core.\n- **9 Vicious:** B+ — Chase anchors it, rookie RB depth is boom-or-bust.\n- **Trevor trevor lawrence Lawrence:** B- — Puka's elite, RB room is thin.\n- **San Antonio Spurs:** A- — Five-deep WR/RB attack, very few holes.\n- **LaTorta Time:** B — CMC/London strong if health cooperates.\n- **St. Brown Town:** B+ — Deep, balanced WR room all draft long.\n- **Dak4President:** B — Solid depth plus a sneaky late-round QB.\n- **The Real 49ers WR 💸:** B- — JT/Saquon duo is great but aging.\n- **CeeDeez nuts:** C+ — Strong top, chaotic bottom.\n- **T Etty Jr Believer:** B — Achane's electric, two elite QBs is a luxury pick.\n- **Welcome 2 the Loveland:** A — Best value draft in the room, period.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-10-12T18:17:49+00:00",
+ "posted_at": "2026-10-12T18:17:51+00:00"
+}
