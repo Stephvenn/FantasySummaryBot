@@ -1,0 +1,509 @@
+{
+ "league": "7G Dynasty League",
+ "season": 2026,
+ "report": "recap",
+ "week": 1,
+ "label": "week01-recap",
+ "facts": {
+  "report": "recap",
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "sleeper",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "week": 1,
+   "scoring": "points",
+   "is_playoffs": false,
+   "weeks_left_in_regular_season": 13,
+   "historical": true,
+   "note": "This is a look-back report written after the fact, as of the end of week 1. Only use facts up to that point."
+  },
+  "standings": [
+   {
+    "rank": 1,
+    "team": "Hawk Tua",
+    "owner": "KDM247",
+    "record": "1-0",
+    "points_for": 186.22,
+    "points_against": 161.66,
+    "streak": "W1",
+    "power_rank": 1,
+    "all_play": "9-0",
+    "avg_score": 186.2,
+    "last3_avg": 186.2,
+    "playoff_pct": 85.4,
+    "top_seed_pct": 26.9
+   },
+   {
+    "rank": 2,
+    "team": "dougaccino",
+    "owner": "dougaccino",
+    "record": "1-0",
+    "points_for": 166.34,
+    "points_against": 140.0,
+    "streak": "W1",
+    "power_rank": 2,
+    "all_play": "8-1",
+    "avg_score": 166.3,
+    "last3_avg": 166.3,
+    "playoff_pct": 77.6,
+    "top_seed_pct": 17.1
+   },
+   {
+    "rank": 3,
+    "team": "ThugJug",
+    "owner": "ThugJug",
+    "record": "1-0",
+    "points_for": 164.88,
+    "points_against": 143.22,
+    "streak": "W1",
+    "power_rank": 3,
+    "all_play": "7-2",
+    "avg_score": 164.9,
+    "last3_avg": 164.9,
+    "playoff_pct": 76.0,
+    "top_seed_pct": 16.3
+   },
+   {
+    "rank": 4,
+    "team": "Huncho’s Henchmen",
+    "owner": "Hunch0JC",
+    "record": "1-0",
+    "points_for": 140.8,
+    "points_against": 104.32,
+    "streak": "W1",
+    "power_rank": 6,
+    "all_play": "4-5",
+    "avg_score": 140.8,
+    "last3_avg": 140.8,
+    "playoff_pct": 64.3,
+    "top_seed_pct": 9.0
+   },
+   {
+    "rank": 5,
+    "team": "BiggieJHutter",
+    "owner": "BiggieJHutter",
+    "record": "1-0",
+    "points_for": 129.2,
+    "points_against": 98.76,
+    "streak": "W1",
+    "power_rank": 8,
+    "all_play": "2-7",
+    "avg_score": 129.2,
+    "last3_avg": 129.2,
+    "playoff_pct": 59.2,
+    "top_seed_pct": 7.4
+   },
+   {
+    "rank": 6,
+    "team": "Gibby (iCarly)",
+    "owner": "owengray3",
+    "record": "0-1",
+    "points_for": 161.66,
+    "points_against": 186.22,
+    "streak": "L1",
+    "power_rank": 4,
+    "all_play": "6-3",
+    "avg_score": 161.7,
+    "last3_avg": 161.7,
+    "playoff_pct": 68.1,
+    "top_seed_pct": 9.6
+   },
+   {
+    "rank": 7,
+    "team": "JDrizzy27",
+    "owner": "JDrizzy27",
+    "record": "0-1",
+    "points_for": 143.22,
+    "points_against": 164.88,
+    "streak": "L1",
+    "power_rank": 5,
+    "all_play": "5-4",
+    "avg_score": 143.2,
+    "last3_avg": 143.2,
+    "playoff_pct": 55.1,
+    "top_seed_pct": 5.2
+   },
+   {
+    "rank": 8,
+    "team": "Ethical Ball",
+    "owner": "BigSthaPlugg",
+    "record": "0-1",
+    "points_for": 140.0,
+    "points_against": 166.34,
+    "streak": "L1",
+    "power_rank": 7,
+    "all_play": "3-6",
+    "avg_score": 140.0,
+    "last3_avg": 140.0,
+    "playoff_pct": 54.6,
+    "top_seed_pct": 5.5
+   },
+   {
+    "rank": 9,
+    "team": "Big D Fan Club",
+    "owner": "BennsBigCommunity",
+    "record": "0-1",
+    "points_for": 104.32,
+    "points_against": 140.8,
+    "streak": "L1",
+    "power_rank": 9,
+    "all_play": "1-8",
+    "avg_score": 104.3,
+    "last3_avg": 104.3,
+    "playoff_pct": 31.8,
+    "top_seed_pct": 1.5
+   },
+   {
+    "rank": 10,
+    "team": "BearsFan27",
+    "owner": "TruckLover27",
+    "record": "0-1",
+    "points_for": 98.76,
+    "points_against": 129.2,
+    "streak": "L1",
+    "power_rank": 10,
+    "all_play": "0-9",
+    "avg_score": 98.8,
+    "last3_avg": 98.8,
+    "playoff_pct": 27.6,
+    "top_seed_pct": 1.5
+   }
+  ],
+  "games": [
+   {
+    "home": {
+     "team": "JDrizzy27",
+     "score": 143.22,
+     "top_player": "Brock Purdy (QB) 21.1"
+    },
+    "away": {
+     "team": "ThugJug",
+     "score": 164.88,
+     "top_player": "Josh Allen (QB) 35.7"
+    },
+    "playoff": false,
+    "winner": "ThugJug",
+    "margin": 21.66
+   },
+   {
+    "home": {
+     "team": "dougaccino",
+     "score": 166.34,
+     "top_player": "Jahmyr Gibbs (RB) 33.6"
+    },
+    "away": {
+     "team": "Ethical Ball",
+     "score": 140.0,
+     "top_player": "Caleb Williams (QB) 37.3"
+    },
+    "playoff": false,
+    "winner": "dougaccino",
+    "margin": 26.34
+   },
+   {
+    "home": {
+     "team": "Big D Fan Club",
+     "score": 104.32,
+     "top_player": "Nico Collins (WR) 21.2"
+    },
+    "away": {
+     "team": "Huncho’s Henchmen",
+     "score": 140.8,
+     "top_player": "Derrick Henry (RB) 35.3"
+    },
+    "playoff": false,
+    "winner": "Huncho’s Henchmen",
+    "margin": 36.48
+   },
+   {
+    "home": {
+     "team": "Hawk Tua",
+     "score": 186.22,
+     "top_player": "Justin Jefferson (WR) 31.2"
+    },
+    "away": {
+     "team": "Gibby (iCarly)",
+     "score": 161.66,
+     "top_player": "Ashton Jeanty (RB) 32.7"
+    },
+    "playoff": false,
+    "winner": "Hawk Tua",
+    "margin": 24.56
+   },
+   {
+    "home": {
+     "team": "BiggieJHutter",
+     "score": 129.2,
+     "top_player": "Jaxson Dart (QB) 26.6"
+    },
+    "away": {
+     "team": "BearsFan27",
+     "score": 98.76,
+     "top_player": "Bijan Robinson (RB) 31.3"
+    },
+    "playoff": false,
+    "winner": "BiggieJHutter",
+    "margin": 30.44
+   }
+  ],
+  "awards": {
+   "high_score": {
+    "team": "Hawk Tua",
+    "score": 186.22
+   },
+   "low_score": {
+    "team": "BearsFan27",
+    "score": 98.76
+   },
+   "closest_game": {
+    "winner": "ThugJug",
+    "loser": "JDrizzy27",
+    "margin": 21.66
+   },
+   "biggest_blowout": {
+    "winner": "Huncho’s Henchmen",
+    "loser": "Big D Fan Club",
+    "margin": 36.48
+   },
+   "bad_beat": {
+    "team": "Gibby (iCarly)",
+    "score": 161.66,
+    "note": "highest score in a loss"
+   },
+   "lucky_win": {
+    "team": "BiggieJHutter",
+    "score": 129.2,
+    "note": "lowest score in a win"
+   },
+   "league_median": 143.22,
+   "upsets": [],
+   "player_of_the_week": {
+    "player": "Caleb Williams",
+    "position": "QB",
+    "points": 37.26,
+    "team": "Ethical Ball"
+   },
+   "bench_regret": {
+    "team": "Gibby (iCarly)",
+    "benched": "Jalen Coker (WR) 33.8",
+    "started_instead": "Josh Downs 5.7",
+    "points_left": 28.1,
+    "cost_them_the_game": true
+   }
+  },
+  "what_decided_each_game": [
+   {
+    "winner": "ThugJug",
+    "loser": "JDrizzy27",
+    "margin": 21.66,
+    "carried_by": "Josh Allen (35.7): without them, ThugJug loses"
+   },
+   {
+    "winner": "Hawk Tua",
+    "loser": "Gibby (iCarly)",
+    "margin": 24.56,
+    "carried_by": "Justin Jefferson (31.2): without them, Hawk Tua loses",
+    "loser_would_have_won_by_starting": "Jalen Coker (33.8) over Josh Downs (5.7)"
+   },
+   {
+    "winner": "dougaccino",
+    "loser": "Ethical Ball",
+    "margin": 26.34,
+    "carried_by": "Jahmyr Gibbs (33.6): without them, dougaccino loses"
+   }
+  ],
+  "lineup_blunders": [
+   {
+    "team": "Gibby (iCarly)",
+    "benched": "Jalen Coker (WR) 33.8",
+    "started_instead": "Josh Downs 5.7",
+    "points_left": 28.1,
+    "cost_them_the_game": true
+   },
+   {
+    "team": "ThugJug",
+    "benched": "Christian Watson (WR) 32.7",
+    "started_instead": "Drake London 5.5",
+    "points_left": 27.2,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "Big D Fan Club",
+    "benched": "Isaiah Likely (TE) 27.8",
+    "started_instead": "Harold Fannin 4.1",
+    "points_left": 23.7,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "BearsFan27",
+    "benched": "Dallas Goedert (TE) 23.7",
+    "started_instead": "Colston Loveland 0.0",
+    "points_left": 23.7,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "BiggieJHutter",
+    "benched": "David Montgomery (RB) 28.9",
+    "started_instead": "Kyren Williams 15.5",
+    "points_left": 13.4,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "Hawk Tua",
+    "benched": "DJ Moore (WR) 21.0",
+    "started_instead": "DeVonta Smith 8.3",
+    "points_left": 12.7,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "Huncho’s Henchmen",
+    "benched": "Juwan Johnson (TE) 14.4",
+    "started_instead": "George Kittle 3.2",
+    "points_left": 11.2,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "Ethical Ball",
+    "benched": "Denzel Boston (WR) 13.9",
+    "started_instead": "Marvin Harrison 4.3",
+    "points_left": 9.6,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "JDrizzy27",
+    "benched": "Malik Willis (QB) 16.7",
+    "started_instead": "Drake Maye 9.8",
+    "points_left": 6.88,
+    "cost_them_the_game": false
+   }
+  ],
+  "transactions": [
+   "dougaccino added Kirk Cousins, dropped Germie Bernard"
+  ],
+  "roster_move_impact": [
+   {
+    "team": "dougaccino",
+    "move": "added Kirk Cousins",
+    "result": "scored 13.8 ON THE BENCH",
+    "points": 13.8
+   }
+  ],
+  "next_week_matchups": [
+   {
+    "home": {
+     "team": "dougaccino",
+     "owner": "dougaccino",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 166.3,
+     "power_rank": 2,
+     "playoff_pct": 77.6
+    },
+    "away": {
+     "team": "ThugJug",
+     "owner": "ThugJug",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 164.9,
+     "power_rank": 3,
+     "playoff_pct": 76.0
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "Huncho’s Henchmen",
+     "owner": "Hunch0JC",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 140.8,
+     "power_rank": 6,
+     "playoff_pct": 64.3
+    },
+    "away": {
+     "team": "JDrizzy27",
+     "owner": "JDrizzy27",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 143.2,
+     "power_rank": 5,
+     "playoff_pct": 55.1
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "Hawk Tua",
+     "owner": "KDM247",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 186.2,
+     "power_rank": 1,
+     "playoff_pct": 85.4
+    },
+    "away": {
+     "team": "Ethical Ball",
+     "owner": "BigSthaPlugg",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 140.0,
+     "power_rank": 7,
+     "playoff_pct": 54.6
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "BiggieJHutter",
+     "owner": "BiggieJHutter",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 129.2,
+     "power_rank": 8,
+     "playoff_pct": 59.2
+    },
+    "away": {
+     "team": "Big D Fan Club",
+     "owner": "BennsBigCommunity",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 104.3,
+     "power_rank": 9,
+     "playoff_pct": 31.8
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "Gibby (iCarly)",
+     "owner": "owengray3",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 161.7,
+     "power_rank": 4,
+     "playoff_pct": 68.1
+    },
+    "away": {
+     "team": "BearsFan27",
+     "owner": "TruckLover27",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 98.8,
+     "power_rank": 10,
+     "playoff_pct": 27.6
+    },
+    "playoff": false
+   }
+  ],
+  "commissioner_notes": "A"
+ },
+ "facts_hash": "ed736215520251d8",
+ "message": "📼 Throwback: Week 1\n\n# 🏈 Week 1 Recap — Hawk Tua Flies High While Gibby Leaves the Win on the Bench\n\nWeek 1 delivered absolute fireworks, topped by Hawk Tua dropping a league-high 186.22 points and Gibby (iCarly) suffering the ultimate self-inflicted heartbreak.\n\n## 📊 Scoreboard\n\n```\nThugJug       164.9 - 143.2  JDrizzy27\ndougaccino    166.3 - 140.0  Ethical Ball\nHuncho’s He…  140.8 - 104.3  Big D Fan Cl\nHawk Tua      186.2 - 161.7  Gibby (iCarl\nBiggieJHutt…  129.2 - 98.8   BearsFan27\n```\n\nGame of the week honors go to Hawk Tua outlasting Gibby (iCarly) 186.22 to 161.66 in an absolute offensive shootout.\n\n## 🏆 Awards\n\n- **High Score**: Hawk Tua (186.22)\n- **Low Score**: BearsFan27 (98.76)\n- **Player of the Week**: Caleb Williams (37.3 pts) — put up a masterclass for Ethical Ball despite the loss.\n- **Bad Beat**: Gibby (iCarly) — poured in 161.66 points (second-highest score of any loser, 6-3 all-play) and walked away 0-1.\n- **Lucky Win**: BiggieJHutter — took the W with just 129.2 points, the lowest winning score of the week.\n- **Biggest Blowout**: Huncho’s Henchmen over Big D Fan Club by 36.48 (140.8 to 104.32).\n\n## 🤡 Hall of Shame\n\n- **Gibby (iCarly)** takes the crown of shame. Starting Josh Downs (5.7) over Jalen Coker (33.8) left 28.1 points on the pine. With a 24.56 margin of defeat against Hawk Tua, that blunder directly cost them the matchup.\n- **ThugJug** got away with one: benched Christian Watson (32.7) for Drake London (5.5), leaving 27.2 points dormant.\n- **BearsFan27** started Colston Loveland (0.0) while Dallas Goedert dropped 23.7 on the bench.\n- **Big D Fan Club** rolled with Harold Fannin (4.1) over Isaiah Likely (27.8), leaving 23.7 points sitting idle.\n\n## 📰 Storylines\n\n- **Single-Handed Rescues**: Three managers were outright saved by their studs. Justin Jefferson (31.2) kept Hawk Tua ahead of Gibby; Josh Allen (35.7) carried ThugJug past JDrizzy27; and Jahmyr Gibbs (33.6) carried dougaccino across the finish line against Ethical Ball.\n- **Tough Luck for Caleb and Ethical Ball**: Caleb Williams popped off for 37.3, but Ethical Ball ran directly into a 166.34 buzzsaw from dougaccino.\n- **Basement Blues**: BearsFan27 (98.76) and Big D Fan Club (104.32) were the only squads under 120, combining for an 0-9 and 1-8 all-play record to start the year.\n\n## 🔁 Roster Moves\n\n- **dougaccino** scooped up Kirk Cousins and dropped Germie Bernard, watching Kirk post 13.8 points safely on the bench.\n\n## 🎯 Standings & Playoff Picture\n\n```\n # Team         Rec      PF Pwr   Odds\n 1 Hawk Tua       1-0   186.2  1      85%\n 2 dougaccino     1-0   166.3  2      78%\n 3 ThugJug        1-0   164.9  3      76%\n 4 Huncho’s He…   1-0   140.8  6      64%\n 5 BiggieJHutt…   1-0   129.2  8      59%\n 6 Gibby (iCar…   0-1   161.7  4      68%\n 7 JDrizzy27      0-1   143.2  5      55%\n 8 Ethical Ball   0-1   140.0  7      55%\n 9 Big D Fan C…   0-1   104.3  9      32%\n10 BearsFan27     0-1    98.8 10      28%\n```\n\nHawk Tua takes the early throne at #1 with an unblemished 9-0 all-play mark and an 85.4% playoff projection. Despite an 0-1 start, Gibby (iCarly) sits at #4 in power rank with a healthy 68.1% postseason projection thanks to that 161.66 explosion. At the bottom, BearsFan27 (27.6%) and Big D Fan Club (31.8%) already face an uphill climb.\n\n## 🔮 Next Week\n\n- **ThugJug (1-0) vs. dougaccino (1-0)**: Clash of the titans. Power rank #2 hosts #3 after both crossed 164 points in Week 1.\n- **Hawk Tua (1-0) vs. Ethical Ball (0-1)**: League-leader Hawk Tua looks to stay hot against an Ethical Ball squad seeking revenge after wasting Caleb Williams' massive opener.",
+ "writer": "gemini",
+ "model": "gemini-flash-latest",
+ "written_at": "2026-10-12T18:11:18+00:00",
+ "posted_at": "2026-10-12T18:11:20+00:00"
+}
