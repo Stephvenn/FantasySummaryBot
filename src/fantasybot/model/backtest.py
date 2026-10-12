@@ -166,12 +166,13 @@ def run(first: int, last: int, rec: float, cache: DiskCache, drop: tuple[str, ..
 
 
 def inseason(first: int, last: int, rec: float, cache: DiskCache, cut_weeks=(4, 6, 9), priors=(0, 1, 2, 3, 4, 6, 1000),
-             share_priors=(0, 4, 8, 16, 1000)) -> dict:
+             share_priors=(0, 4, 8, 16, 1000), returned_priors=(None,)) -> dict:
     """How much weight a player's actual scoring should get against his preseason projection.
     For each season, cut it after week w, predict the rest of the season as
     blend_ppg(preseason ppg, points so far, games so far, prior) x games share x weeks left, where
     the games share blends the preseason share with the share of games played so far (`share_priors`,
-    in weeks, the same way),
+    in weeks, the same way; `returned_priors`, if given, is used instead for players who played in
+    week w, i.e. are back on the field),
     and score the ranking of rest-of-season points over the draftable group. prior 0 = actual only,
     1000 = preseason only."""
     from .project import blend_ppg, blend_share
@@ -194,13 +195,15 @@ def inseason(first: int, last: int, rec: float, cache: DiskCache, cut_weeks=(4, 
                 actual = [sum(v for wk, v in weekly[r.id].items() if wk > w) for r in pool]
                 for k in priors:
                     for g in share_priors:
-                        pred = []
-                        for r in pool:
-                            ppg, games_ = model.project(r)
-                            so_far = [v for wk, v in weekly[r.id].items() if wk <= w]
-                            share = blend_share(games_ / season_games(s), len(so_far), w, g)
-                            pred.append(blend_ppg(ppg, sum(so_far), len(so_far), k) * share * (season_games(s) + 1 - w))
-                        scores[(w, k, g)].append(spearman(pred, actual))
+                        for back in returned_priors:
+                            pred = []
+                            for r in pool:
+                                ppg, games_ = model.project(r)
+                                so_far = [v for wk, v in weekly[r.id].items() if wk <= w]
+                                g_used = back if back is not None and w in weekly[r.id] else g
+                                share = blend_share(games_ / season_games(s), len(so_far), w, g_used)
+                                pred.append(blend_ppg(ppg, sum(so_far), len(so_far), k) * share * (season_games(s) + 1 - w))
+                            scores[(w, k, g if back is None else (g, back))].append(spearman(pred, actual))
     return {key: mean(v) for key, v in scores.items()}
 
 

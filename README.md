@@ -167,8 +167,11 @@ Our own model of player value, built only from free, independent [nflverse](http
 - **How it turns into value:**
   - **This season:** expected points above a realistic replacement, meaning the best player still available after teams fill their rosters for your league's lineup and bench. In superflex, stashed quarterbacks make the free QB far worse.
   - **Uncertainty:** "Expected" counts the range of outcomes. A player near replacement keeps his upside, so he still has value.
-  - **Dynasty:** adds the next four seasons. Each is aged on curves fitted from real careers since 2010 (RBs decline from about 27–28, WRs from 28–29, QBs stay flat into their mid-30s) and discounted for uncertainty.
-  - **Rookie picks:** valued as the rookie the model expects at that spot.
+  - **Dynasty:** adds the next four seasons, each aged on a production curve by position.
+    - **Aging curves:** half fitted from real careers since 2010, half the typical published shapes. QBs peak around 26 and hold into their early 30s, RBs drop sharply after 28, and WRs and TEs peak around 27. The blend predicted future production as well as either curve alone, and fixed an artifact in the fitted QB curve.
+    - **Calibration:** each future season is scaled by how much of their projection players like him actually delivered, measured at the same point in the season. Veterans' futures fade faster than projected (lost jobs, injuries). Rookies beat their projections for two years.
+    - **Why it matters:** using one discount for everyone undervalued rookies about 1.7× relative to veterans.
+  - **Rookie picks:** the average value of this year's rookies around that slot, in the order they'd have been drafted (no hindsight).
   - **Scale:** the league's best player is 10,000.
 
 It predicts each player's season as points per game × games played, using only what's known before week 1:
