@@ -10,8 +10,8 @@ from __future__ import annotations
 import os
 import time
 
-from ..net import budget
-from .common import WriterError, redact
+from ..net import budget, redact
+from .common import WriterError
 
 DEFAULT_MODEL = "gemini-flash-latest"
 RATE_LIMIT_WAIT = 65.0  # a 429 means this minute's quota is gone; wait for the next window

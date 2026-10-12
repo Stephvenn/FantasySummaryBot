@@ -34,6 +34,10 @@ class Provider(Protocol):
         ...
 
 
+# Bump when the shape or logic behind cached data changes, so stale entries are refetched.
+CACHE_VERSION = 2
+
+
 class CachingMixin:
     """Finished weeks never change, so their data is fetched once and kept on disk."""
 
@@ -50,7 +54,7 @@ class CachingMixin:
         info = self.info()
         if week >= info.current_week:  # current/future weeks are still changing
             return fetch()
-        key = f"{self.platform}-{self.league_id}-{info.season}-{kind}-w{week}"
+        key = f"v{CACHE_VERSION}-{self.platform}-{self.league_id}-{info.season}-{kind}-w{week}"
         raw = self.cache.get_or_fetch(key, lambda: encode(fetch()) if encode else fetch(), service=self.platform)
         return decode(raw) if decode else raw
 

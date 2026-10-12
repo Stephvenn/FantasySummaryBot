@@ -7,12 +7,13 @@ and `SWID` cookies from a logged-in browser session.
 from __future__ import annotations
 
 import importlib
+import sys
 from functools import cached_property
 from pathlib import Path
 from types import SimpleNamespace
 
 from ..models import Draft, DraftPick, LeagueInfo, Matchup, PlayerLine, Side, Team, Transaction
-from ..net import client
+from ..net import client, redact
 from .base import CachingMixin
 
 ESPN_SPORT_MODULES = {
@@ -34,8 +35,11 @@ def _route_espn_through_budget() -> None:
 
 
 def _team_id(raw) -> str | None:
-    """ESPN uses None or -1 for 'no team' (free agents, waivers)."""
-    return None if raw in (None, -1) else str(raw)
+    """ESPN uses None, 0 or -1 for 'no team' (free agents, waivers)."""
+    try:
+        return str(raw) if int(raw) > 0 else None
+    except (TypeError, ValueError):
+        return None
 
 
 class EspnProvider(CachingMixin):
@@ -202,14 +206,15 @@ class EspnProvider(CachingMixin):
         return [p for p in (week - 1, week, week + 1) if 1 <= p <= self.info().current_week]
 
     def _fetch_period(self, week: int) -> list[Transaction]:
-        try:
-            raw = [
-                t
-                for sp in self._scoring_periods(week)
-                for t in self.league.transactions(scoring_period=sp, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"})
-            ]
-        except Exception:
-            return []  # transactions are a nice-to-have; never fail a report over them
+        raw = []
+        for sp in self._scoring_periods(week):
+            try:
+                # fill_trade_items: ESPN omits the players in trades between *other* teams unless asked.
+                raw += self.league.transactions(
+                    scoring_period=sp, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"}, fill_trade_items=True
+                )
+            except Exception as e:  # one bad period (e.g. "No transactions found") mustn't hide the others
+                print(redact(f"[espn] transactions for period {sp} unavailable: {type(e).__name__}: {e}"), file=sys.stderr)
         out = []
         for t in raw:
             if getattr(t, "status", "EXECUTED") != "EXECUTED":

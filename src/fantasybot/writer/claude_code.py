@@ -17,8 +17,8 @@ import subprocess
 import tempfile
 import time
 
-from ..net import budget
-from .common import WriterError, redact
+from ..net import budget, redact
+from .common import WriterError
 
 DEFAULT_MODEL = "sonnet"  # or "opus" for the strongest writing (uses more of your plan)
 TIMEOUT = 300

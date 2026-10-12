@@ -21,7 +21,7 @@ def make_league():
     item = lambda t, pid, frm, to: NS(type=t, playerId=pid, player="x", from_team_id=frm, to_team_id=to)  # noqa: E731
     sun_week1 = 1_789_300_000_000  # Sun 2026-09-13, inside NFL week 1
     txs = [
-        NS(team_id=1, type="WAIVER", status="EXECUTED", bid_amount=12, date=sun_week1, items=[item("ADD", 10, -1, 1), item("DROP", 11, 1, -1)]),
+        NS(team_id=1, type="WAIVER", status="EXECUTED", bid_amount=12, date=sun_week1, items=[item("ADD", 10, 0, 1), item("DROP", 11, 1, 0)]),
         NS(team_id=2, type="TRADE_ACCEPT", status="EXECUTED", bid_amount=0, date=sun_week1, items=[item("TRADE", 12, 2, 1), item("TRADE", 13, 1, 2)]),
         NS(team_id=2, type="FREEAGENT", status="CANCELED", bid_amount=0, date=sun_week1, items=[item("ADD", 11, -1, 2)]),
     ]
@@ -31,7 +31,7 @@ def make_league():
         teams=[t1, t2],
         espn_request=NS(league_get=lambda params: {"schedule": RAW_SCHEDULE}),
         box_scores=lambda week: [box],
-        transactions=lambda scoring_period, types: txs,
+        transactions=lambda scoring_period, types, **kw: txs,
         player_map={10: "Josh Allen", 11: "Dropped Guy", 12: "Traded A", 13: "Traded B"},
         draft=[NS(team=t1, playerId=10, playerName="Josh Allen", round_num=1, round_pick=1, bid_amount=0, keeper_status=False)],
     )
@@ -73,3 +73,22 @@ def test_transactions(provider):
 def test_draft(provider):
     d = provider().draft()
     assert d.picks[0].player == "Josh Allen" and d.picks[0].position == "QB"
+
+
+def test_one_failing_period_does_not_hide_the_others(tmp_path):
+    league = make_league()
+    good = league.transactions
+
+    def flaky(scoring_period, types, **kw):
+        if scoring_period == 2:
+            raise Exception("No transactions found")
+        return good(scoring_period, types, **kw)
+
+    league.transactions = flaky
+    p = EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path)
+    assert len(p.transactions(1)) == 2  # period 1 still counted even though period 2 errored
+
+
+def test_free_agent_team_id_zero_is_not_a_team(provider):
+    waiver = provider().transactions(1)[0]
+    assert waiver.team_ids == ["1"]  # ESPN's 0 = "free agency", not a phantom team

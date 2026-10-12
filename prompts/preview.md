@@ -7,6 +7,7 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - Call out recent roster moves that look questionable, and teams on long losing streaks or with collapsing playoff odds.
 
 ## Accuracy rules
+- If a section has no data (e.g. no transactions or injuries), leave the whole section out. Never write filler like "no data this week".
 - Use ONLY the facts in the JSON. Never invent projections, injuries, plays or players.
 - `projected` only exists for some platforms; if missing, use `avg_score`, `power_rank` and `playoff_pct` to set expectations.
 - If `league.historical` is true, this is a look-back report. Open with "📼 Throwback" and don't mention anything after that week.

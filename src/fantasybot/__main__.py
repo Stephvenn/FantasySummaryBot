@@ -20,9 +20,9 @@ from pathlib import Path
 from .config import Config, LeagueConfig, load_config
 from .delivery.discord import DiscordError, post_to_discord, validate_webhook
 from .history import HistoryStore, facts_hash, label_for, now
-from .net import budget
+from .net import budget, redact
 from .report import build_facts, past_weeks, resolve_week
-from .writer.common import build_request, redact
+from .writer.common import build_request
 from .writer.fallback import write_fallback
 from .writer.registry import WRITERS
 from .writer.tables import render_tables

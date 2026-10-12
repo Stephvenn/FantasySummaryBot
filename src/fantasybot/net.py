@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -30,6 +31,17 @@ DEFAULT_LIMITS: dict[str, dict[str, float]] = {
     "claude": {"min_interval": 5.0, "max_calls": 30},  # Claude Code on your subscription; counts toward plan limits
     "discord": {"min_interval": 2.5, "max_calls": 60},  # 30 msgs/min per channel
 }
+
+
+SECRET_ENV_PREFIXES = ("DISCORD_WEBHOOK", "ESPN_S2", "ESPN_SWID", "GEMINI_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
+
+
+def redact(text: str) -> str:
+    """Scrub every configured secret from text before it's printed or raised."""
+    for key, value in os.environ.items():
+        if key.startswith(SECRET_ENV_PREFIXES) and len(value) >= 8:
+            text = text.replace(value, "***")
+    return text
 
 
 class BudgetExceeded(RuntimeError):

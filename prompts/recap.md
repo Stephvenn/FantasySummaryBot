@@ -16,7 +16,7 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 ## Accuracy rules
 - Use ONLY the facts in the JSON. Never invent scores, stats, injuries, trades or players.
 - The data has fantasy points only, not real-game plays. Never claim specific plays (called-back touchdowns, penalties, drops, fumbles) happened. Blame margins, busts and lineup choices instead.
-- If a section has no data (e.g. no transactions), skip it rather than making something up.
+- If a section has no data (e.g. no transactions or injuries), leave the whole section out. Never write filler like "no data this week".
 - Numbers must match the JSON exactly (round to 1 decimal).
 - If `league.historical` is true, this is a look-back report written after the fact. Open with a short line like "📼 Throwback: Week N" and write as if it were the end of that week; don't mention anything later.
 

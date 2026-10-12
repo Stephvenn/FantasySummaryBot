@@ -137,6 +137,8 @@ def _describe(tx: Transaction, teams: dict[str, Team]) -> str:
     for tid in tx.team_ids or {t for _, t in tx.adds + tx.drops}:
         adds = [p for p, t in tx.adds if t == tid]
         drops = [p for p, t in tx.drops if t == tid]
+        if not adds and not drops:
+            continue
         s = name(tid)
         if adds:
             s += f" added {', '.join(adds)}"
