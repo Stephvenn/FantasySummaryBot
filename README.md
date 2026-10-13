@@ -123,15 +123,38 @@ The post also covers the league's best young players, the biggest value risers a
 
 Sleeper dynasty leagues are detected automatically. Force it either way with `dynasty: true/false` on a league in `config.yaml`, and add `dynasty` to its `reports:` list to schedule it. To run it now: `--report dynasty`.
 
-## Chat (trades, drafts, standings)
+## Dashboard and chat
 
-A chat page on your Mac where you ask Claude about your leagues, so questions don't pile up in a terminal:
+A web app on your Mac for everything in this project:
 
 ```bash
 .venv/bin/fantasy-chat          # after the one-time setup under "Short commands"
 ```
 
 It opens `http://127.0.0.1:8765` in your browser. Stop it with Ctrl+C.
+
+**Header controls**
+- **League picker.**
+- **Values:** "Our model" or "Market" (FantasyCalc).
+- **Dynasty / This season** (dynasty leagues only).
+
+**Tabs**
+- **Rankings:** every player at QB/RB/WR/TE.
+  - Columns: both value sources, how far apart they rank him ("Model vs market"), the model's points per game, games left and rest-of-season points, and who rosters him.
+  - Filters: position, team or free agents, name search. Sortable, with your players highlighted.
+- **My team:**
+  - your standing, playoff odds and ranks under both sources;
+  - this week's lineup check and waiver targets with FAAB bids;
+  - sell-high and buy-low lists (model vs. market), and your best trade partners;
+  - your roster with both values.
+- **Teams:** standings, playoff odds and each team's strength (and future, in dynasty) under both sources. Click a team to see its roster.
+- **Free agents:** the rankings, limited to players on nobody's roster.
+- **Trade:**
+  - Pick a partner, tick players and picks on each side, and see the verdict under both our model and the market, with rank changes, needs and playoff-odds changes.
+  - **Suggest trades** lists value plays, model-based ideas and market-based ideas. One click loads any of them into the analyzer.
+  - **Ask Claude about it** hands the trade to the chat.
+- **Draft:** plan from your slot (this league's settings or any custom format), or run a mock draft where you click to make your picks.
+- **Chat:** talk to Claude about any of it. The chat also works on its own at `/chat`.
 
 - **Ask things like:**
   - "Is Gibbs for Puka and a 2027 1st good for me?"
@@ -140,7 +163,7 @@ It opens `http://127.0.0.1:8765` in your browser. Stop it with Ctrl+C.
   - "Who's likeliest to make the playoffs?"
   - "Run a mock draft: 12 teams, I pick 5th, half PPR."
   - "What did the week 3 recap say?" or "Give me the season Wrapped so far."
-- **Trade builder:** click **⇄ Trade builder** to pick your team and a partner and tick players and picks on each side. Value totals update as you go, and **Evaluate in chat** asks Claude for the verdict.
+- **Trade builder (inside the chat):** click **⇄ Trade builder** to pick your team and a partner and tick players and picks on each side. Value totals update as you go, and **Evaluate in chat** asks Claude for the verdict.
 - **Mock drafts:** the simulated managers pick until it's your turn, you say who you take, and it carries on.
 - **It uses real data and code.** Claude answers with the same analysis as the posts and the trade and draft tools below. Chats are kept per browser, and follow-up questions remember the conversation.
 - **Fast follow-ups:** league data stays loaded for 10 minutes, so only the first question waits on Sleeper or ESPN.
@@ -166,6 +189,8 @@ Our own model of player value, built only from free, independent [nflverse](http
   - **Result:** the rest-of-season ranking after week 6 improves from 0.52 (preseason only) to 0.64.
 - **How it turns into value:**
   - **This season:** expected points above a realistic replacement, meaning the best player still available after teams fill their rosters for your league's lineup and bench. In superflex, stashed quarterbacks make the free QB far worse.
+  - **Replacement level** is the best player at the position you could pick up for free, using how many players your league actually rosters there. Your superflex league stashes 42 QBs, so its free-agent QB is very weak, and starting QBs are worth a lot.
+  - **WAR (wins above replacement), like baseball's:** points above replacement turned into the extra wins they add, given how much your league's weekly scores swing. In the dashboard, players have rest-of-season and next-season WAR, and teams have lineup WAR.
   - **Uncertainty:** "Expected" counts the range of outcomes. A player near replacement keeps his upside, so he still has value.
   - **Dynasty:** adds the next four seasons, each aged on a production curve by position.
     - **Aging curves:** half fitted from real careers since 2010, half the typical published shapes. QBs peak around 26 and hold into their early 30s, RBs drop sharply after 28, and WRs and TEs peak around 27. The blend predicted future production as well as either curve alone, and fixed an artifact in the fitted QB curve.

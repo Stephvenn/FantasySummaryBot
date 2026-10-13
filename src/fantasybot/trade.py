@@ -51,10 +51,11 @@ def pick_league(cfg: Config, name: str | None) -> LeagueConfig:
     raise LookupError(f"which league? {', '.join(x.name for x in cfg.leagues)}")
 
 
-def load_league(cfg: Config, name: str | None, values: str | None = None) -> LeagueData:
-    """`values` overrides the league's `values` setting (fantasycalc or model)."""
+def load_league(cfg: Config, name: str | None, values: str | None = None, provider=None) -> LeagueData:
+    """`values` overrides the league's `values` setting (fantasycalc or model); pass `provider`
+    to reuse an existing connection to the league."""
     lg = pick_league(cfg, name)
-    provider = make_provider(lg)
+    provider = provider or make_provider(lg)
     dynasty = lg.is_dynasty(provider)
     info, teams, assets = dynasty_assets(provider, dynasty, values or lg.values)
     return LeagueData(lg, provider, info, teams, assets, dynasty)

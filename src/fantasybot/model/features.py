@@ -95,8 +95,10 @@ class Row:
 # target, a two-part games model, teammate competition at the position, the starting QB's scoring,
 # team pass rate, team scoring, schedule strength, coaching, QB and vacated-target changes, and
 # experience. Contracts weren't usable: no free, current, plain-text copy with signing dates.
+# ppg3_sq lets elite production hold up better than a straight line allows: without it the model
+# under-projected top players by ~0.9 ppg (half that with it), and ranked them slightly worse.
 VETERAN_FEATURES = (
-    "ppg1", "ppg3", "games1", "games3", "age_dev", "age_over", "pick", "team_change", "implied", "depth", "starter",
+    "ppg1", "ppg3", "ppg3_sq", "games1", "games3", "age_dev", "age_over", "pick", "team_change", "implied", "depth", "starter",
 )
 ROOKIE_FEATURES = ("pick", "implied", "depth")
 # Only the games-played models use these: not being on the active roster going into week 1
@@ -140,7 +142,8 @@ def build_rows(target: int, history: dict[int, SeasonData], rosters: dict[str, d
             ppg3_w = sum(weights[s] * ln.games for s, ln in past.items())
             x.update({
                 "ppg1": last.ppg if last else 0.0,
-                "ppg3": sum(weights[s] * ln.pts for s, ln in past.items()) / ppg3_w if ppg3_w else 0.0,
+                "ppg3": (ppg3 := sum(weights[s] * ln.pts for s, ln in past.items()) / ppg3_w if ppg3_w else 0.0),
+                "ppg3_sq": ppg3 * ppg3 / 10,
                 "games1": (last.games if last else 0) / season_games(target - 1),
                 "games3": sum(ln.games for ln in past.values()) / sum(season_games(s) for s in past),
                 "age_dev": (age - PEAK_AGE[pos]) if age else 0.0,

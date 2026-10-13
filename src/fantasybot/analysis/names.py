@@ -13,6 +13,14 @@ def norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
+
+
+def player_key(name: str) -> str:
+    """The same player under any source's spelling: "Marvin Harrison Jr." == "Marvin Harrison Jr"."""
+    return "".join(w for w in re.sub(r"[^a-z0-9 ]", "", name.lower()).split() if w not in SUFFIXES)
+
+
 def match(query: str, items: Iterable[T], label: Callable[[T], str], initials: bool = True) -> list[T]:
     """Items whose label contains the query; else whose initials equal it; else the closest spelling."""
     q = norm(query)

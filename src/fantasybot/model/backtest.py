@@ -141,6 +141,7 @@ FEATURE_GROUPS = {
     "depth chart (starter or backup)": ("depth", "starter"),
     "roster status (reserve, released, practice squad)": ("inactive",),
     "availability (games played)": ("games1", "games3"),
+    "elite production curve (ppg3 squared)": ("ppg3_sq",),
     "draft pick": ("pick",),
     "age": ("age_dev", "age_over"),
     "team change and Vegas total": ("team_change", "implied"),

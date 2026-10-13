@@ -128,13 +128,22 @@ def _curve(curves: dict, pos: str, age: float | None) -> float:
     return pos_curve[min(ages, key=lambda k: abs(k - a))]
 
 
-def replacement(players: list[dict], key: str, info: LeagueInfo, teams: int) -> dict[str, float]:
+def roster_counts(rosters: dict[str, list]) -> dict[str, int]:
+    """How many players the league actually rosters at each position."""
+    counts: dict[str, int] = defaultdict(int)
+    for players in rosters.values():
+        for p in players:
+            counts[p.position] += 1
+    return dict(counts)
+
+
+def replacement(players: list[dict], key: str, info: LeagueInfo, teams: int, rostered: dict[str, int] | None = None) -> dict[str, float]:
     """Points (by `key`) of the best player at each position left after teams fill their rosters.
 
-    Starting slots are filled league-wide (dedicated slots first, then the narrowest flex), which
-    shows how many starters each position supplies; rosters hold bench players in proportion
-    (roster size / starting slots), so that many per position are taken, and the next one is
-    the realistic replacement."""
+    `rostered`: how many the league really rosters per position (the best guide: some leagues stash
+    four quarterbacks a team, others one). Without it, starting slots are filled league-wide
+    (dedicated slots first, then the narrowest flex) to see how many starters each position
+    supplies, and benches are assumed to hold players in the same proportion."""
     lineup = [s for s in (info.lineup or DEFAULT_LINEUP) if s in SLOT_ELIGIBLE and s not in ("K", "DEF")] or list(DEFAULT_LINEUP)
     depth = max(1.0, (info.roster_size or len(lineup) * 1.6) / max(info.starter_slots or len(lineup), 1))
     by_pos = {pos: sorted((p[key] for p in players if p["pos"] == pos and p[key] > 0), reverse=True) for pos in ("QB", "RB", "WR", "TE")}
@@ -149,8 +158,8 @@ def replacement(players: list[dict], key: str, info: LeagueInfo, teams: int) -> 
             break
     out = {}
     for pos, vals in by_pos.items():
-        rostered = round(starters[pos] * depth)
-        out[pos] = vals[rostered] if rostered < len(vals) else 0.0
+        taken = rostered[pos] if rostered and rostered.get(pos) else round(starters[pos] * depth)
+        out[pos] = vals[taken] if taken < len(vals) else 0.0
     return out
 
 
@@ -191,7 +200,7 @@ def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, team
     from .data import weekly_stats
     from .features import Row, attach_outcomes, build_rows, points
     from .fit import Projector
-    from .project import TRAIN_FROM, blend_ppg
+    from .project import FUTURE_PRIOR_GAMES, TRAIN_FROM, blend_ppg
 
     data, rosters = season_data(range(HISTORY_FROM, last + 1), rec, cache)
     info = LeagueInfo(name="calibration", platform="sleeper", sport="nfl", season=0, current_week=0, reg_season_weeks=14,
@@ -212,17 +221,18 @@ def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, team
                 early[w["id"]].append(points(w, rec))
         for r in rows_by[start]:
             ppg, games = model.project(r)
+            rate = blend_ppg(ppg, sum(early[r.id]), len(early[r.id]), FUTURE_PRIOR_GAMES) if weeks_in else ppg
             ppg = blend_ppg(ppg, sum(early[r.id]), len(early[r.id])) if weeks_in else ppg
             active = model.project(Row(r.id, r.name, r.pos, start, r.rookie, {**r.x, "inactive": 0.0}))[1]
             birth = (rosters[start].get(r.id) or {}).get("birth") or ""
-            proj.append({"id": r.id, "pos": r.pos, "rookie": r.rookie, "ppg": ppg, "games": games, "active": active,
+            proj.append({"id": r.id, "pos": r.pos, "rookie": r.rookie, "ppg": ppg, "rate": rate, "games": games, "active": active,
                          "age": start - int(birth[:4]) if len(birth) >= 4 else None, "now": ppg * games})
         repl = replacement(proj, "now", info, teams)
         actual_repl = {s: replacement([{"pos": ln.pos, "pts": ln.pts} for ln in data[s].lines.values()], "pts", info, teams)
                        for s in range(start, start + YEARS + 1)}
         for p in proj:
             first = expected_above(p["now"], _sd(p["ppg"], p["games"]), repl[p["pos"]])
-            yearly = _future_surplus(p["pos"], p["age"], p["ppg"], p["active"], first, repl, curves)
+            yearly = _future_surplus(p["pos"], p["age"], p["rate"], p["active"], first, repl, curves)
             group = sums[age_group(p["rookie"], p["age"])]
             for y, projected in enumerate(yearly):
                 ln = data[start + y].lines.get(p["id"])
@@ -231,38 +241,41 @@ def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, team
     return {g: [d / pr if pr else 1.0 for pr, d in years] for g, years in sums.items()}
 
 
-def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict, calib: dict[str, list[float]]) -> list[dict]:
+def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict, calib: dict[str, list[float]],
+                   rostered: dict[str, int] | None = None) -> list[dict]:
     """Each player's rest-of-season and dynasty points above replacement."""
     season = current_season()
     rows = []
     for p in proj:
         games = p.get("future_games") or p["preseason_games"]
-        # A full future season at his current rate, playing the games he normally would when active.
-        rows.append({**p, "full": p["ppg"] * games, "full_games": games})
-    ros_repl = replacement(rows, "rest_of_season", info, teams)
-    full_repl = replacement(rows, "full", info, teams)
+        rate = p.get("future_ppg") or p["ppg"]
+        # A full future season at his longer-run rate, playing the games he normally would when active.
+        rows.append({**p, "full": rate * games, "full_games": games, "future_rate": rate})
+    ros_repl = replacement(rows, "rest_of_season", info, teams, rostered)
+    full_repl = replacement(rows, "full", info, teams, rostered)
     out = []
     for p in rows:
         ros_par = expected_above(p["rest_of_season"], _sd(p["ppg"], p["games_left"]), ros_repl.get(p["pos"], 0.0))
-        yearly = _future_surplus(p["pos"], p["age"], p["ppg"], p["full_games"], ros_par, full_repl, curves)
+        yearly = _future_surplus(p["pos"], p["age"], p["future_rate"], p["full_games"], ros_par, full_repl, curves)
         factors = calib.get(age_group(p["rookie"], p["age"])) or [FALLBACK_FADE ** y for y in range(YEARS + 1)]
         # This season is already informed by his actual games, so only later seasons are calibrated.
         dynasty = ros_par + sum(f * v for f, v in zip(factors[1:], yearly[1:]))
-        out.append({**p, "ros_par": ros_par, "dynasty_par": dynasty, "season": season})
+        out.append({**p, "ros_par": ros_par, "dynasty_par": dynasty, "season": season, "next_par": yearly[1]})
     return out
 
 
-def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = True) -> ValueBook:
-    """A ValueBook from the model, keyed by this league's platform player ids."""
+def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = True, rostered: dict[str, int] | None = None) -> ValueBook:
+    """A ValueBook from the model, keyed by this league's platform player ids. `rostered`: how many
+    players the league rosters at each position (see replacement)."""
     proj = projections(info.ppr, cache)
     season = current_season()
     curves = cache.get_or_fetch(f"model-age-curves-v4-rec{info.ppr}", lambda: age_curves(info.ppr, cache, season - 1),
                                 max_age=7 * 24 * 3600)
     curves = {pos: {int(a): v for a, v in c.items()} for pos, c in curves.items()}  # JSON keys come back as strings
     weeks_in = max((p["games_played"] for p in proj), default=0)  # how far into the season we are
-    calib = cache.get_or_fetch(f"model-calibration-v2-rec{info.ppr}-wk{weeks_in}",
+    calib = cache.get_or_fetch(f"model-calibration-v4-rec{info.ppr}-wk{weeks_in}",
                                lambda: calibration(info.ppr, cache, season - 1, weeks_in), max_age=7 * 24 * 3600)
-    vals = _season_values(proj, info, teams, curves, calib)
+    vals = _season_values(proj, info, teams, curves, calib, rostered)
     top_ros = max((v["ros_par"] for v in vals), default=1) or 1
     top_dyn = max((v["dynasty_par"] for v in vals), default=1) or 1
     id_field = "espn" if info.platform == "espn" else "sleeper"
@@ -273,6 +286,8 @@ def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = T
         if not pid:
             continue
         redraft = round(SCALE * v["ros_par"] / top_ros)
+        book.surplus[str(pid)] = {"rest_of_season": v["ros_par"], "games_left": v["games_left"],
+                                  "next_season": v["next_par"], "next_games": v["full_games"]}
         book.players[str(pid)] = PlayerValue(
             name=v["name"], position=v["pos"], value=round(SCALE * v["dynasty_par"] / top_dyn) if dynasty else redraft,
             redraft=redraft, age=v["age"], trend_30d=0, rookie_year=rookie_year.get(v["id"]),
@@ -301,6 +316,25 @@ def pick_values(vals: list[dict], teams: int, season: int, top: float) -> dict[s
                 label = f"{draft} {ordinal(rnd)}" + (f" ({tier})" if tier else "")
                 out[label] = round(SCALE * sum(near) / len(near) * FALLBACK_FADE ** (years_out - 1) / top)
     return out
+
+
+def margin_sd(team_scores: list[float]) -> float:
+    """Spread of a game's winning margin: two teams' weekly scores, each varying by their standard
+    deviation, so sqrt(2) x the league's weekly score spread (about 25 points when unknown)."""
+    if len(team_scores) < 8:
+        return 25.0 * math.sqrt(2)
+    mean = sum(team_scores) / len(team_scores)
+    return math.sqrt(2 * sum((x - mean) ** 2 for x in team_scores) / (len(team_scores) - 1))
+
+
+def wins_above_replacement(points_above: float, games: float, sd: float) -> float:
+    """Fantasy WAR: the extra wins a player's points above replacement add over `games`. Each game
+    his extra points per game shift your winning margin, so a coin-flip matchup becomes
+    Phi(extra / margin spread); summing the gain over 0.5 across his games gives the wins."""
+    if games <= 0 or points_above <= 0:
+        return 0.0
+    per_game = points_above / games
+    return games * (0.5 * (1 + math.erf(per_game / sd / math.sqrt(2))) - 0.5)
 
 
 def model_vs_market(model: ValueBook, market: ValueBook, positions=("QB", "RB", "WR", "TE"), top: int = 250) -> list[dict]:

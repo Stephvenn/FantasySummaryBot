@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16181d; --muted: #6b7280; --line: #e3e6eb; --soft: #eef1f5;
+    --accent: #2f6fed; --accent-ink: #ffffff; --good: #127a3a; --bad: #b42318; --mine: #fff7e0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --ink: #e8eaee; --muted: #9aa3b2; --line: #272c36; --soft: #222733;
+      --accent: #5b8cff; --accent-ink: #0b0d12; --good: #4ade80; --bad: #ff8a80; --mine: #2a2614;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, select, input { font: inherit; color: inherit; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .brand { font-weight: 700; margin-right: 6px; }
+  select, input[type=text], input[type=number], input[type=search] { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: var(--bg); padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .grow { flex: 1; }
+  .icon { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  nav { max-width: 1240px; margin: 0 auto; padding: 0 12px; display: flex; gap: 2px; overflow-x: auto; }
+  nav button { border: 0; background: none; padding: 9px 12px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; color: var(--muted); }
+  nav button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .panel h2 { font-size: 15px; margin: 0 0 10px; }
+  .panel h3 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel); font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+  th.sorted { color: var(--ink); }
+  td.n, th.n { text-align: right; }
+  tr.mine td { background: var(--mine); }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--soft); }
+  .pos { display: inline-block; min-width: 28px; text-align: center; border-radius: 6px; padding: 0 4px; font-size: 11px; font-weight: 700; background: var(--soft); }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .muted { color: var(--muted); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .err { color: var(--bad); }
+  .loading { color: var(--muted); padding: 12px 0; }
+  ul.list { margin: 0; padding-left: 18px; } ul.list li { margin: 3px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--bg); }
+  .card .k { font-size: 12px; color: var(--muted); } .card .v { font-size: 18px; font-weight: 700; }
+  .pick { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .pick:hover { background: var(--soft); }
+  .pick .v { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .box { border: 1px solid var(--line); border-radius: 10px; max-height: 420px; overflow-y: auto; padding: 4px; }
+  .btn { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .verdict { font-size: 16px; font-weight: 700; margin: 4px 0 8px; }
+  form.draft { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+  form.draft label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  form.draft label.inline { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; }
+  iframe { width: 100%; height: calc(100vh - 150px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  @media (max-width: 760px) { .cols2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">🏈 Fantasy Dashboard</span>
+    <select id="league" aria-label="League"></select>
+    <span class="seg" id="source" title="Whose values to rank by">
+      <button data-v="model">Our model</button><button data-v="fantasycalc">Market</button>
+    </span>
+    <span class="seg" id="horizon" title="Dynasty (long-term) or this season">
+      <button data-v="value">Dynasty</button><button data-v="now">This season</button>
+    </span>
+    <span class="grow"></span>
+    <button class="icon" id="refresh" title="Fetch fresh league data">↻ Refresh</button>
+  </div>
+  <nav id="tabs"></nav>
+</header>
+<main id="main"></main>
+<script>
+const TOKEN = "__TOKEN__";
+const LEAGUES = __LEAGUES__;
+const TABS = [["rankings", "Rankings"], ["me", "My team"], ["teams", "Teams"], ["fa", "Free agents"], ["trade", "Trade"], ["draft", "Draft"], ["chat", "Chat"]];
+const POS = ["QB", "RB", "WR", "TE"];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (n) => (n === null || n === undefined || n === "") ? "–" : (typeof n === "number" ? n.toLocaleString(undefined, { maximumFractionDigits: 1 }) : esc(n));
+const store = (k, v) => { try { v === undefined ? null : localStorage.setItem("fd-" + k, JSON.stringify(v)); return JSON.parse(localStorage.getItem("fd-" + k)); } catch (e) { return null; } };
+
+const S = {
+  league: store("league") || (LEAGUES[0] || {}).name,
+  source: store("source") || "model",
+  horizon: store("horizon") || "value",
+  tab: store("tab") || "rankings",
+  data: {},  // per league: summary, players, teams, me, rosters{}
+  rank: { pos: "ALL", owner: "all", q: "", sort: null, desc: true, limit: 200 },
+  trade: { partner: null, give: new Set(), get: new Set(), result: null, ideas: null },
+  draft: { result: null, mock: null },
+};
+
+async function api(name, params = {}, post = false) {
+  const body = { league: S.league, ...params };
+  const url = "/api/" + name + (post ? "" : "?" + new URLSearchParams(Object.entries(body).filter(([, v]) => v !== null && v !== undefined && v !== "")));
+  const res = await fetch(url, post ? { method: "POST", headers: { "X-Chat-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) }
+                                    : { headers: { "X-Chat-Token": TOKEN } });
+  if (res.status === 403) throw new Error("The dashboard server restarted; reload the page.");
+  const data = await res.json().catch(() => ({ error: `Server error ${res.status}` }));
+  if (!res.ok || data.error) throw new Error(data.error || `Server error ${res.status}`);
+  return data;
+}
+const D = () => (S.data[S.league] = S.data[S.league] || { rosters: {} });
+async function need(key, loader) {
+  const d = D();
+  if (d[key] === undefined) d[key] = await loader();
+  return d[key];
+}
+
+// ---- values ----
+// Player and roster rows carry each source's values under "model" and "market" (FantasyCalc).
+const val = (p, src = S.source) => { const o = p[src === "fantasycalc" ? "market" : src]; return o ? (o[horizonKey()] || 0) : 0; };
+const horizonKey = () => (D().summary && !D().summary.dynasty) ? "now" : S.horizon;
+function withRanks(players) {
+  for (const src of ["model", "fantasycalc"]) {
+    for (const pos of POS) {
+      const group = players.filter((p) => p.pos === pos).sort((a, b) => val(b, src) - val(a, src));
+      group.forEach((p, i) => { p["rank_" + src] = val(p, src) > 0 ? i + 1 : null; });
+    }
+  }
+  for (const p of players) p.gap = p.rank_model && p.rank_fantasycalc ? p.rank_fantasycalc - p.rank_model : null;
+  return players;
+}
+
+// ---- generic table ----
+function table(cols, rows, opts = {}) {
+  const state = opts.state || {};
+  const sortCol = cols.find((c) => c.key === state.sort) || cols.find((c) => c.sort) || null;
+  if (sortCol && sortCol.get) {
+    rows = [...rows].sort((a, b) => {
+      const x = sortCol.get(a), y = sortCol.get(b);
+      const c = (x === null || x === undefined) - (y === null || y === undefined) || (typeof x === "string" ? x.localeCompare(y) : (x || 0) - (y || 0));
+      return state.desc === false ? c : -c;
+    });
+  }
+  const wrap = document.createElement("div"); wrap.className = "scroll";
+  const t = document.createElement("table");
+  const head = document.createElement("tr");
+  for (const c of cols) {
+    const th = document.createElement("th");
+    th.textContent = c.label; if (c.num) th.className = "n";
+    if (sortCol && c.key === sortCol.key) th.classList.add("sorted"), th.textContent += state.desc === false ? " ▲" : " ▼";
+    if (c.get && opts.onSort) th.onclick = () => opts.onSort(c.key);
+    head.append(th);
+  }
+  t.append(head);
+  for (const r of rows.slice(0, opts.limit || rows.length)) {
+    const tr = document.createElement("tr");
+    if (opts.rowClass) tr.className = opts.rowClass(r) || "";
+    if (opts.onRow) { tr.classList.add("click"); tr.onclick = () => opts.onRow(r); }
+    for (const c of cols) {
+      const td = document.createElement("td"); if (c.num) td.className = "n";
+      td.innerHTML = c.html ? c.html(r) : fmt(c.get ? c.get(r) : r[c.key]);
+      tr.append(td);
+    }
+    t.append(tr);
+  }
+  wrap.append(t);
+  if (opts.limit && rows.length > opts.limit) {
+    const more = document.createElement("button"); more.className = "btn ghost"; more.style.marginTop = "8px";
+    more.textContent = `Show more (${rows.length - opts.limit} hidden)`; more.onclick = opts.onMore; wrap.append(more);
+  }
+  return wrap;
+}
+const posTag = (p) => `<span class="pos">${esc(p)}</span>`;
+const gapTag = (g) => g === null || g === undefined ? "–" : `<span class="${g > 0 ? "up" : g < 0 ? "down" : "muted"}">${g > 0 ? "+" : ""}${g}</span>`;
+const panel = (title, ...children) => { const p = document.createElement("div"); p.className = "panel"; if (title) p.innerHTML = `<h2>${esc(title)}</h2>`; p.append(...children); return p; };
+const html = (s) => { const d = document.createElement("div"); d.innerHTML = s; return d; };
+const loading = (msg = "Loading league data… the first load takes a few seconds.") => html(`<div class="loading">${esc(msg)}</div>`);
+const errorBox = (e) => html(`<div class="err">${esc(e.message || e)}</div>`);
+
+// ---- header ----
+function header() {
+  $("#league").innerHTML = LEAGUES.map((l) => `<option ${l.name === S.league ? "selected" : ""}>${esc(l.name)}</option>`).join("");
+  for (const id of ["source", "horizon"]) for (const b of document.querySelectorAll(`#${id} button`)) b.classList.toggle("on", b.dataset.v === S[id]);
+  const sum = D().summary;
+  $("#horizon").style.display = sum && !sum.dynasty ? "none" : "";
+  $("#tabs").innerHTML = "";
+  for (const [k, label] of TABS) {
+    const b = document.createElement("button"); b.textContent = label; b.classList.toggle("on", S.tab === k);
+    b.onclick = () => { S.tab = k; store("tab", k); render(); }; $("#tabs").append(b);
+  }
+}
+$("#league").onchange = (e) => { S.league = e.target.value; store("league", S.league); S.trade = { partner: null, give: new Set(), get: new Set() }; S.draft = { result: null, mock: null }; render(); };
+for (const id of ["source", "horizon"]) $("#" + id).onclick = (e) => { if (e.target.dataset.v) { S[id] = e.target.dataset.v; store(id, S[id]); render(); } };
+$("#refresh").onclick = async () => { await api("refresh").catch(() => {}); S.data[S.league] = { rosters: {} }; render(); };
+
+// ---- pages ----
+async function render() {
+  header();
+  const main = $("#main"); main.innerHTML = ""; main.append(loading());
+  try {
+    await need("summary", () => api("summary"));
+    header();
+    const page = await PAGES[S.tab]();
+    main.innerHTML = ""; main.append(...[].concat(page));
+  } catch (e) { main.innerHTML = ""; main.append(panel("Couldn't load", errorBox(e))); }
+}
+
+function playerCols(extra = []) {
+  const srcLabel = S.source === "model" ? "Model" : "Market";
+  return [
+    { key: "rank", label: "#", num: true, get: (p) => p["rank_" + S.source], html: (p) => fmt(p["rank_" + S.source] ? p.pos + p["rank_" + S.source] : null) },
+    { key: "name", label: "Player", get: (p) => p.name, html: (p) => `${esc(p.name)} ${p.status && !["ACT", "INA", ""].includes(p.status) ? `<span class="down">${esc(p.status)}</span>` : ""}` },
+    { key: "pos", label: "Pos", get: (p) => p.pos, html: (p) => posTag(p.pos) },
+    { key: "age", label: "Age", num: true, get: (p) => p.age },
+    { key: "owner", label: "Fantasy team", get: (p) => p.owner || "Free agent", html: (p) => p.owner ? esc(p.owner) : `<span class="muted">Free agent</span>` },
+    { key: "sel", label: srcLabel + " value", num: true, sort: true, get: (p) => val(p) },
+    { key: "other", label: (S.source === "model" ? "Market" : "Model") + " value", num: true, get: (p) => val(p, S.source === "model" ? "fantasycalc" : "model") },
+    { key: "gap", label: "Model vs market", num: true, get: (p) => p.gap, html: (p) => gapTag(p.gap) },
+    { key: "ppg", label: "PPG", num: true, get: (p) => p.ppg },
+    { key: "games_left", label: "Games left", num: true, get: (p) => p.games_left },
+    { key: "ros", label: "Rest-of-season pts", num: true, get: (p) => p.rest_of_season },
+    { key: "war", label: "WAR (rest of season)", num: true, get: (p) => p.war },
+    { key: "war_next", label: "WAR (next season)", num: true, get: (p) => p.war_next },
+    ...extra,
+  ];
+}
+
+async function rankings(preset) {
+  const players = withRanks(await need("players", () => api("players")));
+  const r = S.rank, filters = document.createElement("div"); filters.className = "filters";
+  const draw = () => {
+    let rows = players.filter((p) => (r.pos === "ALL" || p.pos === r.pos) && val(p) + val(p, S.source === "model" ? "fantasycalc" : "model") > 0);
+    const owner = preset || r.owner;
+    if (owner === "fa") rows = rows.filter((p) => !p.owner);
+    else if (owner === "rostered") rows = rows.filter((p) => p.owner);
+    else if (owner === "mine") rows = rows.filter((p) => p.mine);
+    else if (owner !== "all") rows = rows.filter((p) => p.owner === owner);
+    if (r.q) rows = rows.filter((p) => p.name.toLowerCase().includes(r.q.toLowerCase()));
+    body.innerHTML = "";
+    body.append(table(playerCols(), rows, {
+      state: { sort: r.sort || "sel", desc: r.desc }, limit: r.limit, rowClass: (p) => p.mine ? "mine" : "",
+      onSort: (k) => { r.desc = r.sort === k ? !r.desc : true; r.sort = k; draw(); },
+      onMore: () => { r.limit += 200; draw(); },
+    }));
+  };
+  for (const p of ["ALL", ...POS]) {
+    const c = document.createElement("button"); c.className = "chip" + (r.pos === p ? " on" : ""); c.textContent = p === "ALL" ? "All" : p;
+    c.onclick = () => { r.pos = p; filters.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c)); draw(); };
+    filters.append(c);
+  }
+  if (!preset) {
+    const sel = document.createElement("select");
+    const teams = (D().summary.teams || []).slice().sort();
+    sel.innerHTML = [["all", "All players"], ["rostered", "Rostered"], ["fa", "Free agents"], ["mine", "My team"], ...teams.map((t) => [t, t])]
+      .map(([v, l]) => `<option value="${esc(v)}" ${r.owner === v ? "selected" : ""}>${esc(l)}</option>`).join("");
+    sel.onchange = () => { r.owner = sel.value; draw(); };
+    filters.append(sel);
+  }
+  const q = document.createElement("input"); q.type = "search"; q.placeholder = "Search players"; q.value = r.q;
+  q.oninput = () => { r.q = q.value; draw(); }; filters.append(q);
+  const body = document.createElement("div");
+  draw();
+  const note = html(`<div class="note">"Model vs market" is how many spots higher (+) or lower (−) our model ranks him at his position than the market does. ` +
+    `Values: ${S.source === "model" ? "our model's points above replacement" : "FantasyCalc's crowd-sourced trade values"}, best player = 10,000. ` +
+    `WAR: wins above replacement, the extra wins a player adds over the best free agent at his position, given how much this league's weekly scores swing. Your players are highlighted.</div>`);
+  return panel(preset === "fa" ? "Free agents" : "Player rankings", filters, body, note);
+}
+
+async function teamsPage() {
+  const teams = await need("teams", () => api("teams"));
+  const dyn = D().summary.dynasty, src = S.source;
+  const cols = [
+    { key: "rank", label: "Standing", num: true, get: (t) => t.rank },
+    { key: "team", label: "Team", get: (t) => t.team, html: (t) => `${esc(t.team)} <span class="muted">${esc(t.owner)}</span>` },
+    { key: "record", label: "Record", get: (t) => t.record },
+    { key: "pf", label: "PF", num: true, get: (t) => t.points_for },
+    { key: "odds", label: "Playoff %", num: true, get: (t) => t.playoff_pct, html: (t) => t.playoff_status ? esc(t.playoff_status.replaceAll("_", " ")) : fmt(t.playoff_pct) },
+    { key: "now_m", label: "Now: model", num: true, get: (t) => t.model?.win_now_rank, html: (t) => fmt(t.model?.win_now_rank ? "#" + t.model.win_now_rank : null) },
+    { key: "now_k", label: "Now: market", num: true, get: (t) => t.fantasycalc?.win_now_rank, html: (t) => fmt(t.fantasycalc?.win_now_rank ? "#" + t.fantasycalc.win_now_rank : null) },
+    ...(dyn ? [
+      { key: "fut_m", label: "Future: model", num: true, get: (t) => t.model?.future_rank, html: (t) => fmt(t.model?.future_rank ? "#" + t.model.future_rank : null) },
+      { key: "fut_k", label: "Future: market", num: true, get: (t) => t.fantasycalc?.future_rank, html: (t) => fmt(t.fantasycalc?.future_rank ? "#" + t.fantasycalc.future_rank : null) },
+      { key: "window", label: "Window (" + (src === "model" ? "model" : "market") + ")", get: (t) => t[src]?.window },
+    ] : []),
+    { key: "war", label: "Lineup WAR (now)", num: true, get: (t) => t.war },
+    { key: "war_next", label: "Lineup WAR (next season)", num: true, get: (t) => t.war_next },
+    { key: "needs", label: "Needs", get: (t) => (t[src]?.needs || []).join(", ") },
+    { key: "strengths", label: "Strengths", get: (t) => (t[src]?.strengths || []).join(", ") },
+  ];
+  const st = { sort: "rank", desc: false };
+  const holder = document.createElement("div"), detail = document.createElement("div");
+  const mine = (D().summary.your_team || "").toLowerCase();
+  const draw = () => {
+    holder.innerHTML = "";
+    holder.append(table(cols, teams, { state: st, rowClass: (t) => t.team.toLowerCase() === mine ? "mine" : "",
+      onSort: (k) => { st.desc = st.sort === k ? !st.desc : false; st.sort = k; draw(); },
+      onRow: async (t) => { detail.innerHTML = ""; detail.append(loading("Loading roster…")); detail.innerHTML = ""; detail.append(await rosterPanel(t.team)); detail.scrollIntoView({ behavior: "smooth" }); } }));
+  };
+  draw();
+  return [panel("Teams", holder, html(`<div class="note">Click a team to see its roster. Ranks are by total lineup value ("now") and future value (dynasty) under each value source. ` +
+    `Lineup WAR: wins its best lineup adds over an all-free-agent lineup, by our model.</div>`)), detail];
+}
+
+async function roster(team) {
+  const d = D(); if (!d.rosters[team]) d.rosters[team] = await api("roster", { team }); return d.rosters[team];
+}
+async function rosterPanel(team) {
+  const r = await roster(team);
+  const k = horizonKey();
+  const cols = [
+    { key: "name", label: "Player / pick", get: (a) => a.name },
+    { key: "pos", label: "Pos", get: (a) => a.pos, html: (a) => posTag(a.pos) },
+    { key: "age", label: "Age", num: true, get: (a) => a.age },
+    { key: "model", label: "Model", num: true, get: (a) => a.model?.[k], sort: S.source === "model" },
+    { key: "market", label: "Market", num: true, get: (a) => a.market?.[k], sort: S.source !== "model" },
+  ];
+  const st = { sort: S.source === "model" ? "model" : "market", desc: true }, box = document.createElement("div");
+  const draw = () => { box.innerHTML = ""; box.append(table(cols, r.assets, { state: st, onSort: (key) => { st.desc = st.sort === key ? !st.desc : true; st.sort = key; draw(); } })); };
+  draw();
+  return panel(`${r.team}${r.owner && r.owner !== r.team ? " (" + r.owner + ")" : ""}`, box);
+}
+
+async function mePage() {
+  if (!D().summary.your_team) return panel("My team", html(`<div class="err">Set my_team for this league in config.yaml.</div>`));
+  const [me, teams] = await Promise.all([need("me", () => api("me")), need("teams", () => api("teams"))]);
+  const t = teams.find((x) => x.team === me.team) || {};
+  const card = (k, v) => `<div class="card"><div class="k">${esc(k)}</div><div class="v">${fmt(v)}</div></div>`;
+  const cards = html(`<div class="cards">
+    ${card("Standing", t.rank ? "#" + t.rank + (t.record ? " (" + t.record + ")" : "") : null)}
+    ${card("Playoff odds", t.playoff_pct !== undefined ? t.playoff_pct + "%" : null)}
+    ${card("Win-now rank (model / market)", (t.model?.win_now_rank ? "#" + t.model.win_now_rank : "–") + " / " + (t.fantasycalc?.win_now_rank ? "#" + t.fantasycalc.win_now_rank : "–"))}
+    ${D().summary.dynasty && t.model ? card("Future rank (model / market)", "#" + t.model.future_rank + " / #" + t.fantasycalc.future_rank) : ""}
+    ${D().summary.dynasty ? card("Window (model)", t.model?.window) : ""}
+    ${card("Lineup WAR (rest of season / next)", (t.war ?? "–") + " / " + (t.war_next ?? "–"))}
+    ${card("Needs", (t[S.source]?.needs || []).join(", ") || "none")}
+  </div>`);
+  const sec = (title, items, fn) => {
+    const div = document.createElement("div");
+    div.innerHTML = `<h3>${esc(title)}</h3>`;
+    if (!items || items.error) { div.append(html(`<div class="muted">${esc(items?.error || "Nothing to show.")}</div>`)); return div; }
+    const list = (Array.isArray(items) ? items : []).map(fn).filter(Boolean);
+    div.append(html(list.length ? `<ul class="list">${list.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<div class="muted">Nothing to flag.</div>`));
+    return div;
+  };
+  const lc = me.lineup || {};
+  const lineup = [
+    ...(lc.empty_starting_spots ? [`<b>${lc.empty_starting_spots} empty starting spot(s)</b>`] : []),
+    ...(lc.starters_not_playing || []).map((x) => `<span class="down">${esc(x)}</span>`),
+    ...(lc.questionable_starters || []).map((x) => `Questionable: ${esc(x)}`),
+    ...(lc.suggested_swaps || []).map((s) => `Start <b>${esc(s.start)}</b> over ${esc(s.instead_of)} <span class="muted">(${esc(s.why)})</span>`),
+  ];
+  const gaps = me.model_vs_market || {};
+  const gapLine = (g) => `${esc(g.player)} <span class="muted">model ${esc(g.model_rank)}, market ${esc(g.market_rank)}${g.team && g.team !== me.team ? " · " + esc(g.team) : ""}</span>`;
+  const grid = document.createElement("div"); grid.className = "grid";
+  grid.append(
+    panel("This week's lineup" + (lc.week ? ` (week ${lc.week})` : ""), html(lineup.length ? `<ul class="list">${lineup.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<div class="muted">${esc(lc.note || "Lineup looks good.")}</div>`)),
+    panel("Waiver targets", sec("Best available, your needs first", me.waivers, (w) => `<b>${esc(w.player)}</b> <span class="muted">value ${fmt(w.value)}${w.bid ? " · bid $" + w.bid : ""}${w.fills_a_need ? " · fills a need" : ""}</span>`)),
+    panel("Model vs market", sec("Sell high (market likes more)", gaps.sell_high_on_your_team, gapLine), sec("Buy low elsewhere (model likes more)", gaps.buy_low_elsewhere, gapLine),
+          sec("Model likes on your team", gaps.model_likes_on_your_team, gapLine)),
+    panel("Trade partners", sec("Best fits for your needs", (me.partners || []).slice?.(0, 5), (p) => `<b>${esc(p.team)}</b> <span class="muted">${esc(p.mode)}; has ${esc((p.they_have_what_you_need || []).join(", ") || "–")}, needs ${esc((p.they_need_what_you_have || []).join(", ") || "–")}</span>`),
+          sec("Buy-low targets (value dipped, team selling)", me.buy_low, (b) => `${esc(b.player)} <span class="muted">${esc(b.team)} · ${b.trend_30d} in 30 days</span>`)),
+  );
+  return [panel(`${me.team}`, cards, html(`<div class="note">Lineup, waivers and partners use this league's value setting (${me.values === "model" ? "our model" : "market"}).</div>`)), grid, await rosterPanel(me.team)];
+}
+
+// ---- trade ----
+async function tradePage() {
+  const sum = D().summary, tr = S.trade, k = horizonKey();
+  const mine = sum.your_team || sum.teams[0];
+  tr.partner = tr.partner && sum.teams.includes(tr.partner) ? tr.partner : sum.teams.find((t) => t.toLowerCase() !== mine.toLowerCase());
+  const [myR, theirR] = await Promise.all([roster(mine), roster(tr.partner)]);
+  const wrap = document.createElement("div");
+  const partnerSel = document.createElement("select");
+  partnerSel.innerHTML = sum.teams.filter((t) => t.toLowerCase() !== mine.toLowerCase()).map((t) => `<option ${t === tr.partner ? "selected" : ""}>${esc(t)}</option>`).join("");
+  partnerSel.onchange = () => { tr.partner = partnerSel.value; tr.get.clear(); tr.result = null; render(); };
+  const side = (r, set, title) => {
+    const box = document.createElement("div");
+    const total = (src) => r.assets.filter((a) => set.has(a.name)).reduce((s, a) => s + (a[src]?.[k] || 0), 0);
+    const head = html(`<h3>${esc(title)} <span class="muted">— market ${fmt(total("market"))} · model ${fmt(total("model"))}</span></h3>`);
+    const list = document.createElement("div"); list.className = "box";
+    for (const a of r.assets) {
+      if (!(a.market?.[k] || a.model?.[k])) continue;
+      const row = document.createElement("label"); row.className = "pick";
+      row.innerHTML = `<input type="checkbox" ${set.has(a.name) ? "checked" : ""}> ${posTag(a.pos)} ${esc(a.name)} <span class="v">${fmt(a.market?.[k])} / ${fmt(a.model?.[k])}</span>`;
+      row.querySelector("input").onchange = (e) => { e.target.checked ? set.add(a.name) : set.delete(a.name); tr.result = null; render(); };
+      list.append(row);
+    }
+    box.append(head, list); return box;
+  };
+  const cols = document.createElement("div"); cols.className = "cols2";
+  cols.append(side(myR, tr.give, `You give (${mine})`), side(theirR, tr.get, `You get (${tr.partner})`));
+  const actions = document.createElement("div"); actions.className = "filters"; actions.style.marginTop = "10px";
+  const go = document.createElement("button"); go.className = "btn"; go.textContent = "Analyze trade"; go.disabled = !(tr.give.size || tr.get.size);
+  go.onclick = async () => { go.disabled = true; go.textContent = "Analyzing…"; try { tr.result = await api("trade", { team: mine, partner: tr.partner, give: [...tr.give], get: [...tr.get] }, true); } catch (e) { tr.result = { error: e.message }; } render(); };
+  const ideasBtn = document.createElement("button"); ideasBtn.className = "btn ghost"; ideasBtn.textContent = "Suggest trades";
+  ideasBtn.onclick = async () => { ideasBtn.textContent = "Searching…"; try { tr.ideas = await api("ideas", { team: mine }); } catch (e) { tr.ideas = { error: e.message }; } render(); };
+  const clear = document.createElement("button"); clear.className = "btn ghost"; clear.textContent = "Clear";
+  clear.onclick = () => { tr.give.clear(); tr.get.clear(); tr.result = null; render(); };
+  const ask = document.createElement("button"); ask.className = "btn ghost"; ask.textContent = "Ask Claude about it"; ask.disabled = !(tr.give.size || tr.get.size);
+  ask.onclick = () => openChat(`In ${S.league}, evaluate this trade for ${mine} with ${tr.partner}: ${mine} gives ${[...tr.give].join(", ") || "nothing"}; ${mine} gets ${[...tr.get].join(", ") || "nothing"}.`);
+  actions.append(html("Trade partner:"), partnerSel, go, ask, ideasBtn, clear);
+  wrap.append(panel("Trade analyzer", actions, cols, html(`<div class="note">Values shown as market / model (${k === "now" ? "this season" : "dynasty"}).</div>`)));
+  if (tr.result) wrap.append(tr.result.error ? panel("Result", errorBox(tr.result.error)) : tradeResult(tr.result));
+  if (tr.ideas) wrap.append(tr.ideas.error ? panel("Suggestions", errorBox(tr.ideas.error)) : ideasPanel(tr.ideas, mine));
+  return wrap;
+}
+function tradeResult(res) {
+  const grid = document.createElement("div"); grid.className = "grid";
+  for (const [src, title] of [["model", "Our model"], ["fantasycalc", "Market (FantasyCalc)"]]) {
+    const r = res[src]; if (!r) continue;
+    const edge = parseInt(r.fairness.your_edge);
+    const sideRow = (s) => {
+      const b = s.before, a = s.after;
+      const ch = (key, pre = "#") => b[key] === undefined ? "" : `${pre}${fmt(b[key])} → ${pre}${fmt(a[key])}`;
+      return `<tr><td><b>${esc(s.team)}</b></td><td>${ch("win_now_rank")}</td><td>${b.future_rank !== undefined ? ch("future_rank") : "–"}</td><td>${esc((a.needs || []).join(", ") || "none")}</td></tr>`;
+    };
+    const odds = r.playoff_odds_change ? `<div class="note">Playoff odds: ${Object.entries(r.playoff_odds_change).map(([t, v]) => esc(t) + " " + esc(v)).join(" · ")}</div>` : "";
+    grid.append(panel(title, html(`<div class="verdict ${edge > 8 ? "up" : edge < -8 ? "down" : ""}">${esc(r.fairness.verdict)} (your edge ${esc(r.fairness.your_edge)})</div>
+      <div class="scroll"><table><tr><th>Team</th><th>Now rank</th><th>Future rank</th><th>Needs after</th></tr>${sideRow(r.your_side)}${sideRow(r.their_side)}</table></div>${odds}`)));
+  }
+  return grid;
+}
+function ideasPanel(ideas, mine) {
+  const grid = document.createElement("div"); grid.className = "grid";
+  const load = (i) => { S.trade.partner = i.partner; S.trade.give = new Set(i.you_give); S.trade.get = new Set(i.you_get); S.trade.result = null; render(); };
+  const block = (title, note, list, extra) => {
+    const div = panel(title, html(`<div class="note" style="margin:0 0 8px">${esc(note)}</div>`));
+    if (!list || !list.length) div.append(html(`<div class="muted">No ideas found.</div>`));
+    for (const i of list || []) {
+      const row = document.createElement("div"); row.className = "pick";
+      row.innerHTML = `<div>Give <b>${esc(i.you_give.join(", "))}</b> for <b>${esc(i.you_get.join(", "))}</b> <span class="muted">· ${esc(i.partner)} · ${extra(i)}</span></div><span class="v">Load ›</span>`;
+      row.onclick = () => load(i); div.append(row);
+    }
+    return div;
+  };
+  grid.append(
+    block("Value plays", "About fair or generous for them at market prices, but our model says you gain. The best of both.", ideas.value_plays, (i) => `them ${esc(i.their_edge_at_market)} at market, you ${esc(i.your_edge_by_model)} by model`),
+    block("By our model", "Fair-value trades that fill your needs, using model values.", ideas.model, (i) => `${esc(i.edge_for_you)} for you · ${esc(i.why)}`),
+    block("By market values", "Fair-value trades that fill your needs, using FantasyCalc values.", ideas.fantasycalc, (i) => `${esc(i.edge_for_you)} for you · ${esc(i.why)}`),
+  );
+  return grid;
+}
+
+// ---- draft ----
+async function draftPage() {
+  const sum = D().summary, d = S.draft;
+  const f = document.createElement("form"); f.className = "draft";
+  f.innerHTML = `
+    <label class="inline"><input type="checkbox" name="use_league" ${d.form?.use_league !== false ? "checked" : ""}> Use ${esc(sum.league)} settings</label>
+    <label>Your slot<input type="number" name="slot" min="1" max="32" value="${esc(d.form?.slot || "")}" placeholder="from draft order"></label>
+    <label>Teams<input type="number" name="teams" min="4" max="32" value="${esc(d.form?.teams || "")}" placeholder="league"></label>
+    <label>Rounds<input type="number" name="rounds" min="1" max="40" value="${esc(d.form?.rounds || "")}" placeholder="league"></label>
+    <label>PPR<select name="ppr"><option value="">league</option>${[0, 0.5, 1].map((x) => `<option ${String(d.form?.ppr) === String(x) ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+    <label>Lineup<input type="text" name="lineup" value="${esc(d.form?.lineup || "")}" placeholder="${esc((sum.lineup || []).join(" "))}"></label>
+    <label class="inline"><input type="checkbox" name="superflex" ${d.form?.superflex ? "checked" : ""}> Superflex</label>
+    <label class="inline"><input type="checkbox" name="dynasty" ${d.form?.dynasty ? "checked" : ""}> Dynasty startup</label>
+    <label class="inline"><input type="checkbox" name="rookies_only" ${d.form?.rookies_only ? "checked" : ""}> Rookie draft</label>
+    <label class="inline"><input type="checkbox" name="linear" ${d.form?.linear ? "checked" : ""}> Linear (no snake)</label>`;
+  const read = () => {
+    const fd = new FormData(f), num = (k) => fd.get(k) ? Number(fd.get(k)) : null;
+    d.form = { use_league: fd.has("use_league"), slot: num("slot"), teams: num("teams"), rounds: num("rounds"), ppr: fd.get("ppr") === "" ? null : num("ppr"),
+               lineup: fd.get("lineup"), superflex: fd.has("superflex"), dynasty: fd.has("dynasty"), rookies_only: fd.has("rookies_only"), linear: fd.has("linear") };
+    return { use_league: d.form.use_league, slot: d.form.slot, teams: d.form.teams, rounds: d.form.rounds, ppr: d.form.ppr,
+             lineup: d.form.lineup ? d.form.lineup.split(/[\s,]+/).filter(Boolean) : null, superflex: d.form.superflex || null,
+             dynasty: d.form.dynasty || null, rookies_only: d.form.rookies_only || null, kind: d.form.linear ? "linear" : null, values: S.source };
+  };
+  const run = async (params, btn) => { btn.disabled = true; btn.textContent = "Simulating…"; try { d.result = await api("draft", params, true); } catch (e) { d.result = { error: e.message }; } render(); };
+  const actions = document.createElement("div"); actions.className = "filters"; actions.style.marginTop = "10px";
+  const plan = document.createElement("button"); plan.type = "button"; plan.className = "btn"; plan.textContent = "Plan my draft";
+  plan.onclick = () => { d.mock = null; run(read(), plan); };
+  const mock = document.createElement("button"); mock.type = "button"; mock.className = "btn ghost"; mock.textContent = "Start a mock draft";
+  mock.onclick = () => { const p = { ...read(), mock: true }; d.mock = { params: p, mine: [] }; run(p, mock); };
+  actions.append(plan, mock);
+  const out = [panel("Draft planner", f, actions, html(`<div class="note">Simulates the draft 300 times using ${S.source === "model" ? "our model's" : "market"} values. Mock draft: the other managers pick until it's your turn; click a player to draft him.</div>`))];
+  if (d.result) out.push(d.result.error ? panel("Result", errorBox(d.result.error)) : draftResult(d.result));
+  return out;
+}
+function draftResult(r) {
+  const d = S.draft, s = r.setup, wrap = document.createElement("div");
+  wrap.append(html(`<div class="panel"><b>${s.teams} teams · ${s.rounds} rounds · ${esc(s.draft_type)} · slot ${s.your_slot}</b> <span class="muted">· ${esc(s.league_type)}${s.superflex ? " · superflex" : ""} · ${s.ppr} PPR · ${esc(s.lineup.join(" "))}${s.rookie_draft ? " · " + esc(s.rookie_draft) : ""}</span>
+    ${r.your_roster_so_far?.length ? `<div class="note">Your picks so far: ${r.your_roster_so_far.map(esc).join(" · ")}</div>` : ""}</div>`));
+  if (r.mock_draft) {
+    const m = r.mock_draft;
+    const p = panel(m.draft_over ? "Mock draft complete" : `Mock draft — you're on the clock at pick ${r.current_pick}`);
+    if (m.picks_since_your_last_turn.length) p.append(html(`<h3>Picks since your last turn</h3><div class="muted">${m.picks_since_your_last_turn.map(esc).join(" · ")}</div>`));
+    if (!m.draft_over) {
+      p.append(html("<h3>Best available — click to draft</h3>"));
+      for (const line of r.best_available_now) {
+        const name = line.split(" (")[0];
+        const row = document.createElement("div"); row.className = "pick"; row.innerHTML = `${esc(line)} <span class="v">Draft ›</span>`;
+        row.onclick = async () => {
+          d.mock.mine.push(name); row.innerHTML = "Drafting…";
+          try { d.result = await api("draft", { ...d.mock.params, taken: m.taken_so_far, mine: d.mock.mine }, true); } catch (e) { d.result = { error: e.message }; }
+          render();
+        };
+        p.append(row);
+      }
+    }
+    wrap.append(p);
+  } else {
+    wrap.append(panel("Best available now", html(`<ul class="list">${r.best_available_now.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`)));
+  }
+  wrap.append(panel("Your picks", table([
+    { key: "round", label: "Round", num: true }, { key: "overall", label: "Pick", num: true },
+    { key: "took", label: "Simulations took", html: (p) => p.simulations_took.map(esc).join("<br>") },
+    { key: "likely", label: "Likely available", html: (p) => p.likely_available.slice(0, 4).map(esc).join("<br>") },
+  ], r.your_picks)));
+  const tiers = document.createElement("div"); tiers.className = "grid";
+  for (const [pos, rows] of Object.entries(r.position_tiers)) {
+    tiers.append(panel(`${pos} tiers`, html(rows.map((t) => `<div style="margin-bottom:8px"><b>Tier ${t.tier}</b> <span class="muted">usually gone by pick ${t.usually_gone_by_pick}${t.last_pick_of_yours_before_it_runs_out ? ", your last shot: pick " + t.last_pick_of_yours_before_it_runs_out : ""}</span><br>${t.players.slice(0, 6).map(esc).join(", ")}</div>`).join(""))));
+  }
+  wrap.append(tiers);
+  if (r.late_round_positions) wrap.append(html(`<div class="note">${esc(r.late_round_positions)}</div>`));
+  return wrap;
+}
+
+// ---- chat ----
+function openChat(q) { S.tab = "chat"; S.chatQ = q; render(); }
+function chatPage() {
+  const f = document.createElement("iframe");
+  f.src = "/chat" + (S.chatQ ? "?q=" + encodeURIComponent(S.chatQ) : ""); S.chatQ = null;
+  return f;
+}
+
+const PAGES = { rankings: () => rankings(), fa: () => rankings("fa"), teams: teamsPage, me: mePage, trade: tradePage, draft: draftPage, chat: chatPage };
+render();
+</script>
+</body>
+</html>

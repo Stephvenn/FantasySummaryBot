@@ -18,7 +18,7 @@ fantasy-draft = "fantasybot.draftplan:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"fantasybot.chat" = ["page.html"]
+"fantasybot.chat" = ["page.html", "dashboard.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

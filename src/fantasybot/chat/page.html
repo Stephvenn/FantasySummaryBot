@@ -103,7 +103,7 @@
 <body>
 <button id="menu" aria-label="Chats">☰</button>
 <aside id="side">
-  <header>🏈 Fantasy Chat</header>
+  <header>🏈 Fantasy Chat <a href="/" target="_top" style="margin-left:auto;font-weight:400;font-size:13px;color:var(--accent);text-decoration:none">Dashboard ›</a></header>
   <button id="new">＋ New chat</button>
   <button id="tb-open">⇄ Trade builder</button>
   <div id="chats"></div>
@@ -363,6 +363,11 @@ $("tb-go").onclick = () => {
 };
 render();
 $("input").focus();
+// A question handed over from the dashboard ("Ask Claude about it"): start a fresh chat with it ready to send.
+try {
+  const q = new URLSearchParams(location.search).get("q");
+  if (q) { state.current = null; render(); $("input").value = q.slice(0, 2000); grow(); }
+} catch (e) {}
 </script>
 </body>
 </html>

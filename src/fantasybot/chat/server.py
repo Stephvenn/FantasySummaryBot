@@ -40,6 +40,7 @@ from .tools import SYNCED_HISTORY, Tools, handle
 
 ROOT = Path(__file__).resolve().parents[3]  # the repo folder
 PAGE = Path(__file__).with_name("page.html")
+DASHBOARD = Path(__file__).with_name("dashboard.html")
 TIMEOUT = 300
 MAX_MESSAGE = 8000
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -156,15 +157,50 @@ class ChatHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path, _, query = self.path.partition("?")
+        params = {k: v[0] for k, v in parse_qs(query).items()}
         if path == "/api/league":
-            return self._league_data(parse_qs(query).get("name", [""])[0])
+            return self._league_data(params.get("name", ""))
+        if path.startswith("/api/"):
+            return self._dashboard(path.removeprefix("/api/"), params)
         if path == "/mcp":
             return self._send(HTTPStatus.METHOD_NOT_ALLOWED, b"", "text/plain")  # no server-to-client stream
-        if not self._host_ok() or path != "/":
+        pages = {"/": DASHBOARD, "/chat": PAGE}
+        if not self._host_ok() or path not in pages:
             return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
-        leagues = [{"name": lg.name, "team": lg.my_team} for lg in self.cfg.leagues]
-        page = PAGE.read_text().replace("__TOKEN__", self.token).replace("__LEAGUES__", json.dumps(leagues).replace("<", "\\u003c"))
+        leagues = [{"name": lg.name, "team": lg.my_team, "platform": lg.platform, "values": lg.values} for lg in self.cfg.leagues]
+        page = pages[path].read_text().replace("__TOKEN__", self.token).replace("__LEAGUES__", json.dumps(leagues).replace("<", "\\u003c"))
         self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
+
+    def _dashboard(self, name: str, params: dict) -> None:
+        """The dashboard's data (dashboard.py), one league at a time; boards are cached like the chat's data."""
+        if not self._authorized():
+            return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
+        from ..services import friendly_error
+
+        league = params.pop("league", None) or None
+        team = params.pop("team", None) or None
+        handlers = {
+            "summary": lambda b: b.summary(),
+            "players": lambda b: b.players(),
+            "teams": lambda b: b.teams(),
+            "roster": lambda b: b.roster(team),
+            "me": lambda b: b.me(team),
+            "ideas": lambda b: b.ideas(team, params.get("partner") or None),
+            "trade": lambda b: b.trade(team, params["partner"], params.get("give", []), params.get("get", [])),
+            "draft": lambda b: b.draft(**params),
+        }
+        if name == "refresh":
+            self.tools.forget(league)
+            return self._json({"ok": True})
+        if name not in handlers:
+            return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
+        budget.new_run()
+        try:
+            self._json(handlers[name](self.tools.board(league)))
+        except (LookupError, KeyError, TypeError) as e:
+            self._json({"error": str(e).strip("'")}, HTTPStatus.BAD_REQUEST)
+        except Exception as e:
+            self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
 
     def _league_data(self, name: str) -> None:
         """Rosters for the trade builder: every team's players and picks with values."""
@@ -201,6 +237,12 @@ class ChatHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if self.path == "/mcp":
             return self._mcp()
+        if self.path.startswith("/api/") and self.path != "/api/chat":
+            try:
+                body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64_000)) or b"{}")
+            except ValueError:
+                return self._send(HTTPStatus.BAD_REQUEST, b"bad request", "text/plain")
+            return self._dashboard(self.path.removeprefix("/api/"), body if isinstance(body, dict) else {})
         if self.path != "/api/chat" or not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
         budget.new_run()  # API limits count per message in this long-running server

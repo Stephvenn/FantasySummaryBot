@@ -191,3 +191,56 @@ def test_chat_server_rejects_other_sites_and_missing_token():
         h = Fake(host, token)
         h.do_POST()
         assert h.sent == 403
+
+
+def test_value_plays_use_market_price_and_model_judgement():
+    from fantasybot.analysis.dynasty import Asset, TeamAssets
+    from fantasybot.analysis.trade import value_plays
+
+    def teams(vals):
+        return {tid: TeamAssets(tid, f"Team {tid}", assets=[Asset(n, v, v, "WR") for n, v in players]) for tid, players in vals.items()}
+
+    market = teams({"1": [("Mine", 1000)], "2": [("Cheap Star", 1000), ("Overpriced", 1000)]})
+    model = teams({"1": [("Mine", 1000)], "2": [("Cheap Star", 2000), ("Overpriced", 400)]})
+    plays = value_plays(market, model, "Team 1")
+    assert [(p["you_give"], p["you_get"]) for p in plays] == [(["Mine"], ["Cheap Star"])]  # even at market, a big win by model
+    assert plays[0]["their_edge_at_market"] == "+0%" and plays[0]["your_edge_by_model"] == "+50%"
+
+
+def test_player_key_matches_spellings():
+    from fantasybot.analysis.names import player_key
+
+    assert player_key("Marvin Harrison Jr.") == player_key("Marvin Harrison Jr") == player_key("marvin harrison")
+    assert player_key("Kenneth Walker III") == player_key("Kenneth Walker")
+
+
+def test_dashboard_routes_are_locked_down(cfg):
+    import io
+
+    class Fake(server.ChatHandler):
+        port, token = 8765, "secret"
+
+        def __init__(self, path, token="secret", host="127.0.0.1:8765"):
+            self.headers = {"Host": host, "X-Chat-Token": token, "Content-Length": "2"}
+            self.path, self.rfile, self.sent = path, io.BytesIO(b"{}"), None
+
+        def _send(self, status, body, ctype):
+            self.sent = (status, body)
+
+    Fake.cfg, Fake.tools = cfg, tools.Tools(cfg)
+    for path, token in (("/api/players", "wrong"), ("/api/players", "")):
+        h = Fake(path, token)
+        h.do_GET()
+        assert h.sent[0] == 403
+    h = Fake("/api/nonsense")
+    h.do_GET()
+    assert h.sent[0] == 404
+    h = Fake("/api/refresh")
+    h.do_GET()
+    assert h.sent[0] == 200
+    page = Fake("/")
+    page.do_GET()
+    assert page.sent[0] == 200 and b"secret" in page.sent[1] and b"Fantasy Dashboard" in page.sent[1]
+    elsewhere = Fake("/", host="evil.example:8765")
+    elsewhere.do_GET()
+    assert elsewhere.sent[0] == 404

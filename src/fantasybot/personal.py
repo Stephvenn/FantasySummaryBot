@@ -12,7 +12,7 @@ from .dynasty_report import dynasty_assets
 from .providers.base import Provider
 from .report_common import league_facts
 from .season import as_of, resolve_week, started_weeks
-from .model.value import model_vs_market
+from .model.value import model_vs_market, roster_counts
 from .values import load_values
 
 SELLER_WINDOWS = ("🔨 Rebuild", "😐 Stuck in the middle", "📈 Rising")
@@ -29,6 +29,10 @@ class Personal:
         self.me = find_team(self.assets, team)
         self.rows = outlook(self.assets, self.info.starter_slots)
         self.my_row = next(r for r in self.rows if r["team"] == self.me.name)
+
+    @property
+    def rostered(self) -> dict[str, int]:
+        return roster_counts(self.provider.rosters())
 
     @property
     def needs(self) -> list[str]:
@@ -51,12 +55,12 @@ class Personal:
         if side is None or not side.lineup:
             return {"week": week, "note": "no lineup for this week yet (bye, or the platform hasn't set it)"}
         # This week matters, so judge players on this-season value even in dynasty leagues.
-        book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=False, source=self.source)
+        book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=False, source=self.source, rostered=self.rostered)
         values = {rp.name: book.player(rp).redraft for rp in self.provider.rosters().get(self.me.team_id, [])}
         return {"week": week, **lineup_check(side, self.info.starter_slots, values)}
 
     def waivers(self, limit: int = 8) -> list[dict]:
-        book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=self.dynasty, source=self.source)
+        book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=self.dynasty, source=self.source, rostered=self.rostered)
         rostered = {rp.platform_id for players in self.provider.rosters().values() for rp in players}
         try:  # a nice extra (Sleeper only); never worth failing the report over
             trending = dict(self.provider.trending_adds()) if hasattr(self.provider, "trending_adds") else {}
@@ -86,7 +90,7 @@ class Personal:
         (the market rates them higher) and ones to target (the model does). Gaps are in
         position ranks, e.g. the model has him RB8 and the market RB20 is +12."""
         n = len(self.teams)
-        model = load_values(self.info, n, self.provider.cache, dynasty=self.dynasty, source="model")
+        model = load_values(self.info, n, self.provider.cache, dynasty=self.dynasty, source="model", rostered=self.rostered)
         market = load_values(self.info, n, self.provider.cache, dynasty=self.dynasty, source="fantasycalc")
         owner = {rp.platform_id: tid for tid, players in self.provider.rosters().items() for rp in players}
         gaps = [g for g in model_vs_market(model, market) if abs(g["gap"]) >= min_gap]
@@ -100,7 +104,7 @@ class Personal:
         }
 
     def watchlist(self, names: list[str]) -> list[dict]:
-        book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=self.dynasty, source=self.source)
+        book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=self.dynasty, source=self.source, rostered=self.rostered)
         owners = {rp.platform_id: self.teams[tid].name for tid, players in self.provider.rosters().items() if tid in self.teams for rp in players}
         return watchlist(book, names, owners)
 

@@ -7,6 +7,7 @@ from .models import LeagueInfo, Team
 from .providers.base import Provider
 from .report_common import league_facts
 from .season import as_of, ordered, started_weeks
+from .model.value import roster_counts
 from .values import load_values
 
 
@@ -23,8 +24,9 @@ def dynasty_assets(
     teams = {t.id: t for t in as_of(provider.teams(), schedule, min(through, info.reg_season_weeks), info.median_wins)}
     # Next year's pick lands early for a bad team; before any games, every team is unknown.
     rank = {t.id: i for i, t in enumerate(ordered(list(teams.values())), 1)} if through else {}
-    book = load_values(info, len(teams), provider.cache, dynasty=dynasty, source=source)
-    assets = build_assets(teams, provider.rosters(), provider.future_picks(), book, rank, next_draft=info.season + 1)
+    rosters = provider.rosters()
+    book = load_values(info, len(teams), provider.cache, dynasty=dynasty, source=source, rostered=roster_counts(rosters))
+    assets = build_assets(teams, rosters, provider.future_picks(), book, rank, next_draft=info.season + 1)
     return info, teams, assets
 
 

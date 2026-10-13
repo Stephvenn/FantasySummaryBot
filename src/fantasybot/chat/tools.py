@@ -67,6 +67,20 @@ class Tools:
         lg = pick_league(self.cfg, name)
         return self._cached(f"league:{lg.name}", lambda: load_league(self.cfg, lg.name))
 
+    def board(self, league: str | None):
+        """Both value sources for a league, for the dashboard (see dashboard.py)."""
+        from ..dashboard import Board
+
+        lg = pick_league(self.cfg, league)
+        return self._cached(f"board:{lg.name}", lambda: Board(self.cfg, lg.name))
+
+    def forget(self, league: str | None = None) -> None:
+        """Drop cached data (one league, or all) so the next request refetches it."""
+        name = pick_league(self.cfg, league).name if league else None
+        with self._lock:
+            for key in [k for k in self._cache if name is None or k.split(":")[1] == name]:
+                del self._cache[key]
+
     def _personal(self, league: str | None, team: str | None = None) -> Personal:
         data = self._league(league)
         team = self._team(data, team)

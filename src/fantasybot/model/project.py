@@ -20,6 +20,10 @@ TRAIN_FROM = 2013
 PRIOR_GAMES = 3
 PRIOR_WEEKS = 4
 NOW_INACTIVE_SHARE = 0.3  # on IR, suspended, released or practice squad right now
+# For later seasons a hot or cold start should count for less: next season's points per game are
+# predicted best when this season's games count as much as the preseason projection after about
+# 10 games (backtest, 2016-22, cut after weeks 4/6/9: error 2.73 vs 2.84 with the 3 used above).
+FUTURE_PRIOR_GAMES = 10
 MAX_AGE = 20 * 3600
 
 
@@ -102,6 +106,7 @@ def _entry(pid: str, name: str, pos: str, rookie: bool, ids: dict, info: dict, p
         "age": _age_now(info.get("birth", "")),
         "preseason_ppg": round(pre_ppg, 2), "preseason_games": round(pre_share * season_games(season), 1),
         "games_played": played, "points": round(pts, 1), "ppg": round(ppg, 2), "games_left": round(left, 1),
+        "future_ppg": round(blend_ppg(pre_ppg, pts, played, FUTURE_PRIOR_GAMES), 2),
         "rest_of_season": round(ppg * left, 1),
     }
 
@@ -124,4 +129,4 @@ def _age_now(birth: str) -> float | None:
 def projections(rec: float, cache: DiskCache, season: int | None = None) -> list[dict]:
     """Cached for a day: training takes a few seconds and the data changes weekly."""
     season = season or current_season()
-    return cache.get_or_fetch(f"model-projections-v2-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)
+    return cache.get_or_fetch(f"model-projections-v4-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)

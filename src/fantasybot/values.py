@@ -38,6 +38,9 @@ class ValueBook:
     players: dict[str, PlayerValue] = field(default_factory=dict)  # platform player id -> value
     picks: dict[str, int] = field(default_factory=dict)  # "2027 1st (Early)" -> value
     source: str = "FantasyCalc"
+    # Our model's points above replacement behind each value, by player id (empty for FantasyCalc):
+    # rest of season and next season, with the games they're spread over.
+    surplus: dict[str, dict] = field(default_factory=dict)
 
     def player(self, p: RosterPlayer) -> PlayerValue:
         found = self.players.get(p.platform_id)
@@ -71,13 +74,14 @@ SOURCES = ("fantasycalc", "model")
 
 def load_values(
     info: LeagueInfo, teams: int, cache: DiskCache, fetch: Callable[[dict], list[dict]] | None = None, dynasty: bool = True,
-    source: str = "fantasycalc",
+    source: str = "fantasycalc", rostered: dict[str, int] | None = None,
 ) -> ValueBook:
-    """Player and pick values for a league format: the market's (FantasyCalc) or our own model's (model/value.py)."""
+    """Player and pick values for a league format: the market's (FantasyCalc) or our own model's
+    (model/value.py, which also uses `rostered`: how many players the league rosters per position)."""
     if source == "model":
         from .model.value import model_book
 
-        return model_book(info, teams, cache, dynasty)
+        return model_book(info, teams, cache, dynasty, rostered)
     fetch = fetch or _http_values
     params = _query(info, teams, dynasty)
     key = "fantasycalc-" + "-".join(f"{k}{v}" for k, v in sorted(params.items()))

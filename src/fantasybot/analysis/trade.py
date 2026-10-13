@@ -12,11 +12,12 @@ from dataclasses import replace
 from itertools import combinations
 
 from .dynasty import Asset, TeamAssets, outlook
-from .names import match, norm
+from .names import match, norm, player_key
 
 PACKAGE_WEIGHTS = (1.0, 0.8, 0.65)
 EXTRA_WEIGHT = 0.5
 FAIR = 0.08  # within 8% = fair
+MIN_PLAY_VALUE = 300  # value plays only involve assets worth at least this in both sources
 WIN_NOW_WINDOWS = ("🏆 Juggernaut", "💪 Contender", "⏳ Window closing")
 DYNASTY_FIELDS = ("future_rank", "win_now_rank", "future_score", "win_now_score", "avg_age", "window", "needs", "strengths")
 REDRAFT_FIELDS = ("win_now_rank", "win_now_score", "needs", "strengths")
@@ -109,6 +110,47 @@ def evaluate_trade(
         "_strength_change": strength,  # team id -> lineup strength after / before (for playoff odds; not shown)
         "counter_material": {t.name: [f"{x.label} ({x.position}, {x.value})" for x in t.assets[:12] if x.value] for t in (a, b)},
     }
+
+
+def value_plays(
+    market: dict[str, TeamAssets], model: dict[str, TeamAssets], me: str, dynasty: bool = True, limit: int = 8,
+    their_floor: float = -0.03, their_cap: float = 0.30, my_gain: float = 0.15,
+) -> list[dict]:
+    """Trades the other manager should accept at market prices (from even to generous for them)
+    that our model says help you: where the two value sources disagree, the market is the price
+    and the model is the judgement. One idea per target player."""
+    mine = find_team(market, me)
+    twin = {(tid, player_key(a.label)): a for tid, t in model.items() for a in t.assets}
+    pair = lambda tid, a: (a, twin.get((tid, player_key(a.label))))  # noqa: E731
+    worth = (lambda a: a.value) if dynasty else (lambda a: a.redraft)  # noqa: E731
+    floor = MIN_PLAY_VALUE
+    # Both sides need real value in both sources: giving away a player the model rates at zero
+    # (out for the season, say) looks like a free win but is just a rounding artefact.
+    my_assets = [p for a in mine.assets[:14] if (p := pair(mine.team_id, a))[1] and worth(a) >= floor and worth(p[1]) >= floor]
+    ideas = []
+    for tid, team in market.items():
+        if tid == mine.team_id:
+            continue
+        for target in [p for a in team.assets[:12] if (p := pair(tid, a))[1] and worth(a) >= floor and worth(p[1]) >= floor]:
+            for n in (1, 2):
+                for give in combinations(my_assets, n):
+                    mk_out, mk_in = package_value([g[0] for g in give], dynasty), package_value([target[0]], dynasty)
+                    mo_out, mo_in = package_value([g[1] for g in give], dynasty), package_value([target[1]], dynasty)
+                    theirs = (mk_out - mk_in) / max(mk_in, mk_out, 1)
+                    yours = (mo_in - mo_out) / max(mo_in, mo_out, 1)
+                    if their_floor <= theirs <= their_cap and yours >= my_gain:
+                        ideas.append({"partner": team.name, "you_give": [g[0].label for g in give], "you_get": [target[0].label],
+                                      "their_edge_at_market": f"{theirs:+.0%}", "your_edge_by_model": f"{yours:+.0%}",
+                                      "_score": mo_in - mo_out})  # rank by the value you actually gain
+    ideas.sort(key=lambda i: -i["_score"])
+    seen, out = set(), []
+    for i in ideas:
+        if i["you_get"][0] not in seen:
+            seen.add(i["you_get"][0])
+            out.append({k: v for k, v in i.items() if k != "_score"})
+        if len(out) >= limit:
+            break
+    return out
 
 
 def suggest_trades(

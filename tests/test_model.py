@@ -109,3 +109,14 @@ def test_market_gaps():
 
     gaps = {g["id"]: g["gap"] for g in model_vs_market(book(["c", "a", "b"]), book(["a", "b", "c"]))}
     assert gaps == {"c": 2, "a": -1, "b": -1}  # the model has c 2 spots higher than the market
+
+
+def test_wins_above_replacement():
+    from fantasybot.model.value import margin_sd, wins_above_replacement
+
+    assert wins_above_replacement(0, 10, 35) == 0 and wins_above_replacement(50, 0, 35) == 0
+    one = wins_above_replacement(5 * 17, 17, 35)  # 5 extra points a game for a season
+    assert 0.9 < one < 1.0  # about a win: each game's coin flip becomes ~55.7%
+    assert wins_above_replacement(5 * 17, 17, 20) > one  # the same points mean more in a low-variance league
+    assert abs(margin_sd([100, 120, 80, 110, 90, 130, 70, 100]) - 20 * 2 ** 0.5) < 1e-9  # weekly sd 20 -> margin sd 28.3
+    assert margin_sd([100]) == 25.0 * 2 ** 0.5  # too few games: a typical spread
