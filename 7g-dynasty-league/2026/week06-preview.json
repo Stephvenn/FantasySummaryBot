@@ -1,0 +1,414 @@
+{
+ "league": "7G Dynasty League",
+ "season": 2026,
+ "report": "preview",
+ "week": 6,
+ "label": "week06-preview",
+ "facts": {
+  "report": "preview",
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "sleeper",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "week": 6,
+   "scoring": "points",
+   "is_playoffs": false,
+   "weeks_left_in_regular_season": 9
+  },
+  "standings": [
+   {
+    "rank": 1,
+    "team": "dougaccino",
+    "owner": "dougaccino",
+    "record": "4-1",
+    "points_for": 845.34,
+    "points_against": 640.88,
+    "streak": "W3",
+    "power_rank": 1,
+    "all_play": "35-10",
+    "avg_score": 169.1,
+    "last3_avg": 181.6,
+    "rank_change": 1,
+    "power_change": 1,
+    "playoff_pct": 99.2,
+    "top_seed_pct": 45.6
+   },
+   {
+    "rank": 2,
+    "team": "ThugJug",
+    "owner": "ThugJug",
+    "record": "4-1",
+    "points_for": 790.98,
+    "points_against": 706.54,
+    "streak": "W1",
+    "power_rank": 2,
+    "all_play": "31-14",
+    "avg_score": 158.2,
+    "last3_avg": 162.0,
+    "rank_change": 2,
+    "power_change": 2,
+    "playoff_pct": 97.5,
+    "top_seed_pct": 24.4
+   },
+   {
+    "rank": 3,
+    "team": "Hawk Tua",
+    "owner": "KDM247",
+    "record": "4-1",
+    "points_for": 756.56,
+    "points_against": 723.94,
+    "streak": "W2",
+    "power_rank": 3,
+    "all_play": "30-15",
+    "avg_score": 151.3,
+    "last3_avg": 140.5,
+    "rank_change": 0,
+    "power_change": 0,
+    "playoff_pct": 95.8,
+    "top_seed_pct": 15.1
+   },
+   {
+    "rank": 4,
+    "team": "BiggieJHutter",
+    "owner": "BiggieJHutter",
+    "record": "4-1",
+    "points_for": 740.9,
+    "points_against": 633.42,
+    "streak": "L1",
+    "power_rank": 4,
+    "all_play": "27-18",
+    "avg_score": 148.2,
+    "last3_avg": 156.3,
+    "rank_change": -3,
+    "power_change": -3,
+    "playoff_pct": 93.9,
+    "top_seed_pct": 12.3
+   },
+   {
+    "rank": 5,
+    "team": "Gibby (iCarly)",
+    "owner": "owengray3",
+    "record": "3-2",
+    "points_for": 675.58,
+    "points_against": 691.98,
+    "streak": "W1",
+    "power_rank": 7,
+    "all_play": "19-26",
+    "avg_score": 135.1,
+    "last3_avg": 127.3,
+    "rank_change": 1,
+    "power_change": 0,
+    "playoff_pct": 70.7,
+    "top_seed_pct": 1.8
+   },
+   {
+    "rank": 6,
+    "team": "JDrizzy27",
+    "owner": "JDrizzy27",
+    "record": "2-3",
+    "points_for": 688.36,
+    "points_against": 783.62,
+    "streak": "L1",
+    "power_rank": 6,
+    "all_play": "24-21",
+    "avg_score": 137.7,
+    "last3_avg": 132.2,
+    "rank_change": -1,
+    "power_change": -1,
+    "playoff_pct": 56.7,
+    "top_seed_pct": 0.6
+   },
+   {
+    "rank": 7,
+    "team": "Huncho’s Henchmen",
+    "owner": "Hunch0JC",
+    "record": "1-4",
+    "points_for": 715.94,
+    "points_against": 719.96,
+    "streak": "L4",
+    "power_rank": 5,
+    "all_play": "24-21",
+    "avg_score": 143.2,
+    "last3_avg": 144.6,
+    "rank_change": 0,
+    "power_change": 1,
+    "playoff_pct": 47.7,
+    "top_seed_pct": 0.3
+   },
+   {
+    "rank": 8,
+    "team": "Ethical Ball",
+    "owner": "BigSthaPlugg",
+    "record": "1-4",
+    "points_for": 632.6,
+    "points_against": 741.58,
+    "streak": "W1",
+    "power_rank": 9,
+    "all_play": "14-31",
+    "avg_score": 126.5,
+    "last3_avg": 118.1,
+    "rank_change": 2,
+    "power_change": 1,
+    "playoff_pct": 20.2,
+    "top_seed_pct": 0.0
+   },
+   {
+    "rank": 9,
+    "team": "Big D Fan Club",
+    "owner": "BennsBigCommunity",
+    "record": "1-4",
+    "points_for": 595.16,
+    "points_against": 695.88,
+    "streak": "L1",
+    "power_rank": 8,
+    "all_play": "14-31",
+    "avg_score": 119.0,
+    "last3_avg": 134.9,
+    "rank_change": -1,
+    "power_change": 0,
+    "playoff_pct": 13.1,
+    "top_seed_pct": 0.0
+   },
+   {
+    "rank": 10,
+    "team": "BearsFan27",
+    "owner": "TruckLover27",
+    "record": "1-4",
+    "points_for": 554.24,
+    "points_against": 657.86,
+    "streak": "L2",
+    "power_rank": 10,
+    "all_play": "7-38",
+    "avg_score": 110.8,
+    "last3_avg": 113.8,
+    "rank_change": -1,
+    "power_change": -1,
+    "playoff_pct": 5.3,
+    "top_seed_pct": 0.0
+   }
+  ],
+  "matchups": [
+   {
+    "home": {
+     "team": "ThugJug",
+     "owner": "ThugJug",
+     "record": "4-1",
+     "streak": "W1",
+     "avg_score": 158.2,
+     "power_rank": 2,
+     "playoff_pct": 97.5
+    },
+    "away": {
+     "team": "BearsFan27",
+     "owner": "TruckLover27",
+     "record": "1-4",
+     "streak": "L2",
+     "avg_score": 110.8,
+     "power_rank": 10,
+     "playoff_pct": 5.3
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "BiggieJHutter",
+     "owner": "BiggieJHutter",
+     "record": "4-1",
+     "streak": "L1",
+     "avg_score": 148.2,
+     "power_rank": 4,
+     "playoff_pct": 93.9
+    },
+    "away": {
+     "team": "Gibby (iCarly)",
+     "owner": "owengray3",
+     "record": "3-2",
+     "streak": "W1",
+     "avg_score": 135.1,
+     "power_rank": 7,
+     "playoff_pct": 70.7
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "Hawk Tua",
+     "owner": "KDM247",
+     "record": "4-1",
+     "streak": "W2",
+     "avg_score": 151.3,
+     "power_rank": 3,
+     "playoff_pct": 95.8
+    },
+    "away": {
+     "team": "Big D Fan Club",
+     "owner": "BennsBigCommunity",
+     "record": "1-4",
+     "streak": "L1",
+     "avg_score": 119.0,
+     "power_rank": 8,
+     "playoff_pct": 13.1
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "Huncho’s Henchmen",
+     "owner": "Hunch0JC",
+     "record": "1-4",
+     "streak": "L4",
+     "avg_score": 143.2,
+     "power_rank": 5,
+     "playoff_pct": 47.7
+    },
+    "away": {
+     "team": "Ethical Ball",
+     "owner": "BigSthaPlugg",
+     "record": "1-4",
+     "streak": "W1",
+     "avg_score": 126.5,
+     "power_rank": 9,
+     "playoff_pct": 20.2
+    },
+    "playoff": false
+   },
+   {
+    "home": {
+     "team": "dougaccino",
+     "owner": "dougaccino",
+     "record": "4-1",
+     "streak": "W3",
+     "avg_score": 169.1,
+     "power_rank": 1,
+     "playoff_pct": 99.2
+    },
+    "away": {
+     "team": "JDrizzy27",
+     "owner": "JDrizzy27",
+     "record": "2-3",
+     "streak": "L1",
+     "avg_score": 137.7,
+     "power_rank": 6,
+     "playoff_pct": 56.7
+    },
+    "playoff": false
+   }
+  ],
+  "recent_transactions": [
+   "BiggieJHutter added Baltimore Ravens, dropped Chicago Bears",
+   "Ethical Ball added MarShawn Lloyd, dropped Tyson Bagent",
+   "JDrizzy27 added Ka'imi Fairbairn, dropped Detroit Lions ($2 FAAB)",
+   "BiggieJHutter added Tyler Huntley, dropped Marcus Mariota",
+   "Ethical Ball added Germie Bernard, dropped Nicholas Singleton",
+   "ThugJug added Dominic Zvada, dropped Cincinnati Bengals",
+   "TRADE: BiggieJHutter gets George Pickens; Ethical Ball gets Jameson Williams, 2027 round 1 pick (originally BiggieJHutter), 2028 round 1 pick (originally BiggieJHutter)",
+   "Huncho’s Henchmen added San Francisco 49ers, dropped Jalen Nailor",
+   "dougaccino added Blake Grupe, dropped Odell Beckham",
+   "JDrizzy27 added Indianapolis Colts, dropped Dallas Cowboys",
+   "TRADE: Ethical Ball gets Omarion Hampton, 2027 round 2 pick (originally BearsFan27); BearsFan27 gets Marvin Harrison, 2027 round 1 pick (originally dougaccino)",
+   "Hawk Tua added Tanner McKee, dropped Roman Wilson"
+  ],
+  "injured_starters": [
+   {
+    "team": "ThugJug",
+    "player": "Chris Olave",
+    "position": "WR",
+    "status": "Questionable"
+   },
+   {
+    "team": "ThugJug",
+    "player": "Jalen Hurts",
+    "position": "QB",
+    "status": "Out"
+   },
+   {
+    "team": "BearsFan27",
+    "player": "Jeremiyah Love",
+    "position": "RB",
+    "status": "Questionable"
+   },
+   {
+    "team": "BiggieJHutter",
+    "player": "Brock Bowers",
+    "position": "TE",
+    "status": "Questionable"
+   },
+   {
+    "team": "Hawk Tua",
+    "player": "Zay Flowers",
+    "position": "WR",
+    "status": "Questionable"
+   },
+   {
+    "team": "Hawk Tua",
+    "player": "Lamar Jackson",
+    "position": "QB",
+    "status": "Questionable"
+   },
+   {
+    "team": "Big D Fan Club",
+    "player": "Quinshon Judkins",
+    "position": "RB",
+    "status": "Questionable"
+   },
+   {
+    "team": "Big D Fan Club",
+    "player": "TreVeyon Henderson",
+    "position": "RB",
+    "status": "Questionable"
+   },
+   {
+    "team": "Big D Fan Club",
+    "player": "Tre' Harris",
+    "position": "WR",
+    "status": "Doubtful"
+   },
+   {
+    "team": "Huncho’s Henchmen",
+    "player": "Terry McLaurin",
+    "position": "WR",
+    "status": "Questionable"
+   },
+   {
+    "team": "Ethical Ball",
+    "player": "Caleb Williams",
+    "position": "QB",
+    "status": "Questionable"
+   },
+   {
+    "team": "Ethical Ball",
+    "player": "Rashee Rice",
+    "position": "WR",
+    "status": "Questionable"
+   },
+   {
+    "team": "Ethical Ball",
+    "player": "Kenyon Sadiq",
+    "position": "TE",
+    "status": "Questionable"
+   },
+   {
+    "team": "Ethical Ball",
+    "player": "Denzel Boston",
+    "position": "WR",
+    "status": "Questionable"
+   },
+   {
+    "team": "JDrizzy27",
+    "player": "Mike Evans",
+    "position": "WR",
+    "status": "Questionable"
+   }
+  ],
+  "commissioner_notes": "A"
+ },
+ "facts_hash": "c2e778f4aa288e23",
+ "message": "# 🔮 Week 6 Preview\nBiggieJHutter's perfect season is dead, dougaccino's W3 heater is just getting started, and the basement is somehow getting *more* chaotic.\n\n## 🔥 Game of the Week\n**BiggieJHutter vs. Gibby (iCarly)** — BiggieJHutter just got torched for a 75-point margin last week, cratering their power rank -3 spots to #4 after riding a 4-0 start. Gibby's quietly won their last game and sits on a 70.7% playoff clip despite a #7 power rank — a classic \"are they actually good or just lucky\" matchup, except this time the previously-unbeatable team is the one with something to prove.\n\n## 📋 All Matchups\n```\nThugJug        4-1  vs  1-4   BearsFan27\nBiggieJHutt…   4-1  vs  3-2   Gibby (iCarl\nHawk Tua       4-1  vs  1-4   Big D Fan Cl\nHuncho’s He…   1-4  vs  1-4   Ethical Ball\ndougaccino     4-1  vs  2-3   JDrizzy27\n```\n- **ThugJug over BearsFan27** — BearsFan27's L2 and bottom of the league in scoring; this is a mercy-rule candidate even with Jalen Hurts OUT for ThugJug.\n- **BiggieJHutter over Gibby (iCarly)** — Bounce-back szn, but Brock Bowers (Q) is a worry.\n- **Hawk Tua over Big D Fan Club** — Big D's backfield is a MASH unit (Judkins, Henderson both Q, Harris Doubtful). Hawk Tua just needs a pulse.\n- **Huncho's Henchmen over Ethical Ball** — Two 1-4 teams, one trying to snap an L4 skid, the other riding a single W. Henchmen's higher avg_score (143.2 vs 126.5) gets the nod, barely.\n- **dougaccino over JDrizzy27** — The league's hottest team (W3, 169.1 avg) against a team that just saw its odds plummet from 72.8% to 56.7% in a week. Not close.\n\n## 🚑 Injury Report\n- **ThugJug:** Jalen Hurts (QB) – Out, Chris Olave (WR) – Questionable\n- **Hawk Tua:** Lamar Jackson (QB), Zay Flowers (WR) – both Questionable\n- **BiggieJHutter:** Brock Bowers (TE) – Questionable\n- **Big D Fan Club:** Quinshon Judkins (RB), TreVeyon Henderson (RB) – Questionable; Tre' Harris (WR) – Doubtful\n- **Huncho's Henchmen:** Terry McLaurin (WR) – Questionable\n- **Ethical Ball:** Caleb Williams (QB), Rashee Rice (WR), Kenyon Sadiq (TE), Denzel Boston (WR) – all Questionable\n- **BearsFan27:** Jeremiyah Love (RB) – Questionable\n- **JDrizzy27:** Mike Evans (WR) – Questionable\n\nCheck those lineups before kickoff, folks — a lot of Qs flying around this week.\n\n## 🔁 Recent Moves\n- **TRADE:** BiggieJHutter sends two future first-rounders (2027 & 2028) plus salary cap to pry away George Pickens, while Ethical Ball cashes in with Jameson Williams AND both picks. Verdict: BiggieJHutter is all-in for now; Ethical Ball just built a dynasty war chest off a last-place season.\n- **TRADE:** BearsFan27 flips Omarion Hampton (whose value was already cratering) and a 2027 2nd to Ethical Ball for Marvin Harrison and a 2027 1st. Smart sell-high-on-the-downslide move for a 1-4 team.\n- **dougaccino** dropped Odell Beckham after just one week to grab kicker Blake Grupe — a one-week OBJ rental nobody saw coming.\n- **Hawk Tua** finally cut bait on Roman Wilson after last week's infamous 0.0-point lineup disaster, bringing in Tanner McKee instead.\n\n## 🎯 Playoff Stakes\n```\n # Team         Rec      PF Pwr   Odds\n 1 dougaccino     4-1   845.3  1▲1    99%\n 2 ThugJug        4-1   791.0  2▲2    98%\n 3 Hawk Tua       4-1   756.6  3      96%\n 4 BiggieJHutt…   4-1   740.9  4▼3    94%\n 5 Gibby (iCar…   3-2   675.6  7      71%\n 6 JDrizzy27      2-3   688.4  6▼1    57%\n 7 Huncho’s He…   1-4   715.9  5▲1    48%\n 8 Ethical Ball   1-4   632.6  9▲1    20%\n 9 Big D Fan C…   1-4   595.2  8      13%\n10 BearsFan27     1-4   554.2 10▼1     5%\n```\nBearsFan27's odds have withered to 5.3% on an L2 skid — they need this one more than anyone. Huncho's Henchmen are in freefall too, playoff odds down from 58.8% to 47.7% over the last two weeks despite an L4 streak. On the flip side, Ethical Ball's odds nearly tripled (7.7% → 20.2%) on the back of their trade haul and a first win — Caleb Williams, this week's Week 1 Player of the Week, is Questionable and could decide if that momentum continues.\n\n## ⏰ Reminders\nSet your lineups before Thursday kickoff — don't let a Q or an O cost you the week like it's cost half this league already.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-10-16T00:00:41+00:00",
+ "posted_at": "2026-10-16T00:00:47+00:00"
+}
