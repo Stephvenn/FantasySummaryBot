@@ -8,26 +8,82 @@ filled its roster. Picks made so far come off the board as the draft goes (refre
 
 from __future__ import annotations
 
+import json
+
 from .config import Config
 from .services import make_provider
 from .trade import pick_league
 
-STATS = ("PTS", "REB", "AST", "STL", "BLK", "TO", "FG%", "FT%", "3PM", "MIN")
-_pools: dict[str, dict[int, dict]] = {}  # every player seen on the board, so drafted ones keep their value
+STATS = ("PTS", "REB", "AST", "STL", "BLK", "TO", "FG%", "FT%", "3PM")
+HIDDEN = ("BE", "IR", "UTIL", "UT")
 
 
-def _row(p) -> dict | None:
-    proj = p.stats.get(f"{p.stats and next(iter(p.stats)).split('_')[0]}_projected") or {}
-    if not proj.get("applied_total"):
+def _fetch_players(league_obj, season: int, limit: int = 500) -> list[dict]:
+    """Every player ESPN knows about, most-owned first, with this and last season's stats scored by the league."""
+    filt = {"players": {"filterSlotIds": {"value": list(range(0, 20))}, "limit": limit,
+                        "sortPercOwned": {"sortPriority": 1, "sortAsc": False},
+                        "filterStatsForTopScoringPeriodIds": {"value": 5, "additionalValue": [f"00{season}", f"10{season}", f"00{season - 1}"]}}}
+    return league_obj.espn_request.league_get(params={"view": "kona_player_info"}, headers={"x-fantasy-filter": json.dumps(filt)})["players"]
+
+
+def _row(raw: dict, season: int) -> dict | None:
+    from espn_api.basketball.constant import POSITION_MAP, PRO_TEAM_MAP, STATS_MAP
+
+    pl = raw["player"]
+    stats = {s["id"]: s for s in pl.get("stats", [])}
+    proj, last = stats.get(f"10{season}"), stats.get(f"00{season - 1}")
+    if not proj or not proj.get("appliedTotal"):
         return None
-    avg = proj.get("avg", {})
-    return {
-        "id": p.playerId, "name": p.name, "pos": p.position, "slots": [s for s in p.eligibleSlots if s not in ("BE", "IR", "UTIL", "UT")],
-        "team": p.proTeam, "injury": p.injuryStatus if p.injuryStatus not in ("ACTIVE", None) else "",
-        "total": round(proj["applied_total"]), "ppg": round(proj["applied_avg"], 1),
-        "games": round(proj["applied_total"] / proj["applied_avg"]) if proj.get("applied_avg") else 0,
-        "stats": {k: round(avg[k], 3 if "%" in k else 1) for k in STATS if k in avg},
+
+    def named(entry):
+        return {STATS_MAP.get(k, k): v for k, v in entry.get("averageStats", {}).items()}
+
+    avg = named(proj)
+    out = {
+        "id": pl["id"], "name": pl["fullName"], "team": PRO_TEAM_MAP.get(pl.get("proTeamId"), ""),
+        "slots": [POSITION_MAP[i] for i in pl.get("eligibleSlots", []) if isinstance(POSITION_MAP.get(i), str) and POSITION_MAP[i] not in HIDDEN],
+        "injury": pl.get("injuryStatus", "") if pl.get("injuryStatus") not in ("ACTIVE", None) else "",
+        "available": raw.get("onTeamId", 0) == 0, "total": round(proj["appliedTotal"]), "ppg": round(proj["appliedAverage"], 1),
+        "games": round(proj["appliedTotal"] / proj["appliedAverage"]) if proj.get("appliedAverage") else 0,
+        "mpg": round(avg.get("MPG", 0), 1), "stats": {k: round(avg[k], 3 if "%" in k else 1) for k in STATS if k in avg},
+        "outlook": (pl.get("seasonOutlook") or "")[:600],
+        "owned": round(pl.get("ownership", {}).get("percentOwned") or 0),
+        "adp": round(pl.get("ownership", {}).get("averageDraftPosition") or 0, 1) or None,
+        "adp_trend": round(pl.get("ownership", {}).get("averageDraftPositionPercentChange") or 0, 1),
     }
+    out["pos"] = next((x for x in ("PG", "SG", "SF", "PF", "C") if x in out["slots"]), out["slots"][0] if out["slots"] else "")
+    if last and last.get("appliedAverage"):
+        la = named(last)
+        out.update({"last_ppg": round(last["appliedAverage"], 1), "last_games": round(last["appliedTotal"] / last["appliedAverage"]),
+                    "last_mpg": round(la.get("MPG", 0), 1)})
+    if out["mpg"]:
+        out["per_min"] = round(out["ppg"] / out["mpg"], 2)
+    return out
+
+
+def _flags(r: dict) -> list[str]:
+    """Plain-language reasons a player might be mispriced."""
+    out = []
+    lg, lp = r.get("last_games"), r.get("last_ppg")
+    if lp is not None:
+        if r["ppg"] - lp >= 3:
+            out.append("breakout: projected +%.1f pts/g over last season" % (r["ppg"] - lp))
+        if lp - r["ppg"] >= 3:
+            out.append("decline: projected %.1f pts/g below last season" % (lp - r["ppg"]))
+        if r.get("last_mpg") and r["mpg"] - r["last_mpg"] >= 3:
+            out.append("more minutes: +%.1f min/g" % (r["mpg"] - r["last_mpg"]))
+        if r.get("last_mpg") and r["last_mpg"] - r["mpg"] >= 3:
+            out.append("fewer minutes: %.1f less per game" % (r["last_mpg"] - r["mpg"]))
+    if lg is not None and lg < 55:
+        out.append(f"injury risk: only {lg} games last season")
+    if r.get("per_min", 0) >= 1.55 and r["mpg"] <= 30:
+        out.append("efficient: scores a lot per minute, upside if minutes rise")
+    st = r["stats"]
+    if st.get("STL", 0) + st.get("BLK", 0) >= 2.4:
+        out.append("steals+blocks: worth 4 pts each here")
+    if st.get("TO", 0) >= 3.5:
+        out.append("turnover-prone: costs 2 pts each")
+    return out
 
 
 def order(team_ids: list[int], rounds: int) -> list[int]:
@@ -38,31 +94,24 @@ def order(team_ids: list[int], rounds: int) -> list[int]:
 def nba_board(cfg: Config, league: str | None) -> dict:
     lg = pick_league(cfg, league)
     league_obj = make_provider(lg).league
-    pool = _pools.setdefault(lg.name, {})
-    available = {}
-    for p in league_obj.free_agents(size=500):
-        row = _row(p)
-        if row:
-            pool.setdefault(p.playerId, row)
-            available[p.playerId] = pool[p.playerId]
+    season = lg.resolved_season()
+    rows = [r for r in (_row(raw, season) for raw in _fetch_players(league_obj, season)) if r]
 
     teams = {t.team_id: t.team_name for t in league_obj.teams}
     mine = next((t.team_id for t in league_obj.teams if (lg.my_team or "").lower() in t.team_name.lower()), None)
     picks = [{"overall": i + 1, "round": k.round_num, "team": k.team.team_name if k.team else "", "player": k.playerName,
               "id": k.playerId} for i, k in enumerate(getattr(league_obj, "draft", None) or [])]
 
-    n = len(teams)
-    slots = 13  # 10 starters + 3 bench; IR spots aren't counted
-    ranked = sorted(pool.values(), key=lambda r: -r["total"])
-    replacement = ranked[min(n * slots, len(ranked)) - 1]["total"] if ranked else 0
-    for r in ranked:
-        r["value"] = r["total"] - replacement
-        r["tier"] = 0
-    rows = [dict(r, available=r["id"] in available) for r in ranked]
+    n, slots = len(teams), 13  # 10 starters + 3 bench; IR spots aren't counted
+    rows.sort(key=lambda r: -r["total"])
+    replacement = rows[min(n * slots, len(rows)) - 1]["total"] if rows else 0
     for i, r in enumerate(rows):
-        r["rank"] = i + 1
+        r["value"], r["rank"] = r["total"] - replacement, i + 1
+        # Positive: drafters take him later (higher ADP) than his projection says he's worth, so he should come cheap.
+        r["gap"] = round(r["adp"] - r["rank"]) if r["adp"] else None
+        r["flags"] = _flags(r)
 
-    draft_order = (league_obj.espn_request.get_league()["settings"]["draftSettings"].get("pickOrder") or list(teams))
+    draft_order = league_obj.espn_request.get_league()["settings"]["draftSettings"].get("pickOrder") or list(teams)
     seq = order(draft_order, slots)
     done = len(picks)
     mine_left = [i + 1 for i, t in enumerate(seq) if t == mine and i >= done]

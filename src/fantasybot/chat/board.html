@@ -20,12 +20,14 @@ tr.gone td{opacity:.35;text-decoration:line-through}.card{background:var(--card)
   <a href="/">Dashboard</a><select id="league"></select>
   <span class="pill" id="clock">loading…</span><span class="pill me" id="mine"></span>
   <input id="q" placeholder="Search player" size="14"><select id="pos"><option value="">All positions</option></select>
-  <label><input type="checkbox" id="hide" checked> hide drafted</label>
+  <label><input type="checkbox" id="hide" checked> hide drafted</label><label><input type="checkbox" id="gems"> only flagged gems</label>
   <button id="go">Refresh</button><label><input type="checkbox" id="auto" checked> auto</label>
 </header>
 <main>
   <div class="wrap"><table id="t"><thead></thead><tbody></tbody></table></div>
   <aside><div class="card"><h3>Your picks</h3><div id="my"></div></div>
+  <div class="card"><h3>Undervalued (available)</h3><div id="gem"></div></div>
+  <div class="card"><h3>Overvalued (available)</h3><div id="avoid"></div></div>
   <div class="card"><h3>Recent picks</h3><div id="recent"></div></div>
   <div class="card dim" id="note"></div></aside>
 </main>
@@ -33,8 +35,8 @@ tr.gone td{opacity:.35;text-decoration:line-through}.card{background:var(--card)
 const TOKEN="__TOKEN__", LEAGUES=__LEAGUES__;
 const $=(id)=>document.getElementById(id);
 let D=null, sortKey="value", dir=-1;
-const COLS=[["rank","#"],["name","Player"],["pos","Pos"],["value","Value"],["total","Proj pts"],["ppg","Pts/g"],["games","Games"],
- ["PTS","PTS"],["REB","REB"],["AST","AST"],["STL","STL"],["BLK","BLK"],["TO","TO"],["FG%","FG%"],["FT%","FT%"]];
+const COLS=[["rank","#"],["name","Player"],["pos","Pos"],["value","Value"],["adp","ADP"],["gap","Gap"],["ppg","Pts/g"],["last_ppg","Last yr"],["mpg","Min"],
+ ["games","Proj GP"],["last_games","Last GP"],["STL","STL"],["BLK","BLK"],["TO","TO"],["FG%","FG%"],["FT%","FT%"]];
 const get=(r,k)=>k in r?r[k]:(r.stats||{})[k];
 const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const q=new URLSearchParams(location.search);
@@ -53,19 +55,23 @@ function draw(){
   $("clock").textContent=d.on_the_clock?`Pick ${d.next_overall}: ${d.on_the_clock}`:"Draft not started / finished";
   $("mine").textContent=d.my_next?(d.picks_until_mine===0?"YOU'RE ON THE CLOCK":`Your pick ${d.my_next} (in ${d.picks_until_mine})`):"No picks left";
   const text=$("q").value.toLowerCase(), want=pos.value, hide=$("hide").checked;
-  let rows=d.players.filter((r)=>(!hide||r.available)&&(!want||r.slots.includes(want))&&(!text||r.name.toLowerCase().includes(text)));
-  rows.sort((a,b)=>{const x=get(a,sortKey),y=get(b,sortKey);return (typeof x==="string"?x.localeCompare(y):(x-y))*dir});
+  const pool=d.players.filter((r)=>r.available&&r.gap!==null&&r.rank<=170);
+  const li=(r)=>`<div title="${esc(r.flags.join("; "))}">${esc(r.name)} <span class="dim">#${r.rank} vs ADP ${r.adp}</span> <b>${r.gap>0?"+":""}${r.gap}</b></div>`;
+  $("gem").innerHTML=[...pool].sort((a,b)=>b.gap-a.gap).slice(0,10).map(li).join("");
+  $("avoid").innerHTML=[...pool].sort((a,b)=>a.gap-b.gap).slice(0,8).map(li).join("");
+  let rows=d.players.filter((r)=>(!hide||r.available)&&(!want||r.slots.includes(want))&&(!text||r.name.toLowerCase().includes(text))&&(!$("gems").checked||(r.gap!==null&&r.gap>=5&&r.value>0)));
+  rows.sort((a,b)=>{const x=get(a,sortKey),y=get(b,sortKey);if(x==null||y==null)return (x==null)-(y==null);return (typeof x==="string"?x.localeCompare(y):(x-y))*dir});
   const top=Math.max(...d.players.map((r)=>r.value),1);
   $("t").tHead.innerHTML="<tr>"+COLS.map(([k,l])=>`<th data-k="${k}">${l}${k===sortKey?(dir<0?" ▼":" ▲"):""}</th>`).join("")+"</tr>";
-  $("t").tBodies[0].innerHTML=rows.slice(0,250).map((r)=>`<tr class="${r.available?"":"gone"}">
-    <td>${r.rank}</td><td>${esc(r.name)} ${r.injury?`<span class="inj">${esc(r.injury)}</span>`:""}<br><span class="pos">${esc(r.team)}</span></td>
+  $("t").tBodies[0].innerHTML=rows.slice(0,250).map((r)=>`<tr class="${r.available?"":"gone"}" title="${esc(r.outlook)}">
+    <td>${r.rank}</td><td>${esc(r.name)} ${r.injury?`<span class="inj">${esc(r.injury)}</span>`:""}<br><span class="pos">${esc(r.team)}${r.owned?` · ${r.owned}% owned`:""}</span><div class="pos" style="white-space:normal;max-width:360px;color:var(--good)">${r.flags.map(esc).join(" · ")}</div></td>
     <td>${esc(r.pos)}</td><td><span class="bar" style="width:${Math.max(0,r.value/top*60)}px"></span> ${r.value}</td>
-    <td>${r.total}</td><td>${r.ppg}</td><td>${r.games}</td>`+COLS.slice(7).map(([k])=>`<td>${get(r,k)??""}</td>`).join("")+"</tr>").join("");
+    `+COLS.slice(4).map(([k])=>`<td${k==="gap"&&r.gap>=5?' style="color:var(--good)"':k==="gap"&&r.gap<=-5?' style="color:var(--bad)"':""}>${get(r,k)??""}</td>`).join("")+"</tr>").join("");
   $("my").innerHTML=d.my_picks.length?d.my_picks.map((p)=>`${p.overall}. ${esc(p.player)}`).join("<br>"):'<span class="dim">none yet</span>';
   $("recent").innerHTML=d.picks.slice(-8).reverse().map((p)=>`${p.overall}. ${esc(p.player)} <span class="dim">${esc(p.team)}</span>`).join("<br>")||'<span class="dim">no picks yet</span>';
-  $("note").textContent=`Value = projected points above a replacement player (${d.replacement} pts): the best player left once every team fills its roster. Projections are ESPN's, scored with this league's rules. Your upcoming picks: ${d.my_upcoming.join(", ")}.`;
+  $("note").textContent=`Value = projected points above a replacement player (${d.replacement} pts): the best player left once every team fills its roster. Projections and ADP are ESPN's; projections are scored with this league's rules. Gap = ADP minus our rank: positive (green) means drafters take him later than he's worth. Hover a row for ESPN's outlook; hover a list item for why. Your upcoming picks: ${d.my_upcoming.join(", ")}.`;
 }
-$("t").tHead.addEventListener("click",(e)=>{const k=e.target.dataset.k;if(!k)return;dir=k===sortKey?-dir:(k==="name"||k==="pos"||k==="rank"?1:-1);sortKey=k;draw()});
+$("t").tHead.addEventListener("click",(e)=>{const k=e.target.dataset.k;if(!k)return;dir=k===sortKey?-dir:(k==="name"||k==="pos"||k==="rank"||k==="adp"?1:-1);sortKey=k;draw()});
 for(const id of ["q","pos","hide"])$(id).addEventListener("input",()=>D&&draw());
 $("go").onclick=load;$("league").onchange=()=>{D=null;load()};
 setInterval(()=>{if($("auto").checked)load()},15000);load();
