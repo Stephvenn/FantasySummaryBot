@@ -6,78 +6,93 @@
 <title>Fantasy Dashboard</title>
 <style>
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --ink: #16181d; --muted: #6b7280; --line: #e3e6eb; --soft: #eef1f5;
-    --accent: #2f6fed; --accent-ink: #ffffff; --good: #127a3a; --bad: #b42318; --mine: #fff7e0;
+    --bg: #f2f2f7; --panel: #ffffff; --ink: #1c1c1e; --muted: rgba(60,60,67,.68); --line: rgba(60,60,67,.16); --soft: rgba(120,120,128,.10);
+    --fill: rgba(120,120,128,.12);
+    --accent: #007aff; --accent-ink: #ffffff; --good: #1f8a3b; --bad: #d62f26; --mine: rgba(0,122,255,.08);
+    --glass: rgba(250,250,252,.78); --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f1115; --panel: #171a21; --ink: #e8eaee; --muted: #9aa3b2; --line: #272c36; --soft: #222733;
-      --accent: #5b8cff; --accent-ink: #0b0d12; --good: #4ade80; --bad: #ff8a80; --mine: #2a2614;
+      --bg: #000; --panel: #1c1c1e; --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --line: rgba(84,84,88,.55); --soft: rgba(120,120,128,.18);
+      --fill: rgba(120,120,128,.24);
+      --accent: #0a84ff; --accent-ink: #ffffff; --good: #30d158; --bad: #ff6961; --mine: rgba(10,132,255,.16);
+      --glass: rgba(28,28,30,.72); --shadow: none;
     }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body { background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
   button, select, input { font: inherit; color: inherit; }
-  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
-  .bar { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .brand { font-weight: 700; margin-right: 6px; }
-  select, input[type=text], input[type=number], input[type=search] { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .seg button { border: 0; background: var(--bg); padding: 6px 10px; cursor: pointer; }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: .5px solid var(--line); }
+  .bar { max-width: 1240px; margin: 0 auto; padding: 10px 24px 6px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .brand { font-weight: 600; font-size: 17px; letter-spacing: -.01em; margin-right: 8px; }
+  select, input[type=text], input[type=number], input[type=search] { background: var(--fill); border: 0; border-radius: 8px; height: 32px; padding: 0 10px; min-width: 0; }
+  select { cursor: pointer; }
+  .seg { display: inline-flex; background: var(--fill); border-radius: 9px; padding: 2px; gap: 2px; }
+  .seg button { border: 0; background: none; padding: 0 12px; height: 28px; border-radius: 7px; cursor: pointer; font-weight: 500; color: var(--ink); }
+  .seg button.on { background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,.18); font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .seg button.on { background: rgba(120,120,128,.5); box-shadow: none; } }
   .grow { flex: 1; }
-  .icon { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
-  nav { max-width: 1240px; margin: 0 auto; padding: 0 12px; display: flex; gap: 2px; overflow-x: auto; }
-  nav button { border: 0; background: none; padding: 9px 12px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; color: var(--muted); }
-  nav button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
-  main { max-width: 1240px; margin: 0 auto; padding: 16px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  .panel h2 { font-size: 15px; margin: 0 0 10px; }
-  .panel h3 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-  .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-  .chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .icon { border: 0; background: var(--fill); border-radius: 8px; height: 32px; padding: 0 14px; cursor: pointer; font-weight: 500; }
+  .icon:hover { background: var(--line); }
+  nav { max-width: 1240px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
+  nav button { border: 0; background: none; padding: 8px 12px 10px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; color: var(--muted); font-weight: 500; }
+  nav button:hover { color: var(--ink); }
+  nav button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+  .panel { background: var(--panel); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .panel h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 12px; }
+  .panel h3 { font-size: 12px; font-weight: 600; margin: 16px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .chip { border: 0; background: var(--fill); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-weight: 500; }
+  .chip:hover { background: var(--line); }
+  .chip.on { background: var(--accent); color: var(--accent-ink); }
   .scroll { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-  th { position: sticky; top: 0; background: var(--panel); font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  th, td { padding: 0 10px; height: 40px; border-bottom: .5px solid var(--line); text-align: left; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  th { position: sticky; top: 0; background: var(--panel); height: 34px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; user-select: none; }
+  th:hover { color: var(--ink); }
   th.sorted { color: var(--ink); }
   td.n, th.n { text-align: right; }
   tr.mine td { background: var(--mine); }
   tr.click { cursor: pointer; }
   tr.click:hover td { background: var(--soft); }
-  .pos { display: inline-block; min-width: 28px; text-align: center; border-radius: 6px; padding: 0 4px; font-size: 11px; font-weight: 700; background: var(--soft); }
-  .up { color: var(--good); } .down { color: var(--bad); }
+  .pos { display: inline-block; min-width: 28px; text-align: center; border-radius: 5px; padding: 0 5px; font-size: 11px; line-height: 17px; font-weight: 600; background: var(--fill); color: var(--muted); }
+  .up { color: var(--good); font-weight: 500; } .down { color: var(--bad); font-weight: 500; }
   .muted { color: var(--muted); }
-  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 8px; }
   .err { color: var(--bad); }
-  .loading { color: var(--muted); padding: 12px 0; }
-  ul.list { margin: 0; padding-left: 18px; } ul.list li { margin: 3px 0; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-  .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--bg); }
-  .card .k { font-size: 12px; color: var(--muted); } .card .v { font-size: 18px; font-weight: 700; }
-  .pick { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .loading { color: var(--muted); padding: 16px 0; }
+  ul.list { margin: 0; padding-left: 18px; } ul.list li { margin: 4px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .card { border-radius: 10px; padding: 12px 14px; background: var(--soft); }
+  .card .k { font-size: 12px; color: var(--muted); } .card .v { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin-top: 2px; }
+  .pick { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
   .pick:hover { background: var(--soft); }
-  .pick .v { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .box { border: 1px solid var(--line); border-radius: 10px; max-height: 420px; overflow-y: auto; padding: 4px; }
-  .btn { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
-  .btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .pick .v { margin-left: auto; color: var(--accent); }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .box { border-radius: 10px; background: var(--soft); max-height: 420px; overflow-y: auto; padding: 4px; }
+  .btn { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 8px; height: 34px; padding: 0 16px; font-weight: 600; cursor: pointer; }
+  .btn:hover { filter: brightness(1.08); } .btn:active { opacity: .75; }
+  .btn.ghost { background: var(--fill); color: var(--ink); font-weight: 500; filter: none; }
   .btn:disabled { opacity: .45; cursor: default; }
-  .verdict { font-size: 16px; font-weight: 700; margin: 4px 0 8px; }
-  form.draft { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+  .verdict { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin: 4px 0 8px; }
+  form.draft { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
   form.draft label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
   form.draft label.inline { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; }
-  iframe { width: 100%; height: calc(100vh - 150px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-  @media (max-width: 760px) { .cols2 { grid-template-columns: 1fr; } }
+  input[type=checkbox] { accent-color: var(--accent); }
+  iframe { width: 100%; height: calc(100vh - 150px); border: 0; border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+  @media (max-width: 760px) { .cols2 { grid-template-columns: 1fr; } main { padding: 16px; } .bar { padding: 10px 16px 6px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
-    <span class="brand">🏈 Fantasy Dashboard</span>
+    <span class="brand">Fantasy</span>
     <select id="league" aria-label="League"></select>
     <span class="seg" id="source" title="Whose values to rank by">
       <button data-v="model">Our model</button><button data-v="fantasycalc">Market</button>
@@ -86,7 +101,7 @@
       <button data-v="value">Dynasty</button><button data-v="now">This season</button>
     </span>
     <span class="grow"></span>
-    <button class="icon" id="refresh" title="Fetch fresh league data">↻ Refresh</button>
+    <button class="icon" id="refresh" title="Fetch fresh league data">Refresh</button>
   </div>
   <nav id="tabs"></nav>
 </header>
@@ -102,7 +117,7 @@ const fmt = (n) => (n === null || n === undefined || n === "") ? "–" : (typeof
 const store = (k, v) => { try { v === undefined ? null : localStorage.setItem("fd-" + k, JSON.stringify(v)); return JSON.parse(localStorage.getItem("fd-" + k)); } catch (e) { return null; } };
 
 const S = {
-  league: store("league") || (LEAGUES[0] || {}).name,
+  league: ((l) => l && l.sport === "nfl" ? l.name : (LEAGUES.find((x) => x.sport === "nfl") || LEAGUES[0] || {}).name)(LEAGUES.find((x) => x.name === store("league"))),
   source: store("source") || "model",
   horizon: store("horizon") || "value",
   tab: store("tab") || "rankings",
@@ -204,9 +219,8 @@ function header() {
   }
 }
 // Other sports have no FantasyCalc/NFL model data: they get the draft board built from the platform's projections.
-const toBoard = () => { const l = LEAGUES.find((x) => x.name === S.league); if (l && l.sport !== "nfl") location.href = "/board?league=" + encodeURIComponent(l.name); };
-toBoard();
-$("#league").onchange = (e) => { S.league = e.target.value; toBoard(); store("league", S.league); S.trade = { partner: null, give: new Set(), get: new Set() }; S.draft = { result: null, mock: null }; render(); };
+const goBoard = () => { const l = LEAGUES.find((x) => x.name === S.league); if (l && l.sport !== "nfl") location.href = "/board?league=" + encodeURIComponent(l.name); };
+$("#league").onchange = (e) => { S.league = e.target.value; goBoard(); store("league", S.league); S.trade = { partner: null, give: new Set(), get: new Set() }; S.draft = { result: null, mock: null }; render(); };
 for (const id of ["source", "horizon"]) $("#" + id).onclick = (e) => { if (e.target.dataset.v) { S[id] = e.target.dataset.v; store(id, S[id]); render(); } };
 $("#refresh").onclick = async () => { await api("refresh").catch(() => {}); S.data[S.league] = { rosters: {} }; render(); };
 

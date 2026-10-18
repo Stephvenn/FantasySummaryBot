@@ -6,21 +6,22 @@
 <title>Fantasy Chat</title>
 <style>
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --ink: #16181d; --muted: #6b7280; --line: #e3e6eb;
-    --accent: #2f6fed; --accent-ink: #ffffff; --me: #2f6fed; --me-ink: #ffffff; --code: #eef1f5; --warn: #b42318;
+    --bg: #f2f2f7; --panel: #ffffff; --ink: #1c1c1e; --muted: rgba(60,60,67,.68); --line: rgba(60,60,67,.16);
+    --accent: #007aff; --accent-ink: #ffffff; --me: #007aff; --me-ink: #ffffff; --code: rgba(120,120,128,.12); --warn: #d62f26;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f1115; --panel: #171a21; --ink: #e8eaee; --muted: #9aa3b2; --line: #272c36;
-      --accent: #5b8cff; --accent-ink: #0b0d12; --me: #2b4fa8; --me-ink: #ffffff; --code: #222733; --warn: #ff8a80;
+      --bg: #000; --panel: #1c1c1e; --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --line: rgba(84,84,88,.55);
+      --accent: #0a84ff; --accent-ink: #ffffff; --me: #0a84ff; --me-ink: #ffffff; --code: rgba(120,120,128,.24); --warn: #ff6961;
     }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; -webkit-font-smoothing: antialiased; display: flex; }
   button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  aside { width: 250px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  aside { width: 250px; background: var(--panel); border-right: .5px solid var(--line); display: flex; flex-direction: column; }
   aside header { padding: 16px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
   #new { margin: 0 12px 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; }
   #new:hover { border-color: var(--accent); }
