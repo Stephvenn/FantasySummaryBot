@@ -203,7 +203,10 @@ function header() {
     b.onclick = () => { S.tab = k; store("tab", k); render(); }; $("#tabs").append(b);
   }
 }
-$("#league").onchange = (e) => { S.league = e.target.value; store("league", S.league); S.trade = { partner: null, give: new Set(), get: new Set() }; S.draft = { result: null, mock: null }; render(); };
+// Other sports have no FantasyCalc/NFL model data: they get the draft board built from the platform's projections.
+const toBoard = () => { const l = LEAGUES.find((x) => x.name === S.league); if (l && l.sport !== "nfl") location.href = "/board?league=" + encodeURIComponent(l.name); };
+toBoard();
+$("#league").onchange = (e) => { S.league = e.target.value; toBoard(); store("league", S.league); S.trade = { partner: null, give: new Set(), get: new Set() }; S.draft = { result: null, mock: null }; render(); };
 for (const id of ["source", "horizon"]) $("#" + id).onclick = (e) => { if (e.target.dataset.v) { S[id] = e.target.dataset.v; store(id, S[id]); render(); } };
 $("#refresh").onclick = async () => { await api("refresh").catch(() => {}); S.data[S.league] = { rosters: {} }; render(); };
 

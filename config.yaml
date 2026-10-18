@@ -52,3 +52,10 @@ leagues:
     my_team: Trevor trevor lawrence Lawrence
     season: 2026
     # prompts: { recap: prompts/recap_spicy.md }   # per-league prompt override
+
+  - name: ESPN Basketball
+    platform: espn
+    league_id: "407387841"
+    sport: nba
+    reports: [recap, preview]
+    my_team: Stephen's Smart Team

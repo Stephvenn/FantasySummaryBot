@@ -41,6 +41,7 @@ from .tools import SYNCED_HISTORY, Tools, handle
 ROOT = Path(__file__).resolve().parents[3]  # the repo folder
 PAGE = Path(__file__).with_name("page.html")
 DASHBOARD = Path(__file__).with_name("dashboard.html")
+BOARD = Path(__file__).with_name("board.html")
 TIMEOUT = 300
 MAX_MESSAGE = 8000
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -160,16 +161,31 @@ class ChatHandler(BaseHTTPRequestHandler):
         params = {k: v[0] for k, v in parse_qs(query).items()}
         if path == "/api/league":
             return self._league_data(params.get("name", ""))
+        if path == "/api/board":
+            return self._board(params.get("league") or None)
         if path.startswith("/api/"):
             return self._dashboard(path.removeprefix("/api/"), params)
         if path == "/mcp":
             return self._send(HTTPStatus.METHOD_NOT_ALLOWED, b"", "text/plain")  # no server-to-client stream
-        pages = {"/": DASHBOARD, "/chat": PAGE}
+        pages = {"/": DASHBOARD, "/chat": PAGE, "/board": BOARD}
         if not self._host_ok() or path not in pages:
             return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
-        leagues = [{"name": lg.name, "team": lg.my_team, "platform": lg.platform, "values": lg.values} for lg in self.cfg.leagues]
+        leagues = [{"name": lg.name, "team": lg.my_team, "platform": lg.platform, "sport": lg.sport, "values": lg.values} for lg in self.cfg.leagues]
         page = pages[path].read_text().replace("__TOKEN__", self.token).replace("__LEAGUES__", json.dumps(leagues).replace("<", "\\u003c"))
         self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
+
+    def _board(self, league: str | None) -> None:
+        """Draft board from the platform's own projections, for any sport (nba.py)."""
+        if not self._authorized():
+            return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
+        from ..nba import nba_board
+        from ..services import friendly_error
+
+        budget.new_run()
+        try:
+            self._json(nba_board(self.cfg, league))
+        except Exception as e:
+            self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
 
     def _dashboard(self, name: str, params: dict) -> None:
         """The dashboard's data (dashboard.py), one league at a time; boards are cached like the chat's data."""
