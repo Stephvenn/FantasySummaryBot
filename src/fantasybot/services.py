@@ -9,7 +9,7 @@ import requests
 
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
-from .writer.checks import unsupported_numbers
+from .writer.checks import strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
 from .writer.common import build_request
 from .writer.fallback import write_fallback
 from .writer.registry import WRITERS
@@ -67,12 +67,18 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
         try:
             write = lambda u: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
             text = write(user)
-            wrong = unsupported_numbers(text, facts)
-            if wrong:
-                print(f"[{lg.name}] {name} used numbers not in the data ({', '.join(wrong)}); asking it to fix them", file=sys.stderr)
-                text = write(user + f"\n\nYour previous draft used these numbers, which are not in the data: {', '.join(wrong)}. "
-                             "Rewrite the post using only numbers from the data.\n\nPrevious draft:\n" + text)
-            return render_tables(text, facts), name
+            wrong, claims, tells = unsupported_numbers(text, facts), unsupported_claims(text, facts), style_tells(text)
+            if wrong or claims or tells:
+                print(f"[{lg.name}] {name} had {len(wrong)} unsupported numbers, {len(claims)} wrong claims and {len(tells)} style tells; asking it to fix them", file=sys.stderr)
+                notes = ""
+                if tells:
+                    notes += "\n\nYour previous draft has patterns that read as AI-written. Remove them without changing the facts: " + "; ".join(tells) + "."
+                if wrong:
+                    notes += f"\n\nYour previous draft used these numbers, which are not in the data: {', '.join(wrong)}. Use only numbers from the data."
+                if claims:
+                    notes += "\n\nThese statements in your previous draft contradict the data:\n- " + "\n- ".join(claims) + "\nFix or remove them."
+                text = write(user + notes + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
+            return render_tables(strip_em_dashes(text), facts), name
         except Exception as e:
             print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)
     return render_tables(write_fallback(facts), facts), "template"

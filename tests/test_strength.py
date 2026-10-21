@@ -6,7 +6,7 @@ from fantasybot.analysis.strength import index_projections, lineup_total, play_c
 from fantasybot.models import LeagueInfo, Matchup, PlayerLine, Side, Team
 
 ENTRIES = [
-    {"name": "Star QB", "pos": "QB", "ppg": 24.0, "status": "ACT", "games_left": 10, "team": "KC"},
+    {"name": "Star QB", "pos": "QB", "ppg": 30.0, "status": "ACT", "games_left": 10, "team": "KC"},
     {"name": "Backup QB", "pos": "QB", "ppg": 12.0, "status": "ACT", "games_left": 10, "team": "KC"},
     {"name": "Good RB", "pos": "RB", "ppg": 16.0, "status": "ACT", "games_left": 10, "team": "SF"},
     {"name": "Hurt RB", "pos": "RB", "ppg": 18.0, "status": "RES", "games_left": 2, "team": "SF"},
@@ -34,11 +34,11 @@ def test_lineup_total_fills_tight_slots_first():
 
 def test_injury_bye_and_long_term_out_lower_the_expectation():
     healthy = side(("Star QB", "QB", "KC", None, False), ("Good RB", "RB", "SF", None, False))
-    assert week_expectation(healthy, 7, 7, ctx()) == 24 + 16
+    assert week_expectation(healthy, 7, 7, ctx()) == 30 + 16
     out = side(("Star QB", "QB", "KC", "Out", False), ("Backup QB", "QB", "KC", None, False), ("Good RB", "RB", "SF", None, False))
     assert week_expectation(out, 7, 7, ctx()) == 12 + 16  # the backup steps in
-    assert week_expectation(out, 8, 7, ctx()) == 12 + 16  # a week later he's at 50%: 12 expected points, level with the backup
-    assert week_expectation(out, 9, 7, ctx()) == 18 + 16  # and 75% two weeks out
+    assert week_expectation(out, 8, 7, ctx()) == 15 + 16  # a week later he's at 50%: 15 expected points, ahead of the 12-point backup
+    assert week_expectation(out, 9, 7, ctx()) == 22.5 + 16  # and 75% two weeks out
     assert week_expectation(healthy, 7, 7, ctx()) > week_expectation(side(("Star QB", "QB", "KC", None, True), ("Good RB", "RB", "SF", None, False)), 7, 7, ctx())
     long_out = side(("Hurt RB", "RB", "SF", None, False))
     assert week_expectation(long_out, 7, 7, ctx()) < 18 * 0.5  # on IR: only the few games the model expects him back
@@ -73,3 +73,8 @@ def test_power_rankings_reflect_the_roster():
     with_roster = power_rankings(teams, sched, 2, {"1": 0.7, "2": 1.3, "3": 1.0, "4": 1.0})
     assert {r["team"]: r for r in with_roster}["T2"]["power"] > {r["team"]: r for r in with_roster}["T1"]["power"]
     assert {r["team"]: r for r in with_roster}["T2"]["roster_strength_pct"] == 130
+
+
+def test_bye_uses_the_nfl_schedule_when_the_platform_has_no_flag():
+    healthy = side(("Star QB", "QB", "KC", None, False), ("Good RB", "RB", "SF", None, False))  # bye flag never set, as on Sleeper
+    assert week_expectation(healthy, 7, 7, ctx(playing=lambda w: {"SF"})) == 16  # KC is on bye this week

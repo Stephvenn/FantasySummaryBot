@@ -269,11 +269,11 @@ def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = T
     players the league rosters at each position (see replacement)."""
     proj = projections(info.ppr, cache)
     season = current_season()
-    curves = cache.get_or_fetch(f"model-age-curves-v4-rec{info.ppr}", lambda: age_curves(info.ppr, cache, season - 1),
+    curves = cache.get_or_fetch(f"model-age-curves-v5-rec{info.ppr}", lambda: age_curves(info.ppr, cache, season - 1),
                                 max_age=7 * 24 * 3600)
     curves = {pos: {int(a): v for a, v in c.items()} for pos, c in curves.items()}  # JSON keys come back as strings
     weeks_in = max((p["games_played"] for p in proj), default=0)  # how far into the season we are
-    calib = cache.get_or_fetch(f"model-calibration-v4-rec{info.ppr}-wk{weeks_in}",
+    calib = cache.get_or_fetch(f"model-calibration-v5-rec{info.ppr}-wk{weeks_in}",
                                lambda: calibration(info.ppr, cache, season - 1, weeks_in), max_age=7 * 24 * 3600)
     vals = _season_values(proj, info, teams, curves, calib, rostered)
     top_ros = max((v["ros_par"] for v in vals), default=1) or 1

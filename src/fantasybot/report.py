@@ -35,7 +35,7 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
     """One table per team: record, points, streak, power rank, playoff odds, and movement since last week."""
     reg = info.reg_season_weeks
     teams = as_of(raw_teams, schedule, min(through, reg), info.median_wins)
-    now = {tid: r[strength["now_week"]] for tid, r in strength["ratio"].items()} if strength else None
+    now = {tid: sum(r.values()) / len(r) for tid, r in strength["ratio"].items()} if strength else None  # all remaining weeks, so one bye or tag doesn't swing it
     power = {r["team"]: r for r in power_rankings(teams, schedule, through, now)}
     odds = {r["team"]: r for r in playoff_odds(info, teams, schedule, through, roster=strength["ratio"] if strength else None)} if 1 <= through < reg else {}
     prev_rank: dict[str, int] = {}
@@ -62,12 +62,15 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
             "avg_score": pw.get("avg_score"),
             "last3_avg": pw.get("last3_avg"),
         }
+        row["streak_plain"] = _streak_plain(row["streak"])
         if pw.get("roster_strength_pct"):
             row["roster_strength_pct"] = pw["roster_strength_pct"]
         if t.name in prev_rank:
             row["rank_change"] = prev_rank[t.name] - i  # positive = moved up
+            row["standing_move"] = _move(row["rank_change"], "standings")
         if t.name in prev_power and pw.get("rank"):
             row["power_change"] = prev_power[t.name] - pw["rank"]
+            row["power_move"] = _move(row["power_change"], "power rank")
         if t.name in odds:
             row["playoff_pct"] = odds[t.name]["playoff_pct"]
             row["top_seed_pct"] = odds[t.name]["top_seed_pct"]
@@ -87,6 +90,19 @@ def _roster_strength(provider: Provider, info: LeagueInfo, now_week: int) -> dic
     except Exception as e:  # the posts work without it: just use the scoring history
         print(f"[strength] roster outlook unavailable: {type(e).__name__}: {e}")
         return None
+
+
+def _streak_plain(streak: str) -> str:
+    """'W1' -> 'won the last game', 'L3' -> 'lost 3 straight'."""
+    kind, n = (streak or "")[:1], (streak or "")[1:]
+    if kind not in ("W", "L") or not n.isdigit():
+        return ""
+    verb = "won" if kind == "W" else "lost"
+    return f"{verb} the last game (not a streak)" if n == "1" else f"{verb} {n} straight"
+
+
+def _move(change: int, what: str) -> str:
+    return f"no change in {what}" if change == 0 else f"{'up' if change > 0 else 'down'} {abs(change)} in {what}"
 
 
 def _describe(tx: Transaction, teams: dict[str, Team]) -> str:
@@ -135,6 +151,10 @@ def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standing
             if side.projected:
                 g[key]["projected"] = round(side.projected, 1)
         g["playoff"] = m.is_playoff
+        h, a = g["home"], g["away"]
+        g["summary"] = " vs ".join(
+            f'{x["team"]} ({x["record"]}' + (f", {_streak_plain(x['streak'])}" if x["streak"] and not _streak_plain(x["streak"]).endswith("(not a streak)") else "") + ")"
+            for x in (h, a))
         rows.append(g)
     return rows
 
@@ -209,9 +229,12 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         facts["lineup_blunders"] = lineup_blunders(played, teams)
         if (eff := lineup_efficiency(played, teams)):
             facts["lineup_efficiency_this_week"] = eff
+            facts["lineup_efficiency_summary"] = {"worst": eff[0]["team"].strip(), "best": eff[-1]["team"].strip(),
+                                                  "perfect_lineups": [r["team"].strip() for r in eff if r["efficiency_pct"] >= 100]}
         if 2 <= through <= info.reg_season_weeks:
-            facts["luck"] = {"note": "wins vs the wins an average schedule would give (positive = lucky); all_play is the record if every team played every other each week",
-                             "teams": luck(teams, schedule, through)}
+            lk = luck(teams, schedule, through)
+            facts["luck"] = {"note": "wins vs the wins an average schedule would give (positive = lucky); all_play is the record if every team played every other each week. Only the team named in `luckiest` is the luckiest and only `unluckiest` is the unluckiest.",
+                             "luckiest": lk[0]["team"].strip(), "unluckiest": lk[-1]["team"].strip(), "teams": lk}
         facts["transactions"] = moves
         reg = info.reg_season_weeks
         if 1 <= through <= reg:

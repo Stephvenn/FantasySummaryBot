@@ -129,4 +129,4 @@ def _age_now(birth: str) -> float | None:
 def projections(rec: float, cache: DiskCache, season: int | None = None) -> list[dict]:
     """Cached for a day: training takes a few seconds and the data changes weekly."""
     season = season or current_season()
-    return cache.get_or_fetch(f"model-projections-v4-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)
+    return cache.get_or_fetch(f"model-projections-v5-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)

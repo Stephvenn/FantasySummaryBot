@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from ..models import Matchup, Side, Team
-from .positions import SLOT_ELIGIBLE, can_fill
+from .positions import ALIASES, SLOT_ELIGIBLE, can_fill
 
 CORE = ("QB", "RB", "WR", "TE")
 
@@ -15,7 +15,7 @@ CORE = ("QB", "RB", "WR", "TE")
 def optimal_points(side: Side) -> float | None:
     """The most this lineup could have scored with the same players and slots, or None if the
     slots aren't known (basketball, or a platform that doesn't say which slot each starter filled)."""
-    slots = [p.slot for p in side.lineup if p.starter]
+    slots = [ALIASES.get(p.slot, p.slot) for p in side.lineup if p.starter]
     if not slots or any(s not in SLOT_ELIGIBLE for s in slots):
         return None
     pool = sorted((p for p in side.lineup if p.position), key=lambda p: -p.points)
@@ -25,7 +25,7 @@ def optimal_points(side: Side) -> float | None:
         if pick:
             pool.remove(pick)
             total += pick.points
-    return total
+    return max(total, sum(p.points for p in side.lineup if p.starter))  # never less than what the starters actually scored
 
 
 def lineup_efficiency(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:

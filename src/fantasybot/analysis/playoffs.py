@@ -17,9 +17,9 @@ from .weekly import scores_by_team, top_half
 
 
 # How much of a team's expected score comes from its current roster rather than its past scores.
-# Chosen on this season's finished weeks: 25-50% predicted weekly scores best, and a roster-only
-# estimate was worse than the blend (weekly scores are noisy, so history still matters).
-ROSTER_WEIGHT = 0.4
+# A prior, not a tuned value: on this season's finished weeks (about 90 team-weeks) a blend beat history alone by
+# only ~2%, and the best weight could be anywhere from 0 to 1. Weekly scores are noisy, so history keeps most of the say.
+ROSTER_WEIGHT = 0.25
 ROSTER_MISS = 0.06  # sd of the roster estimate's error, as a share of the average team score
 
 
@@ -72,7 +72,7 @@ def playoff_odds(
     for _ in range(sims):
         wins = {tid: w for tid, (w, _) in base.items()}
         pf = {tid: p for tid, (_, p) in base.items()}
-        level = {tid: rng.gauss(mu, lsd * (1 - blend)) for tid, (mu, _, lsd) in dist.items()}
+        level = {tid: rng.gauss(mu, lsd) for tid, (mu, _, lsd) in dist.items()}
         # How far off the roster estimate is for each team this simulation (it's a model, not a sure thing).
         miss = {tid: rng.gauss(0, ROSTER_MISS * league_avg) for tid in dist} if blend else {}
         for week, games in by_week.items():

@@ -89,7 +89,9 @@ class Config:
         path = Path(league.prompts.get(report) or Path(self.prompt_dir) / f"{report}.md")
         if not path.exists():
             raise SystemExit(f"Prompt file not found: {path}")
-        return path.read_text()
+        text = path.read_text()
+        style = path.parent / "_style.md"  # shared writing rules, appended to every league post prompt
+        return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan") else "")
 
 
 def load_env_file(path: str | Path) -> None:

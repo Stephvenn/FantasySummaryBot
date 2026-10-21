@@ -144,7 +144,7 @@ FEATURE_GROUPS = {
     "elite production curve (ppg3 squared)": ("ppg3_sq",),
     "draft pick": ("pick",),
     "age": ("age_dev", "age_over"),
-    "team change and Vegas total": ("team_change", "implied"),
+    "team change": ("team_change",),
 }
 
 

@@ -94,13 +94,14 @@ class Row:
 # scoring trend, recency-weighted training, interaction terms, boosted trees, a direct season-total
 # target, a two-part games model, teammate competition at the position, the starting QB's scoring,
 # team pass rate, team scoring, schedule strength, coaching, QB and vacated-target changes, and
-# experience. Contracts weren't usable: no free, current, plain-text copy with signing dates.
+# experience. The team's Vegas total (implied points) was in an earlier version: it is betting-market data and added nothing
+# (holdout rank correlation 0.630 with and without it), so it was dropped to keep the model strictly independent. Contracts weren't usable: no free, current, plain-text copy with signing dates.
 # ppg3_sq lets elite production hold up better than a straight line allows: without it the model
 # under-projected top players by ~0.9 ppg (half that with it), and ranked them slightly worse.
 VETERAN_FEATURES = (
-    "ppg1", "ppg3", "ppg3_sq", "games1", "games3", "age_dev", "age_over", "pick", "team_change", "implied", "depth", "starter",
+    "ppg1", "ppg3", "ppg3_sq", "games1", "games3", "age_dev", "age_over", "pick", "team_change", "depth", "starter",
 )
-ROOKIE_FEATURES = ("pick", "implied", "depth")
+ROOKIE_FEATURES = ("pick", "depth")
 # Only the games-played models use these: not being on the active roster going into week 1
 # (injured reserve, PUP, suspended, released, practice squad or unsigned) says little about
 # scoring once a player is back, but a lot about how many games he'll play.
@@ -132,7 +133,6 @@ def build_rows(target: int, history: dict[int, SeasonData], rosters: dict[str, d
         last = past.get(target - 1)
         x = {
             "pick": math.log(info.get("draft_pick") or 260),
-            "implied": schedule_season.implied_week1.get(team, LEAGUE_AVG_POINTS),
             # Going into the season: starter (1), backup (2), deeper or unlisted (3).
             "depth": float(min(schedule_season.depth.get(pid, 3), 3)) if schedule_season.depth else 2.0,
             "starter": float(schedule_season.depth.get(pid) == 1),

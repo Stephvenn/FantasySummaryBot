@@ -7,5 +7,8 @@ SLOT_ELIGIBLE = {
 }
 
 
+ALIASES = {"D/ST": "DEF", "DST": "DEF", "D": "DEF", "PK": "K"}  # ESPN and older data name some positions differently
+
+
 def can_fill(slot: str, position: str) -> bool:
-    return position in SLOT_ELIGIBLE.get(slot, {slot})
+    return ALIASES.get(position, position) in SLOT_ELIGIBLE.get(ALIASES.get(slot, slot), {ALIASES.get(slot, slot)})

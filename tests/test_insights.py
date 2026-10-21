@@ -70,3 +70,35 @@ def test_position_edges():
     assert edge["edges"][0] == "QB: Aces by 5.0 projected" and edge["edges"][1] == "RB: Bees by 4.0 projected"
     assert len(edge["edges"]) == 2  # WR and TE are even
     assert position_edges(Matchup(week=1, home=side("1", [line("Q", "QB", 0, True, "QB")]), away=away), TEAMS) is None  # no projections
+
+
+def test_claim_checker_catches_wrong_streaks_and_luck():
+    from fantasybot.writer.checks import unsupported_claims
+
+    facts = {"standings": [{"team": "Aces", "streak": "W1"}, {"team": "Bees", "streak": "L3"}, {"team": "Cats", "streak": "W5"}],
+             "luck": {"teams": [{"team": "Aces"}, {"team": "Cats"}, {"team": "Bees"}]}}
+    text = ("Aces are riding a 3-game winning streak.\nBees have lost 3 in a row and are the unluckiest team.\n"
+            "Cats are the luckiest team alive.\nCats have a 5-game win streak.")
+    wrong = unsupported_claims(text, facts)
+    assert len(wrong) == 2 and "Aces" in wrong[0] and "Cats" in wrong[1]  # wrong streak for Aces; Cats aren't the luckiest
+    assert unsupported_claims("Bees have lost 3 straight; Aces are the luckiest team.", facts) == []
+
+
+def test_style_checker_flags_ai_tells_but_not_tables():
+    from fantasybot.writer.checks import strip_em_dashes, style_tells
+
+    bad = "Biggie H won — and it wasn't just luck, it's a robust roster. Here's the thing: they truly leverage depth."
+    tells = style_tells(bad)
+    joined = " ".join(tells)
+    assert "em dash" in joined and "robust" in joined and "leverage" in joined and "truly" in joined and "not X" in joined and "hook" in joined
+    assert style_tells("Biggie H won 119.2 to 117.8. Matthew Golden scored 22.4.\n```\nA — B robust\n```") == []  # tables are ignored
+    assert strip_em_dashes("a — b\n```\nx — y\n```") == "a, b\n```\nx — y\n```"
+
+
+def test_claim_checker_catches_wrong_records():
+    from fantasybot.writer.checks import unsupported_claims
+
+    facts = {"standings": [{"team": "Aces", "record": "5-1", "streak": "W5"}, {"team": "Bees", "record": "1-5", "streak": "L1"}]}
+    assert len(unsupported_claims("Aces keep the unbeaten run going.", facts)) == 1
+    assert len(unsupported_claims("Bees are still winless.", facts)) == 1
+    assert unsupported_claims("Aces are 5-1 and Bees are 1-5.", facts) == []

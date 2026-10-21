@@ -14,7 +14,8 @@ from .names import player_key
 from .positions import SLOT_ELIGIBLE, can_fill
 
 # Chance a player plays when his status reads this way this week.
-PLAY_CHANCE = {"OUT": 0.0, "IR": 0.0, "SUS": 0.0, "PUP": 0.0, "NFI": 0.0, "DOUBTFUL": 0.15, "D": 0.15, "QUESTIONABLE": 0.8, "Q": 0.8}
+PLAY_CHANCE = {"OUT": 0.0, "IR": 0.0, "SUS": 0.0, "PUP": 0.0, "NFI": 0.0, "DOUBTFUL": 0.15, "D": 0.15, "QUESTIONABLE": 0.8, "Q": 0.8,
+               "INJURY_RESERVE": 0.0, "SUSPENSION": 0.0, "DAY_TO_DAY": 0.85}  # the last three are ESPN's names
 LONG_TERM_OUT = {"RES", "PUP", "SUS", "NFI", "CUT", "DEV"}  # NFL roster statuses that mean out for a while
 TEAM_ALIASES = {"WSH": "WAS", "JAC": "JAX", "LAR": "LA", "ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU"}
 FADE = 0.5  # a short-term injury's effect halves each week further out
@@ -75,8 +76,8 @@ def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
             continue
         ppg, entry = player_ppg(p, ctx["idx"], ctx["backup"], ctx.get("ppg_key", "ppg"))
         team = nfl_code(p.pro_team) if p.pro_team else (entry or {}).get("team", "")
-        if ahead == 0 and p.bye or (ahead > 0 and playing and team and team not in playing):
-            continue  # bye week
+        if p.bye or (playing and team and team not in playing):
+            continue  # bye week (the platform's flag, else the NFL schedule: Sleeper doesn't set the flag)
         chance = play_chance(p.injury_status, ahead)
         if entry and entry.get("status", "") in LONG_TERM_OUT:
             chance = min(chance, min(1.0, entry["games_left"] / left))

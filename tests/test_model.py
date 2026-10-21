@@ -50,7 +50,6 @@ def test_features_use_only_the_past_and_spot_changes():
     rows = {r.id: r for r in build_rows(2025, {2024: prev}, rosters, target)}
     assert rows["wr1"].x["ppg1"] == 20 and rows["wr1"].x["team_change"] == 0
     assert rows["wr2"].x["team_change"] == 1.0
-    assert rows["wr1"].x["implied"] == 23.5 and rows["wr2"].x["implied"] == 20.5  # 44 total, home favoured by 3
     assert rows["wr1"].x["starter"] == 1.0 and rows["wr2"].x["depth"] == 2.0
     assert rows["wr1"].x["inactive"] == 0.0 and rows["wr2"].x["inactive"] == 1.0
     assert rows["wr1"].ppg is None  # outcomes are only attached separately, for past seasons

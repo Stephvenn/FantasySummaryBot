@@ -36,3 +36,86 @@ def unsupported_numbers(text: str, facts: dict) -> list[str]:
         if not any(abs(k - x) <= half_unit for k in known) and raw not in wrong:
             wrong.append(raw)
     return wrong
+
+
+STREAK = re.compile(r"(\d+)[- ]game (win(?:ning)?|los(?:ing|s)) streak|(win(?:ning)?|los(?:ing|s)) streak of (\d+)|(\d+) (?:straight|consecutive) (wins?|losses|losses?)|(\d+) in a row", re.I)
+LUCKY = re.compile(r"\bluckiest\b", re.I)
+CURSED = re.compile(r"\b(unluckiest|most cursed|cursed)\b", re.I)
+
+
+def _sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", PLACEHOLDER.sub("", text)) if s.strip()]
+
+
+def unsupported_claims(text: str, facts: dict) -> list[str]:
+    """Streak lengths and luck superlatives in `text` that contradict the data, one plain sentence each."""
+    teams = [s["team"].strip() for s in facts.get("standings", [])]
+    streaks = {s["team"].strip(): s.get("streak") for s in facts.get("standings", [])}
+    luck = [r["team"].strip() for r in (facts.get("luck") or {}).get("teams", [])]
+    records = {s["team"].strip(): s.get("record", "") for s in facts.get("standings", [])}
+    wrong = []
+    for sentence in _sentences(text):
+        named = [t for t in teams if t.lower() in sentence.lower()]
+        if len(named) != 1:
+            continue  # only judge sentences about exactly one team
+        team = named[0]
+        for m in STREAK.finditer(sentence):
+            n = next((int(g) for g in (m.group(1), m.group(4), m.group(5), m.group(7)) if g), None)
+            have = streaks.get(team) or ""
+            kind = (m.group(2) or m.group(3) or m.group(6) or "").lower()
+            want_win = kind.startswith("win")
+            if n and have[:1] in "WL" and have[1:].isdigit() and (int(have[1:]) != n or (have[0] == "W") != want_win):
+                wrong.append(f'"{sentence.strip()}" (the data says {team} is on {have})')
+        rec = records.get(team, "")
+        if re.search(r"\b(unbeaten|undefeated|perfect record)\b", sentence, re.I) and re.match(r"\d+-[1-9]", rec):
+            wrong.append(f'"{sentence.strip()}" ({team} is {rec}, not unbeaten)')
+        if re.search(r"\bwinless\b", sentence, re.I) and re.match(r"[1-9]\d*-", rec):
+            wrong.append(f'"{sentence.strip()}" ({team} is {rec}, not winless)')
+        if luck and LUCKY.search(sentence) and not re.search(r"un\w*luck", sentence, re.I) and team != luck[0]:
+            wrong.append(f'"{sentence.strip()}" ({luck[0]} is the luckiest team, not {team})')
+        if luck and CURSED.search(sentence) and team != luck[-1]:
+            wrong.append(f'"{sentence.strip()}" ({luck[-1]} is the unluckiest team, not {team})')
+    return wrong
+
+
+# --- writing style: the tells that make a post read like AI (see prompts/_style.md) ---------------------------
+
+FENCE = re.compile(r"```.*?```", re.S)
+BANNED_WORDS = ("delve", "tapestry", "realm", "paradigm", "embark", "testament", "robust", "comprehensive", "seamless", "leverage",
+                "pivotal", "underscore", "meticulous", "cutting-edge", "game-changer", "vibrant", "bustling", "intricate", "holistic",
+                "actionable", "synergy", "at its core", "ever-evolving", "landscape", "genuinely", "truly", "deeply", "incredibly")
+BANNED = re.compile(r"\b(" + "|".join(re.escape(w) for w in BANNED_WORDS) + r")(?:s|d|ed|ing)?\b", re.I)
+NOT_X_Y = re.compile(r"\b(?:it'?s|this is|that'?s|they'?re|he'?s|she'?s)\s+not\s+(?:just\s+|only\s+)?[^.;:\n]{2,50}?[,;:\u2014-]+\s*(?:it'?s|this is|that'?s|they'?re|he'?s|she'?s)\b"
+                     r"|\b(?:isn'?t|aren'?t|wasn'?t)\s+(?:just|only|merely)\b", re.I)
+HOOKS = re.compile(r"here'?s the thing|the catch\?|plot twist|\bhonestly\?|\bspoiler\b|let'?s break (?:this|it) down|here'?s what you need to know|"
+                   r"great question|i hope this helps|let me know if", re.I)
+
+
+def prose(text: str) -> str:
+    """The text without code blocks (tables) and placeholders."""
+    return PLACEHOLDER.sub("", FENCE.sub("", text))
+
+
+def style_tells(text: str) -> list[str]:
+    """Plain descriptions of AI-sounding patterns found in the prose (not in the tables)."""
+    p, found = prose(text), []
+    dashes = p.count("\u2014") + len(re.findall(r"\s--\s", p))
+    if dashes:
+        found.append(f"{dashes} em dashes: use commas, colons, parentheses or separate sentences")
+    bold = len(re.findall(r"\*\*[^*\n]+\*\*", p))
+    if bold > 4:
+        found.append(f"{bold} bold phrases: keep bold to a few key spots")
+    for m in BANNED.finditer(p):
+        found.append(f'the word "{m.group(0)}"')
+    for m in NOT_X_Y.finditer(p):
+        found.append(f'a "not X, it\'s Y" frame: "{m.group(0)[:60]}"')
+    for m in HOOKS.finditer(p):
+        found.append(f'a hook or chat ritual: "{m.group(0)}"')
+    seen: list[str] = []
+    return [x for x in found if not (x in seen or seen.append(x))][:12]
+
+
+def strip_em_dashes(text: str) -> str:
+    """Safety net: any em dash left in the prose becomes a comma (code blocks are left alone)."""
+    parts = re.split(r"(```.*?```)", text, flags=re.S)
+    return "".join(x if x.startswith("```") else re.sub(r"\s*\u2014\s*|\s+--\s+", ", ", x) for x in parts)
