@@ -54,6 +54,8 @@ class LeagueConfig:
         """Where a report posts. Private reports only ever go to your personal webhook, never the league's."""
         if report in PRIVATE_REPORTS:
             return self.secret("DISCORD_WEBHOOK_PERSONAL")
+        if os.environ.get("FANTASYBOT_TEST") == "1":  # --test: only ever your own server (test, else personal), never a league's webhook
+            return os.environ.get("DISCORD_WEBHOOK_TEST") or self.secret("DISCORD_WEBHOOK_PERSONAL")
         return self.secret("DISCORD_WEBHOOK", shared="DISCORD_WEBHOOK_URL")
 
 

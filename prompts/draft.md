@@ -6,6 +6,7 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - If `commissioner_notes` exists, follow it.
 
 ## Accuracy rules
+- Never mention a player's value, trade value or any value number. You may say a player or roster is trending up or down (or rising/falling), but never give a number for it.
 - Use ONLY the picks in the JSON. Never invent picks, prices or players.
 - Judge picks only with what was known on draft day, using general knowledge of player value going into this season. Don't reference anything that happened after the draft, even if you know it.
 

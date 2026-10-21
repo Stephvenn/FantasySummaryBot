@@ -67,7 +67,7 @@ def dynasty_table(facts: dict) -> str:
     lines = [" # Team         Fut Now  Age Picks"]
     for r in rows:
         age = f"{r['avg_age']:.1f}" if r.get("avg_age") else "  - "
-        picks = f"{r['pick_value'] / 1000:.0f}k"
+        picks = f"{r.get('pick_count', 0)}"
         lines.append(f"{r['future_rank']:>2} {_name(r['team'])} {r['future_score']:>3} #{r['win_now_rank']:<2} {age:>4} {picks:>4}  {r['window'].split()[0]}")
     return _block(lines) if rows else ""
 

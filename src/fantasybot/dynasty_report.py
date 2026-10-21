@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from .analysis.dynasty import TeamAssets, build_assets, league_notes, outlook
 from .models import LeagueInfo, Team
 from .providers.base import Provider
@@ -37,14 +39,54 @@ VALUES_NOTE = {
 }
 
 
+HIDDEN_VALUE_KEYS = ("player_value", "pick_value", "future_value", "win_now_value", "young_value", "aging_value",
+                     "value_trend_30d", "position_value", "value_in_3_years")
+PUBLIC_NOTE = ("Player values are deliberately not included: never quote a player's value or trade value. "
+               "Talk about ranks, 0-100 scores, ages and whether players or rosters are trending up or down. "
+               "future_score/win_now_score are 0-100 vs the league's best team.")
+
+
+def _trend(n: float) -> str:
+    return "trending up" if n > 0 else "trending down" if n < 0 else "steady"
+
+
+def _plain(label: str) -> str:
+    """'Name (POS, 25), 1234' or 'Pick: 800' without the number after the label."""
+    return re.sub(r"[,:]\s*\+?-?\d+$", "", re.sub(r", value \d+$", "", label))
+
+
+def public_outlook(rows: list[dict]) -> list[dict]:
+    """The team outlook without any value numbers, for posts the whole league reads."""
+    out = []
+    for r in rows:
+        d = {k: v for k, v in r.items() if k not in HIDDEN_VALUE_KEYS}
+        d["roster_trend_30d"] = _trend(r.get("value_trend_30d", 0))
+        d["pick_count"] = len(r.get("picks", []))
+        d["top_assets"] = [re.sub(r", \d+\)$", ")", a) for a in r.get("top_assets", [])]
+        d["picks"] = [_plain(x) for x in r.get("picks", [])]
+        out.append(d)
+    return out
+
+
+def public_notes(notes: dict, assets=None) -> dict:
+    """League notes with trends in words instead of value numbers."""
+    out = {k: [_plain(x) for x in v] for k, v in notes.items() if k in ("top_young_players",)}
+    for k, word in (("value_risers_30d", "trending up"), ("value_fallers_30d", "trending down")):
+        if notes.get(k):
+            out[k.replace("value_", "")] = [f"{_plain(x)}, {word}" for x in notes[k]]
+    if notes.get("most_draft_capital"):
+        out["most_draft_capital"] = [x.split(":")[0] for x in notes["most_draft_capital"]]
+    return out
+
+
 def dynasty_facts(provider: Provider, week: int, source: str = "fantasycalc") -> dict:
     info, teams, assets = dynasty_assets(provider, dynasty=True, source=source)
     return {
         "report": "dynasty",
         "league": league_facts(info, week=week, teams=len(teams), superflex=info.superflex, ppr=info.ppr),
-        "values_note": VALUES_NOTE[source] + " future_score/win_now_score are 0-100 vs the league's best team.",
-        "outlook": outlook(assets, info.starter_slots),
-        "league_notes": league_notes(assets),
+        "values_note": PUBLIC_NOTE,
+        "outlook": public_outlook(outlook(assets, info.starter_slots)),
+        "league_notes": public_notes(league_notes(assets)),
     }
 
 
@@ -54,4 +96,4 @@ def add_dynasty_watch(provider: Provider, facts: dict, source: str = "fantasycal
         notes = league_notes(dynasty_assets(provider, dynasty=True, source=source)[2], top=3)
     except Exception:
         return
-    facts["dynasty_watch"] = {k: notes[k] for k in ("value_risers_30d", "value_fallers_30d") if notes[k]}
+    facts["dynasty_watch"] = public_notes(notes)

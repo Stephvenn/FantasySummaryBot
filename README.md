@@ -52,6 +52,7 @@ To change the times, edit the `cron` lines. Leagues that are out of season are s
 
 ## What goes in a post
 
+- **Power rankings and playoff odds (football):** power rank blends all-play record (35%), season scoring average (20%), the last three weeks (15%) and current roster strength (30%). Playoff odds simulate the rest of the season 10,000 times with each team's expected score set 60% by its scoring history and 40% by its current roster. Roster strength is the best lineup the team could field this week, from the projection model's points per game, with injured players and bye weeks removed (a short-term injury's effect halves each week) and trades and pickups counted at once. It uses projected points, never trade values, and is skipped for basketball and look-back reports. The 40% weight came from a check on finished weeks of two of the leagues, where 25-50% predicted weekly scores slightly better than history alone; it is a small sample.
 - **Tables:** scoreboard, matchups, and standings showing record, points, power rank with ▲▼ movement, and playoff odds. Discord doesn't render markdown tables, so these are monospace code blocks, sized to fit a phone screen.
 - **Banter facts** the AI is told to use:
   - lineup blunders, including "lost by 4 while X scored 22 on the bench";

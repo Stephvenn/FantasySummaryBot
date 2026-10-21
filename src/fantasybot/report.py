@@ -6,7 +6,10 @@ from statistics import mean
 
 from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
+from .analysis.insights import lineup_efficiency, position_edges
 from .analysis.power import power_rankings
+from .analysis.strength import outlook
+from .analysis.season_review import luck
 from .analysis.weekly import (
     awards,
     game_summaries,
@@ -18,6 +21,7 @@ from .analysis.weekly import (
     swing_factors,
 )
 from .dynasty_report import add_dynasty_watch, dynasty_facts
+from .model.project import projections
 from .models import LeagueInfo, Matchup, Team, Transaction, team_name
 from .providers.base import Provider
 from .config import LeagueConfig
@@ -27,12 +31,13 @@ from .wrapped import wrapped_facts
 from .season import as_of, ordered, resolve_week, started_weeks
 
 
-def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup], through: int, results) -> list[dict]:
+def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup], through: int, results, strength: dict | None = None) -> list[dict]:
     """One table per team: record, points, streak, power rank, playoff odds, and movement since last week."""
     reg = info.reg_season_weeks
     teams = as_of(raw_teams, schedule, min(through, reg), info.median_wins)
-    power = {r["team"]: r for r in power_rankings(teams, schedule, through)}
-    odds = {r["team"]: r for r in playoff_odds(info, teams, schedule, through)} if 1 <= through < reg else {}
+    now = {tid: r[strength["now_week"]] for tid, r in strength["ratio"].items()} if strength else None
+    power = {r["team"]: r for r in power_rankings(teams, schedule, through, now)}
+    odds = {r["team"]: r for r in playoff_odds(info, teams, schedule, through, roster=strength["ratio"] if strength else None)} if 1 <= through < reg else {}
     prev_rank: dict[str, int] = {}
     prev_power: dict[str, int] = {}
     status = clinch_status(info, teams, schedule, min(through, reg)) if through else {}
@@ -57,6 +62,8 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
             "avg_score": pw.get("avg_score"),
             "last3_avg": pw.get("last3_avg"),
         }
+        if pw.get("roster_strength_pct"):
+            row["roster_strength_pct"] = pw["roster_strength_pct"]
         if t.name in prev_rank:
             row["rank_change"] = prev_rank[t.name] - i  # positive = moved up
         if t.name in prev_power and pw.get("rank"):
@@ -68,6 +75,18 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
             row["playoff_status"] = status[t.id]
         rows.append(row)
     return rows
+
+
+def _roster_strength(provider: Provider, info: LeagueInfo, now_week: int) -> dict | None:
+    """Each team's current-roster strength for the weeks left (football); None if it can't be worked out."""
+    if info.sport != "nfl" or now_week > info.reg_season_weeks:
+        return None
+    try:
+        sides = [s for m in provider.matchups(now_week) for s in m.sides]
+        return outlook(info, sides, now_week, projections(info.ppr, provider.cache), provider.cache)
+    except Exception as e:  # the posts work without it: just use the scoring history
+        print(f"[strength] roster outlook unavailable: {type(e).__name__}: {e}")
+        return None
 
 
 def _describe(tx: Transaction, teams: dict[str, Team]) -> str:
@@ -158,7 +177,8 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
 
     raw_teams = provider.teams()
     teams = {t.id: t for t in as_of(raw_teams, schedule, min(through, info.reg_season_weeks), info.median_wins)}
-    standings = _standings(info, raw_teams, schedule, through, results)
+    strength = None if historical else _roster_strength(provider, info, week + 1 if report == "recap" else week)
+    standings = _standings(info, raw_teams, schedule, through, results, strength)
     by_name = {r["team"]: r for r in standings}
 
     facts: dict = {
@@ -187,6 +207,11 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         facts["awards"] = awards(week_games, teams, results_by_team(schedule, week - 1))
         facts["what_decided_each_game"] = swing_factors(played, teams)
         facts["lineup_blunders"] = lineup_blunders(played, teams)
+        if (eff := lineup_efficiency(played, teams)):
+            facts["lineup_efficiency_this_week"] = eff
+        if 2 <= through <= info.reg_season_weeks:
+            facts["luck"] = {"note": "wins vs the wins an average schedule would give (positive = lucky); all_play is the record if every team played every other each week",
+                             "teams": luck(teams, schedule, through)}
         facts["transactions"] = moves
         reg = info.reg_season_weeks
         if 1 <= through <= reg:
@@ -203,6 +228,10 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         lineups_for_injuries = lambda: provider.matchups(week + 1)  # noqa: E731
     else:
         facts["matchups"] = _upcoming(week_games, teams, results, by_name)
+        if info.sport == "nfl":
+            edges = [e for m in week_games if (e := position_edges(m, teams))]
+            if edges:
+                facts["position_edges"] = edges
         facts["recent_transactions"] = moves
         lineups_for_injuries = lambda: week_games  # noqa: E731
 

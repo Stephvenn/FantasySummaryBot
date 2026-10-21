@@ -25,11 +25,26 @@ def test_outlook(sleeper):
     f = build_facts(sleeper, "dynasty")
     rows = {r["team"]: r for r in f["outlook"]}
     assert rows["Team 1"]["future_rank"] == 1 and rows["Team 1"]["window"] == "🏆 Juggernaut"
-    assert rows["Team 4"]["avg_age"] == 22.0 and rows["Team 4"]["young_value"] > 0
+    assert rows["Team 4"]["avg_age"] == 22.0 and "young_value" not in rows["Team 4"]
     # Team 4 has the worst record, so its 2027 1st (now Team 1's) is valued as an early pick.
     assert any(p.startswith("2027 1st (Early) (from Team 4)") for p in rows["Team 1"]["picks"])
-    assert f["league_notes"]["top_young_players"][0].endswith("value 1900")
+    assert f["league_notes"]["top_young_players"] and not any("value" in x for x in f["league_notes"]["top_young_players"])
     assert "```" in render_tables("{{DYNASTY_TABLE}}", f)
+
+
+def test_league_posts_carry_no_value_numbers(sleeper):
+    """League posts may say a player is trending up or down, but never a value."""
+    import json
+    import re
+
+    from fantasybot.dynasty_report import HIDDEN_VALUE_KEYS
+
+    for facts in (build_facts(sleeper, "dynasty"), build_facts(sleeper, "recap", dynasty=True)):
+        text = json.dumps(facts)
+        assert not any(f'"{k}"' in text for k in HIDDEN_VALUE_KEYS)
+        assert not re.search(r"value \d|: \d{3,}\"|, [+-]\d{2,}", text)
+    rows = build_facts(sleeper, "dynasty")["outlook"]
+    assert all(r["roster_trend_30d"] in ("trending up", "trending down", "steady") for r in rows)
 
 
 def test_recap_gets_dynasty_watch_only_for_live_weeks(sleeper):

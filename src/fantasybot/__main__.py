@@ -36,6 +36,8 @@ def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
     url = lg.webhook_url(report)
     if not url and report in PRIVATE_REPORTS:
         raise DiscordError(f"no personal webhook: set DISCORD_WEBHOOK_PERSONAL (or DISCORD_WEBHOOK_PERSONAL_{lg.env_key})")
+    if not url and args.test:
+        raise DiscordError("no test webhook: add DISCORD_WEBHOOK_TEST=... (or DISCORD_WEBHOOK_PERSONAL=...) to your .env, a webhook in your own server")
     if not url:
         raise DiscordError(f"no webhook: set DISCORD_WEBHOOK_{lg.env_key} or DISCORD_WEBHOOK_URL")
     validate_webhook(url)
@@ -48,7 +50,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     sending = not (args.dry_run or args.out_dir)
     record = store.load(lg.name, season, label)
 
-    if sending and record and record.get("posted_at") and not args.repost:
+    if sending and record and record.get("posted_at") and not args.repost and not args.test:
         print(f"[{lg.name}] {label} already posted {record['posted_at']}; skipping (use --repost to send again)")
         return
 
@@ -62,7 +64,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         message = record["message"]
         print(f"[{lg.name}] {label}: data unchanged, reusing saved text (no AI call)")
     else:
-        context = store.context(lg.name, season, report, week, cfg.previous_posts)
+        context = store.context(lg.name, season, report, week, cfg.previous_posts, facts)
         message, used = write_message(cfg, lg, report, {**facts, "history": context} if context else facts, writers)
         record = {
             "league": lg.name, "season": season, "report": report, "week": week, "label": label,
@@ -82,10 +84,13 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         print(message)
     if not sending:
         return
+    if args.test and report not in PRIVATE_REPORTS:
+        message = f"🧪 **Test post** · {lg.name} · {label}\n{message}"
     post_to_discord(lg.webhook_url(report), message, cfg.discord_username, cfg.discord_avatar_url)
-    record["posted_at"] = now()
-    store.save(record)  # saved right away, so a later failure can't cause a double post
-    print(f"[{lg.name}] posted {label}")
+    if not args.test:  # a test post doesn't count as the real one
+        record["posted_at"] = now()
+        store.save(record)  # saved right away, so a later failure can't cause a double post
+    print(f"[{lg.name}] posted {label}" + (" (to your test server)" if args.test else ""))
 
 
 def run_league(cfg: Config, lg: LeagueConfig, args, store: HistoryStore) -> None:
@@ -132,6 +137,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--report", help="report type: recap, preview, draft, dynasty (matches prompts/<report>.md)")
     p.add_argument("--week", type=int, help="override the week (default: auto-detect)")
     p.add_argument("--dry-run", action="store_true", help="print instead of posting")
+    p.add_argument("--test", action="store_true", help="post to your test server (DISCORD_WEBHOOK_TEST, else DISCORD_WEBHOOK_PERSONAL, in .env) instead of the league's channel; not marked as posted")
     p.add_argument("--no-llm", action="store_true", help="skip Gemini and use the plain template")
     p.add_argument("--force", action="store_true", help="run even if the league is out of season")
     p.add_argument("--dump-facts", action="store_true", help="print the facts JSON sent to the LLM")
@@ -151,6 +157,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.report and not re.fullmatch(r"[a-z0-9_-]{1,40}", args.report):
         p.error("--report must be a simple name like recap or preview (it maps to prompts/<report>.md)")
 
+    if args.test:
+        os.environ["FANTASYBOT_TEST"] = "1"
     cfg = load_config(args.config)
     budget.configure(cfg.limits)
     store = HistoryStore(args.history_dir or cfg.history_dir)

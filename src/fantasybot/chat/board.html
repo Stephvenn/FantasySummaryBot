@@ -114,10 +114,12 @@ aside h2{margin:0 0 6px 16px;font-size:12px;font-weight:600;text-transform:upper
   <h1>Draft Board</h1>
   <span class="sp"></span>
   <label class="sr" for="league">League</label><select id="league"></select>
+  <button class="btn" id="undo" type="button" title="Undo the last pick you marked">Undo pick</button>
   <button class="btn prim" id="go" type="button">Refresh</button>
   <label class="sw"><input type="checkbox" id="auto" checked> Auto</label>
 </header>
 <div class="page">
+  <div style="padding:8px 20px 0"><input id="bulk" placeholder="Paste the draft room's pick list here (or type names, comma-separated, then Enter). You can also click a player to mark him drafted; Shift-click if you took him." style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;color:inherit;font:inherit"></div>
   <section class="hero" id="hero" aria-live="polite">
     <div><div class="lbl">On the clock</div><div class="mid" id="clock">Loading&hellip;</div></div>
     <div class="div"></div>
@@ -155,15 +157,37 @@ for(const l of LEAGUES)$("league").add(new Option(l.name,l.name));
 $("league").value=q.get("league")||(LEAGUES.find((l)=>l.sport!=="nfl")||LEAGUES[0]||{}).name||"";
 function showErr(m){const e=$("err");e.textContent=m||"";e.classList.toggle("on",!!m)}
 async function load(){
+  const btn=$("go"); btn.disabled=true; btn.textContent="Updating…";
   try{
-    const r=await fetch("/api/board?league="+encodeURIComponent($("league").value),{headers:{"X-Chat-Token":TOKEN}});
+    const r=await fetch("/api/board?league="+encodeURIComponent($("league").value),{headers:{"X-Chat-Token":TOKEN},cache:"no-store"});
+    if(r.status===403){showErr("The server was restarted, so this page is out of date. Reloading…");setTimeout(()=>location.reload(),1200);return}
     const j=await r.json(); if(j.error){showErr(j.error);if(!D)$("t").tBodies[0].innerHTML='<tr><td class="empty" colspan="16">No board available.</td></tr>';return}
     showErr(""); D=j; draw();
+    btn.title="Last updated "+new Date().toLocaleTimeString();
+    btn.textContent="Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
+    setTimeout(()=>{btn.textContent="Refresh"},4000);
+    return;
   }catch(e){showErr("Couldn't load the board"+(D?" (showing last update)":"")+": "+e);if(!D)$("t").tBodies[0].innerHTML='<tr><td class="empty" colspan="16">Couldn&rsquo;t load players.</td></tr>'}
+  finally{btn.disabled=false;if(btn.textContent==="Updating…")btn.textContent="Refresh"}
 }
 const fmtGap=(g)=>(g>0?"+":"")+g;
+// ESPN doesn't publish picks while a draft is live, so picks are tracked here: click a row to mark it drafted
+// (Shift-click: you took him), or paste names in order. Saved in this browser.
+const mkey=()=>"board-marks-"+$("league").value;
+let marks=[]; try{marks=JSON.parse(localStorage.getItem(mkey())||"[]")}catch(e){}
+const saveMarks=()=>{try{localStorage.setItem(mkey(),JSON.stringify(marks))}catch(e){}};
+function applyMarks(d){
+  const byId=new Map(d.players.map((r)=>[String(r.id),r]));
+  const known=new Set(d.picks.map((p)=>String(p.id)));
+  const extra=marks.filter((m)=>!known.has(String(m.id)));
+  for(const m of extra){const r=byId.get(String(m.id));if(r)r.available=false}
+  const picks=[...d.picks,...extra.map((m,i)=>({overall:d.picks.length+i+1,player:(byId.get(String(m.id))||{}).name||"?",team:m.mine?d.team:"",id:m.id,mine:m.mine}))];
+  const done=picks.length, next=d.my_upcoming.find((n)=>n>done)||null;
+  return {...d,picks,my_picks:[...d.my_picks,...picks.filter((p)=>p.mine&&!d.my_picks.some((q)=>q.id===p.id))],next_overall:done+1,
+    on_the_clock:(d.order||[])[done]||d.on_the_clock,my_next:next,picks_until_mine:next?next-done-1:null};
+}
 function draw(){
-  const d=D, pos=$("pos"), seen=new Set([...pos.options].map((o)=>o.value));
+  const d=applyMarks(D), pos=$("pos"), seen=new Set([...pos.options].map((o)=>o.value));
   for(const p of [...new Set(d.players.flatMap((r)=>r.slots))].sort())if(!seen.has(p))pos.add(new Option(p,p));
   $("clock").textContent=d.on_the_clock?`Pick ${d.next_overall}: ${d.on_the_clock}`:"Draft not started / finished";
   const now=!!d.my_next&&d.picks_until_mine===0;
@@ -180,7 +204,7 @@ function draw(){
   const top=Math.max(...d.players.map((r)=>r.value),1);
   $("t").tHead.innerHTML="<tr>"+COLS.map(([k,l])=>`<th scope="col"${k===sortKey?` aria-sort="${dir<0?"descending":"ascending"}"`:""}><button type="button" data-k="${k}">${l}${k===sortKey?`<span class="arr" aria-hidden="true">${dir<0?"&#9660;":"&#9650;"}</span>`:""}</button></th>`).join("")+"</tr>";
   if(refocus){const b=$("t").tHead.querySelector(`[data-k="${CSS.escape(refocus)}"]`);if(b)b.focus();refocus=null}
-  $("t").tBodies[0].innerHTML=rows.length?rows.slice(0,250).map((r)=>`<tr class="${r.available?"":"gone"}" title="${esc(r.outlook)}">
+  $("t").tBodies[0].innerHTML=rows.length?rows.slice(0,250).map((r)=>`<tr data-id="${r.id}" class="${r.available?"":"gone"}" title="${esc(r.outlook)}">
     <td>${r.rank}</td><td><div class="nm">${esc(r.name)}</div><div class="sub">${esc(r.team)}${r.owned?` &middot; ${r.owned}% owned`:""}</div>${(r.injury||r.flags.length)?`<div class="tags">${r.injury?`<span class="tag inj">${esc(r.injury)}</span>`:""}${r.flags.map((f)=>`<span class="tag flag">${esc(f)}</span>`).join("")}</div>`:""}</td>
     <td>${esc(r.pos)}</td><td><span class="vc">${r.value}<span class="bar" style="width:${Math.max(0,r.value/top*48)}px"></span></span></td>
     `+COLS.slice(4).map(([k])=>`<td${k==="gap"&&r.gap>=5?' class="pos-g"':k==="gap"&&r.gap<=-5?' class="neg-g"':""}>${get(r,k)??""}</td>`).join("")+"</tr>").join(""):`<tr><td class="empty" colspan="${COLS.length}">No players match these filters.</td></tr>`;
@@ -190,6 +214,29 @@ function draw(){
 }
 $("t").tHead.addEventListener("click",(e)=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;dir=k===sortKey?-dir:(k==="name"||k==="pos"||k==="rank"||k==="adp"?1:-1);sortKey=k;refocus=k;draw()});
 for(const id of ["q","pos","hide","gems"])$(id).addEventListener("input",()=>D&&draw());
-$("go").onclick=load;$("league").onchange=()=>{D=null;load()};
+$("t").tBodies[0].addEventListener("click",(e)=>{
+  const tr=e.target.closest("tr[data-id]");if(!tr)return;const id=tr.dataset.id,i=marks.findIndex((m)=>String(m.id)===id);
+  if(i>=0)marks.splice(i,1);else marks.push({id:Number(id),mine:e.shiftKey});saveMarks();draw()});
+$("undo").onclick=()=>{marks.pop();saveMarks();draw()};
+// Pasted draft-room text: every player name found in it is marked drafted (order doesn't matter, only the count).
+function markFromText(text){
+  const low=text.toLowerCase().replace(/[.’']/g,""), found=[];
+  for(const r of D.players){
+    const nm=r.name.toLowerCase().replace(/[.’']/g,"");
+    const i=low.indexOf(nm);
+    if(i>=0)found.push([i,r]);
+  }
+  found.sort((x,y)=>x[0]-y[0]);
+  let added=0;
+  for(const [,r] of found)if(!marks.some((m)=>m.id===r.id)){marks.push({id:r.id,mine:false});added++}
+  if(!added)for(const part of text.split(/[,\n]/).map((x)=>x.trim().toLowerCase()).filter(Boolean)){
+    const r=D.players.find((x)=>x.name.toLowerCase().includes(part));
+    if(r&&!marks.some((m)=>m.id===r.id)){marks.push({id:r.id,mine:false});added++}}
+  saveMarks();draw();return added;
+}
+const bulk=$("bulk"), say=(n)=>{bulk.value="";bulk.placeholder=n?`Marked ${n} drafted. Paste again any time to add more.`:"Didn't recognise any player names in that. Try copying the draft room's pick list again."};
+bulk.addEventListener("paste",(e)=>{if(!D)return;e.preventDefault();say(markFromText((e.clipboardData||window.clipboardData).getData("text")))});
+bulk.addEventListener("keydown",(e)=>{if(e.key==="Enter"&&D)say(markFromText(bulk.value))});
+$("go").onclick=load;$("league").onchange=()=>{D=null;try{marks=JSON.parse(localStorage.getItem(mkey())||"[]")}catch(e){marks=[]}load()};
 setInterval(()=>{if($("auto").checked)load()},15000);load();
 </script></body></html>

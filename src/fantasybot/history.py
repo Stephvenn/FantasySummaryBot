@@ -18,6 +18,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .analysis.insights import records_watch, season_efficiency
 from .net import write_json_atomic
 
 REPORT_ORDER = {"draft": 0, "preview": 1, "recap": 2}
@@ -87,7 +88,7 @@ class HistoryStore:
         out.sort(key=lambda r: sort_key(r["report"], r.get("week")))
         return out
 
-    def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2) -> dict:
+    def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2, facts: dict | None = None) -> dict:
         """History the AI sees: trends from earlier weeks plus the most recent posts."""
         before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week")) < sort_key(report, week)]
         if not before:
@@ -127,6 +128,17 @@ class HistoryStore:
                     for o in (last.get("facts") or {}).get("outlook", [])
                 },
             }
+
+        if report == "recap" and facts:
+            if facts.get("lineup_efficiency_this_week"):
+                earlier = [(r.get("facts") or {}).get("lineup_efficiency_this_week") for r in before if r["report"] == "recap"]
+                ctx["season_lineup_efficiency"] = season_efficiency([e for e in earlier if e], facts["lineup_efficiency_this_week"])
+            if facts.get("awards"):
+                past = [dict(r, season=season) for r in before if r["report"] == "recap"]
+                for old in self.seasons(league):
+                    if old != season:
+                        past += [dict(r, season=old) for r in self.records(league, old) if r["report"] == "recap"]
+                ctx["records_watch"] = records_watch(past, facts["awards"])
 
         written = [r for r in before if r.get("message")][-previous_posts:] if previous_posts else []
         if written:

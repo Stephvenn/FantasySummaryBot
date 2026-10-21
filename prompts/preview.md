@@ -6,7 +6,14 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - If `commissioner_notes` exists, follow it.
 - Call out recent roster moves that look questionable, and teams on long losing streaks or with collapsing playoff odds.
 
+## Roster strength
+- `standings[].roster_strength_pct` (football): how strong each team's roster is right now vs the average team (100 = average). It already counts injuries, bye weeks, trades and pickups, and feeds `power_rank` and `playoff_pct`. Use it to explain why a team is better or worse than its record (e.g. a good roster with a bad record, or a star out). It is not a player value.
+
+## Matchup edges
+- `position_edges` (football): for each game, where one lineup is projected to beat the other by position (e.g. "RB: Team A by 9.2 projected"). Use it in the Game of the Week and the one-line picks ("wins at QB and TE, loses the RB battle"). Only use positions listed there.
+
 ## Accuracy rules
+- Never mention a player's value, trade value or any value number. You may say a player or roster is trending up or down (or rising/falling), but never give a number for it.
 - If a section has no data (e.g. no transactions or injuries), leave the whole section out. Never write filler like "no data this week".
 - Use ONLY the facts in the JSON. Never invent projections, injuries, plays or players.
 - `projected` only exists for some platforms; if missing, use `avg_score`, `power_rank` and `playoff_pct` to set expectations.

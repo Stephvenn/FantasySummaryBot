@@ -16,6 +16,13 @@ from ..models import LeagueInfo, Matchup, Team
 from .weekly import scores_by_team, top_half
 
 
+# How much of a team's expected score comes from its current roster rather than its past scores.
+# Chosen on this season's finished weeks: 25-50% predicted weekly scores best, and a roster-only
+# estimate was worse than the blend (weekly scores are noisy, so history still matters).
+ROSTER_WEIGHT = 0.4
+ROSTER_MISS = 0.06  # sd of the roster estimate's error, as a share of the average team score
+
+
 def playoff_odds(
     info: LeagueInfo,
     teams: list[Team],
@@ -24,8 +31,14 @@ def playoff_odds(
     sims: int = 10_000,
     seed: int | None = 42,
     strength: dict[str, float] | None = None,
+    roster: dict[str, dict[int, float]] | None = None,
+    roster_weight: float = ROSTER_WEIGHT,
 ) -> list[dict]:
-    """`strength` scales a team's expected score in remaining games (e.g. 1.05 = 5% better after a trade)."""
+    """`strength` scales a team's expected score in remaining games (e.g. 1.05 = 5% better after a trade).
+
+    `roster` (analysis/strength.py): each team's current-roster strength per remaining week, as a
+    ratio to the average team (injuries and byes included). It is blended with the team's scoring
+    history, `roster_weight` of the way."""
     rng = random.Random(seed)
     history = scores_by_team(schedule, through_week)
 
@@ -45,6 +58,7 @@ def playoff_odds(
         level_sd = league_sd / ((n + 4) ** 0.5)
         dist[t.id] = (mu, sd, level_sd)
 
+    blend = roster_weight if roster and all(t.id in roster for t in teams) else 0.0
     base = {t.id: (t.wins + 0.5 * t.ties, t.points_for) for t in teams}
     made = defaultdict(int)
     top_seed = defaultdict(int)
@@ -58,8 +72,11 @@ def playoff_odds(
     for _ in range(sims):
         wins = {tid: w for tid, (w, _) in base.items()}
         pf = {tid: p for tid, (_, p) in base.items()}
-        level = {tid: rng.gauss(mu, lsd) for tid, (mu, _, lsd) in dist.items()}
-        for games in by_week.values():
+        level = {tid: rng.gauss(mu, lsd * (1 - blend)) for tid, (mu, _, lsd) in dist.items()}
+        # How far off the roster estimate is for each team this simulation (it's a model, not a sure thing).
+        miss = {tid: rng.gauss(0, ROSTER_MISS * league_avg) for tid in dist} if blend else {}
+        for week, games in by_week.items():
+            mean_for = (lambda tid: (1 - blend) * level[tid] + blend * (league_avg * roster[tid].get(week, 1.0) + miss[tid])) if blend else (lambda tid: level[tid])
             week_scores = {}
             for a, b in games:
                 if info.scoring == "categories":
@@ -67,8 +84,8 @@ def playoff_odds(
                     pa = (base[a][0] + 1) / (base[a][0] + base[b][0] + 2)
                     wins[a if rng.random() < pa else b] += 1
                     continue
-                sa = rng.gauss(level[a], dist[a][1])
-                sb = rng.gauss(level[b], dist[b][1])
+                sa = rng.gauss(mean_for(a), dist[a][1])
+                sb = rng.gauss(mean_for(b), dist[b][1])
                 pf[a] += sa
                 pf[b] += sb
                 wins[a if sa > sb else b] += 1

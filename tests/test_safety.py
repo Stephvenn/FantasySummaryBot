@@ -248,3 +248,18 @@ def test_backfill_missing_webhook_fails_before_any_api_calls(cli_main, monkeypat
     monkeypatch.setattr(cli, "make_provider", lambda lg: pytest.fail("should not fetch"))
     with pytest.raises(SystemExit):
         cli_main("--backfill", "--no-llm")
+
+
+def test_test_mode_never_uses_a_league_webhook(cfg, monkeypatch):
+    lg = cfg.leagues[0]
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/real-league")
+    monkeypatch.setenv("DISCORD_WEBHOOK_PERSONAL", "https://discord.com/api/webhooks/2/personal")
+    assert lg.webhook_url("recap").endswith("real-league")
+    monkeypatch.setenv("FANTASYBOT_TEST", "1")
+    assert lg.webhook_url("recap").endswith("personal")  # no test webhook: your personal one, never the league's
+    monkeypatch.delenv("DISCORD_WEBHOOK_PERSONAL")
+    assert lg.webhook_url("recap") is None
+    monkeypatch.setenv("DISCORD_WEBHOOK_PERSONAL", "https://discord.com/api/webhooks/2/personal")
+    monkeypatch.setenv("DISCORD_WEBHOOK_TEST", "https://discord.com/api/webhooks/3/test")
+    assert lg.webhook_url("recap").endswith("/test") and lg.webhook_url("dynasty").endswith("/test")
+    assert lg.webhook_url("personal").endswith("personal")  # the private briefing keeps its own webhook

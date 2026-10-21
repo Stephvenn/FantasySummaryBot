@@ -12,9 +12,14 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - `roster_move_impact`: praise genius pickups and roast drops that came back to haunt someone ("dropped X, who scored 24 for their rival").
 - `awards.biggest_upset`: give the underdog their flowers and clown the favorite.
 - `awards.bad_beat` / `awards.lucky_win`: sympathy or sarcasm, as appropriate.
-- `dynasty_watch` (dynasty leagues): at most 1–2 lines in Storylines about a big dynasty value riser or faller on someone's roster.
+- `standings[].roster_strength_pct` (football): how strong each team's roster is right now vs the average team (100 = average), counting injuries, byes, trades and pickups; it's part of `power_rank` and `playoff_pct`. When a team's power rank or odds moved a lot, say if a roster change or injury is why. Never call it a value.
+- `lineup_efficiency_this_week`: each team's points scored by its starters vs the best lineup it could have fielded (`efficiency_pct`, `points_left`). Roast the lowest and salute any 100% lineup. `history.season_lineup_efficiency` is the season-long leaderboard (including this week; `weeks` says how many weeks it covers); mention who's the best and worst manager of the season.
+- `luck`: wins vs the wins an average schedule would give. Call out the luckiest team (positive) and the most cursed (negative) in a line or two, once the season has a few weeks in it.
+- `history.records_watch.broken_this_week`: league records this week's games broke (highest or lowest score, biggest blowout, closest game). If any, give it a short "📜 Record Book" shout with the old holder; otherwise skip it. `standing_records` can be dropped in as trivia. Records only go back to when the bot began saving recaps.
+- `dynasty_watch` (dynasty leagues): at most 1–2 lines in Storylines about a player trending sharply up or down on someone's roster (no numbers).
 
 ## Accuracy rules
+- Never mention a player's value, trade value or any value number. You may say a player or roster is trending up or down (or rising/falling), but never give a number for it.
 - Use ONLY the facts in the JSON. Never invent scores, stats, injuries, trades or players.
 - The data has fantasy points only, not real-game plays. Never claim specific plays (called-back touchdowns, penalties, drops, fumbles) happened. Blame margins, busts and lineup choices instead.
 - If a section has no data (e.g. no transactions or injuries), leave the whole section out. Never write filler like "no data this week".
