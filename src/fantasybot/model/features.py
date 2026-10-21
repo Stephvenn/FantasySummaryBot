@@ -131,11 +131,15 @@ def build_rows(target: int, history: dict[int, SeasonData], rosters: dict[str, d
             continue  # undrafted / late rookies: too noisy to model
         age = _age(info.get("birth", ""), target)
         last = past.get(target - 1)
+        listed = info.get("status", "") in ACTIVE or target < FIRST_STATUS_SEASON
+        depth = schedule_season.depth.get(pid, 3) if listed else 3
         x = {
             "pick": math.log(info.get("draft_pick") or 260),
-            # Going into the season: starter (1), backup (2), deeper or unlisted (3).
-            "depth": float(min(schedule_season.depth.get(pid, 3), 3)) if schedule_season.depth else 2.0,
-            "starter": float(schedule_season.depth.get(pid) == 1),
+            # Going into the season: starter (1), backup (2), deeper or unlisted (3). Players not on the active roster count as
+            # unlisted in every season: charts through 2024 never list them, but the dated snapshots since 2025 do, and the model
+            # must see the same thing in training as it does live.
+            "depth": float(min(depth, 3)) if schedule_season.depth else 2.0,
+            "starter": float(depth == 1),
             "inactive": float(target >= FIRST_STATUS_SEASON and info.get("status", "") not in ACTIVE),
         }
         if not rookie:

@@ -197,6 +197,8 @@ Our own model of player value, built only from free, independent [nflverse](http
     - **Aging curves:** half fitted from real careers since 2010, half the typical published shapes. QBs peak around 26 and hold into their early 30s, RBs drop sharply after 28, and WRs and TEs peak around 27. The blend predicted future production as well as either curve alone, and fixed an artifact in the fitted QB curve.
     - **Calibration:** each future season is scaled by how much of their projection players like him actually delivered, measured at the same point in the season. Veterans' futures fade faster than projected (lost jobs, injuries). Rookies beat their projections for two years.
     - **Why it matters:** using one discount for everyone undervalued rookies about 1.7× relative to veterans.
+    - **Checked out of sample:** factors fitted on early seasons and scored on later ones cut the error in four-season value from about 150 to 124 points and removed a 62-point over-projection. Adding position-specific factors gave no further gain, so they aren't used.
+    - **Uncertainty by position:** how far points per game miss the projection is measured per position (QB 3.6, RB 3.9, WR 3.4, TE 2.9), and games played miss by about 4 games whatever the expectation.
   - **Rookie picks:** the average value of this year's rookies around that slot, in the order they'd have been drafted (no hindsight).
   - **Scale:** the league's best player is 10,000.
 
@@ -206,18 +208,22 @@ It predicts each player's season as points per game × games played, using only 
 - **Week-1 depth chart:** starter or backup. This is the strongest input.
 - **Week-1 roster status:** injured reserve, PUP, released or practice squad. It's used only for games played.
 - **Profile:** age vs. the position's prime, and draft pick.
-- **Situation:** a new team, and the week-1 Vegas implied total.
+- **Situation:** a new team.
 
-Rookies get their own model: draft pick, Vegas total, depth chart.
+Rookies get their own model, with a lighter penalty because it rests on far fewer players: draft pick and depth chart. A player who isn't on the active roster always counts as "not on the depth chart", so old charts and the newer dated snapshots mean the same thing.
+
+The model uses no betting-market data. A version with the team's Vegas total scored the same, so it was dropped.
 
 **How well it works.** The backtest walks forward: each season is predicted using only earlier seasons. Inputs were chosen on 2016–2022, and 2023–2025 is the holdout. Scores are rank correlations (1 = perfect order), and the headline group is **draftable players**: the top 32 QB / 64 RB / 80 WR / 32 TE by last season's points, plus top-64 rookies, chosen from preseason information only. The **fair baseline** repeats last season, but knows the same roster statuses and draft picks the model does.
 
-| 2023–2025 holdout | Model | Fair baseline | Repeat last season |
-|---|---|---|---|
-| Draftable players | **0.629** | 0.504 | 0.415 |
-| On the active roster at week 1 | **0.763** | 0.707 | 0.680 |
-| All relevant players (includes easy-to-rank cut and IR players) | **0.821** | 0.772 | 0.707 |
-| Points-per-game error | **2.63** | 3.02 | 3.11 |
+| 2023–2025 holdout | Model | Plain regression | Fair baseline | Repeat last season |
+|---|---|---|---|---|
+| Draftable players | **0.641** | 0.592 | 0.504 | 0.415 |
+| On the active roster at week 1 | **0.765** | 0.742 | 0.707 | 0.680 |
+| All relevant players (includes easy-to-rank cut and IR players) | **0.824** | 0.807 | 0.772 | 0.707 |
+| Points-per-game error | **2.62** | 2.72 | 3.02 | 3.11 |
+
+**Plain regression** is a stripped-down version of the model: last season's and 3-year points per game, games played, age, draft pick and roster status, but no depth chart, no elite-production curve and no team change. Much of the gain over the fair baseline is just sensible regression to the mean, so this is the fairer bar. The full model still beats it by 0.06 in both the tuning seasons and the holdout (standard error about 0.01), so the extra inputs do earn their place. The backtest prints the tuning seasons (2016–2022) and the holdout separately, with errors across seasons.
 
 The model beat the fair baseline in every season from 2016 to 2025. An independent audit found no leakage:
 - the depth charts and roster statuses are pre-kickoff snapshots;
@@ -238,6 +244,7 @@ Most of the remaining error is games played: new injuries and lost jobs.
 .venv/bin/python -m fantasybot.model.backtest            # PPR; --rec 0.5 for half PPR
 .venv/bin/python -m fantasybot.model.backtest --ablate   # what each input adds
 .venv/bin/python -m fantasybot.model.backtest --inseason # tune in-season blending
+.venv/bin/python -m fantasybot.model.backtest --calibration # check the dynasty factors on seasons held out of the fit
 ```
 
 The data downloads once into `.cache/`.

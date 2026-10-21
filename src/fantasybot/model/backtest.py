@@ -137,6 +137,11 @@ def load(seasons: range, rec: float, cache: DiskCache) -> tuple[dict[int, Season
     return data, rosters
 
 
+TUNING_LAST = 2022  # features were chosen on 2016-2022; later seasons are the holdout
+# A plainly regressed model (last-season and 3-year ppg, games, age, draft pick, roster status): no depth chart, no curve term,
+# no team change. The full model's gain over THIS is what the extra features really buy; the "fair baseline" has no regression at all.
+LEAN_DROP = ("ppg3_sq", "team_change", "depth", "starter")
+
 FEATURE_GROUPS = {
     "depth chart (starter or backup)": ("depth", "starter"),
     "roster status (reserve, released, practice squad)": ("inactive",),
@@ -161,7 +166,8 @@ def run(first: int, last: int, rec: float, cache: DiskCache, drop: tuple[str, ..
     for s in range(first, last + 1):
         train = [r for y, rows in rows_by_season.items() if y < s for r in rows]
         model = Projector(drop=drop).fit(train)
-        methods = {"model": model.project, **baselines(train)}
+        lean = Projector(drop=drop + tuple(f for f in LEAN_DROP if f not in drop)).fit(train)
+        methods = {"model": model.project, "lean regression": lean.project, **baselines(train)}
         results[s] = evaluate(rows_by_season[s], methods)
     return {"results": results, "model": model, "rows": rows_by_season}
 
@@ -222,6 +228,54 @@ def report(results: dict) -> str:
     lines.append(f"{'':14}" + "".join(f"{s:>7}" for s in results))
     for m in methods:
         lines.append(f"{m:14}" + "".join(f"{mean(results[s][m][p]['draftable'] for p in POSITIONS):7.3f}" for s in results))
+    lines += _periods(results)
+    return "\n".join(lines)
+
+
+def _paired(results: dict, seasons: list[int], a: str, b: str) -> tuple[float, float]:
+    """Mean and standard error of (a - b) draftable rank correlation across seasons."""
+    diffs = [mean(results[s][a][p]["draftable"] - results[s][b][p]["draftable"] for p in POSITIONS) for s in seasons]
+    if len(diffs) < 2:
+        return (diffs[0] if diffs else 0.0), 0.0
+    m = mean(diffs)
+    return m, (sum((d - m) ** 2 for d in diffs) / (len(diffs) - 1)) ** 0.5 / len(diffs) ** 0.5
+
+
+def _periods(results: dict) -> list[str]:
+    """Draftable rank corr for the tuning seasons and the untouched holdout, reported separately."""
+    spans = {"tuning": [s for s in results if s <= TUNING_LAST], "holdout": [s for s in results if s > TUNING_LAST]}
+    spans = {k: v for k, v in spans.items() if v}
+    methods = list(next(iter(results.values())))
+    lines = ["\ndraftable rank corr (all positions), tuning seasons (2016-2022) and holdout (2023+) reported separately"]
+    lines.append(f"{'':48}" + "".join(f"{k + ' ' + str(len(v)) + 'y':>16}" for k, v in spans.items()))
+    for m in methods:
+        lines.append(f"{m:48}" + "".join(f"{mean(mean(results[s][m][p]['draftable'] for p in POSITIONS) for s in v):16.3f}" for v in spans.values()))
+    for a, b in (("model", "fair baseline"), ("model", "lean regression"), ("lean regression", "fair baseline")):
+        if a in methods and b in methods:
+            cells = "".join(f"{'%+.3f +/- %.3f' % _paired(results, v, a, b):>16}" for v in spans.values())
+            lines.append(f"gain: {a} over {b}".ljust(48) + cells)
+    lines.append("(gains are mean +/- standard error over seasons, paired by season)")
+    return lines
+
+
+def calibration_check(rec: float, cache: DiskCache) -> str:
+    """Dynasty value factors fitted on early start seasons and scored on later ones: error of the projected four-season
+    points above replacement with no factors, with age-group factors, and with age-and-position factors."""
+    from .value import YEARS, calibration_cells, current_season, fit_factors
+
+    cells = calibration_cells(rec, cache, current_season() - 1, 6)
+    lines = ["Four-season points above replacement: error on start seasons held out of the factor fit (RMSE / bias, projected - actual)"]
+    for split in (2018, 2019, 2020):
+        train, test = [c for c in cells if c["start"] < split], [c for c in cells if c["start"] >= split]
+        by_age, by_pos = fit_factors(train, False), fit_factors(train, True)
+        row = []
+        for name, f in (("none", None), ("age", by_age), ("age+position", by_pos)):
+            errs = []
+            for c in test:
+                fs = ([1.0] * (YEARS + 1) if f is None else f.get(f"{c['group']}|{c['pos']}") or f.get(c["group"]) or [1.0] * (YEARS + 1))
+                errs.append(sum(a * b for a, b in zip(fs[1:], c["projected"][1:])) - sum(c["actual"][1:]))
+            row.append(f"{name}: {mean(e * e for e in errs) ** 0.5:4.0f} / {mean(errs):+4.0f}")
+        lines.append(f"  fit before {split} ({len(train)} player-seasons), test on {len(test)}:  " + "   ".join(row))
     return "\n".join(lines)
 
 
@@ -235,8 +289,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--to", dest="last", type=int, default=2025)
     p.add_argument("--rec", type=float, default=1.0, help="points per reception (1 = PPR)")
     p.add_argument("--ablate", action="store_true", help="also re-run without each feature group, to see what helps")
+    p.add_argument("--calibration", action="store_true", help="check the dynasty calibration factors on seasons held out of the fit")
     p.add_argument("--inseason", action="store_true", help="tune how actual scoring is blended in during the season")
     args = p.parse_args(argv)
+    if args.calibration:
+        print(calibration_check(args.rec, DiskCache()))
+        return
     if args.inseason:
         res = inseason(args.first, args.last, args.rec, DiskCache())
         weeks = sorted({w for w, _, _ in res})

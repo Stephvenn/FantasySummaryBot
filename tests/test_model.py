@@ -50,7 +50,7 @@ def test_features_use_only_the_past_and_spot_changes():
     rows = {r.id: r for r in build_rows(2025, {2024: prev}, rosters, target)}
     assert rows["wr1"].x["ppg1"] == 20 and rows["wr1"].x["team_change"] == 0
     assert rows["wr2"].x["team_change"] == 1.0
-    assert rows["wr1"].x["starter"] == 1.0 and rows["wr2"].x["depth"] == 2.0
+    assert rows["wr1"].x["starter"] == 1.0 and rows["wr2"].x["depth"] == 3.0  # on IR: counts as unlisted even if a snapshot lists him
     assert rows["wr1"].x["inactive"] == 0.0 and rows["wr2"].x["inactive"] == 1.0
     assert rows["wr1"].ppg is None  # outcomes are only attached separately, for past seasons
 
@@ -119,3 +119,43 @@ def test_wins_above_replacement():
     assert wins_above_replacement(5 * 17, 17, 20) > one  # the same points mean more in a low-variance league
     assert abs(margin_sd([100, 120, 80, 110, 90, 130, 70, 100]) - 20 * 2 ** 0.5) < 1e-9  # weekly sd 20 -> margin sd 28.3
     assert margin_sd([100]) == 25.0 * 2 ** 0.5  # too few games: a typical spread
+
+
+def test_uncertainty_differs_by_position_and_games_miss_is_not_a_share():
+    from fantasybot.model.value import _sd
+
+    assert _sd(12, 14, 0, "RB") > _sd(12, 14, 0, "WR") > _sd(12, 14, 0, "TE")  # RB points per game miss most, TE least
+    full = _sd(14, 17, 0, "QB")
+    short = _sd(14, 4, 0, "QB")
+    # A player expected to play 4 games is still uncertain by at least 2 games' worth, not 0.3 x 4.
+    assert short > ((3.6 * 4) ** 2 + (14 * 2.0) ** 2) ** 0.5 - 1e-6 and short < full
+
+
+def test_calibration_factors_shrink_small_position_cells_and_are_capped():
+    from fantasybot.model.value import MAX_FACTOR, YEARS, fit_factors
+
+    big = [{"group": "rookie", "pos": "WR", "projected": [100.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(200)]
+    few = [{"group": "rookie", "pos": "QB", "projected": [10.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(3)]
+    f = fit_factors(big + few, by_position=True)
+    assert f["rookie"][1] <= MAX_FACTOR and max(f["rookie"]) <= MAX_FACTOR  # the pooled factor is capped
+    assert f["rookie|QB"][1] < f["rookie"][1] or f["rookie|QB"][1] == MAX_FACTOR  # three QBs barely move it from the pooled value
+    assert "rookie|QB" not in fit_factors(big + few, by_position=False)
+
+
+def test_rookie_models_use_a_lighter_penalty_than_veteran_ones():
+    from fantasybot.model.fit import Projector
+
+    p = Projector()
+    assert p.rookie_alpha < p.alpha
+    assert Projector(drop=("pick",)).rookie_alpha == p.rookie_alpha
+
+
+def test_depth_counts_as_unlisted_for_players_not_on_the_active_roster():
+    from fantasybot.model.features import build_rows
+
+    games = [_game(2024, w, "A", "B") for w in range(1, 5)] + [_game(2025, 1, "A", "B")]
+    prev = SeasonData(2024, [_week("wr1", w, "A", "B", pts=15, rec=5, targets=8) for w in range(1, 5)], games, rec=1.0)
+    rosters = {"wr1": {"team": "A", "pos": "WR", "name": "wr1", "birth": "1999-01-01", "years_exp": 3, "status": "RES"}}
+    target = SeasonData(2025, [], games, rec=1.0, depth={"wr1": 1})  # a dated snapshot that still lists him as the starter
+    row = build_rows(2025, {2024: prev}, rosters, target)[0]
+    assert row.x["depth"] == 3.0 and row.x["starter"] == 0.0 and row.x["inactive"] == 1.0

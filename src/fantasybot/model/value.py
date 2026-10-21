@@ -35,13 +35,18 @@ SCALE = 10_000
 YEARS = 4  # future seasons counted in dynasty value (the calibration data covers this season + 4)
 FALLBACK_FADE = 0.75  # per future season, only if there's no calibration data yet
 AGE_GROUPS = ((0, "rookie"), (24, "24 and under"), (28, "25-28"), (99, "29 and up"))
-# Projection uncertainty, from the backtest: points-per-game misses average about 2.6, i.e. a
-# standard deviation of about 3.3 (x1.25 for normal errors); games played is uncertain by about
-# 30% of a season; and each season further out is less certain still.
-PPG_SD = 3.3
-GAMES_SD = 0.3
+# Projection uncertainty, measured on the walk-forward backtest (draftable players, 2016-2025): how far actual
+# points per game landed from the projection by position (the spread is smaller for TE, larger for RB), and games
+# played, which misses by about 4 games whatever the expectation (a share of the expected games understates it for
+# players expected to miss time). Each season further out is less certain still.
+PPG_SD = {"QB": 3.6, "RB": 3.9, "WR": 3.4, "TE": 2.9}
+DEFAULT_PPG_SD = 3.4
+GAMES_SD = 0.3  # of the expected games, for short stretches (rest of the season)...
+GAMES_SD_FLOOR, GAMES_SD_CAP = 2.0, 4.0  # ...but never under 2 games or over 4
 YEAR_SD_GROWTH = 0.35
 MIN_PAIRS = 30
+MAX_FACTOR = 1.5  # calibration factors never mark a group up by more than this
+SHRINK_PLAYERS = 40  # a position's factor counts as much as the pooled age group's once it has this many player-seasons
 OLDER, OLDER_FROM = -1, -2  # age-curve keys: the pooled rate past the data, and the age it starts at
 PICK_ROUNDS = 5
 TIER_POSITION = {"Early": 1 / 6, "Mid": 1 / 2, "Late": 5 / 6}  # where in the round a tiered pick lands
@@ -171,9 +176,10 @@ def expected_above(mean: float, sd: float, replacement_level: float) -> float:
     return (mean - replacement_level) * 0.5 * (1 + math.erf(d / math.sqrt(2))) + sd * math.exp(-d * d / 2) / math.sqrt(2 * math.pi)
 
 
-def _sd(ppg: float, games: float, years_out: int = 0) -> float:
+def _sd(ppg: float, games: float, years_out: int = 0, pos: str | None = None) -> float:
     """Spread of a season total from per-game and availability uncertainty."""
-    return math.hypot(PPG_SD * games, ppg * GAMES_SD * games) * (1 + YEAR_SD_GROWTH * years_out)
+    games_sd = min(GAMES_SD_CAP, max(GAMES_SD * games, GAMES_SD_FLOOR))
+    return math.hypot(PPG_SD.get(pos, DEFAULT_PPG_SD) * games, ppg * games_sd) * (1 + YEAR_SD_GROWTH * years_out)
 
 
 def age_group(rookie: bool, age: float | None) -> str:
@@ -187,12 +193,13 @@ def _future_surplus(pos: str, age: float | None, ppg: float, games: float, this_
     yearly, total = [this_season], ppg * games
     for y in range(1, YEARS + 1):
         total *= _curve(curves, pos, (age or 0) + y - 1) if age else 1.0
-        yearly.append(expected_above(total, _sd(total / max(games, 1), games, y), repl.get(pos, 0.0)))
+        yearly.append(expected_above(total, _sd(total / max(games, 1), games, y, pos), repl.get(pos, 0.0)))
     return yearly
 
 
-def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, teams: int = 12) -> dict[str, list[float]]:
-    """Delivered / projected points above replacement, by age group and years out, over every past
+def calibration_cells(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, teams: int = 12) -> list[dict]:
+    """One record per past player-season: his group, position, start season, the points above replacement projected
+    for this season and the next YEARS (`projected`), and what he actually delivered (`actual`). Delivered / projected points above replacement, by age group and years out, over every past
     start season whose next YEARS+1 seasons are complete. Each start season is projected exactly as
     now: the model trained, and the age curves fitted, on earlier seasons only, and after the same
     number of weeks (`weeks_in`) with those games blended in, so a player's hot start isn't
@@ -210,7 +217,7 @@ def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, team
         rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
         attach_outcomes(rows, data[s])
         rows_by[s] = rows
-    sums: dict[str, list[list[float]]] = defaultdict(lambda: [[0.0, 0.0] for _ in range(YEARS + 1)])
+    cells = []
     for start in range(TRAIN_FROM + 1, last - YEARS + 1):
         model = Projector().fit([r for y, rows in rows_by.items() if y < start for r in rows])
         curves = age_curves(rec, cache, start - 1)
@@ -231,14 +238,45 @@ def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, team
         actual_repl = {s: replacement([{"pos": ln.pos, "pts": ln.pts} for ln in data[s].lines.values()], "pts", info, teams)
                        for s in range(start, start + YEARS + 1)}
         for p in proj:
-            first = expected_above(p["now"], _sd(p["ppg"], p["games"]), repl[p["pos"]])
+            first = expected_above(p["now"], _sd(p["ppg"], p["games"], 0, p["pos"]), repl[p["pos"]])
             yearly = _future_surplus(p["pos"], p["age"], p["rate"], p["active"], first, repl, curves)
-            group = sums[age_group(p["rookie"], p["age"])]
-            for y, projected in enumerate(yearly):
-                ln = data[start + y].lines.get(p["id"])
-                group[y][0] += projected
-                group[y][1] += max(0.0, (ln.pts if ln else 0.0) - actual_repl[start + y].get(p["pos"], 0.0))
-    return {g: [d / pr if pr else 1.0 for pr, d in years] for g, years in sums.items()}
+            actual = [max(0.0, ((data[start + y].lines.get(p["id"])).pts if data[start + y].lines.get(p["id"]) else 0.0)
+                          - actual_repl[start + y].get(p["pos"], 0.0)) for y in range(YEARS + 1)]
+            cells.append({"start": start, "group": age_group(p["rookie"], p["age"]), "pos": p["pos"], "projected": yearly, "actual": actual})
+    return cells
+
+
+def fit_factors(cells: list[dict], by_position: bool = True) -> dict[str, list[float]]:
+    """Calibration factors (delivered / projected) by age group, and by age group and position."""
+    sums: dict[str, list[list[float]]] = defaultdict(lambda: [[0.0, 0.0] for _ in range(YEARS + 1)])
+    by_pos: dict[str, list[list[float]]] = defaultdict(lambda: [[0.0, 0.0] for _ in range(YEARS + 1)])
+    count: dict[str, int] = defaultdict(int)
+    for c in cells:
+        key = f"{c['group']}|{c['pos']}"
+        count[key] += 1
+        for table in (sums[c["group"]], by_pos[key]):
+            for y in range(YEARS + 1):
+                table[y][0] += c["projected"][y]
+                table[y][1] += c["actual"][y]
+    ratio = lambda years: [d / pr if pr else 1.0 for pr, d in years]  # noqa: E731
+    out = {g: [min(f, MAX_FACTOR) for f in ratio(years)] for g, years in sums.items()}
+    if not by_position:
+        return out
+    # By position too (a QB rookie and a WR rookie aren't alike), pulled toward the age group's pooled factor by how few
+    # players the cell rests on, and capped: a handful of big hits shouldn't mark a whole group up.
+    for key, years in by_pos.items():
+        w = count[key] / (count[key] + SHRINK_PLAYERS)
+        out[key] = [min(MAX_FACTOR, w * f + (1 - w) * g) for f, g in zip(ratio(years), out[key.split("|")[0]])]
+    return out
+
+
+def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, teams: int = 12) -> dict[str, list[float]]:
+    """Delivered / projected points above replacement, by age group and position, and years out, over every past start
+    season whose next YEARS+1 seasons are complete (see calibration_cells).
+
+    Age groups only: by-position factors were tried and did not help on seasons held out of the fit (same error,
+    `backtest --calibration`), so the simpler pooled factors stay."""
+    return fit_factors(calibration_cells(rec, cache, last, weeks_in, teams), by_position=False)
 
 
 def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict, calib: dict[str, list[float]],
@@ -255,9 +293,10 @@ def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict,
     full_repl = replacement(rows, "full", info, teams, rostered)
     out = []
     for p in rows:
-        ros_par = expected_above(p["rest_of_season"], _sd(p["ppg"], p["games_left"]), ros_repl.get(p["pos"], 0.0))
+        ros_par = expected_above(p["rest_of_season"], _sd(p["ppg"], p["games_left"], 0, p["pos"]), ros_repl.get(p["pos"], 0.0))
         yearly = _future_surplus(p["pos"], p["age"], p["future_rate"], p["full_games"], ros_par, full_repl, curves)
-        factors = calib.get(age_group(p["rookie"], p["age"])) or [FALLBACK_FADE ** y for y in range(YEARS + 1)]
+        name = age_group(p["rookie"], p["age"])
+        factors = calib.get(f"{name}|{p['pos']}") or calib.get(name) or [FALLBACK_FADE ** y for y in range(YEARS + 1)]
         # This season is already informed by his actual games, so only later seasons are calibrated.
         dynasty = ros_par + sum(f * v for f, v in zip(factors[1:], yearly[1:]))
         out.append({**p, "ros_par": ros_par, "dynasty_par": dynasty, "season": season, "next_par": yearly[1]})
@@ -269,11 +308,11 @@ def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = T
     players the league rosters at each position (see replacement)."""
     proj = projections(info.ppr, cache)
     season = current_season()
-    curves = cache.get_or_fetch(f"model-age-curves-v5-rec{info.ppr}", lambda: age_curves(info.ppr, cache, season - 1),
+    curves = cache.get_or_fetch(f"model-age-curves-v7-rec{info.ppr}", lambda: age_curves(info.ppr, cache, season - 1),
                                 max_age=7 * 24 * 3600)
     curves = {pos: {int(a): v for a, v in c.items()} for pos, c in curves.items()}  # JSON keys come back as strings
     weeks_in = max((p["games_played"] for p in proj), default=0)  # how far into the season we are
-    calib = cache.get_or_fetch(f"model-calibration-v5-rec{info.ppr}-wk{weeks_in}",
+    calib = cache.get_or_fetch(f"model-calibration-v9-rec{info.ppr}-wk{weeks_in}",
                                lambda: calibration(info.ppr, cache, season - 1, weeks_in), max_age=7 * 24 * 3600)
     vals = _season_values(proj, info, teams, curves, calib, rostered)
     top_ros = max((v["ros_par"] for v in vals), default=1) or 1
