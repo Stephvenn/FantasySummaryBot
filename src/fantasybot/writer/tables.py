@@ -12,7 +12,7 @@ import re
 import unicodedata
 from typing import Callable
 
-NAME_WIDTH = 12
+NAME_WIDTH = 11  # tables stay under ~38 columns: a phone in portrait shows about that many monospace characters before scrolling
 
 
 def _width(text: str) -> int:
@@ -55,23 +55,24 @@ def _odds(r: dict) -> str:
     """Playoff odds for the table: the clinch mark instead of a percentage once it's settled, and never a rounded-up certainty."""
     mark = STATUS_MARK.get(r.get("playoff_status"))
     if mark:
-        return mark.strip().rjust(5)
+        return mark.strip().rjust(4)
     pct = r.get("playoff_pct", 0) or 0
     if 99.5 <= pct < 100:
-        return ">99%".rjust(5)
+        return ">99%"
     if 0 < pct < 0.5:
-        return "<1%".rjust(5)
-    return f"{pct:.0f}%".rjust(5)
+        return "<1%".rjust(4)
+    return f"{pct:.0f}%".rjust(4)
 
 
 def standings_table(facts: dict) -> str:
     rows = facts.get("standings") or []
     with_odds = any("playoff_pct" in r for r in rows)
-    lines = [" # Team         Rec      PF Pwr" + ("   Odds" if with_odds else "")]
+    lines = [f"{'#':>2} {'Team':<{NAME_WIDTH}} {'Rec':>5} {'PF':>6} {'Pwr':>4}" + (" Odds" if with_odds else "")]
     for r in rows:
-        line = f"{r['rank']:>2} {_name(r['team'])} {r['record']:>5} {r['points_for']:>7.1f} {r.get('power_rank') or '':>2}{_move(r.get('power_change')):<3}"
+        power = f"{r.get('power_rank') or ''}{_move(r.get('power_change')).strip()}"
+        line = f"{r['rank']:>2} {_name(r['team'])} {r['record']:>5} {r['points_for']:>6.1f} {power:>4}"
         if with_odds:
-            line += _odds(r)
+            line += " " + _odds(r)
         elif STATUS_MARK.get(r.get("playoff_status")):
             line += STATUS_MARK[r["playoff_status"]]
         lines.append(line.rstrip())
@@ -85,7 +86,7 @@ def scoreboard_table(facts: dict) -> str:
             continue
         h, a = g["home"], g["away"]
         w, l = (h, a) if h["score"] >= a["score"] else (a, h)
-        lines.append(f"{_name(w['team'])} {w['score']:>6.1f} - {l['score']:<6.1f} {_fit(l['team'])}")
+        lines.append(f"{_name(w['team'])} {w['score']:>5.1f} - {l['score']:<5.1f} {_fit(l['team'], 9)}")
     return _block(lines)
 
 
@@ -93,17 +94,16 @@ def matchups_table(facts: dict) -> str:
     lines = []
     for g in facts.get("matchups") or facts.get("next_week_matchups") or []:
         h, a = g["home"], g["away"]
-        lines.append(f"{_name(h['team'])} {h['record']:>5}  vs  {a['record']:<5} {_fit(a['team'])}")
+        lines.append(f"{_name(h['team'])} {h['record']:>4} v {a['record']:<4} {_fit(a['team'], NAME_WIDTH)}")
     return _block(lines)
 
 
 def dynasty_table(facts: dict) -> str:
     rows = facts.get("outlook") or []
-    lines = [" # Team         Fut Now  Age Picks"]
+    lines = [f"{'#':>2} {'Team':<{NAME_WIDTH}} {'Fut':>3} {'Now':>3} {'Age':>4} {'Pk':>2}"]
     for r in rows:
-        age = f"{r['avg_age']:.1f}" if r.get("avg_age") else "  - "
-        picks = f"{r.get('pick_count', 0)}"
-        lines.append(f"{r['future_rank']:>2} {_name(r['team'])} {r['future_score']:>3} #{r['win_now_rank']:<2} {age:>4} {picks:>4}  {r['window'].split()[0]}")
+        age = f"{r['avg_age']:.1f}" if r.get("avg_age") else "-"
+        lines.append(f"{r['future_rank']:>2} {_name(r['team'])} {r['future_score']:>3} #{r['win_now_rank']:<2} {age:>4} {r.get('pick_count', 0):>2} {r['window'].split()[0]}")
     return _block(lines) if rows else ""
 
 
@@ -111,11 +111,11 @@ def luck_table(facts: dict) -> str:
     """Luck bars and strength of schedule for every team. Past / Next: how tough the schedule already faced and still to
     face is, ranked among the league (1 = toughest)."""
     rows = (facts.get("schedule_luck") or {}).get("teams") or []
-    lines = ["Team         Rec  Luck   Bar     Past Next"]
+    lines = [f"{'Team':<{NAME_WIDTH}} {'Rec':>4} {'Luck':>4} {'':7} {'Pst':>3} {'Nxt':>3}"]
     for r in rows:
         n = min(3, round(abs(r["luck"]) * 2))
         bar = ("░" * n).rjust(3) + "|" + ("█" * n if r["luck"] > 0 else "").ljust(3) if r["luck"] < 0 else "   |" + ("█" * n).ljust(3)
-        lines.append(f"{_name(r['team'])} {r['record']:>4} {r['luck']:>+5.1f} {bar} {r.get('faced_rank') or '':>4} {r.get('ahead_rank') or '':>4}".rstrip())
+        lines.append(f"{_name(r['team'])} {r['record']:>4} {r['luck']:>+4.1f} {bar} {r.get('faced_rank') or '':>3} {r.get('ahead_rank') or '':>3}".rstrip())
     return _block(lines) if rows else ""
 
 

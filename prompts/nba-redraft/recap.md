@@ -55,7 +55,7 @@ Use these sections with emoji headers, in this order, skipping any with no data:
 3. `## 🏆 Awards`: short bullets: high score, low score, player of the week, biggest upset, bad beat, lucky win, biggest bust.
 4. `## 🤡 Hall of Shame`: lineup blunders, games lost on the bench, drops that backfired.
    - If `fraud_alert` exists, add `## 🚨 Fraud Alert` right after the Awards section.
-5. `## 📰 Storylines`: 2–4 short storylines (who won it single-handedly, heartbreakers, streaks, risers and fallers, rivalries).
+5. `## 📰 Storylines`: 3–5 storylines (who won it single-handedly, heartbreakers, streaks, risers and fallers, rivalries). Put each storyline on its own line as a bullet starting with "- ", one or two sentences each, so it's easy to scan. Never merge storylines into one paragraph.
    - If `schedule_luck` exists, follow it with `## 🍀 Luck & Schedule`: `{{LUCK_TABLE}}`, then a few sentences using its fields.
 6. `## 🔁 Roster Moves`: analysis of the two to four most interesting moves, not a list of transactions. Use `transactions` and `roster_move_impact` (what the added players scored): praise pickups that paid off, roast drops that came back to haunt someone, and say what a FAAB bid cost when it is listed. There is no data on team needs or positions, so don't claim any. Group related moves, and skip bench churn. Don't read out adds and drops one by one.
 7. `## 🚑 Injury Watch`: injured starters to keep an eye on.

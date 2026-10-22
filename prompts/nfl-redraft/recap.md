@@ -57,7 +57,7 @@ Use these sections with emoji headers, in this order, skipping any with no data:
 3. `## 🏆 Awards`: short bullets: high score, low score, player of the week, biggest upset, bad beat, lucky win, biggest bust.
 4. `## 🤡 Hall of Shame`: lineup blunders, games lost on the bench, drops that backfired.
    - If `fraud_alert` exists, add `## 🚨 Fraud Alert` right after the Awards section.
-5. `## 📰 Storylines`: 2–4 short storylines (who won it single-handedly, heartbreakers, streaks, risers and fallers, rivalries).
+5. `## 📰 Storylines`: 3–5 storylines (who won it single-handedly, heartbreakers, streaks, risers and fallers, rivalries). Put each storyline on its own line as a bullet starting with "- ", one or two sentences each, so it's easy to scan. Never merge storylines into one paragraph.
    - If `schedule_luck` exists, follow it with `## 🍀 Luck & Schedule`: `{{LUCK_TABLE}}`, then a few sentences using its fields.
    - If `free_agent_heroes` exists, add `## 🕵️ The Wire Had Answers`: the obscure free agents who would have won it.
 6. `## 🔁 Roster Moves`: analysis of the two to four most interesting moves, not a list of transactions. Use `move_analysis` (each move with the team's needs and strengths, the players' positions, and FAAB spent) together with `roster_move_impact` (what the added players scored). For each move you cover, say what it means for this season: did it fill a need (`fills_a_need`), is it a real starter or just depth, was the FAAB bid big (`faab_spent`), and did it pay off. For trades, say what each side got and how it changes their lineup. There are no windows, ages or long-term plans in a redraft league. Group related moves, and skip bench churn and depth pickups that touch no need. Don't read out adds and drops one by one.

@@ -188,7 +188,7 @@ def test_tables_survive_hostile_names_and_never_round_up_certainty():
     assert ">99%" in table and "<1%" in table and "100%" not in table
     assert "✓" in table and "✗" in table
     body = table.split("\n")[1:-1]
-    assert max(_width(line) for line in body) <= 43
+    assert max(_width(line) for line in body) <= 38  # fits a phone in portrait
     games = [{"home": {"team": "A very long losing team name here", "score": 90.0}, "away": {"team": "Cats", "score": 100.0}, "winner": "away"}]
     assert "…" in scoreboard_table({"games": games})
     assert "{{SECRET}}" not in render_tables("x\n{{SECRET}}", {"standings": rows, "league": {}})
@@ -276,3 +276,30 @@ def test_filler_adverbs_are_stripped_but_tables_are_not():
 
     assert strip_filler("Quietly, they won. Ty Jerome quietly put up 79.") == "They won. Ty Jerome put up 79."
     assert strip_filler("They truly are good.\n```\ntruly in a table\n```") == "They are good.\n```\ntruly in a table\n```"
+
+
+def test_all_tables_fit_a_phone():
+    from fantasybot.writer.tables import _width, dynasty_table, luck_table, matchups_table, scoreboard_table, standings_table
+
+    names = ["San Antonio Spurs", "Trevor trevor lawrence Lawrence", "Welcome 2 the Loveland", "Huncho’s Henchmen", "T Etty Jr Believer", "Big Baller Club"]
+    rows = [{"rank": i, "team": n, "owner": "o", "record": "10-4", "points_for": 1234.5, "power_rank": i, "power_change": 2, "playoff_pct": 54.0,
+             "playoff_status": "clinched_top_seed" if i == 1 else None} for i, n in enumerate(names, 1)]
+    f = {"standings": rows,
+         "games": [{"home": {"team": names[0], "score": 142.6}, "away": {"team": names[1], "score": 91.2}, "winner": "home"}],
+         "matchups": [{"home": {"team": names[2], "record": "10-4"}, "away": {"team": names[3], "record": "4-10"}}],
+         "outlook": [{"team": n, "future_rank": i, "future_score": 90, "win_now_rank": i, "avg_age": 25.5, "pick_count": 12, "window": "🏆 Juggernaut"} for i, n in enumerate(names, 1)],
+         "schedule_luck": {"teams": [{"team": n, "record": "10-4", "luck": 1.5 - i, "faced_rank": i, "ahead_rank": 7 - i} for i, n in enumerate(names, 1)]}}
+    for table in (standings_table(f), scoreboard_table(f), matchups_table(f), dynasty_table(f), luck_table(f)):
+        lines = table.split("\n")[1:-1]
+        assert lines and max(_width(line) for line in lines) <= 40, (max(lines, key=_width), _width(max(lines, key=_width)))
+
+
+def test_long_paragraphs_are_split_for_phones_but_bullets_and_tables_are_not():
+    from fantasybot.writer.guards import split_long_paragraphs
+
+    long = " ".join(f"Sentence number {i} says a few words about the week." for i in range(14))
+    out = split_long_paragraphs(f"# Title\n\n{long}\n\n- {long}\n\n```\n{long}\n```")
+    parts = out.split("\n\n")
+    assert len(parts) >= 6 and all(len(p) < 420 for p in parts[1:5])
+    assert f"- {long}" in out and f"```\n{long}\n```" in out and out.startswith("# Title")
+    assert split_long_paragraphs("A short paragraph. Another one.") == "A short paragraph. Another one."

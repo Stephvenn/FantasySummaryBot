@@ -77,10 +77,12 @@ def test_tables_fill_placeholders_and_fit_on_a_phone(sleeper):
 
     facts = build_facts(sleeper, "recap")
     text = render_tables("Intro\n{{SCOREBOARD_TABLE}}\nMore", facts)
-    assert "{{" not in text and "Team 1        140.0 - 70.0" in text
+    import re
+
+    assert "{{" not in text and re.search(r"Team 1\s+140\.0 - 70\.0", text)
     assert "## 📊 Standings" in text  # standings appended even when the writer forgot it
     table_lines = [l for l in text.splitlines() if l and not l.startswith(("#", "Intro", "More", "```"))]
-    assert max(map(len, table_lines)) <= 44
+    assert max(map(len, table_lines)) <= 38  # a phone in portrait shows about 38 monospace columns
 
 
 def test_banter_facts():

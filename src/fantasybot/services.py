@@ -11,7 +11,7 @@ import requests
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
 from .writer.checks import humanize_fields, strip_em_dashes, strip_filler, style_tells, unsupported_claims, unsupported_numbers
-from .writer.guards import guard_problems, last_resort, sanitize
+from .writer.guards import guard_problems, last_resort, sanitize, split_long_paragraphs
 from .writer.verify import build_review_request, parse_review
 from .writer.common import build_request
 from .writer.fallback import write_fallback
@@ -108,7 +108,7 @@ def finalize(text: str, facts: dict) -> str:
     words, and cut any sentence that still breaks a hard rule."""
     text = humanize_fields(strip_filler(strip_em_dashes(sanitize(text))), facts)
     text = last_resort(text, facts)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    return re.sub(r"\n{3,}", "\n\n", split_long_paragraphs(text)).strip()
 
 
 def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str]:

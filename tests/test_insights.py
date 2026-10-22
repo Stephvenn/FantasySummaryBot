@@ -323,3 +323,14 @@ def test_field_names_never_reach_readers():
     # a snake_case word that is not one of the data's keys (a gamer tag) is not a leak and is left alone
     assert field_name_leaks("Plain text from johnny_football, a state-of-the-art idea") == [] and humanize_fields("johnny_football won") == "johnny_football won"
     assert style_tells("Biggie H has a high roster strength and a bad average score.") == []
+
+
+def test_every_recap_prompt_asks_for_one_storyline_per_line():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "prompts"
+    files = [root / "recap.md"] + sorted(root.glob("*/recap.md"))
+    assert len(files) >= 4
+    for f in files:
+        text = f.read_text()
+        assert "own line as a bullet" in text and "Never merge storylines" in text, f

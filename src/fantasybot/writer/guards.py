@@ -187,3 +187,27 @@ def last_resort(text: str, facts: dict) -> str:
     names = _team_names(facts)
     bad = [s for s in prose_sentences(text) if sentence_problems(s, facts, names)]
     return cut_sentences(text, bad) if bad else text
+
+
+def split_long_paragraphs(text: str, limit: int = 380) -> str:
+    """Phones show a wall of text for a paragraph this long: break it at sentence boundaries into paragraphs of about half the length
+    (bullets, headings, tables and short paragraphs are left alone)."""
+    def fix(part: str) -> str:
+        out = []
+        for para in part.split("\n\n"):
+            if len(para) <= limit or "\n" in para.strip("\n") or re.match(r"\s*(?:[-*#>]|\d+\.)", para):
+                out.append(para)
+                continue
+            sentences = re.split(r"(?<=[.!?])\s+", para.strip())
+            chunk, chunks = "", []
+            for sent in sentences:
+                if chunk and len(chunk) + len(sent) > limit * 0.62:
+                    chunks.append(chunk)
+                    chunk = sent
+                else:
+                    chunk = (chunk + " " + sent).strip()
+            chunks.append(chunk)
+            out.append("\n\n".join(chunks))
+        return "\n\n".join(out)
+
+    return _outside_fences(text, fix)

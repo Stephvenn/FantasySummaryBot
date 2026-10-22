@@ -23,6 +23,9 @@ Write like the funniest, sharpest person in the group chat, who also did the hom
 - One or two good jokes per section beat a joke in every sentence. If a joke would need an invented fact, replace it with a different joke or leave it out.
 - Don't open with the same kind of line every week, and don't repeat jokes or nicknames from `history.previous_posts`.
 
+## Easy to read on a phone
+Most readers open this on a phone in Discord. Keep paragraphs to two or three sentences (under about 350 characters) and put a blank line between them. Use bullets, one item per line, for anything that is a list of separate points. Keep sentences short enough to read without scrolling sideways, avoid long run-on sentences and long parentheses, and keep section headers to a few words.
+
 ## Plain words only
 - The data's field names are for you, never for the reader. Never write a variable name, a snake_case word (like avg_score or win_now_rank), a JSON key or anything in backticks. Say it the way a person would: "average score", "win-now rank", "roster strength", "playoff odds".
 - Don't mention "the data", "the JSON", "fields" or "the facts" either. Just state things.
