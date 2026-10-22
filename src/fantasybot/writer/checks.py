@@ -76,7 +76,7 @@ def _norm(text: str) -> str:
 
 
 def _sentences(text: str) -> list[str]:
-    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", PLACEHOLDER.sub("", text)) if s.strip()]
+    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", prose(text)) if s.strip()]
 
 
 # Specifics the data never contains. If the post uses one and the data doesn't mention it at all, it was made up.
@@ -100,8 +100,16 @@ def ungrounded_terms(text: str, facts: dict) -> list[str]:
     return seen
 
 
+def _teams_in(text: str, teams: list[str]) -> list[str]:
+    return [t for t in teams if _norm(t) in _norm(text)]
+
+
+PRONOUN = re.compile(r"\b(they|their|they're|them|it|its|he|she)\b", re.I)
+CLAUSE_SPLIT = re.compile(r"[,;:()]|\b(?:and|but|while|whereas|though|although)\b", re.I)
+
+
 def unsupported_claims(text: str, facts: dict) -> list[str]:
-    """Streak lengths and luck superlatives in `text` that contradict the data, one plain sentence each."""
+    """Streaks, records, superlatives and invented specifics in `text` that contradict the data, one plain sentence each."""
     teams = [s["team"].strip() for s in facts.get("standings", [])]
     streaks = {s["team"].strip(): s.get("streak") for s in facts.get("standings", [])}
     luck = [r["team"].strip() for r in (facts.get("schedule_luck") or facts.get("luck") or {}).get("teams", [])]
@@ -109,29 +117,33 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
     standings_rows = [r for r in facts.get("standings", []) if r.get("team")]
     wrong = [f'"{w}" is not something the data says anything about; remove it' for w in ungrounded_terms(text, facts)]
     for sentence in _sentences(text):
-        named = [t for t in teams if _norm(t) in _norm(sentence)]
-        if len(named) != 1:
-            continue  # only judge sentences about exactly one team
-        team = named[0]
-        # "They're on a 2-game skid" about the team named in the sentence before is ambiguous: don't judge pronoun sentences
-        pronoun = re.search(r"\b(they|their|they're|them|it|its|he|she)\b", sentence, re.I) is not None
-        have = streaks.get(team) or ""
-        if not pronoun:
-            for n, direction in streak_mentions(sentence):
+        # Streaks and records are judged one clause at a time, so "Big D lost two straight, BearsFan27 lost three" pins each to its own team.
+        for clause in CLAUSE_SPLIT.split(sentence):
+            named = _teams_in(clause, teams)
+            if len(named) != 1 or PRONOUN.search(clause):  # a pronoun points at a team named elsewhere: don't guess
+                continue
+            team, have = named[0], streaks.get(named[0]) or ""
+            for n, direction in streak_mentions(clause):
                 if have[:1] in ("W", "L") and have[1:].isdigit() and (int(have[1:]) != n or (direction and direction != have[0])):
                     wrong.append(f'"{sentence.strip()}" (the data says {team} is on {have})')
                     break
-        wl = re.match(r"(\d+)-(\d+)", records.get(team, ""))
-        if wl and not pronoun:
-            games = int(wl.group(1)) + int(wl.group(2))
-            for w, l, t in RECORD.findall(sentence):
-                if f"{w}-{l}" != f"{wl.group(1)}-{wl.group(2)}" and int(w) + int(l) + int(t or 0) == games and int(w) <= 18 and int(l) <= 18:
-                    wrong.append(f'"{sentence.strip()}" ({team} is {records.get(team)}, not {w}-{l})')
-                    break
+            wl = re.match(r"(\d+)-(\d+)", records.get(team, ""))
+            if wl:
+                games = int(wl.group(1)) + int(wl.group(2))
+                for w, l, t in RECORD.findall(clause):
+                    if f"{w}-{l}" != f"{wl.group(1)}-{wl.group(2)}" and int(w) + int(l) + int(t or 0) == games and int(w) <= 18 and int(l) <= 18:
+                        wrong.append(f'"{sentence.strip()}" ({team} is {records.get(team)}, not {w}-{l})')
+                        break
+        named = _teams_in(sentence, teams)
+        if len(named) != 1:
+            continue  # the rest is judged only for sentences about exactly one team
+        team = named[0]
+        pronoun = PRONOUN.search(sentence) is not None
+        rec = records.get(team, "")
         low = _norm(sentence)
         if "league" in low and not pronoun:
-            best = {x for x in ([standings_rows[0]["team"].strip()] if standings_rows else []) + [r["team"].strip() for r in standings_rows if r.get("power_rank") == 1]}
-            worst = {x for x in ([standings_rows[-1]["team"].strip()] if standings_rows else []) + [r["team"].strip() for r in standings_rows if r.get("power_rank") == len(standings_rows)]}
+            best = set([standings_rows[0]["team"].strip()] if standings_rows else []) | {r["team"].strip() for r in standings_rows if r.get("power_rank") == 1}
+            worst = set([standings_rows[-1]["team"].strip()] if standings_rows else []) | {r["team"].strip() for r in standings_rows if r.get("power_rank") == len(standings_rows)}
             if re.search(r"\b(?:best|top) (?:team|squad|roster)\b", low) and best and team not in best:
                 wrong.append(f'"{sentence.strip()}" ({" or ".join(sorted(best))} is the best team, not {team})')
             if re.search(r"\b(?:worst|weakest|bottom) (?:team|squad|roster)\b", low) and worst and team not in worst:
@@ -149,7 +161,6 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
                         ok = {faced, ahead}
                     if team not in ok:
                         wrong.append(f'"{sentence.strip()}" (the {word} schedule is {faced} so far and {ahead} ahead, not {team})')
-        rec = records.get(team, "")
         if re.search(r"\b(unbeaten|undefeated|perfect record|perfect season|perfect start|(?:stay|stays|staying|still|remain|remains) perfect)\b", sentence, re.I) and re.match(r"\d+-[1-9]", rec):
             wrong.append(f'"{sentence.strip()}" ({team} is {rec}, not unbeaten)')
         if re.search(r"\bwinless\b", sentence, re.I) and re.match(r"[1-9]\d*-", rec):
@@ -217,6 +228,21 @@ def strip_em_dashes(text: str) -> str:
     return "".join(x if x.startswith("```") else fix(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
 
 
+FILLER = re.compile(r"\b(quietly|genuinely|truly|deeply|incredibly)\b,?[ \t]*", re.I)
+
+
+def strip_filler(text: str) -> str:
+    """Safety net: the empty intensifiers the style rules ban are removed, and the next word keeps a capital if one started the sentence."""
+    def fix(part: str) -> str:
+        def drop(m: re.Match) -> str:
+            return ""
+        out = FILLER.sub(drop, part)
+        # "Quietly, they won" -> "they won": restore the sentence-initial capital
+        return re.sub(r"(^|[.!?]\s+|\n)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out) if out != part else out
+
+    return "".join(x if x.startswith("```") else fix(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
+
+
 # --- field names: the data's variable names are for the writer, never for the reader --------------------------
 
 FIELD_NAME = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
@@ -234,18 +260,21 @@ PLAIN_NAMES = {
 }
 
 
+NAME_KEYED = {"picks_by_team", "trends_by_team", "moves_by_team"}  # dicts whose keys are team names, not field names
+
+
 def _known_keys(facts: dict | None) -> set[str]:
     keys = set(PLAIN_NAMES)
 
-    def walk(v):
+    def walk(v, parent=""):
         if isinstance(v, dict):
             for k, x in v.items():
-                if isinstance(k, str) and "_" in k:
+                if isinstance(k, str) and "_" in k and parent not in NAME_KEYED:
                     keys.add(k)
-                walk(x)
+                walk(x, k)
         elif isinstance(v, (list, tuple)):
             for x in v:
-                walk(x)
+                walk(x, parent)
 
     if facts:
         walk(facts)

@@ -47,6 +47,9 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     provider = provider or make_provider(lg)
     week = resolve_week(provider, report, week or args.week)
     season, label = provider.info().season, label_for(report, week)
+    if report == "recap" and not args.force and any(not m.final for m in provider.schedule() if m.week == week):
+        print(f"[{lg.name}] week {week} is still being played; skipping the recap (use --force to write it anyway)")
+        return
     sending = not (args.dry_run or args.out_dir)
     record = store.load(lg.name, season, label)
 

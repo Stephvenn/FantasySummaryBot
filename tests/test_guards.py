@@ -250,3 +250,29 @@ def test_personal_briefing_facts_carry_the_dynasty_flag(monkeypatch):
     from fantasybot import personal
 
     assert "dynasty=bool(dynasty)" in __import__("inspect").getsource(personal.personal_facts)
+
+
+def test_streaks_are_judged_per_clause_and_tables_are_ignored():
+    f = facts()
+    # "Big D" isn't a full team name, so the first clause names no team; each streak is pinned to the team in its own clause
+    assert unsupported_claims("Big D has lost two straight, BearsFan27 has lost two straight.", f) == []
+    assert unsupported_claims("Big D has lost two straight, BearsFan27 has lost five straight.", f)  # BearsFan27 is L2
+    # a parenthetical belongs to the team before it, not the team named after it
+    assert unsupported_claims("Hawk Tua (5-1, won 3 straight) faces Ethical Ball (1-5, lost 5 straight), a mismatch.", f) == []
+    assert unsupported_claims("```\nHawk Tua   4-2  vs  5-1   ThugJug\n```\nAll good here.", f) == []  # a table row isn't a claim
+
+
+def test_team_names_used_as_data_keys_are_not_field_names():
+    draft = {"report": "draft", "league": {"sport": "nfl", "dynasty": True},
+             "draft": {"picks_by_team": {"BiggieJHutter": {"picks": []}, "ThugJug": {"picks": []}, "johnny_football": {"picks": []}}}}
+    text = "BiggieJHutter and ThugJug drafted well; johnny_football did not."
+    assert field_name_leaks(text, draft) == [] and key_leaks(text, draft) == []
+    assert humanize_fields(text, draft) == text
+    assert key_leaks("The winNowRank is high", {"x": {"winNowRank": 1}}) == ["winNowRank"]
+
+
+def test_filler_adverbs_are_stripped_but_tables_are_not():
+    from fantasybot.writer.checks import strip_filler
+
+    assert strip_filler("Quietly, they won. Ty Jerome quietly put up 79.") == "They won. Ty Jerome put up 79."
+    assert strip_filler("They truly are good.\n```\ntruly in a table\n```") == "They are good.\n```\ntruly in a table\n```"

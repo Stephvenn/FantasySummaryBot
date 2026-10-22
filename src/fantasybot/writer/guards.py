@@ -113,15 +113,18 @@ def key_leaks(text: str, facts: dict) -> list[str]:
     """The data's snake_case or camelCase keys written out in any form: win_now_rank, winNowRank, WIN_NOW_RANK, win-now-rank, standings[0].team."""
     keys = set()
 
-    def walk(v):
+    from .checks import NAME_KEYED
+
+    def walk(v, parent=""):
         if isinstance(v, dict):
             for k, x in v.items():
-                if isinstance(k, str) and ("_" in k or re.search(r"[a-z][A-Z]", k)):
+                # camelCase keys start lower-case (winNowRank); "ThugJug" or "BearsFan27" is a team name
+                if isinstance(k, str) and parent not in NAME_KEYED and ("_" in k or (re.search(r"[a-z][A-Z]", k) and k[0].islower())):
                     keys.add(re.sub(r"[^a-z0-9]", "", k.lower()))
-                walk(x)
+                walk(x, k)
         elif isinstance(v, (list, tuple)):
             for x in v:
-                walk(x)
+                walk(x, parent)
 
     walk(facts)
     from .checks import PLAIN_NAMES
