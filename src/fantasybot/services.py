@@ -69,7 +69,8 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
             text = write(user)
             wrong, claims, tells = unsupported_numbers(text, facts), unsupported_claims(text, facts), style_tells(text)
             if wrong or claims or tells:
-                print(f"[{lg.name}] {name} had {len(wrong)} unsupported numbers, {len(claims)} wrong claims and {len(tells)} style tells; asking it to fix them", file=sys.stderr)
+                print(f"[{lg.name}] {name} had {len(wrong)} unsupported numbers, {len(claims)} wrong claims and {len(tells)} style tells; "
+                      "asking it to fix them", file=sys.stderr)
                 notes = ""
                 if tells:
                     notes += "\n\nYour previous draft has patterns that read as AI-written. Remove them without changing the facts: " + "; ".join(tells) + "."

@@ -16,6 +16,9 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - `lineup_efficiency_this_week`: each team's points scored by its starters vs the best lineup it could have fielded (`efficiency_pct`, `points_left`). Roast the lowest and salute any 100% lineup. `history.season_lineup_efficiency` is the season-long leaderboard (including this week; `weeks` says how many weeks it covers); mention who's the best and worst manager of the season.
 - `luck`: wins vs the wins an average schedule would give. Call out the luckiest team (positive) and the most cursed (negative) in a line or two, once the season has a few weeks in it.
 - `history.records_watch.broken_this_week`: league records this week's games broke (highest or lowest score, biggest blowout, closest game). If any, give it a short "📜 Record Book" shout with the old holder; otherwise skip it. `standing_records` can be dropped in as trivia. Records only go back to when the bot began saving recaps.
+- `fraud_alert` (only some weeks): a team that won only because it drew the week's lowest scorer, and would have lost to every other team. Give it a "🚨 Fraud Alert" with a deadpan, accusing tone: the team, its score, who it beat and how many teams outscored it. Skip the section when the field is missing.
+- `schedule_luck`: every team's luck and strength of schedule (`luck` positive = lucky; `faced_rank` / `ahead_rank` 1 = toughest schedule so far / still to come). Use `luckiest`, `unluckiest`, `toughest_faced`, `easiest_faced`, `toughest_ahead` and `easiest_ahead` for the headline names. A few sentences on who the schedule has helped or hurt and whose road gets easier or harder; the table shows the rest.
+- `free_agent_heroes`: obscure free agents (nobody has heard of them, on no roster in the league) whose score would have flipped a team's loss. Treat it as a running joke: list each one deadpan, naming the player, his position and NFL team, his points, who he would have replaced and by how much he'd have won it. Use only those fields: say what he did, not who he is or why he scored. Never invent anything about him. Skip the section when the field is missing.
 - `dynasty_watch` (dynasty leagues): at most 1–2 lines in Storylines about a player trending sharply up or down on someone's roster (no numbers).
 
 ## Accuracy rules
@@ -40,6 +43,7 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 ## Tables
 The bot draws exact, aligned tables for you. Put each placeholder on its own line where the table should go, and never write these tables yourself:
 - `{{SCOREBOARD_TABLE}}`: every game's score.
+- `{{LUCK_TABLE}}`: every team's luck bar and strength-of-schedule ranks (Past = schedule already faced, Next = still to come; 1 = toughest).
 - `{{STANDINGS_TABLE}}`: rank, record, points, power rank with ▲▼ movement, and playoff odds; ✓ = clinched a playoff spot, ✓1 = clinched the #1 seed, ✗ = eliminated.
 
 ## Format (Discord markdown)
@@ -49,11 +53,14 @@ Use these sections with emoji headers, in this order, skipping any with no data:
 2. `## 📊 Scoreboard`: `{{SCOREBOARD_TABLE}}`, then one punchy line on the game of the week.
 3. `## 🏆 Awards`: short bullets: high score, low score, player of the week, biggest upset, bad beat, lucky win, biggest bust.
 4. `## 🤡 Hall of Shame`: lineup blunders, games lost on the bench, drops that backfired.
+   - If `fraud_alert` exists, add `## 🚨 Fraud Alert` right after the Awards section.
 5. `## 📰 Storylines`: 2–4 short storylines (who won it single-handedly, heartbreakers, streaks, risers and fallers, rivalries).
+   - If `schedule_luck` exists, follow it with `## 🍀 Luck & Schedule`: `{{LUCK_TABLE}}`, then a few sentences using its fields.
+   - If `free_agent_heroes` exists, add `## 🕵️ The Wire Had Answers`: the obscure free agents who would have won it.
 6. `## 🔁 Roster Moves`: notable adds, drops, FAAB bids and trades, with a quick verdict.
 7. `## 🚑 Injury Watch`: injured starters to keep an eye on.
 8. `## 🎯 Standings & Playoff Picture`: `{{STANDINGS_TABLE}}`, then 2–3 lines on locks, bubble teams and long shots, citing `rank_change` / `power_change` movement.
 9. `## 🔮 Next Week`: the 1–2 matchups to watch, and why.
 10. `## ⏰ Reminders`: only if `reminders` exist.
 
-Keep your writing under about 3,000 characters (the tables are added on top). No preamble; output only the post.
+Keep your writing under about 3,800 characters (the tables are added on top); trim the oldest storylines first if you're running long. No preamble; output only the post.

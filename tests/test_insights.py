@@ -101,4 +101,75 @@ def test_claim_checker_catches_wrong_records():
     facts = {"standings": [{"team": "Aces", "record": "5-1", "streak": "W5"}, {"team": "Bees", "record": "1-5", "streak": "L1"}]}
     assert len(unsupported_claims("Aces keep the unbeaten run going.", facts)) == 1
     assert len(unsupported_claims("Bees are still winless.", facts)) == 1
+    assert len(unsupported_claims("Aces survive to stay perfect in October.", facts)) == 1
+    assert unsupported_claims("Aces posted a perfect lineup this week.", facts) == []
     assert unsupported_claims("Aces are 5-1 and Bees are 1-5.", facts) == []
+
+
+def test_claim_checker_handles_curly_apostrophes():
+    from fantasybot.writer.checks import unsupported_claims
+
+    facts = {"standings": [{"team": "Huncho’s Henchmen", "record": "2-4"}, {"team": "Ethical Ball", "record": "1-5"}],
+             "luck": {"teams": [{"team": "Ethical Ball"}, {"team": "Huncho’s Henchmen"}]}}
+    # two teams in one sentence: nothing to judge (this used to be misread as only Ethical Ball being named)
+    assert unsupported_claims("Huncho's Henchmen are the unluckiest team, and their win over Ethical Ball only got them to 2-4.", facts) == []
+
+
+def _game(week, a, b, sa, sb):
+    return Matchup(week=week, home=Side(team_id=a, score=sa), away=Side(team_id=b, score=sb))
+
+
+def test_fraud_alert_only_for_the_second_lowest_team_that_beat_the_lowest():
+    from fantasybot.analysis.insights import fraud_alerts
+
+    teams = {str(i): Team(str(i), n, "o") for i, n in enumerate(["Aces", "Bees", "Cats", "Dogs", "Eels", "Foxes"], 1)}
+    fraud = [_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 105.0)]
+    alert = fraud_alerts(fraud, teams)
+    assert len(alert) == 1 and alert[0]["team"] == "Aces" and alert[0]["beat"] == "Bees" and alert[0]["teams_that_outscored_them"] == 4
+    # Aces would have beaten Foxes (95), so it isn't a fraud
+    assert fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 95.0)], teams) == []
+    # the lowest scorer lost to someone who scored more than others, and ties disqualify
+    assert fraud_alerts([_game(1, "1", "2", 60.0, 50.0), _game(1, "3", "4", 60.0, 130.0), _game(1, "5", "6", 110.0, 105.0)], teams) == []
+
+
+def test_schedule_luck_and_strength_of_schedule():
+    from fantasybot.analysis.insights import schedule_luck
+
+    teams = {str(i): Team(str(i), n, "o") for i, n in enumerate(["Aces", "Bees", "Cats", "Dogs"], 1)}
+    sched = [_game(1, "1", "2", 100.0, 90.0), _game(1, "3", "4", 120.0, 60.0),
+             _game(2, "1", "3", 100.0, 110.0), _game(2, "2", "4", 95.0, 70.0),
+             _game(3, "1", "4", 0.0, 0.0), _game(3, "2", "3", 0.0, 0.0)]
+    sched[4].home.score = sched[4].away.score = sched[5].home.score = sched[5].away.score = 0.0
+    out = schedule_luck(teams, sched, 2, 3)
+    rows = {r["team"]: r for r in out["teams"]}
+    assert set(rows) == {"Aces", "Bees", "Cats", "Dogs"} and out["luckiest"] == out["teams"][0]["team"]
+    assert rows["Aces"]["record"] == "1-1"
+    assert abs(rows["Aces"]["faced_avg"] - (92.5 + 115.0) / 2) < 0.06  # Bees average 92.5 and Cats 115
+    assert sorted(r["faced_rank"] for r in out["teams"]) == [1, 2, 3, 4]  # 1 = toughest schedule so far
+    assert rows["Aces"]["ahead_avg"] is not None  # Dogs is still to come for Aces
+
+
+def test_free_agent_heroes_pick_obscure_unrostered_players_who_flip_the_loss(monkeypatch):
+    from fantasybot.analysis import pickups
+
+    rows = [{"id": "g1", "pos": "WR", "week": 1, "team": "DAL", "receptions": 6, "fantasy_points": 10.0},  # 16 PPR points
+            {"id": "g2", "pos": "WR", "week": 1, "team": "DAL", "receptions": 8, "fantasy_points": 14.0},  # famous: drafted early
+            {"id": "g3", "pos": "WR", "week": 1, "team": "DAL", "receptions": 7, "fantasy_points": 9.0}]  # rostered by someone
+    ros = {"g1": {"name": "Nobody Special", "draft_pick": None, "sleeper_id": "11"}, "g2": {"name": "Star Guy", "draft_pick": 5, "sleeper_id": "22"},
+           "g3": {"name": "Taken Guy", "draft_pick": None, "sleeper_id": "33"}}
+    monkeypatch.setattr(pickups, "weekly_stats", lambda season, cache: rows)
+    monkeypatch.setattr(pickups, "week1_rosters", lambda season, cache: ros)
+    loser = Side(team_id="1", score=100.0, lineup=[PlayerLine(name="Bust", position="WR", points=2.0, starter=True, slot="WR"),
+                                                     PlayerLine(name="QB1", position="QB", points=98.0, starter=True, slot="QB")])
+    game = Matchup(week=1, home=loser, away=Side(team_id="2", score=110.0))
+    out = pickups.free_agent_heroes([game], {"1": Team("1", "Aces", "a"), "2": Team("2", "Bees", "b")}, 1, 2026, 1.0, "sleeper", {"33"}, None)
+    assert len(out) == 1 and out[0]["free_agent"] == "Nobody Special" and out[0]["team"] == "Aces" and out[0]["lost_by"] == 10.0
+    assert out[0]["would_have_won_by"] == 4.0 and out[0]["replaces"].startswith("Bust")  # 16 - 2 = 14 gained on a 10 point loss
+
+
+def test_luck_table_draws_every_team():
+    from fantasybot.writer.tables import luck_table
+
+    t = luck_table({"schedule_luck": {"teams": [{"team": "Aces", "record": "5-1", "luck": 1.1, "faced_rank": 6, "ahead_rank": 3},
+                                                 {"team": "Bees", "record": "1-5", "luck": -1.9, "faced_rank": 2, "ahead_rank": 1}]}})
+    assert "Aces" in t and "+1.1" in t and "░░░|" in t and "|██" in t and t.startswith("```")

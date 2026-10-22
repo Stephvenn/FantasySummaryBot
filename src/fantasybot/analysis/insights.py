@@ -5,9 +5,12 @@ Nothing here quotes player values; it's all points, scores and results."""
 from __future__ import annotations
 
 from collections import defaultdict
+from statistics import mean
 
 from ..models import Matchup, Side, Team
 from .positions import ALIASES, SLOT_ELIGIBLE, can_fill
+from .season_review import luck
+from .weekly import results_by_team, scores_by_team
 
 CORE = ("QB", "RB", "WR", "TE")
 
@@ -112,3 +115,52 @@ def position_edges(m: Matchup, teams: dict[str, Team]) -> dict | None:
     edges.sort(key=lambda e: -abs(e[1]))
     return {"home": teams[a].name, "away": teams[b].name,
             "edges": [f"{pos}: {teams[a if d > 0 else b].name} by {abs(d):.1f} projected" for pos, d in edges[:3]]}
+
+
+def fraud_alerts(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
+    """A team that won only because it drew the week's lowest scorer: its score was the second lowest of the week, so it
+    would have lost to every other team in the league (ties don't count)."""
+    done = [m for m in games if m.away and m.started]
+    sides = sorted((s for m in done for s in m.sides), key=lambda s: s.score)
+    if len(sides) < 4 or not sides[0].score < sides[1].score < sides[2].score:
+        return []
+    lowest, second = sides[0], sides[1]
+    for m in done:
+        if second in m.sides and lowest in m.sides:  # the second-lowest scorer's opponent was the lowest scorer, so it won
+            return [{"team": teams[second.team_id].name.strip(), "score": round(second.score, 2),
+                     "beat": teams[lowest.team_id].name.strip(), "beat_score": round(lowest.score, 2),
+                     "teams_that_outscored_them": len(sides) - 2,
+                     "note": f"Won only because their opponent had the week's lowest score; every other team in the league scored more than {second.score:.1f}."}]
+    return []
+
+
+def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int, reg_weeks: int) -> dict:
+    """Every team's luck from its schedule (actual wins vs the wins an average schedule would give) and strength of schedule:
+    how well the opponents it has faced, and will face, score on average (1 = toughest)."""
+    avg = {tid: mean(v) for tid, v in scores_by_team(schedule, through).items()}
+    results = results_by_team(schedule, through)
+    ahead: dict[str, list[str]] = defaultdict(list)
+    for m in schedule:
+        if m.away and through < m.week <= reg_weeks and not m.is_playoff:
+            ahead[m.home.team_id].append(m.away.team_id)
+            ahead[m.away.team_id].append(m.home.team_id)
+    by_name = {t.name: tid for tid, t in teams.items()}
+    rows = []
+    for r in luck(teams, schedule, through):
+        tid = by_name[r["team"]]
+        rs = results.get(tid, [])
+        faced = [avg[x.opp_id] for x in rs if x.opp_id in avg]
+        coming = [avg[o] for o in ahead.get(tid, []) if o in avg]
+        rows.append({**r, "team": r["team"].strip(), "record": f"{sum(x.outcome == 'W' for x in rs)}-{sum(x.outcome == 'L' for x in rs)}",
+                     "faced_avg": round(mean(faced), 1) if faced else None, "ahead_avg": round(mean(coming), 1) if coming else None})
+    for key, rank in (("faced_avg", "faced_rank"), ("ahead_avg", "ahead_rank")):
+        have = sorted((r for r in rows if r[key] is not None), key=lambda r: -r[key])
+        for i, r in enumerate(have, 1):
+            r[rank] = i
+    return {"note": "luck = actual wins minus the wins an average schedule would give (positive = lucky). faced_avg / ahead_avg = the average "
+                    "score of the opponents already faced / still to face; rank 1 = toughest schedule.",
+            "toughest_faced": next((r["team"] for r in rows if r.get("faced_rank") == 1), None),
+            "easiest_faced": max(rows, key=lambda r: r.get("faced_rank") or 0)["team"] if rows else None,
+            "toughest_ahead": next((r["team"] for r in rows if r.get("ahead_rank") == 1), None),
+            "easiest_ahead": max(rows, key=lambda r: r.get("ahead_rank") or 0)["team"] if rows else None,
+            "luckiest": rows[0]["team"] if rows else None, "unluckiest": rows[-1]["team"] if rows else None, "teams": rows}

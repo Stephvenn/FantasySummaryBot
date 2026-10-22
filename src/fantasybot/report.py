@@ -6,10 +6,10 @@ from statistics import mean
 
 from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
-from .analysis.insights import lineup_efficiency, position_edges
+from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
+from .analysis.pickups import free_agent_heroes
 from .analysis.power import power_rankings
 from .analysis.strength import outlook
-from .analysis.season_review import luck
 from .analysis.weekly import (
     awards,
     game_summaries,
@@ -232,9 +232,20 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["lineup_efficiency_summary"] = {"worst": eff[0]["team"].strip(), "best": eff[-1]["team"].strip(),
                                                   "perfect_lineups": [r["team"].strip() for r in eff if r["efficiency_pct"] >= 100]}
         if 2 <= through <= info.reg_season_weeks:
-            lk = luck(teams, schedule, through)
-            facts["luck"] = {"note": "wins vs the wins an average schedule would give (positive = lucky); all_play is the record if every team played every other each week. Only the team named in `luckiest` is the luckiest and only `unluckiest` is the unluckiest.",
-                             "luckiest": lk[0]["team"].strip(), "unluckiest": lk[-1]["team"].strip(), "teams": lk}
+            facts["schedule_luck"] = schedule_luck(teams, schedule, through, info.reg_season_weeks)
+        if (frauds := fraud_alerts(played, teams)):
+            facts["fraud_alert"] = frauds
+        if info.sport == "nfl" and not historical:
+            try:
+                rostered = {p.platform_id for players in provider.rosters().values() for p in players}
+                heroes = free_agent_heroes(played, teams, week, info.season, info.ppr, info.platform, rostered, provider.cache)
+            except Exception as e:  # the post is fine without this section
+                print(f"[free agents] unavailable: {type(e).__name__}: {e}")
+                heroes = []
+            if heroes:
+                facts["free_agent_heroes"] = {"note": "Free agents nobody had heard of (on no roster in this league now) who scored enough that adding "
+                                                       "one in place of the named starter would have flipped the loss. Scored standard plus this league's PPR.",
+                                              "teams": heroes}
         facts["transactions"] = moves
         reg = info.reg_season_weeks
         if 1 <= through <= reg:

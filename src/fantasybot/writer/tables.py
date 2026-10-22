@@ -72,7 +72,20 @@ def dynasty_table(facts: dict) -> str:
     return _block(lines) if rows else ""
 
 
+def luck_table(facts: dict) -> str:
+    """Luck bars and strength of schedule for every team. Past / Next: how tough the schedule already faced and still to
+    face is, ranked among the league (1 = toughest)."""
+    rows = (facts.get("schedule_luck") or {}).get("teams") or []
+    lines = ["Team         Rec  Luck   Bar     Past Next"]
+    for r in rows:
+        n = min(3, round(abs(r["luck"]) * 2))
+        bar = ("░" * n).rjust(3) + "|" + ("█" * n if r["luck"] > 0 else "").ljust(3) if r["luck"] < 0 else "   |" + ("█" * n).ljust(3)
+        lines.append(f"{_name(r['team'])} {r['record']:>4} {r['luck']:>+5.1f} {bar} {r.get('faced_rank') or '':>4} {r.get('ahead_rank') or '':>4}".rstrip())
+    return _block(lines) if rows else ""
+
+
 PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
+    "{{LUCK_TABLE}}": luck_table,
     "{{STANDINGS_TABLE}}": standings_table,
     "{{SCOREBOARD_TABLE}}": scoreboard_table,
     "{{MATCHUPS_TABLE}}": matchups_table,

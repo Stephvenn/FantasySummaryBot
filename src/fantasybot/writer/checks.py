@@ -43,6 +43,11 @@ LUCKY = re.compile(r"\bluckiest\b", re.I)
 CURSED = re.compile(r"\b(unluckiest|most cursed|cursed)\b", re.I)
 
 
+def _norm(text: str) -> str:
+    """Lowercase with curly quotes and apostrophes straightened, so "Huncho’s" matches "Huncho's"."""
+    return text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+
+
 def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?])\s+|\n+", PLACEHOLDER.sub("", text)) if s.strip()]
 
@@ -51,11 +56,11 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
     """Streak lengths and luck superlatives in `text` that contradict the data, one plain sentence each."""
     teams = [s["team"].strip() for s in facts.get("standings", [])]
     streaks = {s["team"].strip(): s.get("streak") for s in facts.get("standings", [])}
-    luck = [r["team"].strip() for r in (facts.get("luck") or {}).get("teams", [])]
+    luck = [r["team"].strip() for r in (facts.get("schedule_luck") or facts.get("luck") or {}).get("teams", [])]
     records = {s["team"].strip(): s.get("record", "") for s in facts.get("standings", [])}
     wrong = []
     for sentence in _sentences(text):
-        named = [t for t in teams if t.lower() in sentence.lower()]
+        named = [t for t in teams if _norm(t) in _norm(sentence)]
         if len(named) != 1:
             continue  # only judge sentences about exactly one team
         team = named[0]
@@ -67,7 +72,7 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
             if n and have[:1] in "WL" and have[1:].isdigit() and (int(have[1:]) != n or (have[0] == "W") != want_win):
                 wrong.append(f'"{sentence.strip()}" (the data says {team} is on {have})')
         rec = records.get(team, "")
-        if re.search(r"\b(unbeaten|undefeated|perfect record)\b", sentence, re.I) and re.match(r"\d+-[1-9]", rec):
+        if re.search(r"\b(unbeaten|undefeated|perfect record|perfect season|perfect start|(?:stay|stays|staying|still|remain|remains) perfect)\b", sentence, re.I) and re.match(r"\d+-[1-9]", rec):
             wrong.append(f'"{sentence.strip()}" ({team} is {rec}, not unbeaten)')
         if re.search(r"\bwinless\b", sentence, re.I) and re.match(r"[1-9]\d*-", rec):
             wrong.append(f'"{sentence.strip()}" ({team} is {rec}, not winless)')

@@ -263,3 +263,20 @@ def test_test_mode_never_uses_a_league_webhook(cfg, monkeypatch):
     monkeypatch.setenv("DISCORD_WEBHOOK_TEST", "https://discord.com/api/webhooks/3/test")
     assert lg.webhook_url("recap").endswith("/test") and lg.webhook_url("dynasty").endswith("/test")
     assert lg.webhook_url("personal").endswith("personal")  # the private briefing keeps its own webhook
+
+
+def test_writer_gets_no_hint_of_which_team_is_yours(cfg, sleeper):
+    """League posts must not carry your team (or who set the bot up), and every writer is told to stay neutral."""
+    import json
+
+    from fantasybot.report import build_facts
+    from fantasybot.writer.common import build_request
+
+    lg = cfg.leagues[0]
+    assert lg.my_team  # configured, for the private tools only
+    for report in ("recap", "preview", "dynasty"):
+        facts = build_facts(sleeper, report, league=lg, dynasty=True)
+        text = json.dumps(facts)
+        assert "my_team" not in text and "your_team" not in text
+        system, _ = build_request("PROMPT", facts)
+        assert "Neutrality" in system and "no favoritism" in system

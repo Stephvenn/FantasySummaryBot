@@ -43,7 +43,7 @@ These run automatically from [.github/workflows/weekly.yml](.github/workflows/we
 
 | When | Report |
 |---|---|
-| Tue 14:00 UTC | `recap`: scoreboard, awards, Hall of Shame, storylines, moves, standings & playoff odds, next week |
+| Tue 14:00 UTC | `recap`: scoreboard, awards, Hall of Shame, storylines, luck and schedule chart, moves, standings & playoff odds, next week |
 | Thu 14:00 UTC (10am ET) | `preview`: matchups, game of the week, injured starters, playoff stakes, reminders |
 | First Wed of the month, 22:00 UTC | `dynasty`: Dynasty Outlook (dynasty leagues only, see below) |
 | After the championship recap | `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) |
@@ -52,6 +52,12 @@ To change the times, edit the `cron` lines. Leagues that are out of season are s
 
 ## What goes in a post
 
+- **Recap extras:**
+  - **Fraud alert:** a team that won only because it drew the week's lowest scorer, and would have lost to every other team. It is strict, so it only shows up some weeks.
+  - **Luck and schedule chart:** every team's luck (wins vs the wins an average schedule gives) as a bar, plus how tough its schedule has been and still is, ranked.
+  - **The wire had answers (football):** obscure free agents, on no roster in the league, whose score would have flipped a team's loss. It is a running joke; it only states what the player scored.
+  - **Lineup efficiency, records watch and a luck rating** are covered above.
+- **Neutral writer:** the writer is told it doesn't know which team is yours or who built the bot, and to treat every team the same. `my_team` is only used by your private tools, never in a league post.
 - **Power rankings and playoff odds (football):** power rank blends all-play record (35%), season scoring average (20%), the last three weeks (15%) and current roster strength (30%), after putting each on the same scale so the weights mean what they say; roster strength is averaged over the weeks left. Playoff odds simulate the rest of the season 10,000 times with each team's expected score set 75% by its scoring history and 25% by its current roster. Roster strength is the best lineup the team could field this week, from the projection model's points per game, with injured players and bye weeks removed (a short-term injury's effect halves each week) and trades and pickups counted at once. It uses projected points, never trade values, and is skipped for basketball and look-back reports. The 25% weight is a prior, not a tuned value: on about 90 finished team-weeks a blend beat history alone by only ~2%, so history keeps most of the say.
 - **Tables:** scoreboard, matchups, and standings showing record, points, power rank with ▲▼ movement, and playoff odds. Discord doesn't render markdown tables, so these are monospace code blocks, sized to fit a phone screen.
 - **Banter facts** the AI is told to use:

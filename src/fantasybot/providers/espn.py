@@ -230,14 +230,34 @@ class EspnProvider(CachingMixin):
         # ESPN may file a move under the period it takes effect, so look one either side.
         return [p for p in (week - 1, week, week + 1) if 1 <= p <= self.info().current_week]
 
+    def _transactions(self, scoring_period: int) -> list:
+        """The period's transactions. ESPN sometimes returns a record with no `status`, which crashes the library's
+        parser (and would lose the whole period's moves); when that happens, retry without the incomplete records."""
+        kwargs = dict(scoring_period=scoring_period, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"}, fill_trade_items=True)
+        try:
+            # fill_trade_items: ESPN omits the players in trades between *other* teams unless asked.
+            return self.league.transactions(**kwargs)
+        except KeyError:
+            request = self.league.espn_request
+            original = request.league_get
+
+            def complete_only(*args, **kw):
+                data = original(*args, **kw)
+                if isinstance(data, dict) and "transactions" in data:
+                    data = {**data, "transactions": [t for t in data["transactions"] if "status" in t]}
+                return data
+
+            request.league_get = complete_only
+            try:
+                return self.league.transactions(**kwargs)
+            finally:
+                del request.league_get  # back to the library's own method
+
     def _fetch_period(self, week: int) -> list[Transaction]:
         raw = []
         for sp in self._scoring_periods(week):
             try:
-                # fill_trade_items: ESPN omits the players in trades between *other* teams unless asked.
-                raw += self.league.transactions(
-                    scoring_period=sp, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"}, fill_trade_items=True
-                )
+                raw += self._transactions(sp)
             except Exception as e:  # one bad period (e.g. "No transactions found") mustn't hide the others
                 print(redact(f"[espn] transactions for period {sp} unavailable: {type(e).__name__}: {e}"), file=sys.stderr)
         out = []
