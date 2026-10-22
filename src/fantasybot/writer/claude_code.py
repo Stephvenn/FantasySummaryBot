@@ -20,7 +20,7 @@ from ..net import budget, env_without_secrets, redact
 from .common import WriterError
 
 DEFAULT_MODEL = "sonnet"  # or "opus" for the strongest writing (uses more of your plan)
-TIMEOUT = 300
+TIMEOUT = 600  # a long post plus the full league data can take a while on a busy day
 
 
 def available() -> bool:
