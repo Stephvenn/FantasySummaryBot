@@ -2,115 +2,197 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Draft Board</title>
+<link rel="icon" href="data:,">
 <style>
-:root{
-  --bg:#f2f2f7;--surface:#fff;--fill:rgba(120,120,128,.12);--fill-2:rgba(120,120,128,.08);
-  --sep:rgba(60,60,67,.16);--text:#1c1c1e;--text-2:rgba(60,60,67,.68);--text-3:rgba(60,60,67,.45);
-  --acc:#007aff;--acc-soft:rgba(0,122,255,.10);--good:#1f8a3b;--good-soft:rgba(52,199,89,.14);
-  --bad:#d62f26;--bad-soft:rgba(255,59,48,.12);--bar:rgba(60,60,67,.28);
-  --bar-bg:rgba(250,250,252,.78);--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.05);
-  --r:12px;--tb:52px;
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#000;--surface:#1c1c1e;--fill:rgba(120,120,128,.24);--fill-2:rgba(120,120,128,.16);
-  --sep:rgba(84,84,88,.55);--text:#f5f5f7;--text-2:rgba(235,235,245,.62);--text-3:rgba(235,235,245,.38);
-  --acc:#0a84ff;--acc-soft:rgba(10,132,255,.20);--good:#30d158;--good-soft:rgba(48,209,88,.16);
-  --bad:#ff6961;--bad-soft:rgba(255,69,58,.18);--bar:rgba(235,235,245,.3);
-  --bar-bg:rgba(28,28,30,.72);--shadow:none}}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-a{color:var(--acc);text-decoration:none}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f7; --surface: #ffffff; --ink: #1d1d1f; --ink-2: #5f5f66; --ink-3: #6e6e73;
+    --line: rgba(0,0,0,.10); --line-strong: rgba(0,0,0,.18);
+    --fill: rgba(120,120,128,.12); --fill-hover: rgba(120,120,128,.20);
+    --accent: #0066cc; --accent-fill: #0071e3; --accent-ink: #ffffff; --accent-soft: rgba(0,113,227,.10);
+    --good: #17692d; --good-soft: rgba(23,105,45,.11); --bad: #c4281f; --bad-soft: rgba(196,40,31,.09);
+    --row-mine: #eaf2fd; --row-hover: #f5f5f7; --bar-bg: rgba(245,245,247,.82);
+    --seg-on: #ffffff; --seg-shadow: 0 1px 2px rgba(0,0,0,.14), 0 0 0 .5px rgba(0,0,0,.05);
+    --sel: rgba(0,113,227,.22);
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%236e6e73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --ctl: 32px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000; --surface: #1c1c1e; --ink: #f5f5f7; --ink-2: #a1a1a6; --ink-3: #8e8e93;
+      --line: rgba(255,255,255,.12); --line-strong: rgba(255,255,255,.22);
+      --fill: rgba(120,120,128,.24); --fill-hover: rgba(120,120,128,.36);
+      --accent: #3d9bff; --accent-fill: #0a6ee0; --accent-soft: rgba(10,132,255,.16);
+      --good: #32d74b; --good-soft: rgba(50,215,75,.15); --bad: #ff6961; --bad-soft: rgba(255,69,58,.18);
+      --row-mine: #10263e; --row-hover: #2a2a2d; --bar-bg: rgba(0,0,0,.74);
+      --seg-on: rgba(120,120,128,.5); --seg-shadow: none; --sel: rgba(10,132,255,.4);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238e8e93' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    }
+  }
+  @media (pointer: coarse) { :root { --ctl: 44px; } select, input, textarea { font-size: 16px; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--sel); }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  a { color: var(--accent); text-decoration: none; text-underline-offset: 3px; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
-/* toolbar */
-.toolbar{position:sticky;top:0;z-index:10;height:var(--tb);display:flex;align-items:center;gap:16px;padding:0 24px;
-  background:var(--bar-bg);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
-.toolbar h1{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
-.toolbar .sp{flex:1}
-.toolbar a.back{font-size:14px}
-select,input[type=search],button{font:inherit;color:var(--text)}
-select{appearance:none;-webkit-appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238e8e93' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;
-  border:0;border-radius:8px;height:32px;padding:0 28px 0 12px;cursor:pointer;max-width:200px}
-.btn{border:0;background:var(--fill);height:32px;padding:0 14px;border-radius:8px;cursor:pointer;font-weight:500}
-.btn:hover{background:var(--sep)}.btn:active{opacity:.7}
-.btn.prim{background:var(--acc);color:#fff}.btn.prim:hover{filter:brightness(1.08);background:var(--acc)}
-.sw{display:inline-flex;align-items:center;gap:8px;color:var(--text-2);cursor:pointer;white-space:nowrap}
-.sw input{width:16px;height:16px;margin:0;accent-color:var(--acc);cursor:pointer}
+  /* controls */
+  select, input[type=text], input[type=number], input[type=search], .field { background-color: var(--fill); border: 0; border-radius: var(--r-md); height: var(--ctl); padding: 0 12px; min-width: 0; }
+  select { appearance: none; -webkit-appearance: none; background-image: var(--chev); background-repeat: no-repeat; background-position: right 11px center; padding-right: 30px; cursor: pointer; text-overflow: ellipsis; }
+  select:hover { background-color: var(--fill-hover); }
+  input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
+  input[type=search]::-webkit-search-cancel-button { cursor: pointer; }
+  input[type=checkbox] { accent-color: var(--accent-fill); width: 16px; height: 16px; margin: 0; cursor: pointer; flex: none; }
+  .btn { border: 0; background: var(--fill); color: var(--ink); border-radius: var(--r-md); height: var(--ctl); padding: 0 14px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color .15s ease-out, opacity .15s ease-out; }
+  .btn:hover { background: var(--fill-hover); }
+  .btn:active { opacity: .7; }
+  .btn.prim { background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
+  .btn.prim:hover { background: var(--accent-fill); filter: brightness(1.1); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+  .seg { display: inline-flex; background: var(--fill); border-radius: 9px; padding: 2px; gap: 2px; }
+  .seg button { border: 0; background: none; padding: 0 14px; height: calc(var(--ctl) - 4px); border-radius: 7px; cursor: pointer; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: background-color .15s ease-out, color .15s ease-out; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed=true] { background: var(--seg-on); box-shadow: var(--seg-shadow); color: var(--ink); font-weight: 600; }
+  .chip { border: 0; background: var(--fill); color: var(--ink); border-radius: 999px; height: calc(var(--ctl) - 4px); padding: 0 13px; cursor: pointer; font-weight: 500; transition: background-color .15s ease-out; }
+  .chip:hover { background: var(--fill-hover); }
+  .chip[aria-pressed=true] { background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
+  .sw { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); cursor: pointer; white-space: nowrap; min-height: var(--ctl); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
-/* layout */
-.page{max-width:1480px;margin:0 auto;padding:24px}
-.hero{display:flex;flex-wrap:wrap;align-items:center;gap:24px;background:var(--surface);border-radius:var(--r);padding:20px 24px;margin-bottom:16px;box-shadow:var(--shadow)}
-.hero .lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);margin-bottom:4px}
-.hero .big{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
-.hero .mid{font-size:17px;font-weight:600;line-height:1.3}
-.hero .div{width:.5px;align-self:stretch;background:var(--sep)}
-.hero.now{background:var(--acc);color:#fff}.hero.now .lbl{color:rgba(255,255,255,.8)}
-.hero.now .div{background:rgba(255,255,255,.35)}
-.hero.now #mine{animation:pulse 1.8s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.78}}
-@media(prefers-reduced-motion:reduce){.hero.now #mine{animation:none}*{transition:none!important}}
-.alert{display:none;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:500}
-.alert.on{display:block}
 
-.filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:16px}
-.search{position:relative;flex:1 1 220px;max-width:340px}
-.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
-.search input{width:100%;height:32px;border:0;border-radius:8px;background:var(--fill);padding:0 12px 0 32px;outline-offset:2px}
-.search input::placeholder{color:var(--text-3)}
+  /* toolbar */
+  .toolbar { position: sticky; top: 0; z-index: 10; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 24px;
+    background: var(--bar-bg); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); }
+  @supports not (backdrop-filter: blur(1px)) { .toolbar { background: var(--bg); } }
+  .toolbar h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .toolbar .sp { flex: 1; }
+  a.back { display: inline-flex; align-items: center; gap: 2px; min-height: var(--ctl); margin-left: -6px; padding: 0 6px; }
+  a.back svg { flex: none; }
+  #league { max-width: 220px; }
+  .toolbar .sw { min-height: var(--ctl); }
 
-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
-@media(max-width:1000px){main{grid-template-columns:1fr}.page{padding:16px}.toolbar{padding:0 16px}}
+  /* layout */
+  .page { max-width: 1480px; margin: 0 auto; padding: 20px 24px 48px; }
 
-/* table */
-.surface{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.wrap{overflow:auto;max-height:calc(100vh - var(--tb) - 220px);min-height:240px}
-@media(max-width:1000px){.wrap{max-height:70vh}}
-table{width:100%;border-collapse:separate;border-spacing:0}
-th,td{padding:0 12px;height:52px;text-align:right;white-space:nowrap;border-bottom:.5px solid var(--sep)}
-tbody tr:last-child td{border-bottom:0}
-thead th{position:sticky;top:0;z-index:2;height:36px;background:var(--bar-bg);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font-size:12px;font-weight:600;color:var(--text-2);padding:0}
-@supports not (backdrop-filter:blur(1px)){thead th{background:var(--surface)}}
-th button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;width:100%;height:36px;padding:0 12px}
-th:nth-child(2) button,th:nth-child(1) button{justify-content:flex-start}
-th button:hover{color:var(--text)}
-th button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:6px}
-th[aria-sort] button{color:var(--text)}
-.arr{font-size:9px;color:var(--acc)}
-td:nth-child(1),th:nth-child(1){text-align:left;color:var(--text-3);width:44px}
-td:nth-child(2),th:nth-child(2){text-align:left}
-td:nth-child(3){color:var(--text-2)}
-tbody tr:hover td{background:var(--fill-2)}
-.nm{font-weight:600;font-size:14px;letter-spacing:-.005em}
-.sub{font-size:12px;color:var(--text-2);margin-top:1px}
-.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;white-space:normal;max-width:380px}
-.tag{font-size:11px;line-height:16px;padding:0 6px;border-radius:5px;background:var(--fill);color:var(--text-2);font-weight:500}
-.tag.inj{background:var(--bad-soft);color:var(--bad)}
-.tag.flag{background:var(--acc-soft);color:var(--acc)}
-.vc{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;font-weight:600}
-.bar{display:inline-block;height:4px;background:var(--acc);border-radius:2px;opacity:.55}
-td.pos-g{color:var(--good);font-weight:600}td.neg-g{color:var(--bad);font-weight:600}
-tr.gone td{color:var(--text-3)}tr.gone .nm{font-weight:500;text-decoration:line-through;text-decoration-color:var(--text-3)}
-tr.gone .bar{opacity:.2}tr.gone .tag{opacity:.6}
-td.empty{text-align:center!important;height:120px;color:var(--text-2);white-space:normal}
+  /* focal point: on the clock / your pick */
+  .hero { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 16px; overflow: hidden; }
+  .hero > div { padding: 18px 24px 20px; min-width: 0; }
+  .hero > div + div { border-left: 1px solid var(--line); }
+  .hero .lbl { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .hero .main { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; line-height: 1.1; }
+  .hero .pk { font-size: 34px; font-weight: 700; letter-spacing: -.025em; }
+  .hero .who { font-size: 17px; font-weight: 500; color: var(--ink-2); overflow-wrap: anywhere; min-width: 0; }
+  .hero .unit { font-size: 17px; font-weight: 500; color: var(--ink-2); }
+  .hero .sub { margin-top: 8px; font-size: 13px; color: var(--ink-2); min-height: 1.45em; }
+  .hero.now { background: var(--accent-fill); border-color: transparent; color: #fff; }
+  .hero.now .lbl, .hero.now .sub, .hero.now .who, .hero.now .unit { color: rgba(255,255,255,.92); }
+  .hero.now > div + div { border-left-color: rgba(255,255,255,.3); }
+  .hero.now #mine .pk { font-size: 34px; }
+  .live { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: none; animation: pulse 1.6s ease-in-out infinite; }
+  .hero.now .live { display: inline-block; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .alert { display: none; align-items: flex-start; gap: 10px; background: var(--bad-soft); color: var(--bad); border-radius: var(--r-md); padding: 10px 14px; margin-bottom: 16px; font-weight: 500; }
+  .alert.on { display: flex; }
+  .alert svg { flex: none; margin-top: 2px; }
 
-/* sidebar */
-aside{display:flex;flex-direction:column;gap:20px}
-aside h2{margin:0 0 6px 16px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2)}
-.list{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.item{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:48px;position:relative}
-.item+.item::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
-.item .n{flex:1;min-width:0}.item .n b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item .n span{font-size:12px;color:var(--text-2)}
-.item .k{color:var(--text-3);width:28px;font-size:13px}
-.chip{font-weight:600;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--fill);min-width:44px;text-align:center}
-.chip.p{background:var(--good-soft);color:var(--good)}.chip.m{background:var(--bad-soft);color:var(--bad)}
-.none{padding:14px 16px;color:var(--text-2)}
-.foot{font-size:12px;line-height:1.5;color:var(--text-2);padding:0 16px}
+  /* inputs row */
+  .mark { margin-bottom: 12px; }
+  .mark .in { position: relative; }
+  .mark svg, .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+  .mark input, .search input { width: 100%; padding-left: 34px; }
+  .mark .msg { font-size: 12px; color: var(--ink-2); margin: 6px 2px 0; min-height: 1.45em; }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+  .search { position: relative; flex: 1 1 220px; max-width: 320px; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+
+  /* table */
+  .surface { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+  .wrap { overflow: auto; max-height: calc(100vh - 360px); min-height: 280px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  th, td { padding: 0 12px; height: 52px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); background: var(--surface); }
+  tbody tr:last-child td { border-bottom: 0; }
+  thead th { position: sticky; top: 0; z-index: 2; height: 36px; font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 0; border-bottom-color: var(--line-strong); }
+  th button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; height: 36px; padding: 0 12px; }
+  th:nth-child(2) button, th:nth-child(1) button { justify-content: flex-start; }
+  th button:hover { color: var(--ink); }
+  th button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-sm); }
+  th[aria-sort] button { color: var(--ink); }
+  .arr { width: 6px; height: 6px; border-right: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); transform: translateY(-2px) rotate(45deg); flex: none; }
+  th[aria-sort=ascending] .arr { transform: translateY(1px) rotate(-135deg); }
+  td:nth-child(1), th:nth-child(1) { text-align: left; color: var(--ink-3); width: 52px; min-width: 52px; max-width: 52px; position: sticky; left: 0; z-index: 1; }
+  td:nth-child(2), th:nth-child(2) { text-align: left; position: sticky; left: 52px; z-index: 1; min-width: 190px; }
+  thead th:nth-child(1), thead th:nth-child(2) { z-index: 3; }
+  .wrap.x td:nth-child(2), .wrap.x th:nth-child(2) { box-shadow: 1px 0 0 var(--line-strong); }
+  td:nth-child(3) { color: var(--ink-2); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: var(--row-hover); }
+  tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 0; }
+  .nm { font-weight: 600; font-size: 14px; letter-spacing: -.005em; }
+  .sub { font-size: 12px; color: var(--ink-2); margin-top: 1px; }
+  .tags { display: flex; flex-wrap: nowrap; gap: 4px; margin-top: 4px; max-width: 280px; overflow: hidden; }
+  .tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: var(--r-sm); background: var(--fill); color: var(--ink-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .tag.inj { background: var(--bad-soft); color: var(--bad); }
+  .tag.flag { background: var(--accent-soft); color: var(--accent); }
+  .vc { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: 600; }
+  .bar { display: inline-block; height: 4px; background: var(--accent-fill); border-radius: 2px; opacity: .5; }
+  td.pos-g { color: var(--good); font-weight: 600; } td.neg-g { color: var(--bad); font-weight: 600; }
+  tr.gone td { color: var(--ink-3); }
+  tr.gone .nm { font-weight: 500; text-decoration: line-through; text-decoration-color: var(--ink-3); }
+  tr.gone .bar { opacity: .2; } tr.gone .tag { opacity: .7; }
+  td.empty { text-align: center !important; height: 140px; color: var(--ink-2); white-space: normal; position: static !important; width: auto !important; max-width: none !important; }
+  .sk { height: 14px; border-radius: 4px; background: var(--fill); margin: 0 auto 16px; max-width: 520px; animation: sk 1.4s ease-in-out infinite alternate; }
+  .sk:nth-child(2) { width: 80%; } .sk:nth-child(3) { width: 90%; }
+  @keyframes sk { from { opacity: .5; } to { opacity: 1; } }
+
+  /* sidebar */
+  aside { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  aside h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 48px; position: relative; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .item .n { flex: 1; min-width: 0; }
+  .item .n b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .n span { font-size: 12px; color: var(--ink-2); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .k { color: var(--ink-3); width: 26px; font-size: 13px; flex: none; }
+  .chip { font-weight: 600; font-size: 13px; padding: 2px 8px; border-radius: 99px; background: var(--fill); min-width: 44px; text-align: center; height: auto; cursor: default; }
+  .chip.p { background: var(--good-soft); color: var(--good); } .chip.m { background: var(--bad-soft); color: var(--bad); }
+  .none { padding: 14px; color: var(--ink-2); }
+  .foot { font-size: 12px; line-height: 1.55; color: var(--ink-2); margin: 0; max-width: 60ch; }
+
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; }
+    .wrap { max-height: 70vh; }
+  }
+  @media (max-width: 700px) {
+    .toolbar { position: static; padding: 8px 16px; }
+    .page { padding: 16px 16px 40px; }
+    .hero { grid-template-columns: 1fr; }
+    .hero > div { padding: 12px 16px 14px; }
+    .hero > div + div { border-left: 0; border-top: 1px solid var(--line); }
+    .hero.now > div + div { border-top-color: rgba(255,255,255,.3); }
+    .toolbar h1 { white-space: nowrap; }
+    .toolbar .sw { order: 3; margin-left: auto; }
+    .toolbar .sp { display: none; }
+    #league { flex: 1 1 120px; max-width: none; order: 5; }
+    #undo { order: 6; } #go { order: 7; }
+    .toolbar .btn { padding: 0 12px; }
+    .hero .pk { font-size: 28px; }
+    td:nth-child(1), th:nth-child(1) { position: static; }
+    td:nth-child(2), th:nth-child(2) { left: 0; min-width: 160px; }
+    .search { max-width: none; flex-basis: 100%; }
+    #pos { flex: 1 1 120px; }
+  }
 </style></head><body>
 <header class="toolbar">
-  <a class="back" href="/">&#8249; Dashboard</a>
+  <a class="back" href="/"><svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 1.5L2 7.5l5.5 6"/></svg>Dashboard</a>
   <h1>Draft Board</h1>
   <span class="sp"></span>
   <label class="sr" for="league">League</label><select id="league"></select>
@@ -119,22 +201,26 @@ aside h2{margin:0 0 6px 16px;font-size:12px;font-weight:600;text-transform:upper
   <label class="sw"><input type="checkbox" id="auto" checked> Auto</label>
 </header>
 <div class="page">
-  <div style="padding:8px 20px 0"><input id="bulk" placeholder="Paste the draft room's pick list here (or type names, comma-separated, then Enter). You can also click a player to mark him drafted; Shift-click if you took him." style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;color:inherit;font:inherit"></div>
   <section class="hero" id="hero" aria-live="polite">
-    <div><div class="lbl">On the clock</div><div class="mid" id="clock">Loading&hellip;</div></div>
-    <div class="div"></div>
-    <div><div class="lbl">Your pick</div><div class="big" id="mine">&nbsp;</div></div>
+    <div><div class="lbl">On the clock</div><div class="main" id="clock"><span class="who">Loading&hellip;</span></div></div>
+    <div><div class="lbl"><span class="live" aria-hidden="true"></span>Your pick</div><div class="main" id="mine">&nbsp;</div><div class="sub" id="mineSub"></div></div>
   </section>
   <div class="alert" id="err" role="alert"></div>
+  <div class="mark">
+    <div class="in"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="10" height="11" rx="2"/><path d="M6 3V2h4v1M6 7h4M6 10h4"/></svg>
+      <label class="sr" for="bulk">Mark players as drafted</label>
+      <input id="bulk" class="field" type="text" autocomplete="off" placeholder="Paste the draft room&rsquo;s pick list, or type names and press Enter" style="width:100%"></div>
+    <div class="msg" id="bulkmsg" role="status">Select a row to mark a player drafted. Shift-click if you took him.</div>
+  </div>
   <div class="filters">
     <div class="search"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-      <label class="sr" for="q">Search player</label><input id="q" type="search" placeholder="Search players" autocomplete="off"></div>
+      <label class="sr" for="q">Search player</label><input id="q" type="search" class="field" placeholder="Search players" autocomplete="off"></div>
     <label class="sr" for="pos">Position</label><select id="pos"><option value="">All positions</option></select>
     <label class="sw"><input type="checkbox" id="hide" checked> Hide drafted</label>
     <label class="sw"><input type="checkbox" id="gems"> Flagged gems only</label>
   </div>
   <main>
-    <div class="surface"><div class="wrap"><table id="t"><thead></thead><tbody><tr><td class="empty" colspan="16">Loading players&hellip;</td></tr></tbody></table></div></div>
+    <div class="surface"><div class="wrap" id="wrap"><table id="t"><thead></thead><tbody><tr><td class="empty" colspan="16"><div class="sk"></div><div class="sk"></div><div class="sk"></div>Loading players&hellip;</td></tr></tbody></table></div></div>
     <aside>
       <section><h2>Undervalued</h2><div class="list" id="gem"></div></section>
       <section><h2>Overvalued</h2><div class="list" id="avoid"></div></section>
@@ -155,19 +241,20 @@ const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">"
 const q=new URLSearchParams(location.search);
 for(const l of LEAGUES)$("league").add(new Option(l.name,l.name));
 $("league").value=q.get("league")||(LEAGUES.find((l)=>l.sport!=="nfl")||LEAGUES[0]||{}).name||"";
-function showErr(m){const e=$("err");e.textContent=m||"";e.classList.toggle("on",!!m)}
+const ICON_ERR='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h.01"/></svg>';
+function showErr(m){const e=$("err");e.innerHTML=m?ICON_ERR+"<span></span>":"";if(m)e.lastChild.textContent=m;e.classList.toggle("on",!!m)}
 async function load(){
   const btn=$("go"); btn.disabled=true; btn.textContent="Updating…";
   try{
     const r=await fetch("/api/board?league="+encodeURIComponent($("league").value),{headers:{"X-Chat-Token":TOKEN},cache:"no-store"});
     if(r.status===403){showErr("The server was restarted, so this page is out of date. Reloading…");setTimeout(()=>location.reload(),1200);return}
-    const j=await r.json(); if(j.error){showErr(j.error);if(!D)$("t").tBodies[0].innerHTML='<tr><td class="empty" colspan="16">No board available.</td></tr>';return}
+    const j=await r.json(); if(j.error){showErr(j.error);if(!D)$("t").tBodies[0].innerHTML='<tr><td class="empty" colspan="16">No board available for this league.</td></tr>';return}
     showErr(""); D=j; draw();
     btn.title="Last updated "+new Date().toLocaleTimeString();
     btn.textContent="Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
     setTimeout(()=>{btn.textContent="Refresh"},4000);
     return;
-  }catch(e){showErr("Couldn't load the board"+(D?" (showing last update)":"")+": "+e);if(!D)$("t").tBodies[0].innerHTML='<tr><td class="empty" colspan="16">Couldn&rsquo;t load players.</td></tr>'}
+  }catch(e){showErr("Couldn't load the board"+(D?" (showing last update)":"")+": "+e);if(!D)$("t").tBodies[0].innerHTML='<tr><td class="empty" colspan="16">Couldn&rsquo;t load players. The board will try again at the next refresh.</td></tr>'}
   finally{btn.disabled=false;if(btn.textContent==="Updating…")btn.textContent="Refresh"}
 }
 const fmtGap=(g)=>(g>0?"+":"")+g;
@@ -189,9 +276,10 @@ function applyMarks(d){
 function draw(){
   const d=applyMarks(D), pos=$("pos"), seen=new Set([...pos.options].map((o)=>o.value));
   for(const p of [...new Set(d.players.flatMap((r)=>r.slots))].sort())if(!seen.has(p))pos.add(new Option(p,p));
-  $("clock").textContent=d.on_the_clock?`Pick ${d.next_overall}: ${d.on_the_clock}`:"Draft not started / finished";
-  const now=!!d.my_next&&d.picks_until_mine===0;
-  $("mine").textContent=d.my_next?(now?"YOU'RE ON THE CLOCK":`Your pick ${d.my_next} (in ${d.picks_until_mine})`):"No picks left";
+  $("clock").innerHTML=d.on_the_clock?`<span class="pk">Pick ${esc(d.next_overall)}</span><span class="who">${esc(d.on_the_clock)}</span>`:'<span class="who">Draft not started or finished</span>';
+  const now=!!d.my_next&&d.picks_until_mine===0, n=d.picks_until_mine;
+  $("mine").innerHTML=!d.my_next?'<span class="who">No picks left</span>':now?'<span class="pk">You&rsquo;re on the clock</span>':`<span class="pk">${n}</span><span class="unit">${n===1?"pick":"picks"} away</span>`;
+  $("mineSub").textContent=d.my_next&&!now?`Your next pick is ${d.my_next}`:now?`Pick ${d.my_next} is yours`:"";
   $("hero").classList.toggle("now",now);
   const text=$("q").value.toLowerCase(), want=pos.value, hide=$("hide").checked;
   const pool=d.players.filter((r)=>r.available&&r.gap!==null&&r.rank<=170);
@@ -202,10 +290,10 @@ function draw(){
   let rows=d.players.filter((r)=>(!hide||r.available)&&(!want||r.slots.includes(want))&&(!text||r.name.toLowerCase().includes(text))&&(!$("gems").checked||(r.gap!==null&&r.gap>=5&&r.value>0)));
   rows.sort((a,b)=>{const x=get(a,sortKey),y=get(b,sortKey);if(x==null||y==null)return (x==null)-(y==null);return (typeof x==="string"?x.localeCompare(y):(x-y))*dir});
   const top=Math.max(...d.players.map((r)=>r.value),1);
-  $("t").tHead.innerHTML="<tr>"+COLS.map(([k,l])=>`<th scope="col"${k===sortKey?` aria-sort="${dir<0?"descending":"ascending"}"`:""}><button type="button" data-k="${k}">${l}${k===sortKey?`<span class="arr" aria-hidden="true">${dir<0?"&#9660;":"&#9650;"}</span>`:""}</button></th>`).join("")+"</tr>";
+  $("t").tHead.innerHTML="<tr>"+COLS.map(([k,l])=>`<th scope="col"${k===sortKey?` aria-sort="${dir<0?"descending":"ascending"}"`:""}><button type="button" data-k="${k}">${l}${k===sortKey?'<span class="arr" aria-hidden="true"></span>':""}</button></th>`).join("")+"</tr>";
   if(refocus){const b=$("t").tHead.querySelector(`[data-k="${CSS.escape(refocus)}"]`);if(b)b.focus();refocus=null}
-  $("t").tBodies[0].innerHTML=rows.length?rows.slice(0,250).map((r)=>`<tr data-id="${r.id}" class="${r.available?"":"gone"}" title="${esc(r.outlook)}">
-    <td>${r.rank}</td><td><div class="nm">${esc(r.name)}</div><div class="sub">${esc(r.team)}${r.owned?` &middot; ${r.owned}% owned`:""}</div>${(r.injury||r.flags.length)?`<div class="tags">${r.injury?`<span class="tag inj">${esc(r.injury)}</span>`:""}${r.flags.map((f)=>`<span class="tag flag">${esc(f)}</span>`).join("")}</div>`:""}</td>
+  $("t").tBodies[0].innerHTML=rows.length?rows.slice(0,250).map((r)=>`<tr data-id="${r.id}" tabindex="0" class="${r.available?"":"gone"}" title="${esc(r.outlook)}">
+    <td>${r.rank}</td><td><div class="nm">${esc(r.name)}</div><div class="sub">${esc(r.team)}${r.owned?` &middot; ${r.owned}% owned`:""}</div>${(r.injury||r.flags.length)?`<div class="tags">${r.injury?`<span class="tag inj">${esc(r.injury)}</span>`:""}${r.flags.map((f)=>`<span class="tag flag" title="${esc(f)}">${esc(f)}</span>`).join("")}</div>`:""}</td>
     <td>${esc(r.pos)}</td><td><span class="vc">${r.value}<span class="bar" style="width:${Math.max(0,r.value/top*48)}px"></span></span></td>
     `+COLS.slice(4).map(([k])=>`<td${k==="gap"&&r.gap>=5?' class="pos-g"':k==="gap"&&r.gap<=-5?' class="neg-g"':""}>${get(r,k)??""}</td>`).join("")+"</tr>").join(""):`<tr><td class="empty" colspan="${COLS.length}">No players match these filters.</td></tr>`;
   $("my").innerHTML=d.my_picks.length?d.my_picks.map((p)=>`<div class="item"><span class="k">${p.overall}</span><div class="n"><b>${esc(p.player)}</b></div></div>`).join(""):'<div class="none">No picks yet.</div>';
@@ -214,9 +302,16 @@ function draw(){
 }
 $("t").tHead.addEventListener("click",(e)=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;dir=k===sortKey?-dir:(k==="name"||k==="pos"||k==="rank"||k==="adp"?1:-1);sortKey=k;refocus=k;draw()});
 for(const id of ["q","pos","hide","gems"])$(id).addEventListener("input",()=>D&&draw());
+function toggleMark(tr,mine){
+  const id=tr.dataset.id,i=marks.findIndex((m)=>String(m.id)===id);
+  if(i>=0)marks.splice(i,1);else marks.push({id:Number(id),mine});saveMarks();draw();return id}
 $("t").tBodies[0].addEventListener("click",(e)=>{
-  const tr=e.target.closest("tr[data-id]");if(!tr)return;const id=tr.dataset.id,i=marks.findIndex((m)=>String(m.id)===id);
-  if(i>=0)marks.splice(i,1);else marks.push({id:Number(id),mine:e.shiftKey});saveMarks();draw()});
+  const tr=e.target.closest("tr[data-id]");if(!tr)return;toggleMark(tr,e.shiftKey)});
+// keyboard: Enter or Space marks the focused row (Shift: you took him); focus returns to the same row after the redraw
+$("t").tBodies[0].addEventListener("keydown",(e)=>{
+  if(e.key!=="Enter"&&e.key!==" ")return;const tr=e.target.closest("tr[data-id]");if(!tr||e.target!==tr)return;
+  e.preventDefault();const id=toggleMark(tr,e.shiftKey),again=$("t").tBodies[0].querySelector(`tr[data-id="${CSS.escape(id)}"]`);if(again)again.focus()});
+$("wrap").addEventListener("scroll",()=>$("wrap").classList.toggle("x",$("wrap").scrollLeft>0),{passive:true});
 $("undo").onclick=()=>{marks.pop();saveMarks();draw()};
 // Pasted draft-room text: every player name found in it is marked drafted (order doesn't matter, only the count).
 function markFromText(text){
@@ -234,7 +329,7 @@ function markFromText(text){
     if(r&&!marks.some((m)=>m.id===r.id)){marks.push({id:r.id,mine:false});added++}}
   saveMarks();draw();return added;
 }
-const bulk=$("bulk"), say=(n)=>{bulk.value="";bulk.placeholder=n?`Marked ${n} drafted. Paste again any time to add more.`:"Didn't recognise any player names in that. Try copying the draft room's pick list again."};
+const bulk=$("bulk"), say=(n)=>{bulk.value="";$("bulkmsg").textContent=n?`Marked ${n} drafted. Paste again any time to add more.`:"Didn\u2019t recognise any player names in that. Try copying the draft room\u2019s pick list again."};
 bulk.addEventListener("paste",(e)=>{if(!D)return;e.preventDefault();say(markFromText((e.clipboardData||window.clipboardData).getData("text")))});
 bulk.addEventListener("keydown",(e)=>{if(e.key==="Enter"&&D)say(markFromText(bulk.value))});
 $("go").onclick=load;$("league").onchange=()=>{D=null;try{marks=JSON.parse(localStorage.getItem(mkey())||"[]")}catch(e){marks=[]}load()};

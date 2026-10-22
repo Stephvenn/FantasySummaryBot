@@ -90,7 +90,7 @@ def test_style_checker_flags_ai_tells_but_not_tables():
     bad = "Biggie H won — and it wasn't just luck, it's a robust roster. Here's the thing: they truly leverage depth."
     tells = style_tells(bad)
     joined = " ".join(tells)
-    assert "em dash" in joined and "robust" in joined and "leverage" in joined and "truly" in joined and "not X" in joined and "hook" in joined
+    assert "dashes" in joined and "robust" in joined and "leverage" in joined and "truly" in joined and "not X" in joined and "hook" in joined
     assert style_tells("Biggie H won 119.2 to 117.8. Matthew Golden scored 22.4.\n```\nA — B robust\n```") == []  # tables are ignored
     assert strip_em_dashes("a — b\n```\nx — y\n```") == "a, b\n```\nx — y\n```"
 
@@ -319,5 +319,6 @@ def test_field_names_never_reach_readers():
     clean = humanize_fields(text)
     assert "roster strength of 118" in clean and "bad average score" in clean and "win-now rank is 8" in clean and "fills a need is true" in clean
     assert "`" not in clean.split("```")[0] and "faced_rank in a table stays" in clean  # tables are left alone
-    assert field_name_leaks("Plain text with a state-of-the-art, well_known idea") == ["well_known"] and humanize_fields("a well_known idea") == "a well known idea"
+    # a snake_case word that is not one of the data's keys (a gamer tag) is not a leak and is left alone
+    assert field_name_leaks("Plain text from johnny_football, a state-of-the-art idea") == [] and humanize_fields("johnny_football won") == "johnny_football won"
     assert style_tells("Biggie H has a high roster strength and a bad average score.") == []

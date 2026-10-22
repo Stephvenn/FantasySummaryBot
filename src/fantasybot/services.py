@@ -11,6 +11,7 @@ import requests
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
 from .writer.checks import humanize_fields, strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
+from .writer.guards import guard_problems, last_resort, sanitize
 from .writer.verify import build_review_request, parse_review
 from .writer.common import build_request
 from .writer.fallback import write_fallback
@@ -74,31 +75,65 @@ def fact_check(write, league: str, writer: str, facts: dict, text: str) -> str:
     return text
 
 
+def _safely(fn, *args) -> list:
+    """A bug in one check must never throw away a good draft."""
+    try:
+        return fn(*args)
+    except Exception as e:
+        print(redact(f"[checks] {getattr(fn, '__name__', 'check')} failed: {type(e).__name__}: {e}"), file=sys.stderr)
+        return []
+
+
+def post_problems(text: str, facts: dict) -> dict[str, list[str]]:
+    return {"numbers": _safely(unsupported_numbers, text, facts), "claims": _safely(unsupported_claims, text, facts),
+            "style": _safely(style_tells, text, facts), "rules": _safely(guard_problems, text, facts)}
+
+
+def feedback_for(found: dict[str, list[str]]) -> str:
+    notes = ""
+    if found["rules"]:
+        notes += "\n\nThese sentences break the league's hard rules (no player values, no hint of whose team is whose or who built the bot, the right vocabulary " \
+                 "for this sport and league format, no home field, no talk about the data). Remove or rewrite each:\n- " + "\n- ".join(found["rules"])
+    if found["style"]:
+        notes += "\n\nYour previous draft has patterns that read as AI-written or leak the data's names. Fix them without changing the facts: " + "; ".join(found["style"]) + "."
+    if found["numbers"]:
+        notes += f"\n\nYour previous draft used these numbers, which are not in the data: {', '.join(found['numbers'])}. Use only numbers from the data."
+    if found["claims"]:
+        notes += "\n\nThese statements in your previous draft contradict the data:\n- " + "\n- ".join(found["claims"]) + "\nFix or remove them."
+    return notes
+
+
+def finalize(text: str, facts: dict) -> str:
+    """The last line of defence, applied to every post (AI or template): strip pings, links, emails and dashes, turn leftover field names into plain
+    words, and cut any sentence that still breaks a hard rule."""
+    text = humanize_fields(strip_em_dashes(sanitize(text)), facts)
+    text = last_resort(text, facts)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str]:
     """Try each AI writer in order, then the plain template. Returns (text with tables, writer used).
 
-    If the AI quotes a decimal number that isn't in the data (a misread score or average),
-    it gets one chance to fix it."""
+    The draft is checked, and sent back up to twice with exactly what is wrong; a failed retry keeps the draft already in hand. A second AI
+    pass then fact-checks it, and finalize() removes anything that still breaks a hard rule."""
     if writers:
         system, user = build_request(cfg.prompt_for(lg, report, (facts.get("league") or {}).get("dynasty")), facts)
     for name in writers:
         try:
             write = lambda u, system=system: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
             text = write(user)
-            wrong, claims, tells = unsupported_numbers(text, facts), unsupported_claims(text, facts), style_tells(text)
-            if wrong or claims or tells:
-                print(f"[{lg.name}] {name} had {len(wrong)} unsupported numbers, {len(claims)} wrong claims and {len(tells)} style tells; "
-                      "asking it to fix them", file=sys.stderr)
-                notes = ""
-                if tells:
-                    notes += "\n\nYour previous draft has patterns that read as AI-written. Remove them without changing the facts: " + "; ".join(tells) + "."
-                if wrong:
-                    notes += f"\n\nYour previous draft used these numbers, which are not in the data: {', '.join(wrong)}. Use only numbers from the data."
-                if claims:
-                    notes += "\n\nThese statements in your previous draft contradict the data:\n- " + "\n- ".join(claims) + "\nFix or remove them."
-                text = write(user + notes + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
+            for _ in range(2):
+                found = post_problems(text, facts)
+                if not any(found.values()):
+                    break
+                print(f"[{lg.name}] {name} draft problems: " + ", ".join(f"{len(v)} {k}" for k, v in found.items() if v) + "; asking it to fix them", file=sys.stderr)
+                try:
+                    text = write(user + feedback_for(found) + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
+                except Exception as e:  # keep the draft we have rather than fall back to the template
+                    print(redact(f"[{lg.name}] {name} retry failed, keeping the draft: {e}"), file=sys.stderr)
+                    break
             text = fact_check(write, lg.name, name, facts, text)
-            return render_tables(re.sub(r"\n{3,}", "\n\n", humanize_fields(strip_em_dashes(text))), facts), name
+            return render_tables(finalize(text, facts), facts), name
         except Exception as e:
             print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)
-    return render_tables(write_fallback(facts), facts), "template"
+    return render_tables(finalize(write_fallback(facts), facts), facts), "template"

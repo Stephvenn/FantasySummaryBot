@@ -6,7 +6,7 @@ import re
 
 # Decimal numbers (scores, averages, odds like 123.4 or 45.25). Whole numbers are left alone:
 # they include ranks, weeks, records and counts the model legitimately derives.
-DECIMAL = re.compile(r"(?<![\w.])(\d{1,4}\.\d{1,2})(?![\d.])")
+DECIMAL = re.compile(r"(?<![\w.])(\d{1,4}\.\d{1,2})(?!\d)(?!\.\d)")
 PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
 
 
@@ -38,7 +38,34 @@ def unsupported_numbers(text: str, facts: dict) -> list[str]:
     return wrong
 
 
-STREAK = re.compile(r"(\d+)[- ]game (win(?:ning)?|los(?:ing|s)) streak|(win(?:ning)?|los(?:ing|s)) streak of (\d+)|(\d+) (?:straight|consecutive) (wins?|losses|losses?)|(\d+) in a row", re.I)
+WORD_NUMBERS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen".split())}
+_N = r"(\d+|" + "|".join(w for w in WORD_NUMBERS if w != "zero") + r")"
+_WIN, _LOSS = r"(?:win(?:ning)?|heater|hot streak)", r"(?:los(?:ing|s)|skid|slide|slump|cold streak)"
+STREAK_PATTERNS = (  # (regex, direction group or fixed direction)
+    (re.compile(_N + r"[- ]game (?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r"))(?: streak)?", re.I), None),
+    (re.compile(r"(?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r")) streak of " + _N, re.I), None),
+    (re.compile(r"\b(?:(?P<w>won|winning|wins)|(?P<l>lost|dropped|losing|losses))\s+" + _N + r"\s+(?:straight|consecutive|in a row|games in a row)", re.I), None),
+    (re.compile(_N + r"\s+(?:straight|consecutive)\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))", re.I), None),
+    (re.compile(_N + r"\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))\s+in a row", re.I), None),
+    (re.compile(r"(?<!won )(?<!lost )(?<!dropped )\b" + _N + r"\s+(?:straight|in a row)\b", re.I), None),
+)
+
+
+def streak_mentions(sentence: str) -> list[tuple[int, str | None]]:
+    """(length, 'W'/'L'/None) for every streak a sentence claims, from digits or number words."""
+    out = []
+    for rx, _ in STREAK_PATTERNS:
+        for m in rx.finditer(sentence):
+            num = next((g for g in m.groups() if g and (g.isdigit() or g.lower() in WORD_NUMBERS)), None)
+            if num is None:
+                continue
+            n = int(num) if num.isdigit() else WORD_NUMBERS[num.lower()]
+            d = m.groupdict()
+            out.append((n, "W" if d.get("w") else "L" if d.get("l") else None))
+    return list(dict.fromkeys(out))
+
+
+RECORD = re.compile(r"(?<![\d.-])(\d{1,2})-(\d{1,2})(?:-(\d{1,2}))?(?!\d)(?!\.\d)(?!-\d)")
 LUCKY = re.compile(r"\bluckiest\b", re.I)
 CURSED = re.compile(r"\b(unluckiest|most cursed|cursed)\b", re.I)
 
@@ -54,8 +81,9 @@ def _sentences(text: str) -> list[str]:
 
 # Specifics the data never contains. If the post uses one and the data doesn't mention it at all, it was made up.
 UNGROUNDED = ("bye week", "bye weeks", "on a bye", "bye", "weather", "snow", "rain", "windy", "touchdown", "touchdowns", "fumble", "fumbled",
-              "interception", "penalty", "penalties", "overtime", "ejected", "suspended", "suspension", "contract", "rested", "resting",
-              "load management", "revenge", "rivalry", "locker room", "hamstring", "concussion", "ankle", "knee", "trade deadline", "waiver wire")
+              "interception", "penalty", "penalties", "ejected", "suspended", "suspension", "rested", "resting", "load management",
+              "locker room", "hamstring", "concussion", "acl", "trade deadline", "primetime", "prime time", "monday night", "sunday night",
+              "thursday night", "keeper", "inactive", "backup quarterback", "game-winning", "walk-off", "hail mary")
 UNGROUNDED_RE = re.compile(r"\b(" + "|".join(re.escape(w) for w in UNGROUNDED) + r")\b", re.I)
 
 
@@ -78,6 +106,7 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
     streaks = {s["team"].strip(): s.get("streak") for s in facts.get("standings", [])}
     luck = [r["team"].strip() for r in (facts.get("schedule_luck") or facts.get("luck") or {}).get("teams", [])]
     records = {s["team"].strip(): s.get("record", "") for s in facts.get("standings", [])}
+    standings_rows = [r for r in facts.get("standings", []) if r.get("team")]
     wrong = [f'"{w}" is not something the data says anything about; remove it' for w in ungrounded_terms(text, facts)]
     for sentence in _sentences(text):
         named = [t for t in teams if _norm(t) in _norm(sentence)]
@@ -86,13 +115,40 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
         team = named[0]
         # "They're on a 2-game skid" about the team named in the sentence before is ambiguous: don't judge pronoun sentences
         pronoun = re.search(r"\b(they|their|they're|them|it|its|he|she)\b", sentence, re.I) is not None
-        for m in ([] if pronoun else STREAK.finditer(sentence)):
-            n = next((int(g) for g in (m.group(1), m.group(4), m.group(5), m.group(7)) if g), None)
-            have = streaks.get(team) or ""
-            kind = (m.group(2) or m.group(3) or m.group(6) or "").lower()
-            want_win = kind.startswith("win")
-            if n and have[:1] in "WL" and have[1:].isdigit() and (int(have[1:]) != n or (have[0] == "W") != want_win):
-                wrong.append(f'"{sentence.strip()}" (the data says {team} is on {have})')
+        have = streaks.get(team) or ""
+        if not pronoun:
+            for n, direction in streak_mentions(sentence):
+                if have[:1] in ("W", "L") and have[1:].isdigit() and (int(have[1:]) != n or (direction and direction != have[0])):
+                    wrong.append(f'"{sentence.strip()}" (the data says {team} is on {have})')
+                    break
+        wl = re.match(r"(\d+)-(\d+)", records.get(team, ""))
+        if wl and not pronoun:
+            games = int(wl.group(1)) + int(wl.group(2))
+            for w, l, t in RECORD.findall(sentence):
+                if f"{w}-{l}" != f"{wl.group(1)}-{wl.group(2)}" and int(w) + int(l) + int(t or 0) == games and int(w) <= 18 and int(l) <= 18:
+                    wrong.append(f'"{sentence.strip()}" ({team} is {records.get(team)}, not {w}-{l})')
+                    break
+        low = _norm(sentence)
+        if "league" in low and not pronoun:
+            best = {x for x in ([standings_rows[0]["team"].strip()] if standings_rows else []) + [r["team"].strip() for r in standings_rows if r.get("power_rank") == 1]}
+            worst = {x for x in ([standings_rows[-1]["team"].strip()] if standings_rows else []) + [r["team"].strip() for r in standings_rows if r.get("power_rank") == len(standings_rows)]}
+            if re.search(r"\b(?:best|top) (?:team|squad|roster)\b", low) and best and team not in best:
+                wrong.append(f'"{sentence.strip()}" ({" or ".join(sorted(best))} is the best team, not {team})')
+            if re.search(r"\b(?:worst|weakest|bottom) (?:team|squad|roster)\b", low) and worst and team not in worst:
+                wrong.append(f'"{sentence.strip()}" ({" or ".join(sorted(worst))} is the worst team, not {team})')
+        sl = facts.get("schedule_luck") or {}
+        if sl and not pronoun:
+            for word in ("toughest", "easiest"):
+                if re.search(rf"\b{word} (?:schedule|slate|road)\b", low):
+                    faced, ahead = sl.get(f"{word}_faced"), sl.get(f"{word}_ahead")
+                    if re.search(r"so far|already|faced|to date|has had", low):
+                        ok = {faced}
+                    elif re.search(r"ahead|rest of the way|remaining|still to|coming|left", low):
+                        ok = {ahead}
+                    else:
+                        ok = {faced, ahead}
+                    if team not in ok:
+                        wrong.append(f'"{sentence.strip()}" (the {word} schedule is {faced} so far and {ahead} ahead, not {team})')
         rec = records.get(team, "")
         if re.search(r"\b(unbeaten|undefeated|perfect record|perfect season|perfect start|(?:stay|stays|staying|still|remain|remains) perfect)\b", sentence, re.I) and re.match(r"\d+-[1-9]", rec):
             wrong.append(f'"{sentence.strip()}" ({team} is {rec}, not unbeaten)')
@@ -110,12 +166,15 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
 FENCE = re.compile(r"```.*?```", re.S)
 BANNED_WORDS = ("delve", "tapestry", "realm", "paradigm", "embark", "testament", "robust", "comprehensive", "seamless", "leverage",
                 "pivotal", "underscore", "meticulous", "cutting-edge", "game-changer", "vibrant", "bustling", "intricate", "holistic",
-                "actionable", "synergy", "at its core", "ever-evolving", "landscape", "genuinely", "truly", "deeply", "incredibly")
+                "actionable", "synergy", "at its core", "ever-evolving", "landscape", "genuinely", "truly", "deeply", "incredibly", "quietly",
+                "navigate", "showcase", "elevate", "crucial", "journey", "unleash", "serves as", "boasts", "utilize", "utilizes", "a significant amount")
 BANNED = re.compile(r"\b(" + "|".join(re.escape(w) for w in BANNED_WORDS) + r")(?:s|d|ed|ing)?\b", re.I)
 NOT_X_Y = re.compile(r"\b(?:it'?s|this is|that'?s|they'?re|he'?s|she'?s)\s+not\s+(?:just\s+|only\s+)?[^.;:\n]{2,50}?[,;:\u2014-]+\s*(?:it'?s|this is|that'?s|they'?re|he'?s|she'?s)\b"
-                     r"|\b(?:isn'?t|aren'?t|wasn'?t)\s+(?:just|only|merely)\b", re.I)
-HOOKS = re.compile(r"here'?s the thing|the catch\?|plot twist|\bhonestly\?|\bspoiler\b|let'?s break (?:this|it) down|here'?s what you need to know|"
-                   r"great question|i hope this helps|let me know if", re.I)
+                     r"|\b(?:isn'?t|aren'?t|wasn'?t)\s+(?:just|only|merely)\b|\b(?:isn'?t|wasn'?t|aren'?t) (?:a|an|about) [^.;\n]{2,40}?(?:[,;]\s*|\s)(?:but|it'?s)\b|"
+                     r"\bnot the \w+,? not the \w+", re.I)
+HOOKS = re.compile(r"here(?:'s| is) the thing|the catch\?|the truth\?|plot twist|\bhonestly\?|\bspoiler\b|let'?s break (?:this|it) down|here'?s what you need to know|"
+                   r"great question|i hope this helps|let me know|let'?s be honest|buckle up|in conclusion|let'?s dive in|stay tuned|hey everyone|more than just a|"
+                   r"less a \w+ than a|not just \w+[,;] (?:they|he|she|it)(?:'re| are| is)", re.I)
 
 
 def prose(text: str) -> str:
@@ -123,20 +182,21 @@ def prose(text: str) -> str:
     return PLACEHOLDER.sub("", FENCE.sub("", text))
 
 
-def style_tells(text: str) -> list[str]:
+def style_tells(text: str, facts: dict | None = None) -> list[str]:
     """Plain descriptions of AI-sounding patterns found in the prose (not in the tables)."""
-    p, found = prose(text), []
-    dashes = p.count("\u2014") + len(re.findall(r"\s--\s", p))
+    p, found = _norm(prose(text)), []
+    dashes = len(re.findall(r"[\u2014\u2015]|&mdash;|(?<![\d])[\u2013](?![\d])|\s--\s|\w--\w", p))
     if dashes:
-        found.append(f"{dashes} em dashes: use commas, colons, parentheses or separate sentences")
+        found.append(f"{dashes} dashes: use commas, colons, parentheses or separate sentences")
     bold = len(re.findall(r"\*\*[^*\n]+\*\*", p))
-    if bold > 4:
-        found.append(f"{bold} bold phrases: keep bold to a few key spots")
+    limit = 3 + len((facts or {}).get("playoff_alerts") or [])  # playoff alerts are the one place bold lines are asked for
+    if bold > limit:
+        found.append(f"{bold} bold phrases: keep bold to at most {limit}")
     for m in BANNED.finditer(p):
         found.append(f'the word "{m.group(0)}"')
     for m in NOT_X_Y.finditer(p):
         found.append(f'a "not X, it\'s Y" frame: "{m.group(0)[:60]}"')
-    leaks = field_name_leaks(text)
+    leaks = field_name_leaks(text, facts)
     if leaks:
         found.append("data field names in the text (" + ", ".join(leaks[:4]) + "): say them in plain words, never as variable names or in backticks")
     for m in HOOKS.finditer(p):
@@ -146,9 +206,15 @@ def style_tells(text: str) -> list[str]:
 
 
 def strip_em_dashes(text: str) -> str:
-    """Safety net: any em dash left in the prose becomes a comma (code blocks are left alone)."""
-    parts = re.split(r"(```.*?```)", text, flags=re.S)
-    return "".join(x if x.startswith("```") else re.sub(r"\s*\u2014\s*|\s+--\s+", ", ", x) for x in parts)
+    """Safety net: dashes used as punctuation (em, en, horizontal bar, "--", &mdash;) become commas, or a space after existing punctuation;
+    number ranges get a plain hyphen; code blocks are left alone and lines are never merged."""
+    def fix(part: str) -> str:
+        part = part.replace("&mdash;", "\u2014").replace("&ndash;", "\u2013")
+        part = re.sub(r"(?<=\d)[ \t]*[\u2013\u2212][ \t]*(?=\d)", "-", part)
+        part = re.sub(r"(?<=\s)\u2212(?=\d)", "-", part)
+        return re.sub(r"([.!?,;:])?[ \t]*(?:[\u2014\u2015]|\u2013|--)[ \t]*", lambda m: (m.group(1) + " ") if m.group(1) else ", ", part)
+
+    return "".join(x if x.startswith("```") else fix(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
 
 
 # --- field names: the data's variable names are for the writer, never for the reader --------------------------
@@ -168,24 +234,52 @@ PLAIN_NAMES = {
 }
 
 
-def field_name_leaks(text: str) -> list[str]:
-    """Variable names or code formatting in the prose: snake_case words, or anything in backticks."""
+def _known_keys(facts: dict | None) -> set[str]:
+    keys = set(PLAIN_NAMES)
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if isinstance(k, str) and "_" in k:
+                    keys.add(k)
+                walk(x)
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+
+    if facts:
+        walk(facts)
+    return keys
+
+
+def field_name_leaks(text: str, facts: dict | None = None) -> list[str]:
+    """Data field names in the prose: the snake_case keys the facts use, other forms of them (camelCase, SCREAMING_CASE, hyphenated) and
+    anything in backticks. A snake_case word that is not one of the keys (a gamer tag like johnny_football) is not a leak."""
+    from .guards import key_leaks
+
     p = prose(text)
-    found = [m.group(0) for m in FIELD_NAME.finditer(p)] + [f"`{m.group(1)}`" for m in BACKTICKED.finditer(p)]
+    known = _known_keys(facts)
+    found = [m.group(0) for m in FIELD_NAME.finditer(p) if m.group(0) in known]
+    found += key_leaks(text, facts or {})
+    found += [f"`{m.group(1)}`" for m in BACKTICKED.finditer(p)]
     return list(dict.fromkeys(found))[:8]
 
 
-def humanize_fields(text: str) -> str:
-    """Safety net: any data field name left in the prose becomes plain words, and backticks are dropped (tables are untouched)."""
-    def plain(m: re.Match) -> str:
-        return PLAIN_NAMES.get(m.group(0), m.group(0).replace("_", " "))
+def humanize_fields(text: str, facts: dict | None = None) -> str:
+    """Safety net: any data field name left in the prose, in any shape (snake_case, camelCase, SCREAMING_CASE, hyphenated), becomes plain
+    words, and backticks are dropped (tables are untouched)."""
+    squash = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())  # noqa: E731
+    known = {squash(k): k for k in _known_keys(facts) if len(squash(k)) >= 7}
 
-    parts = re.split(r"(```.*?```)", text, flags=re.S)
+    def plain(m: re.Match) -> str:
+        key = known.get(squash(m.group(0)))
+        return PLAIN_NAMES.get(key, key.replace("_", " ")) if key else m.group(0)
+
     out = []
-    for part in parts:
+    for part in re.split(r"(```.*?```)", text, flags=re.S):
         if part.startswith("```"):
             out.append(part)
             continue
-        part = BACKTICKED.sub(lambda m: FIELD_NAME.sub(plain, m.group(1)), part)
-        out.append(FIELD_NAME.sub(plain, part))
+        part = BACKTICKED.sub(lambda m: m.group(1), part)
+        out.append(re.sub(r"[A-Za-z][A-Za-z0-9_\-]{6,}", plain, part))
     return "".join(out)

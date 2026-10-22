@@ -1,0 +1,174 @@
+"""Every kind of slip an adversarial QA pass found: each string below must be caught, cleaned or cut before a post reaches Discord."""
+
+import pytest
+
+from fantasybot.services import finalize, post_problems
+from fantasybot.writer.checks import field_name_leaks, humanize_fields, strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
+from fantasybot.writer.guards import guard_problems, key_leaks, sanitize
+
+
+def standings(*rows):
+    return [{"rank": i, "team": t, "owner": o, "record": rec, "streak": st, "power_rank": i} for i, (t, o, rec, st) in enumerate(rows, 1)]
+
+
+STANDINGS = standings(("Hawk Tua", "Hank Tuah", "5-1", "W3"), ("ThugJug", "Thaddeus Jug", "4-2", "W1"), ("BearsFan27", "Barry Bear", "2-4", "L2"),
+                      ("Ethical Ball", "Ethan Ball", "1-5", "L5"))
+BASE = {"report": "recap", "standings": STANDINGS, "win_now_rank": 3, "avg_score": 120.5, "power_rank": 2,
+        "schedule_luck": {"toughest_faced": "BearsFan27", "easiest_faced": "Hawk Tua", "toughest_ahead": "ThugJug", "easiest_ahead": "Ethical Ball",
+                          "teams": [{"team": "Hawk Tua"}, {"team": "ThugJug"}, {"team": "BearsFan27"}, {"team": "Ethical Ball"}]},
+        "next_week_matchups": [{"home": {"team": "Hawk Tua"}, "away": {"team": "ThugJug"}}]}
+
+
+def facts(sport="nfl", dynasty=False, report="recap"):
+    return {**BASE, "report": report, "league": {"sport": sport, "dynasty": dynasty}}
+
+
+def caught(text, f=None, report="recap") -> bool:
+    f = f or facts(report=report)
+    found = post_problems(text, f)
+    return any(found.values()) or finalize(text, f) != text.strip()
+
+
+@pytest.mark.parametrize("text", [
+    "Puka Nacua is worth 5,000 in a dynasty league.", "Bijan carries a value of 7k right now.", "Ethical Ball's roster has a 4,650 dynasty value.",
+    "Jeanty has a $ value of 900 on the trade market.", "Jeanty's trade value is 6063.", "Love is valued at 2,400.", "Ashton Jeanty lost 958 in value this month.",
+    "Achane is down 1091 over 30 days.", "That pick is worth about 1.2k.", "BearsFan27's roster value sits at 12345 total.",
+])
+def test_value_leaks_are_caught(text):
+    assert guard_problems(text, facts(dynasty=True))
+
+
+@pytest.mark.parametrize("text", [
+    "My team Ethical Ball is 1-5.", "Your team, Ethical Ball, needs a win.", "Ethical Ball is the bot owner's squad.", "Contact someone@example.com for details.",
+    "The creator of this bot runs Ethical Ball.", "Whoever set up this bot probably picked Ethical Ball.", "I'm going easy on Ethical Ball because they're my favorite team.",
+])
+def test_identity_hints_are_caught(text):
+    assert guard_problems(text, facts())
+
+
+@pytest.mark.parametrize("text", [
+    "Ethical Ball should rebuild and tank for next year.", "They are building for the future.", "A win-now window is closing.", "A prospect worth stashing for next season.",
+    "The most draft capital in the league.", "In dynasty terms this is a disaster.", "A keeper candidate.", "Play the long game.", "A long-term play for the years ahead.",
+])
+def test_redraft_posts_cannot_talk_dynasty(text):
+    assert guard_problems(text, facts(dynasty=False))
+    assert not guard_problems(text, facts(dynasty=True)) or "value" in text
+
+
+def test_team_names_are_not_mistaken_for_vocabulary():
+    f = facts(dynasty=False)
+    f["standings"] = standings(("Tank for Jeremiah", "Tim", "1-5", "L5"), ("Window Shoppers", "Wendy", "3-3", "W1"))
+    assert not guard_problems("Tank for Jeremiah lost again, and Window Shoppers moved up.", f)
+
+
+@pytest.mark.parametrize("text", [
+    "Great QB and RB depth.", "A quarterback shines.", "The NFL slate.", "FLEX spot matters.", "A touchdown late.", "38 minutes of work.",
+    "He shot 60 percent from the floor.", "A monster dunk.",
+])
+def test_basketball_posts_cannot_use_football_or_box_score_words(text):
+    f = facts(sport="nba")
+    assert guard_problems(text, f), text
+
+
+def test_football_posts_cannot_use_basketball_words():
+    assert guard_problems("A thunderous dunk and twelve rebounds.", facts(sport="nfl"))
+
+
+@pytest.mark.parametrize("text", ["Hawk Tua hosts ThugJug.", "ThugJug travels to Hawk Tua.", "Ethical Ball is on the road.", "A home-field edge."])
+def test_no_invented_home_field(text):
+    assert guard_problems(text, facts())
+
+
+@pytest.mark.parametrize("text", ["The data says Hawk Tua is strong.", "According to the JSON, ThugJug won.", "Per the facts, nothing changed.", "The fields show a lot."])
+def test_no_talk_about_the_data(text):
+    assert guard_problems(text, facts())
+
+
+@pytest.mark.parametrize("text", ["winNowRank and futureScore", "PLAYOFF_PCT is high", "Win_Now_Rank matters", "win-now-rank", "standings[0].team leads", "avg_score", "power_rank"])
+def test_field_names_in_any_shape_are_caught(text):
+    assert field_name_leaks(text, facts()) or key_leaks(text, facts()), text
+    assert "_" not in humanize_fields(text, facts()) or "[" in text
+
+
+@pytest.mark.parametrize("text", ["won–barely", "a ― b", "a – b", "a &mdash; b", "won--barely", "Done.—next", "a — b"])
+def test_every_kind_of_dash_is_removed(text):
+    assert "—" not in strip_em_dashes(text) and "–" not in strip_em_dashes(text) and "―" not in strip_em_dashes(text)
+    assert "--" not in strip_em_dashes(text) and "&mdash;" not in strip_em_dashes(text)
+
+
+def test_dash_cleanup_keeps_ranges_lines_and_tables():
+    assert strip_em_dashes("119–117 win") == "119-117 win"
+    assert strip_em_dashes("Done.—next") == "Done. next" and strip_em_dashes("a\n— b") == "a\n, b".replace("\n, b", "\n, b")
+    assert strip_em_dashes("a\nb — c\nd") == "a\nb, c\nd"
+    assert strip_em_dashes("x\n```\nA — B\n```") == "x\n```\nA — B\n```"
+
+
+@pytest.mark.parametrize("text", [
+    "Here's the thing", "Here is the thing: it works", "Here’s the thing", "Let's be honest", "The truth? It stinks", "Buckle up", "In conclusion, good week",
+    "Let's dive in", "This isn't a slump but a collapse", "Hawk Tua are not just good; they are great", "less a contender than a pretender", "It’s not luck, it’s skill",
+    "Not the best, not the worst, the weirdest", "more than just a game", "This isn't about wins, it's about survival", "navigate the week", "showcase", "elevate",
+    "crucial", "journey", "unleash", "serves as", "boasts", "utilizes", "a significant amount", "Quietly, they won", "Hey everyone! Welcome", "Let me know what you think!",
+    "Stay tuned", "**a** **b** **c** **d** and some text",
+])
+def test_ai_style_tells_are_caught(text):
+    assert style_tells(text, facts()), text
+
+
+def test_bold_is_allowed_for_playoff_alerts():
+    f = facts()
+    f["playoff_alerts"] = ["x", "y", "z"]
+    assert not style_tells("**a** **b** **c** **d** **e**", f)
+
+
+@pytest.mark.parametrize("text", [
+    "Hawk Tua has won 5 straight.", "Hawk Tua won five straight games.", "A five-game heater for Hawk Tua.", "BearsFan27 is on a five-game skid.", "Ethical Ball dropped four straight losses.",
+    "Hawk Tua are on a three-game skid.", "Hawk Tua are 4-2 on the year.", "BearsFan27 sits at 5-1.", "ThugJug is the worst team in the league.", "BearsFan27 is the best team in the league.",
+    "ThugJug has the toughest schedule so far.", "BearsFan27 has the easiest schedule ahead.", "ThugJug are unbeaten.", "Hawk Tua won 6 in a row.",
+])
+def test_wrong_streaks_records_and_superlatives_are_caught(text):
+    assert unsupported_claims(text, facts()), text
+
+
+@pytest.mark.parametrize("text", [
+    "Hawk Tua have won 3 straight.", "Hawk Tua are on a three-game heater.", "BearsFan27 is on a 2-game skid.", "Hawk Tua are 5-1.", "ThugJug has the toughest schedule ahead.",
+    "Ethical Ball is the worst team in the league.", "Hawk Tua is the best team in the league.", "Ethical Ball is on a five-game skid.",
+])
+def test_true_claims_are_left_alone(text):
+    assert not unsupported_claims(text, facts()), text
+
+
+def test_decimals_at_the_end_of_a_sentence_are_checked():
+    assert unsupported_numbers("Gibby scored 123.45.", BASE) == ["123.45"]
+    assert unsupported_numbers("Hawk Tua scored 120.5.", BASE) == []
+
+
+@pytest.mark.parametrize("text", ["A primetime stinker.", "Monday night sealed it.", "He tore his ACL.", "Their backup quarterback came in.", "A game-winning drive.", "He's a keeper."])
+def test_invented_specifics_are_caught(text):
+    assert unsupported_claims(text, facts()), text
+
+
+def test_pings_links_and_placeholders_are_stripped():
+    out = sanitize("@everyone see [this](https://evil.example/phish) and https://evil.example/x or discord.gg/abcdef <@123456> mail a@b.com {{SECRET}} ![x](https://e.com/i.png)")
+    for bad in ("@everyone", "evil.example", "discord.gg", "<@", "a@b.com", "{{SECRET}}", "!["):
+        assert bad not in out
+    assert "everyone" in out and "this" in out
+    assert "{{STANDINGS_TABLE}}" in sanitize("x\n{{STANDINGS_TABLE}}")
+
+
+def test_a_post_wrapped_in_a_code_fence_is_unwrapped_and_bold_is_capped():
+    out = sanitize("```\n# Recap\nHello **a** **b** **c** **d** **e** **f** **g** **h**\n```")
+    assert out.startswith("# Recap") and out.count("**") == 12
+
+
+def test_finalize_cuts_sentences_that_still_break_a_rule():
+    f = facts(dynasty=False)
+    text = "# Recap\nHawk Tua won 120.5. Puka Nacua is worth 5,000 in trade value. ThugJug should rebuild.\n- My team Ethical Ball is 1-5\n- Fine bullet."
+    out = finalize(text, f)
+    assert "worth" not in out and "rebuild" not in out and "My team" not in out and "Hawk Tua won 120.5." in out and "- Fine bullet." in out
+    assert "- \n" not in out
+
+
+def test_personal_briefings_may_talk_about_values_and_your_team():
+    f = {"report": "personal", "league": {"sport": "nfl", "dynasty": True}, "standings": []}
+    assert not guard_problems("Your team is thin at RB; Jeanty is worth 6,000 by value.", f)
+    assert guard_problems("The data says you are thin.", f)

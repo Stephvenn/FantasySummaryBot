@@ -115,7 +115,7 @@ def personal_facts(provider: Provider, lg: LeagueConfig, dynasty: bool, week: in
     me = Personal(provider, lg.my_team, dynasty, source=lg.values)
     facts = {
         "report": "personal",
-        "league": league_facts(me.info, week=week or resolve_week(provider, "preview"), league_type="dynasty" if dynasty else "redraft"),
+        "league": league_facts(me.info, week=week or resolve_week(provider, "preview"), league_type="dynasty" if dynasty else "redraft", dynasty=bool(dynasty)),
         "you": me.me.name,
         "your_outlook": {k: me.my_row.get(k) for k in ("win_now_rank", "future_rank", "window", "needs", "strengths") if k in me.my_row},
         "lineup_check": me.lineup(week),

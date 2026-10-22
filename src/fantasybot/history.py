@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .analysis.insights import records_watch, season_efficiency
+from .config import PRIVATE_REPORTS
 from .net import write_json_atomic
 
 REPORT_ORDER = {"draft": 0, "preview": 1, "recap": 2}
@@ -90,7 +91,9 @@ class HistoryStore:
 
     def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2, facts: dict | None = None) -> dict:
         """History the AI sees: trends from earlier weeks plus the most recent posts."""
-        before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week")) < sort_key(report, week)]
+        # Private reports (your personal briefing) never feed a league post, and neither do posts that were never sent (test runs) or were only
+        # the plain template: the writer would "follow up on" things nobody read, or carry an old mistake forward.
+        before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week")) < sort_key(report, week) and r["report"] not in PRIVATE_REPORTS]
         if not before:
             return {}
         ctx: dict = {}
@@ -140,7 +143,7 @@ class HistoryStore:
                         past += [dict(r, season=old) for r in self.records(league, old) if r["report"] == "recap"]
                 ctx["records_watch"] = records_watch(past, facts["awards"])
 
-        written = [r for r in before if r.get("message")][-previous_posts:] if previous_posts else []
+        written = [r for r in before if r.get("message") and r.get("posted_at") and r.get("writer") != "template"][-previous_posts:] if previous_posts else []
         if written:
             ctx["previous_posts"] = [{"report": r["label"], "text": r["message"][:MAX_POST_CHARS]} for r in written]
         return ctx
