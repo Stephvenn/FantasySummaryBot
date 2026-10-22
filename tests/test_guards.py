@@ -303,3 +303,52 @@ def test_long_paragraphs_are_split_for_phones_but_bullets_and_tables_are_not():
     assert len(parts) >= 6 and all(len(p) < 420 for p in parts[1:5])
     assert f"- {long}" in out and f"```\n{long}\n```" in out and out.startswith("# Title")
     assert split_long_paragraphs("A short paragraph. Another one.") == "A short paragraph. Another one."
+
+
+# ---------------------------------------------------------------- story angles for the weekly posts
+
+def _row(rank, team, record, power, odds, **kw):
+    return {"rank": rank, "team": team, "record": record, "power_rank": power, "playoff_pct": odds, "streak": kw.pop("streak", "W1"),
+            "streak_plain": kw.pop("streak_plain", "won the last game (not a streak)"), **kw}
+
+
+def test_recap_story_hooks_find_the_swings_and_mismatches():
+    from fantasybot.analysis.stories import recap_hooks
+
+    rows = [_row(1, "Aces", "5-1", 1, 98.0), _row(2, "Bees", "3-3", 2, 84.0, playoff_pct_prev=60.0, playoff_pct_scores_only=75.0, playoff_pct_change=15.0),
+            _row(3, "Cats", "2-4", 6, 20.0), _row(4, "Dogs", "0-6", 5, 0.5, streak="L6", streak_plain="lost 6 straight")]
+    facts = {"standings": rows, "games": [{"home": {"team": "Bees"}, "away": {"team": "Cats"}, "winner": "Bees", "margin": 20.0}],
+             "schedule_luck": {"luckiest": "Aces", "unluckiest": "Bees", "teams": [{"team": "Bees", "record": "3-3", "luck": -1.5, "expected_wins": 4.5, "wins": 3.0, "all_play": "9-3"}]},
+             "awards": {"bad_beat": {"team": "Cats", "score": 117.0}}}
+    hooks = recap_hooks(facts)
+    angles = {h["angle"] for h in hooks}
+    assert {"odds swing", "record vs power rank", "a streak", "the unlucky team", "the bad beat"} <= angles
+    swing = next(h for h in hooks if h["angle"] == "odds swing")
+    assert "rose by about 15 points" in swing["evidence"] and "won by 20.0 over Cats" in swing["evidence"]
+    assert all(h["evidence"] and h["question"] for h in hooks) and "playoff_pct" not in " ".join(h["evidence"] for h in hooks)  # plain words only
+
+
+def test_preview_story_hooks_find_the_stakes_and_the_traps():
+    from fantasybot.analysis.stories import preview_hooks
+
+    rows = [_row(1, "Aces", "5-1", 1, 98.0, roster_strength_pct=115), _row(2, "Bees", "3-3", 4, 54.0, roster_strength_pct=112),
+            _row(3, "Cats", "3-3", 5, 50.0), _row(4, "Dogs", "1-5", 11, 1.0, streak="L5")]
+    side = lambda t, r, o, p, s="W1": {"team": t, "record": r, "playoff_pct": o, "power_rank": p, "streak": s}  # noqa: E731
+    facts = {"standings": rows, "matchups": [{"home": side("Bees", "3-3", 54.0, 4), "away": side("Cats", "3-3", 50.0, 5)},
+                                              {"home": side("Aces", "5-1", 98.0, 1), "away": side("Dogs", "1-5", 1.0, 11, "L5")}],
+             "injured_starters": [{"team": "Aces", "player": "A"}, {"team": "Aces", "player": "B"}]}
+    angles = {h["angle"] for h in preview_hooks(facts)}
+    assert {"a must-win game", "a mismatch", "a good roster with a bad record", "the bubble"} <= angles
+    mismatch = next(h for h in preview_hooks(facts) if h["angle"] == "a mismatch")
+    assert "2 starters questionable for Aces" in mismatch["evidence"] or "questionable for Aces" in mismatch["evidence"]
+
+
+def test_every_weekly_prompt_tells_the_writer_to_analyse_not_list():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "prompts"
+    for f in [root / "recap.md", root / "preview.md", *root.glob("*/recap.md"), *root.glob("*/preview.md")]:
+        text = f.read_text()
+        assert "Tell the story, don't list the week" in text and "story_hooks" in text, f
+        if f.name == "recap.md":
+            assert "The Big Story" in text, f

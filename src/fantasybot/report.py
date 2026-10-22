@@ -8,6 +8,7 @@ from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
 from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
 from .analysis.pickups import free_agent_heroes
+from .analysis.stories import preview_hooks, recap_hooks
 from .analysis.power import power_rankings
 from .analysis.strength import outlook
 from .analysis.weekly import (
@@ -38,6 +39,11 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
     now = {tid: sum(r.values()) / len(r) for tid, r in strength["ratio"].items()} if strength else None  # all remaining weeks, so one bye or tag doesn't swing it
     power = {r["team"]: r for r in power_rankings(teams, schedule, through, now)}
     odds = {r["team"]: r for r in playoff_odds(info, teams, schedule, through, roster=strength["ratio"] if strength else None)} if 1 <= through < reg else {}
+    # What this week changed, compared on the same footing: playoff odds from scores alone, last week and now (the table's odds also count rosters)
+    odds_before, odds_scores = {}, {}
+    if 2 <= through < reg:
+        odds_before = {r["team"]: r for r in playoff_odds(info, as_of(raw_teams, schedule, through - 1, info.median_wins), schedule, through - 1)}
+        odds_scores = {r["team"]: r for r in playoff_odds(info, teams, schedule, through)}
     prev_rank: dict[str, int] = {}
     prev_power: dict[str, int] = {}
     status = clinch_status(info, teams, schedule, min(through, reg)) if through else {}
@@ -74,6 +80,10 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
         if t.name in odds:
             row["playoff_pct"] = odds[t.name]["playoff_pct"]
             row["top_seed_pct"] = odds[t.name]["top_seed_pct"]
+            if t.name in odds_before and t.name in odds_scores:
+                row["playoff_pct_prev"] = odds_before[t.name]["playoff_pct"]
+                row["playoff_pct_scores_only"] = odds_scores[t.name]["playoff_pct"]
+                row["playoff_pct_change"] = round(odds_scores[t.name]["playoff_pct"] - odds_before[t.name]["playoff_pct"], 1)
         if status.get(t.id):
             row["playoff_status"] = status[t.id]
         rows.append(row)
@@ -282,6 +292,9 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["move_analysis"] = analysis
         lineups_for_injuries = lambda: week_games  # noqa: E731
 
+    facts["story_hooks"] = recap_hooks(facts) if report == "recap" else preview_hooks(facts)
+    if not facts["story_hooks"]:
+        del facts["story_hooks"]
     if not historical:  # injury statuses and reminders only make sense for right now
         try:
             facts["injured_starters"] = injured_starters(lineups_for_injuries(), teams)
