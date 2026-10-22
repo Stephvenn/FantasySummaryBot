@@ -10,7 +10,7 @@ writer:
     claude: sonnet               # or opus for the strongest writing (uses more of your plan)
     gemini: gemini-flash-latest  # any Gemini model your free API key can use
   temperature: 0.9               # Gemini only
-  prompt_dir: prompts            # prompts/<report>.md, e.g. recap.md, preview.md, draft.md
+  prompt_dir: prompts            # prompts/<sport>-<dynasty|redraft>/<report>.md (e.g. nfl-redraft/recap.md), then prompts/<report>.md
 
 discord:
   username: Fantasy Summary        # name shown on webhook posts
@@ -22,7 +22,7 @@ discord:
 
 # limits:                        # per-run caps and pacing; defaults are in src/fantasybot/net.py
 #   gemini: { max_calls: 25, min_interval: 10 }
-#   claude: { max_calls: 30, min_interval: 5 }
+#   claude: { max_calls: 60, min_interval: 5 }
 #   sleeper: { max_calls: 300 }
 #   espn: { max_calls: 150 }
 #   discord: { max_calls: 60 }

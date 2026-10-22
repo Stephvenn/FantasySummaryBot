@@ -34,13 +34,6 @@ def dynasty_assets(
     return info, teams, assets
 
 
-VALUES_NOTE = {
-    "fantasycalc": "Values are FantasyCalc's crowd-sourced dynasty trade values (bigger = more valuable).",
-    "model": "Values are our own model's: projected points above replacement this season and the next four, "
-             "aged on real career curves (bigger = more valuable; there are no 30-day trends).",
-}
-
-
 HIDDEN_VALUE_KEYS = ("player_value", "pick_value", "future_value", "win_now_value", "young_value", "aging_value",
                      "value_trend_30d", "position_value", "value_in_3_years")
 PUBLIC_NOTE = ("Player values are deliberately not included: never quote a player's value or trade value. "

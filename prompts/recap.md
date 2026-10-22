@@ -26,7 +26,7 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - Streaks, movement and superlatives must come straight from fields, never from memory or the standings table's look:
   - A streak is only what `streak_plain` says ("won 5 straight"; "won the last game (not a streak)" is not a streak). Never write a streak length that isn't there.
   - Movement is only what `power_move` (power rank) and `standing_move` (standings) say, e.g. "up 2 in power rank" or "no change in power rank". Never say a team slid or climbed without them, and say which of the two it was.
-  - `luck.luckiest` / `luck.unluckiest` and `lineup_efficiency_summary` name the extremes; use only those names for "luckiest", "unluckiest", "best" or "worst lineup", and `perfect_lineups` for 100% lineups. Only call a team the best, worst or hottest if the data shows it (compare records, `luck`, `playoff_pct`, `power_rank`); with ties, name the rank or record instead.
+  - `schedule_luck.luckiest` / `schedule_luck.unluckiest` and `lineup_efficiency_summary` name the extremes; use only those names for "luckiest", "unluckiest", "best" or "worst lineup", and `perfect_lineups` for 100% lineups. Only call a team the best, worst or hottest if the data shows it (compare records, `luck`, `playoff_pct`, `power_rank`); with ties, name the rank or record instead.
   - Never claim how a team or player has done against projections, over a stretch of weeks, or "lately" unless a field states it.
 - Never mention a player's value, trade value or any value number. You may say a player or roster is trending up or down (or rising/falling), but never give a number for it.
 - Use ONLY the facts in the JSON. Never invent scores, stats, injuries, trades or players.

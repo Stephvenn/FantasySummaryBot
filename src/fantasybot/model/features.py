@@ -12,7 +12,6 @@ from dataclasses import dataclass, field
 from datetime import date
 
 PEAK_AGE = {"QB": 28, "RB": 25, "WR": 26, "TE": 27}
-LEAGUE_AVG_POINTS = 22.0  # a team's points per game, when there's nothing better
 # Week-1 roster statuses that mean the player is on the active roster. INA (inactive for the
 # week-1 game) is decided on game day, so it counts as active rather than leak that decision.
 ACTIVE = {"ACT", "INA", ""}

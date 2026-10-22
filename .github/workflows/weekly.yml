@@ -108,6 +108,7 @@ jobs:
           # league's `name` from config.yaml, uppercased, with spaces/dashes as underscores.
           DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE }}
           DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL }}
+          DISCORD_WEBHOOK_ESPN_BASKETBALL: ${{ secrets.DISCORD_WEBHOOK_ESPN_BASKETBALL }}
           # An ESPN league on a different ESPN account would add, e.g.:
           # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
           # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
