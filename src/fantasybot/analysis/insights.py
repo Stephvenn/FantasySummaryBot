@@ -117,21 +117,29 @@ def position_edges(m: Matchup, teams: dict[str, Team]) -> dict | None:
             "edges": [f"{pos}: {teams[a if d > 0 else b].name} by {abs(d):.1f} projected" for pos, d in edges[:3]]}
 
 
+MAX_BELOW = 2  # a fraud beat at most this many teams' scores: its opponent and one other
+
+
 def fraud_alerts(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
-    """A team that won only because it drew the week's lowest scorer: its score was the second lowest of the week, so it
-    would have lost to every other team in the league (ties don't count)."""
+    """Winners whose score was among the three lowest of the week: they would have lost to nearly every other team, and won only
+    because of who they drew. (Strictly, "would have lost to everyone" means being second lowest; this allows one more.)"""
     done = [m for m in games if m.away and m.started]
-    sides = sorted((s for m in done for s in m.sides), key=lambda s: s.score)
-    if len(sides) < 4 or not sides[0].score < sides[1].score < sides[2].score:
+    scores = [s.score for m in done for s in m.sides]
+    if len(scores) < 6:
         return []
-    lowest, second = sides[0], sides[1]
+    out = []
     for m in done:
-        if second in m.sides and lowest in m.sides:  # the second-lowest scorer's opponent was the lowest scorer, so it won
-            return [{"team": teams[second.team_id].name.strip(), "score": round(second.score, 2),
-                     "beat": teams[lowest.team_id].name.strip(), "beat_score": round(lowest.score, 2),
-                     "teams_that_outscored_them": len(sides) - 2,
-                     "note": f"Won only because their opponent had the week's lowest score; every other team in the league scored more than {second.score:.1f}."}]
-    return []
+        win, lose = m.winner_side(), m.loser_side()
+        if not win or not lose:
+            continue
+        below = sum(sc < win.score for sc in scores)  # teams that scored less, including the opponent
+        if below <= MAX_BELOW:
+            out.append({"team": teams[win.team_id].name.strip(), "score": round(win.score, 2), "beat": teams[lose.team_id].name.strip(),
+                        "beat_score": round(lose.score, 2), "teams_that_outscored_them": len(scores) - 1 - below,
+                        "teams_in_league": len(scores),
+                        "note": f"Won with the {'lowest' if below == 0 else 'second-lowest' if below == 1 else 'third-lowest'} winning-side score of the "
+                                f"week: {len(scores) - 1 - below} of the other {len(scores) - 1} teams scored more than {win.score:.1f}."})
+    return sorted(out, key=lambda x: x["score"])[:2]
 
 
 def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int, reg_weeks: int) -> dict:

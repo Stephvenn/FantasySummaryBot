@@ -3,6 +3,7 @@ connect to a league, write a message with the AI, and explain failures plainly."
 
 from __future__ import annotations
 
+import re
 import sys
 
 import requests
@@ -10,6 +11,7 @@ import requests
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
 from .writer.checks import strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
+from .writer.verify import build_verifier_request, cut_unsupported, parse_issues
 from .writer.common import build_request
 from .writer.fallback import write_fallback
 from .writer.registry import WRITERS
@@ -56,6 +58,29 @@ def usable_writers(cfg: Config, args) -> list[str]:
     return [] if args.no_llm else [w for w in cfg.writers if WRITERS[w].available()]
 
 
+def fact_check(write, league: str, writer: str, facts: dict, text: str, user: str) -> str:
+    """A second pass by the same model in a different role: it reads the post next to the data and lists what the data doesn't
+    support. The writer then rewrites without those statements; whatever the checker still flags is cut out. If the checker
+    itself fails the post goes out as it is (the cheaper deterministic checks have already run)."""
+    system, ask = build_verifier_request(facts, text)
+    for attempt in range(2):
+        try:
+            issues = parse_issues(write(ask, system=system))
+        except Exception as e:
+            print(redact(f"[{league}] {writer} fact-check unavailable: {e}"), file=sys.stderr)
+            return text
+        if not issues:
+            return text
+        print(f"[{league}] fact-check flagged {len(issues)}: " + " | ".join(i["quote"][:70] for i in issues), file=sys.stderr)
+        if attempt == 1:
+            return cut_unsupported(text, issues)
+        notes = "\n\nA fact-check found these statements that the data does not support:\n- " + "\n- ".join(
+            f'"{i["quote"]}" ({i["problem"]})' for i in issues) + "\nRemove or fix each one using only the data; keep everything else. Rewrite the whole post."
+        text = write(user + notes + "\n\nPrevious draft:\n" + text)
+        system, ask = build_verifier_request(facts, text)
+    return text
+
+
 def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str]:
     """Try each AI writer in order, then the plain template. Returns (text with tables, writer used).
 
@@ -65,7 +90,7 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
         system, user = build_request(cfg.prompt_for(lg, report), facts)
     for name in writers:
         try:
-            write = lambda u: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
+            write = lambda u, system=system: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
             text = write(user)
             wrong, claims, tells = unsupported_numbers(text, facts), unsupported_claims(text, facts), style_tells(text)
             if wrong or claims or tells:
@@ -79,7 +104,8 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
                 if claims:
                     notes += "\n\nThese statements in your previous draft contradict the data:\n- " + "\n- ".join(claims) + "\nFix or remove them."
                 text = write(user + notes + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
-            return render_tables(strip_em_dashes(text), facts), name
+            text = fact_check(write, lg.name, name, facts, text, user)
+            return render_tables(re.sub(r"\n{3,}", "\n\n", strip_em_dashes(text)), facts), name
         except Exception as e:
             print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)
     return render_tables(write_fallback(facts), facts), "template"

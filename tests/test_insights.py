@@ -119,17 +119,20 @@ def _game(week, a, b, sa, sb):
     return Matchup(week=week, home=Side(team_id=a, score=sa), away=Side(team_id=b, score=sb))
 
 
-def test_fraud_alert_only_for_the_second_lowest_team_that_beat_the_lowest():
+def test_fraud_alert_flags_winners_with_one_of_the_three_lowest_scores():
     from fantasybot.analysis.insights import fraud_alerts
 
     teams = {str(i): Team(str(i), n, "o") for i, n in enumerate(["Aces", "Bees", "Cats", "Dogs", "Eels", "Foxes"], 1)}
-    fraud = [_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 105.0)]
-    alert = fraud_alerts(fraud, teams)
+    # Aces (100) beat the week's lowest score (50); only Bees scored less than Aces, so it would have lost to the other four teams
+    alert = fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 105.0)], teams)
     assert len(alert) == 1 and alert[0]["team"] == "Aces" and alert[0]["beat"] == "Bees" and alert[0]["teams_that_outscored_them"] == 4
-    # Aces would have beaten Foxes (95), so it isn't a fraud
-    assert fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 95.0)], teams) == []
-    # the lowest scorer lost to someone who scored more than others, and ties disqualify
-    assert fraud_alerts([_game(1, "1", "2", 60.0, 50.0), _game(1, "3", "4", 60.0, 130.0), _game(1, "5", "6", 110.0, 105.0)], teams) == []
+    assert "second-lowest" in alert[0]["note"]
+    # loosened: a winner with two teams below it (its opponent and one other) still counts
+    third = fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 95.0)], teams)
+    assert [a["team"] for a in third] == ["Aces"] and third[0]["teams_that_outscored_them"] == 3 and "third-lowest" in third[0]["note"]
+    # but not a winner who beat three teams' scores, or a league too small to judge
+    assert fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 90.0, 95.0), _game(1, "5", "6", 110.0, 80.0)], teams) == []
+    assert fraud_alerts([_game(1, "1", "2", 100.0, 50.0)], teams) == []
 
 
 def test_schedule_luck_and_strength_of_schedule():
@@ -173,3 +176,63 @@ def test_luck_table_draws_every_team():
     t = luck_table({"schedule_luck": {"teams": [{"team": "Aces", "record": "5-1", "luck": 1.1, "faced_rank": 6, "ahead_rank": 3},
                                                  {"team": "Bees", "record": "1-5", "luck": -1.9, "faced_rank": 2, "ahead_rank": 1}]}})
     assert "Aces" in t and "+1.1" in t and "░░░|" in t and "|██" in t and t.startswith("```")
+
+
+def test_ungrounded_terms_flag_things_the_data_cannot_know():
+    from fantasybot.writer.checks import ungrounded_terms, unsupported_claims
+
+    facts = {"standings": [{"team": "Aces", "record": "5-1"}], "injured_starters": [{"player": "X", "status": "hamstring"}]}
+    text = "Aces head into their bye week. A touchdown was called back. His hamstring is sore."
+    assert ungrounded_terms(text, facts) == ["bye week", "touchdown"]  # hamstring is in the data, so it's fine
+    assert any("bye week" in c for c in unsupported_claims(text, facts))
+    assert ungrounded_terms("Plain recap of the scores.", facts) == []
+
+
+def test_fact_check_rewrites_then_cuts_what_is_still_unsupported():
+    from fantasybot.services import fact_check
+    from fantasybot.writer.verify import cut_unsupported, parse_issues
+
+    assert parse_issues('Here: [{"quote": "went on a bye", "problem": "no data"}, {"nope": 1}] done') == [{"quote": "went on a bye", "problem": "no data"}]
+    assert parse_issues("[]") == [] and parse_issues("not json") == [] and parse_issues("[bad") == []
+    text = "Aces won 100-90. They rode a bye week boost. Bees lost.\n- Cats fumbled it away\n- Dogs scored 80."
+    cut = cut_unsupported(text, [{"quote": "They rode a bye week boost.", "problem": "x"}, {"quote": "Cats fumbled it away", "problem": "y"}])
+    assert cut == "Aces won 100-90. Bees lost.\n- Dogs scored 80."
+
+    calls = []
+
+    def write(prompt, system=None):
+        calls.append(system is not None)  # True for the checker, False for the writer's rewrite
+        if system is not None:
+            return '[{"quote": "They rode a bye week boost.", "problem": "no data"}]'  # the checker still objects after the rewrite
+        return "Aces won 100-90. They rode a bye week boost. Bees lost."
+
+    out = fact_check(write, "L", "claude", {"standings": []}, "Aces won 100-90. They rode a bye week boost. Bees lost.", "facts")
+    assert out == "Aces won 100-90. Bees lost." and calls == [True, False, True]
+    assert fact_check(lambda p, system=None: "[]", "L", "claude", {}, "fine post", "u") == "fine post"
+
+    def broken(prompt, system=None):
+        raise RuntimeError("checker down")
+
+    assert fact_check(broken, "L", "claude", {}, "keep me", "u") == "keep me"  # a failing checker never blocks the post
+
+
+def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypatch):
+    """Writer -> style/claim retry -> fact-check -> tidy. A fake model stands in; the pipeline must finish without falling back."""
+    from fantasybot import services
+
+    class Fake:
+        calls = 0
+        DEFAULT_MODEL = "fake"
+
+        @staticmethod
+        def write(system, user, model, temperature=None):
+            Fake.calls += 1
+            if "fact-checker" in system:
+                return "[]"
+            return "# Recap\n\n\n\nAces won 100.0 to 90.0 \u2014 a close one."
+
+    monkeypatch.setitem(services.WRITERS, "claude", Fake)
+    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report: "PROMPT")
+    text, used = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
+    assert used == "claude" and "Aces won 100.0 to 90.0, a close one." in text and "\n\n\n" not in text
+    assert Fake.calls >= 2  # the writer, then the fact-checker

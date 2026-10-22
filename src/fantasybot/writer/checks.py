@@ -52,13 +52,33 @@ def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?])\s+|\n+", PLACEHOLDER.sub("", text)) if s.strip()]
 
 
+# Specifics the data never contains. If the post uses one and the data doesn't mention it at all, it was made up.
+UNGROUNDED = ("bye week", "bye weeks", "on a bye", "bye", "weather", "snow", "rain", "windy", "touchdown", "touchdowns", "fumble", "fumbled",
+              "interception", "penalty", "penalties", "overtime", "ejected", "suspended", "suspension", "contract", "rested", "resting",
+              "load management", "revenge", "rivalry", "locker room", "hamstring", "concussion", "ankle", "knee", "trade deadline", "waiver wire")
+UNGROUNDED_RE = re.compile(r"\b(" + "|".join(re.escape(w) for w in UNGROUNDED) + r")\b", re.I)
+
+
+def ungrounded_terms(text: str, facts: dict) -> list[str]:
+    """Words for things the data can't know (byes, weather, plays, body parts) used in the prose but absent from the data."""
+    import json
+
+    data = json.dumps(facts).lower()
+    seen = []
+    for m in UNGROUNDED_RE.finditer(prose(text)):
+        w = m.group(0).lower()
+        if w not in data and w not in seen:
+            seen.append(w)
+    return seen
+
+
 def unsupported_claims(text: str, facts: dict) -> list[str]:
     """Streak lengths and luck superlatives in `text` that contradict the data, one plain sentence each."""
     teams = [s["team"].strip() for s in facts.get("standings", [])]
     streaks = {s["team"].strip(): s.get("streak") for s in facts.get("standings", [])}
     luck = [r["team"].strip() for r in (facts.get("schedule_luck") or facts.get("luck") or {}).get("teams", [])]
     records = {s["team"].strip(): s.get("record", "") for s in facts.get("standings", [])}
-    wrong = []
+    wrong = [f'"{w}" is not something the data says anything about; remove it' for w in ungrounded_terms(text, facts)]
     for sentence in _sentences(text):
         named = [t for t in teams if _norm(t) in _norm(sentence)]
         if len(named) != 1:
