@@ -108,12 +108,13 @@ def _minor(name: str) -> bool:
     return any(m in name for m in MINOR)
 
 
-def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fantasycalc", limit: int = 14) -> dict | None:
+def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fantasycalc", dynasty: bool | None = None, limit: int = 14) -> dict | None:
     """Each recent move with what it means for the team that made it: the players' positions and ages, whether it fills a need, and
     the team's window, needs and strengths (no values). Football only. This is what lets a post analyse a move instead of listing it."""
-    info, _, assets = dynasty_assets(provider, source=source)
+    info, _, assets = dynasty_assets(provider, dynasty=dynasty, source=source)
     if info.sport != "nfl":
         return None
+    dynasty = info.dynasty if dynasty is None else dynasty
     context = {r["team"].strip(): r for r in public_outlook(outlook(assets, info.starter_slots))}
     idx = {player_key(e["name"]): e for e in projections(info.ppr, provider.cache)}
 
@@ -131,8 +132,9 @@ def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fan
     def side(tid: str, got: list[dict], gave: list[dict], picks_in: list[str], picks_out: list[str]) -> dict:
         t = teams[tid]
         c = context.get(t.name.strip(), {})
-        out = {"team": t.name.strip(), "window": (c.get("window") or "").split(" ", 1)[-1], "needs": c.get("needs", []), "strengths": c.get("strengths", []),
-               "future_rank": c.get("future_rank"), "win_now_rank": c.get("win_now_rank"), "roster_age": c.get("avg_age")}
+        out = {"team": t.name.strip(), "needs": c.get("needs", []), "strengths": c.get("strengths", []), "win_now_rank": c.get("win_now_rank")}
+        if dynasty:  # windows, future rank and roster age are long-term ideas: they only mean something in a dynasty league
+            out.update({"window": (c.get("window") or "").split(" ", 1)[-1], "future_rank": c.get("future_rank"), "roster_age": c.get("avg_age")})
         if got:
             out["gets"] = got
         if gave:
@@ -170,7 +172,8 @@ def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fan
         moves.append(move)
     if not moves:
         return None
-    return {"note": "Each move with the team's window, needs and strengths (no player values) and the players' positions and ages. Use it to say what a move "
-                    "means: does it fill a need, does it fit the team's window, did it get younger or older, was the FAAB bid big. A pickup that "
-                    "doesn't touch a team's needs or window is depth, not news.",
+    return {"note": "Each move with the team's needs and strengths (and, in dynasty leagues, its window) (no player values) and the players' positions and ages. "
+                    "Use it to say what a move means: does it fill a need, does it fit the team's window (dynasty only), did it get younger or older, was the "
+                    "FAAB bid big. A pickup that doesn't touch a team's needs or window is depth, not news. This is " + ("a dynasty" if dynasty else "a redraft") +
+                    " league" + ("." if dynasty else ": don't talk about windows, rebuilding or long-term plans."),
             "moves": moves[:limit], "defense_and_kicker_moves_skipped": skipped}

@@ -18,6 +18,7 @@ Find every statement the data does NOT support, and fix it with the smallest pos
 - backstory, rivalries, trends over several weeks, or comparisons with past weeks or seasons that are not in the data (the `history` section counts as data)
 - a wrong number, record, streak, rank, projection, percentage, score margin, or the wrong team or player attached to a fact
 - an outcome described the wrong way round (who won, who lost, who is ahead)
+- a data field name or variable name written out (snake_case words like avg_score, anything in backticks): rewrite it in plain words
 Supported means stated in the data, or a direct calculation or comparison from it (a margin, a sum, "the highest score", "ranked 3rd").
 Opinions, analysis, interpretation of the numbers, jokes, trash talk and predictions are fine as long as they don't assert an unsupported fact.
 Be precise, not nitpicky: leave anything you can verify from the data alone.

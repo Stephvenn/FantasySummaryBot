@@ -235,7 +235,7 @@ def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypat
             return "# Recap\n\n\n\nAces won 100.0 to 90.0 \u2014 a close one."
 
     monkeypatch.setitem(services.WRITERS, "claude", Fake)
-    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report: "PROMPT")
+    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None: "PROMPT")
     text, used = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
     assert used == "claude" and "Aces won 100.0 to 90.0, a close one." in text and "\n\n\n" not in text
     assert Fake.calls >= 2  # the writer, then the fact-checker
@@ -252,7 +252,7 @@ def test_move_analysis_gives_context_for_each_move(monkeypatch):
     teams = {"1": Team("1", "Aces", "a"), "2": Team("2", "Bees", "b")}
     assets = {"1": TeamAssets("1", "Aces", "a", [Asset("QB One", 5000, 5000, "QB", 28.0), Asset("WR One", 4000, 4000, "WR", 25.0)]),
               "2": TeamAssets("2", "Bees", "b", [Asset("QB Two", 5000, 5000, "QB", 30.0), Asset("RB Two", 4000, 4000, "RB", 25.0), Asset("WR Two", 4000, 4000, "WR", 26.0)])}
-    monkeypatch.setattr(dynasty_report, "dynasty_assets", lambda provider, source="fantasycalc": (info, teams, assets))
+    monkeypatch.setattr(dynasty_report, "dynasty_assets", lambda provider, dynasty=None, source="fantasycalc": (info, teams, assets))
     monkeypatch.setattr(dynasty_report, "projections", lambda ppr, cache: [{"name": "Some Back", "pos": "RB", "age": 22.0, "rookie": True},
                                                                          {"name": "Old Back", "pos": "RB", "age": 31.0}])
 
@@ -267,4 +267,57 @@ def test_move_analysis_gives_context_for_each_move(monkeypatch):
     assert out["moves"][0]["type"] == "waiver claim" and out["moves"][0]["faab_spent"] == 12
     assert side["team"] == "Aces" and side["gets"] == [{"name": "Some Back", "position": "RB", "age": 22, "rookie": True}]
     assert side["gives_up"][0]["age"] == 31 and side["age_move"] == "younger"
-    assert isinstance(side["needs"], list) and "window" in side and side["fills_a_need"] == sorted(set(side["needs"]) & {"RB"})
+    assert isinstance(side["needs"], list) and side["fills_a_need"] == sorted(set(side["needs"]) & {"RB"})
+    assert "window" not in side and "future_rank" not in side and "redraft" in out["note"]  # a redraft league has no windows
+    import dataclasses
+
+    info_dyn = dataclasses.replace(info, dynasty=True)
+    monkeypatch.setattr(dynasty_report, "dynasty_assets", lambda provider, dynasty=None, source="fantasycalc": (info_dyn, teams, assets))
+    dyn = dynasty_report.move_analysis(P(), txs, teams, dynasty=True)["moves"][0]["sides"][0]
+    assert "window" in dyn and "future_rank" in dyn and "roster_age" in dyn  # a dynasty league keeps them
+
+
+def test_streak_check_skips_sentences_about_a_pronoun():
+    from fantasybot.writer.checks import unsupported_claims
+
+    facts = {"standings": [{"team": "Aces", "record": "5-1", "streak": "W3"}, {"team": "Bees", "record": "2-4", "streak": "L2"}]}
+    # "they" is Bees from the previous sentence; the only team named here is Aces, so a streak can't be pinned on it
+    assert unsupported_claims("Bees need a win. They're on a 2-game losing streak and face a 5-1 Aces team.", facts) == []
+    assert len(unsupported_claims("Aces are on a 5-game win streak.", facts)) == 1
+
+
+def test_prompts_follow_the_leagues_sport_and_format(tmp_path):
+    from fantasybot.config import Config, LeagueConfig
+
+    root = tmp_path / "prompts"
+    for rel in ("recap.md", "nfl-dynasty/recap.md", "nfl-redraft/recap.md", "nba/recap.md", "preview.md"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(rel)
+    cfg = Config.__new__(Config)
+    cfg.prompt_dir = str(root)
+
+    def lg(sport, **kw):
+        out = LeagueConfig.__new__(LeagueConfig)
+        out.sport, out.prompts = sport, kw
+        return out
+
+    name = lambda league, report, dynasty=None: cfg.prompt_path(league, report, dynasty).relative_to(root).as_posix()  # noqa: E731
+    assert name(lg("nfl"), "recap", True) == "nfl-dynasty/recap.md"
+    assert name(lg("nfl"), "recap", False) == "nfl-redraft/recap.md" and name(lg("nfl"), "recap") == "nfl-redraft/recap.md"
+    assert name(lg("nba"), "recap", False) == "nba/recap.md"  # no nba-redraft file: falls back to the sport's own
+    assert name(lg("mlb"), "recap", False) == "recap.md"  # nothing for the sport: the generic prompt
+    assert name(lg("nfl"), "preview", True) == "preview.md"  # no variant for this report: the generic one
+    assert str(cfg.prompt_path(lg("nfl", recap="custom.md"), "recap", True)) == "custom.md"  # a league's own override wins
+
+
+def test_field_names_never_reach_readers():
+    from fantasybot.writer.checks import field_name_leaks, humanize_fields, style_tells
+
+    text = "Biggie H has a `roster_strength_pct` of 118 and a bad avg_score. Their win_now_rank is 8 and fills_a_need is true.\n```\nfaced_rank in a table stays\n```"
+    assert set(field_name_leaks(text)) >= {"avg_score", "win_now_rank", "fills_a_need", "`roster_strength_pct`"}
+    assert any("field names" in t for t in style_tells(text))
+    clean = humanize_fields(text)
+    assert "roster strength of 118" in clean and "bad average score" in clean and "win-now rank is 8" in clean and "fills a need is true" in clean
+    assert "`" not in clean.split("```")[0] and "faced_rank in a table stays" in clean  # tables are left alone
+    assert field_name_leaks("Plain text with a state-of-the-art, well_known idea") == ["well_known"] and humanize_fields("a well_known idea") == "a well known idea"
+    assert style_tells("Biggie H has a high roster strength and a bad average score.") == []

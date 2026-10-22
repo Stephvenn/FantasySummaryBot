@@ -259,6 +259,8 @@ class EspnProvider(CachingMixin):
             try:
                 raw += self._transactions(sp)
             except Exception as e:  # one bad period (e.g. "No transactions found") mustn't hide the others
+                if "No transactions found" not in str(e):
+                    self.fetch_failed = True  # a real failure, not just an empty period: don't cache this week's answer
                 print(redact(f"[espn] transactions for period {sp} unavailable: {type(e).__name__}: {e}"), file=sys.stderr)
         out = []
         for t in raw:

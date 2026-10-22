@@ -10,7 +10,7 @@ import requests
 
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
-from .writer.checks import strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
+from .writer.checks import humanize_fields, strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
 from .writer.verify import build_review_request, parse_review
 from .writer.common import build_request
 from .writer.fallback import write_fallback
@@ -80,7 +80,7 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
     If the AI quotes a decimal number that isn't in the data (a misread score or average),
     it gets one chance to fix it."""
     if writers:
-        system, user = build_request(cfg.prompt_for(lg, report), facts)
+        system, user = build_request(cfg.prompt_for(lg, report, (facts.get("league") or {}).get("dynasty")), facts)
     for name in writers:
         try:
             write = lambda u, system=system: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
@@ -98,7 +98,7 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
                     notes += "\n\nThese statements in your previous draft contradict the data:\n- " + "\n- ".join(claims) + "\nFix or remove them."
                 text = write(user + notes + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
             text = fact_check(write, lg.name, name, facts, text)
-            return render_tables(re.sub(r"\n{3,}", "\n\n", strip_em_dashes(text)), facts), name
+            return render_tables(re.sub(r"\n{3,}", "\n\n", humanize_fields(strip_em_dashes(text))), facts), name
         except Exception as e:
             print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)
     return render_tables(write_fallback(facts), facts), "template"

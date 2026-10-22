@@ -19,3 +19,34 @@ def test_espn_transactions_survive_a_record_with_no_status():
     p.__dict__["league"] = League()
     assert p._transactions(6) == ["EXECUTED"]
     assert "league_get" not in League.espn_request.__dict__  # the library's own method is restored
+
+
+def test_a_failed_transactions_fetch_is_not_cached_as_no_moves(tmp_path):
+    """A period that failed used to be saved as 'no moves' for a finished week, and the bot kept using it."""
+    from fantasybot.models import LeagueInfo, Transaction
+    from fantasybot.net import DiskCache
+    from fantasybot.providers.base import CachingMixin
+
+    class Fake(CachingMixin):
+        platform, league_id = "espn", "1"
+        broken = True
+
+        def __init__(self):
+            self.cache = DiskCache(tmp_path)
+
+        def info(self):
+            return LeagueInfo(name="L", platform="espn", sport="nba", season=2027, current_week=10, reg_season_weeks=20, playoff_teams=6, scoring="points")
+
+        def _fetch_period(self, period):
+            if self.broken:
+                self.fetch_failed = True
+                return []
+            return [Transaction(kind="waiver", team_ids=["1"], adds=[("A Player", "1")])]
+
+    p = Fake()
+    assert p.transactions(6) == []  # the failure is survived...
+    p.broken = False
+    assert [t.adds for t in p.transactions(6)] == [[("A Player", "1")]]  # ...but not remembered
+    assert [t.adds for t in p.transactions(6)] == [[("A Player", "1")]]  # and the good answer is then cached
+    p.broken = True
+    assert len(p.transactions(6)) == 1

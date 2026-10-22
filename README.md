@@ -88,7 +88,7 @@ After the championship week's recap, leagues with `wrapped` in their `reports` g
 - **Rivalries and schedule luck:** each team's nemesis, and its record with every other team's schedule.
 - **Team by team:** a card for each manager with a superlative title.
 
-Edit `prompts/wrapped.md` to change it.
+Edit the Wrapped prompt for your league's style (for example `prompts/nfl-redraft/wrapped.md`) to change it.
 
 ## Your personal briefing
 
@@ -358,7 +358,14 @@ Options: `--from-week 3` (skips the draft), `--to-week 5`, `--skip-draft`.
 
 ## Customizing
 
-- **Tone and content:** edit [prompts/recap.md](prompts/recap.md), [prompts/preview.md](prompts/preview.md) or [prompts/draft.md](prompts/draft.md). They're plain-English instructions to the AI.
+- **Prompts differ by sport and league format.** Each post type has its own prompt for each style of league, because a redraft league can't rebuild, a dynasty league can, and basketball isn't football. The bot looks in `prompts/<sport>-<dynasty|redraft>/<report>.md` first, then `prompts/<sport>/<report>.md`, then `prompts/<report>.md`:
+  - `prompts/nfl-dynasty/`: recap, preview, dynasty outlook, draft, wrapped, personal
+  - `prompts/nfl-redraft/`: recap, preview, draft, wrapped, personal
+  - `prompts/nba-redraft/`: recap, preview, draft, wrapped
+  - `prompts/*.md` at the top level are the generic fallback for any other sport, and the chat, trade and draft-planning tools.
+  - `prompts/_style.md` holds the personality, plain-words and stay-inside-the-data rules appended to every post.
+  - To add a style, add a folder like `prompts/mlb-redraft/` with just the files that differ.
+- **Tone and content:** edit the prompt for your league's style, for example [prompts/nfl-redraft/recap.md](prompts/nfl-redraft/recap.md). They're plain-English instructions to the AI.
 - **Which AI:** `writer.provider` lists the writers in order. Models are set in `writer.models`, for example `claude: opus` for the strongest writing.
 - **New report type:** add `prompts/<name>.md`, then run `--report <name>`. It gets the same facts as `preview`, unless the name is `recap` or `draft`. To schedule it, add a cron line.
 - **Per-league prompts:** `prompts: { recap: prompts/recap_spicy.md }` in a league's config.

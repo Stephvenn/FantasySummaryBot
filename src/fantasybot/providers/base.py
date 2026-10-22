@@ -55,7 +55,15 @@ class Provider(Protocol):
 
 
 # Bump when the shape or logic behind cached data changes, so stale entries are refetched.
-CACHE_VERSION = 2
+CACHE_VERSION = 3  # 3: a failed transactions fetch used to be cached as "no moves"
+
+
+class PartialResult(Exception):
+    """A fetch that mostly worked: `value` is what was got. Raised so the incomplete answer isn't cached."""
+
+    def __init__(self, value):
+        super().__init__("incomplete result")
+        self.value = value
 
 
 class CachingMixin:
@@ -92,20 +100,31 @@ class CachingMixin:
         return [p for p in (week - 1, week) if p >= 1]
 
     def transactions(self, week: int) -> list[Transaction]:
-        return self.cached_week(
-            "transactions", week, lambda: self._moves_in_week(week),
-            lambda ts: [asdict(t) for t in ts], lambda raw: [Transaction.from_dict(d) for d in raw],
-        )
+        try:
+            return self.cached_week(
+                "transactions", week, lambda: self._moves_in_week(week),
+                lambda ts: [asdict(t) for t in ts], lambda raw: [Transaction.from_dict(d) for d in raw],
+            )
+        except PartialResult as partial:  # some period failed: use what we got, but don't keep it as the week's final answer
+            return partial.value
 
     def _moves_in_week(self, week: int) -> list[Transaction]:
         info = self.info()
         if info.sport != "nfl":  # no fixed weekly calendar to bucket by; trust the platform's periods
-            return self._fetch_period(week)
+            self.fetch_failed = False
+            moves = self._fetch_period(week)
+            if self.fetch_failed:
+                raise PartialResult(moves)
+            return moves
         seen, out = set(), []
+        self.fetch_failed = False
         for period in self._periods_around(week):
             for tx in self._fetch_period(period):
                 key = (tx.timestamp, tuple(tx.adds), tuple(tx.drops), tuple(tx.picks))
                 if key not in seen and in_nfl_week(tx.timestamp, info.season, week):
                     seen.add(key)
                     out.append(tx)
-        return sorted(out, key=lambda t: t.timestamp or 0)
+        out = sorted(out, key=lambda t: t.timestamp or 0)
+        if self.fetch_failed:
+            raise PartialResult(out)  # raising stops the cache from saving a week with moves missing
+        return out

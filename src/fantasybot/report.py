@@ -180,15 +180,18 @@ def build_facts(
     elif report == "dynasty":
         facts = dynasty_facts(provider, resolve_week(provider, report, week), source)
     else:
-        facts = _week_facts(provider, report, resolve_week(provider, report, week), reminders, source)
+        facts = _week_facts(provider, report, resolve_week(provider, report, week), reminders, source, dynasty)
         if dynasty and report == "recap" and not facts["league"].get("historical"):
             add_dynasty_watch(provider, facts, source)
     if extra_context:
         facts["commissioner_notes"] = extra_context
+    if isinstance(facts.get("league"), dict):
+        facts["league"]["dynasty"] = bool(dynasty)  # picks the prompt (dynasty and redraft leagues are written about differently)
     return facts
 
 
-def _week_facts(provider: Provider, report: str, week: int, reminders: list[str] | None, source: str = "fantasycalc") -> dict:
+def _week_facts(provider: Provider, report: str, week: int, reminders: list[str] | None, source: str = "fantasycalc",
+                dynasty: bool | None = None) -> dict:
     info = provider.info()
     schedule = provider.schedule()
     through = week if report == "recap" else week - 1
@@ -224,7 +227,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
     analysis = None
     if info.sport == "nfl" and not historical and txs:
         try:
-            analysis = move_analysis(provider, txs, teams, source)
+            analysis = move_analysis(provider, txs, teams, source, dynasty)
         except Exception as e:  # the posts work without it: the plain list of moves is still there
             print(f"[moves] analysis unavailable: {type(e).__name__}: {e}")
     if report == "recap":

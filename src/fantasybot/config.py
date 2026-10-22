@@ -85,12 +85,26 @@ class Config:
 
         return self.models.get(writer) or WRITERS[writer].DEFAULT_MODEL
 
-    def prompt_for(self, league: LeagueConfig, report: str) -> str:
-        path = Path(league.prompts.get(report) or Path(self.prompt_dir) / f"{report}.md")
+    def prompt_path(self, league: LeagueConfig, report: str, dynasty: bool | None = None) -> Path:
+        """The prompt file for this league's style. A league's own `prompts:` override wins. Otherwise the most specific file that
+        exists: prompts/<sport>-<dynasty|redraft>/<report>.md (e.g. nfl-redraft), then prompts/<sport>/<report>.md, then
+        prompts/<report>.md, so a new sport or format needs only the files that differ."""
+        if league.prompts.get(report):
+            return Path(league.prompts[report])
+        root = Path(self.prompt_dir)
+        style = f"{league.sport}-{'dynasty' if dynasty else 'redraft'}"
+        for folder in (style, league.sport):
+            candidate = root / folder / f"{report}.md"
+            if candidate.exists():
+                return candidate
+        return root / f"{report}.md"
+
+    def prompt_for(self, league: LeagueConfig, report: str, dynasty: bool | None = None) -> str:
+        path = self.prompt_path(league, report, dynasty)
         if not path.exists():
             raise SystemExit(f"Prompt file not found: {path}")
         text = path.read_text()
-        style = path.parent / "_style.md"  # shared writing rules, appended to every league post prompt
+        style = Path(self.prompt_dir) / "_style.md"  # shared writing rules, appended to every league post prompt
         return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan") else "")
 
 

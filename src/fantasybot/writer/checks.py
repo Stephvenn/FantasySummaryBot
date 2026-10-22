@@ -84,7 +84,9 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
         if len(named) != 1:
             continue  # only judge sentences about exactly one team
         team = named[0]
-        for m in STREAK.finditer(sentence):
+        # "They're on a 2-game skid" about the team named in the sentence before is ambiguous: don't judge pronoun sentences
+        pronoun = re.search(r"\b(they|their|they're|them|it|its|he|she)\b", sentence, re.I) is not None
+        for m in ([] if pronoun else STREAK.finditer(sentence)):
             n = next((int(g) for g in (m.group(1), m.group(4), m.group(5), m.group(7)) if g), None)
             have = streaks.get(team) or ""
             kind = (m.group(2) or m.group(3) or m.group(6) or "").lower()
@@ -134,6 +136,9 @@ def style_tells(text: str) -> list[str]:
         found.append(f'the word "{m.group(0)}"')
     for m in NOT_X_Y.finditer(p):
         found.append(f'a "not X, it\'s Y" frame: "{m.group(0)[:60]}"')
+    leaks = field_name_leaks(text)
+    if leaks:
+        found.append("data field names in the text (" + ", ".join(leaks[:4]) + "): say them in plain words, never as variable names or in backticks")
     for m in HOOKS.finditer(p):
         found.append(f'a hook or chat ritual: "{m.group(0)}"')
     seen: list[str] = []
@@ -144,3 +149,43 @@ def strip_em_dashes(text: str) -> str:
     """Safety net: any em dash left in the prose becomes a comma (code blocks are left alone)."""
     parts = re.split(r"(```.*?```)", text, flags=re.S)
     return "".join(x if x.startswith("```") else re.sub(r"\s*\u2014\s*|\s+--\s+", ", ", x) for x in parts)
+
+
+# --- field names: the data's variable names are for the writer, never for the reader --------------------------
+
+FIELD_NAME = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
+BACKTICKED = re.compile(r"`([^`\n]+)`")
+PLAIN_NAMES = {
+    "avg_score": "average score", "power_rank": "power rank", "power_move": "power rank move", "standing_move": "standings move",
+    "playoff_pct": "playoff odds", "top_seed_pct": "top-seed odds", "win_now_rank": "win-now rank", "future_rank": "future rank",
+    "win_now_score": "win-now score", "future_score": "future score", "roster_strength_pct": "roster strength", "roster_trend_30d": "roster trend",
+    "faced_rank": "schedule rank so far", "ahead_rank": "schedule rank ahead", "faced_avg": "average opponent score so far",
+    "ahead_avg": "average opponent score ahead", "points_left": "points left on the bench", "efficiency_pct": "lineup efficiency",
+    "fills_a_need": "fills a need", "age_move": "age move", "faab_spent": "FAAB spent", "all_play": "all-play record",
+    "expected_wins": "expected wins", "last3_avg": "last-three-week average", "points_for": "points for", "points_against": "points against",
+    "rank_change": "standings move", "power_change": "power rank move", "streak_plain": "streak", "playoff_status": "playoff status",
+    "rank_in_3_years": "rank in three years", "change_in_3_years_pct": "three-year change", "aging_share_pct": "share of the roster past its prime",
+}
+
+
+def field_name_leaks(text: str) -> list[str]:
+    """Variable names or code formatting in the prose: snake_case words, or anything in backticks."""
+    p = prose(text)
+    found = [m.group(0) for m in FIELD_NAME.finditer(p)] + [f"`{m.group(1)}`" for m in BACKTICKED.finditer(p)]
+    return list(dict.fromkeys(found))[:8]
+
+
+def humanize_fields(text: str) -> str:
+    """Safety net: any data field name left in the prose becomes plain words, and backticks are dropped (tables are untouched)."""
+    def plain(m: re.Match) -> str:
+        return PLAIN_NAMES.get(m.group(0), m.group(0).replace("_", " "))
+
+    parts = re.split(r"(```.*?```)", text, flags=re.S)
+    out = []
+    for part in parts:
+        if part.startswith("```"):
+            out.append(part)
+            continue
+        part = BACKTICKED.sub(lambda m: FIELD_NAME.sub(plain, m.group(1)), part)
+        out.append(FIELD_NAME.sub(plain, part))
+    return "".join(out)
