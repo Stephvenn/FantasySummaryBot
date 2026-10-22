@@ -57,7 +57,7 @@ Use these sections with emoji headers, in this order, skipping any with no data:
 5. `## 📰 Storylines`: 2–4 short storylines (who won it single-handedly, heartbreakers, streaks, risers and fallers, rivalries).
    - If `schedule_luck` exists, follow it with `## 🍀 Luck & Schedule`: `{{LUCK_TABLE}}`, then a few sentences using its fields.
    - If `free_agent_heroes` exists, add `## 🕵️ The Wire Had Answers`: the obscure free agents who would have won it.
-6. `## 🔁 Roster Moves`: notable adds, drops, FAAB bids and trades, with a quick verdict.
+6. `## 🔁 Roster Moves`: analysis of the two to four most interesting moves, not a list of transactions. Use `move_analysis` (each move with the team's window, needs, strengths and roster age, and the players' positions and ages) together with `roster_move_impact` (what the added players scored). For each move you cover, say what it means: did it fill a need (`fills_a_need`), fit the team's window, make the team younger or older (`age_move`), was the FAAB bid big (`faab_spent`), and did it pay off. For trades, say what each side got and whose plan it serves. Group related moves, and skip bench churn and depth pickups that touch no need and no window. Don't read out adds and drops one by one.
 7. `## 🚑 Injury Watch`: injured starters to keep an eye on.
 8. `## 🎯 Standings & Playoff Picture`: `{{STANDINGS_TABLE}}`, then 2–3 lines on locks, bubble teams and long shots, citing `rank_change` / `power_change` movement.
 9. `## 🔮 Next Week`: the 1–2 matchups to watch, and why.

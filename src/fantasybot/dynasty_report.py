@@ -9,6 +9,8 @@ from .models import LeagueInfo, Team
 from .providers.base import Provider
 from .report_common import league_facts
 from .season import as_of, ordered, started_weeks
+from .analysis.names import player_key
+from .model.project import projections
 from .model.value import roster_counts
 from .values import load_values
 
@@ -97,3 +99,78 @@ def add_dynasty_watch(provider: Provider, facts: dict, source: str = "fantasycal
     except Exception:
         return
     facts["dynasty_watch"] = public_notes(notes)
+
+
+MINOR = ("D/ST", "DST", " Defense")  # defense and kicker shuffles are noise in a roster-moves section
+
+
+def _minor(name: str) -> bool:
+    return any(m in name for m in MINOR)
+
+
+def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fantasycalc", limit: int = 14) -> dict | None:
+    """Each recent move with what it means for the team that made it: the players' positions and ages, whether it fills a need, and
+    the team's window, needs and strengths (no values). Football only. This is what lets a post analyse a move instead of listing it."""
+    info, _, assets = dynasty_assets(provider, source=source)
+    if info.sport != "nfl":
+        return None
+    context = {r["team"].strip(): r for r in public_outlook(outlook(assets, info.starter_slots))}
+    idx = {player_key(e["name"]): e for e in projections(info.ppr, provider.cache)}
+
+    def who(name: str) -> dict:
+        e = idx.get(player_key(name)) or {}
+        out = {"name": name}
+        if e.get("pos"):
+            out["position"] = e["pos"]
+        if e.get("age"):
+            out["age"] = round(e["age"])
+        if e.get("rookie"):
+            out["rookie"] = True
+        return out
+
+    def side(tid: str, got: list[dict], gave: list[dict], picks_in: list[str], picks_out: list[str]) -> dict:
+        t = teams[tid]
+        c = context.get(t.name.strip(), {})
+        out = {"team": t.name.strip(), "window": (c.get("window") or "").split(" ", 1)[-1], "needs": c.get("needs", []), "strengths": c.get("strengths", []),
+               "future_rank": c.get("future_rank"), "win_now_rank": c.get("win_now_rank"), "roster_age": c.get("avg_age")}
+        if got:
+            out["gets"] = got
+        if gave:
+            out["gives_up"] = gave
+        if picks_in:
+            out["picks_received"] = picks_in
+        if picks_out:
+            out["picks_sent"] = picks_out
+        need = set(c.get("needs", []))
+        out["fills_a_need"] = sorted({p["position"] for p in got if p.get("position") in need})
+        ages = lambda xs: [p["age"] for p in xs if p.get("age")]  # noqa: E731
+        if ages(got) and ages(gave):
+            a, b = sum(ages(got)) / len(ages(got)), sum(ages(gave)) / len(ages(gave))
+            out["age_move"] = "younger" if a < b - 1 else "older" if a > b + 1 else "about the same age"
+        return out
+
+    moves, skipped = [], 0
+    for tx in txs:
+        sides = []
+        for tid in tx.team_ids:
+            if tid not in teams:
+                continue
+            got = [who(n) for n, t in tx.adds if t == tid and not _minor(n)]
+            gave = [who(n) for n, t in tx.drops if t == tid and not _minor(n)]
+            picks_in = [p for p, t in tx.picks if t == tid]
+            picks_out = [p for p, t in tx.picks if t != tid] if tx.kind == "trade" else []
+            if got or gave or picks_in or picks_out:
+                sides.append(side(tid, got, gave, picks_in, picks_out))
+        if not sides:
+            skipped += 1
+            continue
+        move = {"type": {"waiver": "waiver claim", "free_agent": "free-agent pickup", "trade": "trade"}.get(tx.kind, tx.kind), "sides": sides}
+        if tx.bid:
+            move["faab_spent"] = tx.bid
+        moves.append(move)
+    if not moves:
+        return None
+    return {"note": "Each move with the team's window, needs and strengths (no player values) and the players' positions and ages. Use it to say what a move "
+                    "means: does it fill a need, does it fit the team's window, did it get younger or older, was the FAAB bid big. A pickup that "
+                    "doesn't touch a team's needs or window is depth, not news.",
+            "moves": moves[:limit], "defense_and_kicker_moves_skipped": skipped}

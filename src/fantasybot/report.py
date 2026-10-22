@@ -20,7 +20,7 @@ from .analysis.weekly import (
     streak,
     swing_factors,
 )
-from .dynasty_report import add_dynasty_watch, dynasty_facts
+from .dynasty_report import add_dynasty_watch, dynasty_facts, move_analysis
 from .model.project import projections
 from .models import LeagueInfo, Matchup, Team, Transaction, team_name
 from .providers.base import Provider
@@ -180,7 +180,7 @@ def build_facts(
     elif report == "dynasty":
         facts = dynasty_facts(provider, resolve_week(provider, report, week), source)
     else:
-        facts = _week_facts(provider, report, resolve_week(provider, report, week), reminders)
+        facts = _week_facts(provider, report, resolve_week(provider, report, week), reminders, source)
         if dynasty and report == "recap" and not facts["league"].get("historical"):
             add_dynasty_watch(provider, facts, source)
     if extra_context:
@@ -188,7 +188,7 @@ def build_facts(
     return facts
 
 
-def _week_facts(provider: Provider, report: str, week: int, reminders: list[str] | None) -> dict:
+def _week_facts(provider: Provider, report: str, week: int, reminders: list[str] | None, source: str = "fantasycalc") -> dict:
     info = provider.info()
     schedule = provider.schedule()
     through = week if report == "recap" else week - 1
@@ -221,6 +221,12 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
     week_games = provider.matchups(week)
     txs = provider.transactions(week)
     moves = [_describe(t, teams) for t in txs]
+    analysis = None
+    if info.sport == "nfl" and not historical and txs:
+        try:
+            analysis = move_analysis(provider, txs, teams, source)
+        except Exception as e:  # the posts work without it: the plain list of moves is still there
+            print(f"[moves] analysis unavailable: {type(e).__name__}: {e}")
     if report == "recap":
         played = [m for m in week_games if m.away and m.started]
         facts["games"] = game_summaries(week_games, teams)
@@ -247,6 +253,8 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
                                                        "one in place of the named starter would have flipped the loss. Scored standard plus this league's PPR.",
                                               "teams": heroes}
         facts["transactions"] = moves
+        if analysis:
+            facts["move_analysis"] = analysis
         reg = info.reg_season_weeks
         if 1 <= through <= reg:
             prev_teams = as_of(raw_teams, schedule, through - 1, info.median_wins)
@@ -267,6 +275,8 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             if edges:
                 facts["position_edges"] = edges
         facts["recent_transactions"] = moves
+        if analysis:
+            facts["move_analysis"] = analysis
         lineups_for_injuries = lambda: week_games  # noqa: E731
 
     if not historical:  # injury statuses and reminders only make sense for right now

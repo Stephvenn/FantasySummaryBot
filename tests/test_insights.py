@@ -239,3 +239,32 @@ def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypat
     text, used = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
     assert used == "claude" and "Aces won 100.0 to 90.0, a close one." in text and "\n\n\n" not in text
     assert Fake.calls >= 2  # the writer, then the fact-checker
+
+
+def test_move_analysis_gives_context_for_each_move(monkeypatch):
+    """Roster moves arrive with the team's window and needs and each player's position and age, so a post can analyse them."""
+    from fantasybot import dynasty_report
+    from fantasybot.analysis.dynasty import Asset, TeamAssets
+    from fantasybot.models import LeagueInfo, Transaction
+
+    info = LeagueInfo(name="L", platform="sleeper", sport="nfl", season=2026, current_week=3, reg_season_weeks=14, playoff_teams=6, scoring="points",
+                      starter_slots=4)
+    teams = {"1": Team("1", "Aces", "a"), "2": Team("2", "Bees", "b")}
+    assets = {"1": TeamAssets("1", "Aces", "a", [Asset("QB One", 5000, 5000, "QB", 28.0), Asset("WR One", 4000, 4000, "WR", 25.0)]),
+              "2": TeamAssets("2", "Bees", "b", [Asset("QB Two", 5000, 5000, "QB", 30.0), Asset("RB Two", 4000, 4000, "RB", 25.0), Asset("WR Two", 4000, 4000, "WR", 26.0)])}
+    monkeypatch.setattr(dynasty_report, "dynasty_assets", lambda provider, source="fantasycalc": (info, teams, assets))
+    monkeypatch.setattr(dynasty_report, "projections", lambda ppr, cache: [{"name": "Some Back", "pos": "RB", "age": 22.0, "rookie": True},
+                                                                         {"name": "Old Back", "pos": "RB", "age": 31.0}])
+
+    class P:
+        cache = None
+
+    txs = [Transaction(kind="waiver", team_ids=["1"], adds=[("Some Back", "1")], drops=[("Old Back", "1")], bid=12),
+           Transaction(kind="free_agent", team_ids=["2"], adds=[("Kansas City D/ST", "2")], drops=[("Chicago D/ST", "2")])]
+    out = dynasty_report.move_analysis(P(), txs, teams)
+    assert out["defense_and_kicker_moves_skipped"] == 1 and len(out["moves"]) == 1
+    side = out["moves"][0]["sides"][0]
+    assert out["moves"][0]["type"] == "waiver claim" and out["moves"][0]["faab_spent"] == 12
+    assert side["team"] == "Aces" and side["gets"] == [{"name": "Some Back", "position": "RB", "age": 22, "rookie": True}]
+    assert side["gives_up"][0]["age"] == 31 and side["age_move"] == "younger"
+    assert isinstance(side["needs"], list) and "window" in side and side["fills_a_need"] == sorted(set(side["needs"]) & {"RB"})

@@ -40,7 +40,7 @@ The bot draws exact, aligned tables for you. Put each placeholder on its own lin
 2. `## 🔥 Game of the Week`: the most interesting matchup (closest power ranks, playoff stakes, rivalry, streaks) and why.
 3. `## 📋 All Matchups`: `{{MATCHUPS_TABLE}}`, then one line per game with a pick and a short, cheeky reason.
 4. `## 🚑 Injury Report`: injured starters; tell those owners to check their lineups.
-5. `## 🔁 Recent Moves`: notable transactions, with a verdict.
+5. `## 🔁 Recent Moves`: analysis of the two to four most interesting moves, not a list of transactions. Use `move_analysis`: it gives each move with the team's window, needs, strengths and roster age, plus the players' positions and ages. For each move you cover, say what it means: does it fill one of the team's needs (`fills_a_need`), does it fit its window, did the team get younger or older (`age_move`), was the FAAB bid big (`faab_spent`), and what does it say about where the team thinks it is. For trades, say what each side got and whose plan it serves. Group related moves, and skip bench churn and depth pickups that touch no need and no window; one line saying so is plenty. Don't read out adds and drops one by one.
 6. `## 🎯 Playoff Stakes`: `{{STANDINGS_TABLE}}`, then who needs a win most.
 7. `## ⏰ Reminders`: always remind people to set lineups before the first game, plus anything in `reminders`.
 
