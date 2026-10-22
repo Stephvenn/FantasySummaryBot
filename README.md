@@ -44,7 +44,7 @@ These run automatically from [.github/workflows/weekly.yml](.github/workflows/we
 | When | Report |
 |---|---|
 | Tue 14:00 UTC | `recap`: scoreboard, awards, Hall of Shame, storylines, moves, standings & playoff odds, next week |
-| Thu 22:00 UTC | `preview`: matchups, game of the week, injured starters, playoff stakes, reminders |
+| Thu 14:00 UTC (10am ET) | `preview`: matchups, game of the week, injured starters, playoff stakes, reminders |
 | First Wed of the month, 22:00 UTC | `dynasty`: Dynasty Outlook (dynasty leagues only, see below) |
 | After the championship recap | `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) |
 

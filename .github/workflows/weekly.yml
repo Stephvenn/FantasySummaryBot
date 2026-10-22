@@ -3,7 +3,7 @@ name: Fantasy updates
 on:
   schedule:
     - cron: "0 14 * * 2"   # Tuesday 14:00 UTC (10am ET): last week's recap
-    - cron: "0 22 * * 4"   # Thursday 22:00 UTC (6pm ET): preview before the Thursday game
+    - cron: "0 14 * * 4"   # Thursday 14:00 UTC (10am ET, 9am after the clocks change): preview, ahead of the Thursday game
     - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
   workflow_dispatch:
     inputs:
@@ -124,7 +124,7 @@ jobs:
           args=()
           if [ "$EVENT" = "schedule" ]; then
             case "$SCHEDULE" in
-              "0 22 * * 4") args+=(--report preview) ;;
+              "0 14 * * 4") args+=(--report preview) ;;
               "0 22 * * 3")
                 # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
                 if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
