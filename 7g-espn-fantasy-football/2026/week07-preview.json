@@ -1,1033 +1,1032 @@
 {
-  "league": "7G ESPN Fantasy Football",
-  "season": 2026,
+ "league": "7G ESPN Fantasy Football",
+ "season": 2026,
+ "report": "preview",
+ "week": 7,
+ "label": "week07-preview",
+ "facts": {
   "report": "preview",
-  "week": 7,
-  "label": "week07-preview",
-  "facts": {
-    "report": "preview",
-    "league": {
-      "name": "7G Fantasy",
-      "platform": "espn",
-      "sport": "nfl",
-      "season": 2026,
-      "regular_season_weeks": 14,
-      "playoff_teams": 6,
-      "week": 7,
-      "scoring": "points",
-      "is_playoffs": false,
-      "weeks_left_in_regular_season": 8,
-      "dynasty": false
-    },
-    "standings": [
-      {
-        "rank": 1,
-        "team": "San Antonio Spurs",
-        "owner": "Owen Gray",
-        "record": "5-1",
-        "points_for": 806.12,
-        "points_against": 731.32,
-        "streak": "W2",
-        "power_rank": 1,
-        "all_play": "53-13",
-        "avg_score": 134.4,
-        "last3_avg": 119.7,
-        "streak_plain": "won 2 straight",
-        "roster_strength_pct": 115,
-        "rank_change": 1,
-        "standing_move": "up 1 in standings",
-        "power_change": 0,
-        "power_move": "no change in power rank",
-        "playoff_pct": 98.6,
-        "top_seed_pct": 41.4,
-        "playoff_pct_prev": 95.5,
-        "playoff_pct_scores_only": 97.8,
-        "playoff_pct_change": 2.3
-      },
-      {
-        "rank": 2,
-        "team": "Biggie H",
-        "owner": "Ilya Beuermann",
-        "record": "5-1",
-        "points_for": 761.0,
-        "points_against": 666.34,
-        "streak": "W5",
-        "power_rank": 3,
-        "all_play": "43-23",
-        "avg_score": 126.8,
-        "last3_avg": 136.0,
-        "streak_plain": "won 5 straight",
-        "roster_strength_pct": 114,
-        "rank_change": 1,
-        "standing_move": "up 1 in standings",
-        "power_change": 1,
-        "power_move": "up 1 in power rank",
-        "playoff_pct": 97.3,
-        "top_seed_pct": 30.1,
-        "playoff_pct_prev": 90.5,
-        "playoff_pct_scores_only": 96.3,
-        "playoff_pct_change": 5.8
-      },
-      {
-        "rank": 3,
-        "team": "St. Brown Town",
-        "owner": "Louis Struzik",
-        "record": "5-1",
-        "points_for": 733.62,
-        "points_against": 657.46,
-        "streak": "L1",
-        "power_rank": 5,
-        "all_play": "42-24",
-        "avg_score": 122.3,
-        "last3_avg": 120.8,
-        "streak_plain": "lost the last game (not a streak)",
-        "roster_strength_pct": 108,
-        "rank_change": -2,
-        "standing_move": "down 2 in standings",
-        "power_change": 0,
-        "power_move": "no change in power rank",
-        "playoff_pct": 93.5,
-        "top_seed_pct": 13.1,
-        "playoff_pct_prev": 91.6,
-        "playoff_pct_scores_only": 91.0,
-        "playoff_pct_change": -0.6
-      },
-      {
-        "rank": 4,
-        "team": "CeeDeez nuts",
-        "owner": "Joey Ding",
-        "record": "4-2",
-        "points_for": 761.22,
-        "points_against": 615.5,
-        "streak": "W3",
-        "power_rank": 4,
-        "all_play": "41-25",
-        "avg_score": 126.9,
-        "last3_avg": 134.0,
-        "streak_plain": "won 3 straight",
-        "roster_strength_pct": 109,
-        "rank_change": 1,
-        "standing_move": "up 1 in standings",
-        "power_change": -1,
-        "power_move": "down 1 in power rank",
-        "playoff_pct": 81.1,
-        "top_seed_pct": 6.4,
-        "playoff_pct_prev": 82.6,
-        "playoff_pct_scores_only": 82.3,
-        "playoff_pct_change": -0.3
-      },
-      {
-        "rank": 5,
-        "team": "Patriots 2",
-        "owner": "Josh Hutter",
-        "record": "4-2",
-        "points_for": 697.36,
-        "points_against": 667.64,
-        "streak": "L1",
-        "power_rank": 7,
-        "all_play": "32-34",
-        "avg_score": 116.2,
-        "last3_avg": 115.8,
-        "streak_plain": "lost the last game (not a streak)",
-        "roster_strength_pct": 104,
-        "rank_change": -1,
-        "standing_move": "down 1 in standings",
-        "power_change": -1,
-        "power_move": "down 1 in power rank",
-        "playoff_pct": 68.2,
-        "top_seed_pct": 2.2,
-        "playoff_pct_prev": 75.9,
-        "playoff_pct_scores_only": 67.0,
-        "playoff_pct_change": -8.9
-      },
-      {
-        "rank": 6,
-        "team": "Trevor trevor lawrence Lawrence",
-        "owner": "Stephen Shin",
-        "record": "3-3",
-        "points_for": 827.8,
-        "points_against": 706.88,
-        "streak": "W1",
-        "power_rank": 2,
-        "all_play": "51-15",
-        "avg_score": 138.0,
-        "last3_avg": 127.3,
-        "streak_plain": "won the last game (not a streak)",
-        "roster_strength_pct": 106,
-        "rank_change": 0,
-        "standing_move": "no change in standings",
-        "power_change": 0,
-        "power_move": "no change in power rank",
-        "playoff_pct": 84.1,
-        "top_seed_pct": 6.1,
-        "playoff_pct_prev": 74.4,
-        "playoff_pct_scores_only": 86.8,
-        "playoff_pct_change": 12.4
-      },
-      {
-        "rank": 7,
-        "team": "LaTorta Time",
-        "owner": "john korak",
-        "record": "3-3",
-        "points_for": 688.34,
-        "points_against": 697.1,
-        "streak": "W1",
-        "power_rank": 6,
-        "all_play": "31-35",
-        "avg_score": 114.7,
-        "last3_avg": 122.1,
-        "streak_plain": "won the last game (not a streak)",
-        "roster_strength_pct": 108,
-        "rank_change": 0,
-        "standing_move": "no change in standings",
-        "power_change": 1,
-        "power_move": "up 1 in power rank",
-        "playoff_pct": 53.0,
-        "top_seed_pct": 0.7,
-        "playoff_pct_prev": 34.5,
-        "playoff_pct_scores_only": 45.0,
-        "playoff_pct_change": 10.5
-      },
-      {
-        "rank": 8,
-        "team": "Welcome 2 the Loveland",
-        "owner": "Ben Helleman",
-        "record": "3-3",
-        "points_for": 623.04,
-        "points_against": 645.0,
-        "streak": "W1",
-        "power_rank": 10,
-        "all_play": "17-49",
-        "avg_score": 103.8,
-        "last3_avg": 108.0,
-        "streak_plain": "won the last game (not a streak)",
-        "roster_strength_pct": 94,
-        "rank_change": 1,
-        "standing_move": "up 1 in standings",
-        "power_change": 2,
-        "power_move": "up 2 in power rank",
-        "playoff_pct": 13.9,
-        "top_seed_pct": 0.1,
-        "playoff_pct_prev": 11.0,
-        "playoff_pct_scores_only": 15.9,
-        "playoff_pct_change": 4.9
-      },
-      {
-        "rank": 9,
-        "team": "9 Vicious",
-        "owner": "David Evans",
-        "record": "2-4",
-        "points_for": 614.16,
-        "points_against": 724.44,
-        "streak": "L3",
-        "power_rank": 9,
-        "all_play": "22-44",
-        "avg_score": 102.4,
-        "last3_avg": 98.5,
-        "streak_plain": "lost 3 straight",
-        "roster_strength_pct": 94,
-        "rank_change": -1,
-        "standing_move": "down 1 in standings",
-        "power_change": -1,
-        "power_move": "down 1 in power rank",
-        "playoff_pct": 7.3,
-        "top_seed_pct": 0.0,
-        "playoff_pct_prev": 22.2,
-        "playoff_pct_scores_only": 9.9,
-        "playoff_pct_change": -12.3
-      },
-      {
-        "rank": 10,
-        "team": "Dak4President",
-        "owner": "Tyler Mueller",
-        "record": "1-5",
-        "points_for": 646.78,
-        "points_against": 716.88,
-        "streak": "L5",
-        "power_rank": 11,
-        "all_play": "18-48",
-        "avg_score": 107.8,
-        "last3_avg": 105.6,
-        "streak_plain": "lost 5 straight",
-        "roster_strength_pct": 84,
-        "rank_change": 1,
-        "standing_move": "up 1 in standings",
-        "power_change": 0,
-        "power_move": "no change in power rank",
-        "playoff_pct": 1.4,
-        "top_seed_pct": 0.0,
-        "playoff_pct_prev": 9.2,
-        "playoff_pct_scores_only": 4.3,
-        "playoff_pct_change": -4.9
-      },
-      {
-        "rank": 11,
-        "team": "Tank for Jeremiah",
-        "owner": "Leo Li",
-        "record": "1-5",
-        "points_for": 633.58,
-        "points_against": 781.7,
-        "streak": "L1",
-        "power_rank": 8,
-        "all_play": "27-39",
-        "avg_score": 105.6,
-        "last3_avg": 110.9,
-        "streak_plain": "lost the last game (not a streak)",
-        "roster_strength_pct": 89,
-        "rank_change": -1,
-        "standing_move": "down 1 in standings",
-        "power_change": 1,
-        "power_move": "up 1 in power rank",
-        "playoff_pct": 1.6,
-        "top_seed_pct": 0.0,
-        "playoff_pct_prev": 9.9,
-        "playoff_pct_scores_only": 3.0,
-        "playoff_pct_change": -6.9
-      },
-      {
-        "rank": 12,
-        "team": "T Etty Jr Believer",
-        "owner": "Andrew Benn",
-        "record": "0-6",
-        "points_for": 615.86,
-        "points_against": 798.62,
-        "streak": "L6",
-        "power_rank": 12,
-        "all_play": "19-47",
-        "avg_score": 102.6,
-        "last3_avg": 99.0,
-        "streak_plain": "lost 6 straight",
-        "roster_strength_pct": 76,
-        "rank_change": 0,
-        "standing_move": "no change in standings",
-        "power_change": -2,
-        "power_move": "down 2 in power rank",
-        "playoff_pct": 0.1,
-        "top_seed_pct": 0.0,
-        "playoff_pct_prev": 2.9,
-        "playoff_pct_scores_only": 0.8,
-        "playoff_pct_change": -2.1
-      }
-    ],
-    "matchups": [
-      {
-        "home": {
-          "team": "Welcome 2 the Loveland",
-          "owner": "Ben Helleman",
-          "record": "3-3",
-          "streak": "W1",
-          "avg_score": 103.8,
-          "power_rank": 10,
-          "playoff_pct": 13.9,
-          "projected": 115.5
-        },
-        "away": {
-          "team": "CeeDeez nuts",
-          "owner": "Joey Ding",
-          "record": "4-2",
-          "streak": "W3",
-          "avg_score": 126.9,
-          "power_rank": 4,
-          "playoff_pct": 81.1,
-          "projected": 126.7
-        },
-        "playoff": false,
-        "summary": "Welcome 2 the Loveland (3-3) vs CeeDeez nuts (4-2, won 3 straight)"
-      },
-      {
-        "home": {
-          "team": "T Etty Jr Believer",
-          "owner": "Andrew Benn",
-          "record": "0-6",
-          "streak": "L6",
-          "avg_score": 102.6,
-          "power_rank": 12,
-          "playoff_pct": 0.1,
-          "projected": 101.1
-        },
-        "away": {
-          "team": "LaTorta Time",
-          "owner": "john korak",
-          "record": "3-3",
-          "streak": "W1",
-          "avg_score": 114.7,
-          "power_rank": 6,
-          "playoff_pct": 53.0,
-          "projected": 131.2
-        },
-        "playoff": false,
-        "summary": "T Etty Jr Believer (0-6, lost 6 straight) vs LaTorta Time (3-3)"
-      },
-      {
-        "home": {
-          "team": "Dak4President",
-          "owner": "Tyler Mueller",
-          "record": "1-5",
-          "streak": "L5",
-          "avg_score": 107.8,
-          "power_rank": 11,
-          "playoff_pct": 1.4,
-          "projected": 109.8
-        },
-        "away": {
-          "team": "San Antonio Spurs",
-          "owner": "Owen Gray",
-          "record": "5-1",
-          "streak": "W2",
-          "avg_score": 134.4,
-          "power_rank": 1,
-          "playoff_pct": 98.6,
-          "projected": 133.2
-        },
-        "playoff": false,
-        "summary": "Dak4President (1-5, lost 5 straight) vs San Antonio Spurs (5-1, won 2 straight)"
-      },
-      {
-        "home": {
-          "team": "Tank for Jeremiah",
-          "owner": "Leo Li",
-          "record": "1-5",
-          "streak": "L1",
-          "avg_score": 105.6,
-          "power_rank": 8,
-          "playoff_pct": 1.6,
-          "projected": 110.5
-        },
-        "away": {
-          "team": "Biggie H",
-          "owner": "Ilya Beuermann",
-          "record": "5-1",
-          "streak": "W5",
-          "avg_score": 126.8,
-          "power_rank": 3,
-          "playoff_pct": 97.3,
-          "projected": 136.4
-        },
-        "playoff": false,
-        "summary": "Tank for Jeremiah (1-5) vs Biggie H (5-1, won 5 straight)"
-      },
-      {
-        "home": {
-          "team": "Patriots 2",
-          "owner": "Josh Hutter",
-          "record": "4-2",
-          "streak": "L1",
-          "avg_score": 116.2,
-          "power_rank": 7,
-          "playoff_pct": 68.2,
-          "projected": 122.5
-        },
-        "away": {
-          "team": "Trevor trevor lawrence Lawrence",
-          "owner": "Stephen Shin",
-          "record": "3-3",
-          "streak": "W1",
-          "avg_score": 138.0,
-          "power_rank": 2,
-          "playoff_pct": 84.1,
-          "projected": 132.6
-        },
-        "playoff": false,
-        "summary": "Patriots 2 (4-2) vs Trevor trevor lawrence Lawrence (3-3)"
-      },
-      {
-        "home": {
-          "team": "St. Brown Town",
-          "owner": "Louis Struzik",
-          "record": "5-1",
-          "streak": "L1",
-          "avg_score": 122.3,
-          "power_rank": 5,
-          "playoff_pct": 93.5,
-          "projected": 120.4
-        },
-        "away": {
-          "team": "9 Vicious",
-          "owner": "David Evans",
-          "record": "2-4",
-          "streak": "L3",
-          "avg_score": 102.4,
-          "power_rank": 9,
-          "playoff_pct": 7.3,
-          "projected": 102.4
-        },
-        "playoff": false,
-        "summary": "St. Brown Town (5-1) vs 9 Vicious (2-4, lost 3 straight)"
-      }
-    ],
-    "position_edges": [
-      {
-        "home": "Welcome 2 the Loveland",
-        "away": "CeeDeez nuts",
-        "edges": [
-          "RB: CeeDeez nuts by 7.9 projected",
-          "TE: CeeDeez nuts by 2.7 projected",
-          "QB: CeeDeez nuts by 1.8 projected"
-        ]
-      },
-      {
-        "home": "T Etty Jr Believer",
-        "away": "LaTorta Time",
-        "edges": [
-          "RB: LaTorta Time by 27.1 projected",
-          "TE: LaTorta Time by 2.1 projected",
-          "QB: LaTorta Time by 1.9 projected"
-        ]
-      },
-      {
-        "home": "Dak4President",
-        "away": "San Antonio Spurs",
-        "edges": [
-          "RB: San Antonio Spurs by 19.1 projected",
-          "TE: San Antonio Spurs by 5.6 projected",
-          "QB: Dak4President by 1.8 projected"
-        ]
-      },
-      {
-        "home": "Tank for Jeremiah",
-        "away": "Biggie H",
-        "edges": [
-          "RB: Biggie H by 15.2 projected",
-          "WR: Biggie H by 5.4 projected",
-          "QB: Biggie H by 5.0 projected"
-        ]
-      },
-      {
-        "home": "Patriots 2",
-        "away": "Trevor trevor lawrence Lawrence",
-        "edges": [
-          "WR: Patriots 2 by 24.4 projected",
-          "RB: Trevor trevor lawrence Lawrence by 20.9 projected",
-          "TE: Trevor trevor lawrence Lawrence by 7.0 projected"
-        ]
-      },
-      {
-        "home": "St. Brown Town",
-        "away": "9 Vicious",
-        "edges": [
-          "RB: St. Brown Town by 17.6 projected",
-          "TE: St. Brown Town by 3.6 projected"
-        ]
-      }
-    ],
-    "recent_transactions": [
-      "Tank for Jeremiah added DeMario Douglas, dropped Brian Robinson Jr.",
-      "T Etty Jr Believer added T.J. Hockenson, dropped Marcus Mariota",
-      "LaTorta Time added Kyler Murray, dropped Jameis Winston",
-      "Trevor trevor lawrence Lawrence added Ryan Fitzgerald, dropped Rico Dowdle",
-      "CeeDeez nuts added Chris Boswell, dropped Cowboys D/ST",
-      "Welcome 2 the Loveland added Omar Cooper Jr., dropped Tre' Harris",
-      "Biggie H added Titans D/ST, dropped Rams D/ST",
-      "LaTorta Time added Panthers D/ST, dropped Courtland Sutton",
-      "San Antonio Spurs added 49ers D/ST",
-      "9 Vicious added Tank Dell, dropped Buccaneers D/ST",
-      "9 Vicious added Ryan Flournoy",
-      "9 Vicious added Dalton Schultz, dropped Bam Knight",
-      "Tank for Jeremiah added Tyrone Tracy Jr., dropped Kimani Vidal",
-      "Tank for Jeremiah added Jonah Coleman, dropped Chris Godwin Jr.",
-      "LaTorta Time added Rico Dowdle, dropped AJ Barner"
-    ],
-    "move_analysis": {
-      "note": "Each move with the team's needs and strengths (and, in dynasty leagues, its window) (no player values) and the players' positions and ages. Use it to say what a move means: does it fill a need, does it fit the team's window (dynasty only), did it get younger or older, was the FAAB bid big. A pickup that doesn't touch a team's needs or window is depth, not news. This is a redraft league: don't talk about windows, rebuilding or long-term plans.",
-      "moves": [
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "Tank for Jeremiah",
-              "needs": [
-                "QB",
-                "TE"
-              ],
-              "strengths": [],
-              "win_now_rank": 8,
-              "gets": [
-                {
-                  "name": "DeMario Douglas",
-                  "position": "WR"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Brian Robinson Jr.",
-                  "position": "RB"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "T Etty Jr Believer",
-              "needs": [
-                "RB",
-                "WR",
-                "TE"
-              ],
-              "strengths": [
-                "QB"
-              ],
-              "win_now_rank": 12,
-              "gets": [
-                {
-                  "name": "T.J. Hockenson",
-                  "position": "TE"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Marcus Mariota",
-                  "position": "QB"
-                }
-              ],
-              "fills_a_need": [
-                "TE"
-              ]
-            }
-          ]
-        },
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "LaTorta Time",
-              "needs": [],
-              "strengths": [
-                "QB",
-                "RB"
-              ],
-              "win_now_rank": 4,
-              "gets": [
-                {
-                  "name": "Kyler Murray",
-                  "position": "QB"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Jameis Winston",
-                  "position": "QB"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "Trevor trevor lawrence Lawrence",
-              "needs": [
-                "QB",
-                "WR"
-              ],
-              "strengths": [
-                "RB",
-                "TE"
-              ],
-              "win_now_rank": 2,
-              "gets": [
-                {
-                  "name": "Ryan Fitzgerald"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Rico Dowdle",
-                  "position": "RB"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "CeeDeez nuts",
-              "needs": [],
-              "strengths": [
-                "WR",
-                "TE"
-              ],
-              "win_now_rank": 5,
-              "gets": [
-                {
-                  "name": "Chris Boswell"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "Welcome 2 the Loveland",
-              "needs": [
-                "QB",
-                "RB",
-                "TE"
-              ],
-              "strengths": [],
-              "win_now_rank": 11,
-              "gets": [
-                {
-                  "name": "Omar Cooper Jr.",
-                  "position": "WR"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Tre' Harris",
-                  "position": "WR"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "LaTorta Time",
-              "needs": [],
-              "strengths": [
-                "QB",
-                "RB"
-              ],
-              "win_now_rank": 4,
-              "gives_up": [
-                {
-                  "name": "Courtland Sutton",
-                  "position": "WR"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "free-agent pickup",
-          "sides": [
-            {
-              "team": "9 Vicious",
-              "needs": [
-                "QB",
-                "RB"
-              ],
-              "strengths": [],
-              "win_now_rank": 10,
-              "gets": [
-                {
-                  "name": "Tank Dell",
-                  "position": "WR"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "free-agent pickup",
-          "sides": [
-            {
-              "team": "9 Vicious",
-              "needs": [
-                "QB",
-                "RB"
-              ],
-              "strengths": [],
-              "win_now_rank": 10,
-              "gets": [
-                {
-                  "name": "Ryan Flournoy",
-                  "position": "WR"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "free-agent pickup",
-          "sides": [
-            {
-              "team": "9 Vicious",
-              "needs": [
-                "QB",
-                "RB"
-              ],
-              "strengths": [],
-              "win_now_rank": 10,
-              "gets": [
-                {
-                  "name": "Dalton Schultz",
-                  "position": "TE"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Bam Knight",
-                  "position": "RB"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "free-agent pickup",
-          "sides": [
-            {
-              "team": "Tank for Jeremiah",
-              "needs": [
-                "QB",
-                "TE"
-              ],
-              "strengths": [],
-              "win_now_rank": 8,
-              "gets": [
-                {
-                  "name": "Tyrone Tracy Jr.",
-                  "position": "RB"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Kimani Vidal",
-                  "position": "RB"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "free-agent pickup",
-          "sides": [
-            {
-              "team": "Tank for Jeremiah",
-              "needs": [
-                "QB",
-                "TE"
-              ],
-              "strengths": [],
-              "win_now_rank": 8,
-              "gets": [
-                {
-                  "name": "Jonah Coleman",
-                  "position": "RB"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "Chris Godwin Jr.",
-                  "position": "WR"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        },
-        {
-          "type": "waiver claim",
-          "sides": [
-            {
-              "team": "LaTorta Time",
-              "needs": [],
-              "strengths": [
-                "QB",
-                "RB"
-              ],
-              "win_now_rank": 4,
-              "gets": [
-                {
-                  "name": "Rico Dowdle",
-                  "position": "RB"
-                }
-              ],
-              "gives_up": [
-                {
-                  "name": "AJ Barner",
-                  "position": "TE"
-                }
-              ],
-              "fills_a_need": []
-            }
-          ]
-        }
-      ],
-      "defense_and_kicker_moves_skipped": 2
-    },
-    "story_hooks": [
-      {
-        "angle": "a must-win game",
-        "teams": [
-          "Patriots 2",
-          "Trevor trevor lawrence Lawrence"
-        ],
-        "evidence": "Patriots 2 (4-2) vs Trevor trevor lawrence Lawrence (3-3): playoff odds 68% and 84%, both still in the race",
-        "question": "Who needs this one more, and what does the loser's season look like afterwards?"
-      },
-      {
-        "angle": "a mismatch",
-        "teams": [
-          "San Antonio Spurs",
-          "Dak4President"
-        ],
-        "evidence": "Dak4President (1-5) vs San Antonio Spurs (5-1): power rank #1 against #11",
-        "question": "Is it as lopsided as it looks, or is there a trap in it?"
-      },
-      {
-        "angle": "a good roster with a bad record",
-        "teams": [
-          "LaTorta Time"
-        ],
-        "evidence": "LaTorta Time is 3-3 but has a roster strength of 108 (100 is average) and the #6 power rank",
-        "question": "Is a bounce-back coming, or is something holding them back?"
-      },
-      {
-        "angle": "the bubble",
-        "teams": [
-          "CeeDeez nuts",
-          "Patriots 2",
-          "Trevor trevor lawrence Lawrence",
-          "LaTorta Time"
-        ],
-        "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): CeeDeez nuts 81%, Patriots 2 68%, Trevor trevor lawrence Lawrence 84%, LaTorta Time 53%",
-        "question": "Which of these games moves the race the most?"
-      },
-      {
-        "angle": "a mismatch",
-        "teams": [
-          "CeeDeez nuts",
-          "Welcome 2 the Loveland"
-        ],
-        "evidence": "Welcome 2 the Loveland (3-3) vs CeeDeez nuts (4-2): power rank #4 against #10",
-        "question": "Is it as lopsided as it looks, or is there a trap in it?"
-      },
-      {
-        "angle": "where the lineups differ",
-        "teams": [
-          "Welcome 2 the Loveland",
-          "CeeDeez nuts"
-        ],
-        "evidence": "Welcome 2 the Loveland (3-3) vs CeeDeez nuts (4-2): RB: CeeDeez nuts by 7.9 projected; TE: CeeDeez nuts by 2.7 projected; QB: CeeDeez nuts by 1.8 projected",
-        "question": "Which position battle decides it?"
-      },
-      {
-        "angle": "a mismatch",
-        "teams": [
-          "LaTorta Time",
-          "T Etty Jr Believer"
-        ],
-        "evidence": "T Etty Jr Believer (0-6) vs LaTorta Time (3-3): power rank #6 against #12",
-        "question": "Is it as lopsided as it looks, or is there a trap in it?"
-      },
-      {
-        "angle": "where the lineups differ",
-        "teams": [
-          "T Etty Jr Believer",
-          "LaTorta Time"
-        ],
-        "evidence": "T Etty Jr Believer (0-6) vs LaTorta Time (3-3): RB: LaTorta Time by 27.1 projected; TE: LaTorta Time by 2.1 projected; QB: LaTorta Time by 1.9 projected",
-        "question": "Which position battle decides it?"
-      }
-    ],
-    "injured_starters": [
-      {
-        "team": "T Etty Jr Believer",
-        "player": "Christian Watson",
-        "position": "WR",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "T Etty Jr Believer",
-        "player": "T.J. Hockenson",
-        "position": "TE",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "LaTorta Time",
-        "player": "Jaylen Waddle",
-        "position": "WR",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "San Antonio Spurs",
-        "player": "Bucky Irving",
-        "position": "RB",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "Tank for Jeremiah",
-        "player": "Saquon Barkley",
-        "position": "RB",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "Biggie H",
-        "player": "Matthew Golden",
-        "position": "WR",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "Biggie H",
-        "player": "Breece Hall",
-        "position": "RB",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "Biggie H",
-        "player": "Brock Bowers",
-        "position": "TE",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "Patriots 2",
-        "player": "Puka Nacua",
-        "position": "WR",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "Trevor trevor lawrence Lawrence",
-        "player": "Josh Jacobs",
-        "position": "RB",
-        "status": "DAY_TO_DAY"
-      },
-      {
-        "team": "9 Vicious",
-        "player": "Jeremiyah Love",
-        "position": "RB",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "9 Vicious",
-        "player": "George Pickens",
-        "position": "WR",
-        "status": "QUESTIONABLE"
-      },
-      {
-        "team": "9 Vicious",
-        "player": "Dalton Schultz",
-        "position": "TE",
-        "status": "QUESTIONABLE"
-      }
-    ]
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "espn",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "week": 7,
+   "scoring": "points",
+   "is_playoffs": false,
+   "weeks_left_in_regular_season": 8,
+   "dynasty": false
   },
-  "facts_hash": "07e37f274572c2d9",
-  "message": "# \ud83d\udd2e Week 7 Preview\nSix teams are stacked between 53% and 98% to make the playoffs, and the Patriots 2 vs Trevor game could swing two of them in opposite directions.\n\n## \ud83d\udd25 Game of the Week\nPatriots 2 (4-2) against Trevor trevor lawrence Lawrence (3-3) is the one that actually matters. Patriots 2 just lost their last game and their playoff odds fell from 75.9% to 68.2%, the second-biggest drop in the league this week. Trevor sits at power rank #2 with a league-high 138.0 average score and odds climbing from 74.4% to 84.1%.\n\nPatriots 2 win the WR matchup by 24.4 projected points, but Trevor answers with a 20.9-point edge at RB and a 7.0-point edge at TE, with Josh Jacobs (day-to-day) the swing piece. Give the nod to Trevor: two positions of advantage beats one, and the power rank gap backs it up.\n\n## \ud83d\udccb All Matchups\n```\nWelcome 2 \u2026  3-3 v 4-2  CeeDeez nu\u2026\nT Etty Jr \u2026  0-6 v 3-3  LaTorta Ti\u2026\nDak4Presid\u2026  1-5 v 5-1  San Antoni\u2026\nTank for J\u2026  1-5 v 5-1  Biggie H\nPatriots 2   4-2 v 3-3  Trevor tre\u2026\nSt. Brown \u2026  5-1 v 2-4  9 Vicious\n```\n\n- Welcome 2 the Loveland vs CeeDeez nuts: CeeDeez nuts win RB, TE and QB on paper, but the projected gap (126.7 to 115.5) is closer than the #4 vs #10 power rank suggests.\n- Patriots 2 vs Trevor trevor lawrence Lawrence: Trevor, on the strength of RB and TE edges (see above).\n- St. Brown Town vs 9 Vicious: St. Brown Town, up 17.6 at RB and sitting on 93.5% playoff odds against a team that's lost 3 straight.\n- Blowout watch: San Antonio Spurs crush Dak4President, Biggie H roll over Tank for Jeremiah, and LaTorta Time (up 27.1 projected at RB alone) run through T Etty Jr Believer.\n\n## \ud83d\ude91 Injury Report\nBiggie H has three questionable starters (Matthew Golden, Breece Hall, Brock Bowers) heading into a game they should still win comfortably, but check the lineup anyway. 9 Vicious also has three questionable starters (Jeremiyah Love, George Pickens, Dalton Schultz) in a game they're already underdogs in. Trevor's Josh Jacobs is day-to-day in the Game of the Week.\n\nT Etty Jr Believer (Christian Watson, T.J. Hockenson), LaTorta Time (Jaylen Waddle), San Antonio Spurs (Bucky Irving), Tank for Jeremiah (Saquon Barkley) and Patriots 2 (Puka Nacua) all have a questionable starter too.\n\n## \ud83d\udd01 Recent Moves\nT Etty Jr Believer grabbed T.J. Hockenson to fill their TE need, a real addition for a team chasing pride at 0-6. Tank for Jeremiah kept adding running backs (Tyrone Tracy Jr., Jonah Coleman) while their actual needs at QB and TE still sit open.\n\n LaTorta Time's moves (Kyler Murray, Rico Dowdle) were swaps inside positions they're already strong at, not urgent but not costly either.\n\n## \ud83c\udfaf Playoff Stakes\n```\n # Team          Rec     PF  Pwr Odds\n 1 San Antoni\u2026   5-1  806.1    1  99%\n 2 Biggie H      5-1  761.0  3\u25b21  97%\n 3 St. Brown \u2026   5-1  733.6    5  94%\n 4 CeeDeez nu\u2026   4-2  761.2  4\u25bc1  81%\n 5 Patriots 2    4-2  697.4  7\u25bc1  68%\n 6 Trevor tre\u2026   3-3  827.8    2  84%\n 7 LaTorta Ti\u2026   3-3  688.3  6\u25b21  53%\n 8 Welcome 2 \u2026   3-3  623.0 10\u25b22  14%\n 9 9 Vicious     2-4  614.2  9\u25bc1   7%\n10 Dak4Presid\u2026   1-5  646.8   11   1%\n11 Tank for J\u2026   1-5  633.6  8\u25b21   2%\n12 T Etty Jr \u2026   0-6  615.9 12\u25bc2  <1%\n```\nTrevor's playoff number jumped from 74.4% to 84.1%, the biggest riser in the league, while Patriots 2 fell from 75.9% to 68.2%. LaTorta Time climbed from 34.5% to 53.0% and is sitting on a power rank (#6) that doesn't match its 3-3 record.\n\nOn the other end, 9 Vicious cratered from 22.2% to 7.3% and Tank for Jeremiah slid from 9.9% to 1.6%, both running out of room fast. Nobody has clinched and nobody is eliminated, but the gap between the bubble teams and the basement is turning into a canyon.\n\n## \u23f0 Reminders\nSet your lineups before kickoff. Double-check anyone listed questionable above before you lock it in.",
-  "writer": "claude",
-  "model": "sonnet",
-  "written_at": "2026-10-22T22:59:57+00:00",
-  "posted_at": null,
-  "replaces_template_posted_at": "2026-10-22T18:17:41+00:00"
+  "standings": [
+   {
+    "rank": 1,
+    "team": "San Antonio Spurs",
+    "owner": "Owen Gray",
+    "record": "5-1",
+    "points_for": 806.12,
+    "points_against": 731.32,
+    "streak": "W2",
+    "power_rank": 1,
+    "all_play": "53-13",
+    "avg_score": 134.4,
+    "last3_avg": 119.7,
+    "streak_plain": "won 2 straight",
+    "roster_strength_pct": 115,
+    "rank_change": 1,
+    "standing_move": "up 1 in standings",
+    "power_change": 0,
+    "power_move": "no change in power rank",
+    "playoff_pct": 98.6,
+    "top_seed_pct": 41.4,
+    "playoff_pct_prev": 95.5,
+    "playoff_pct_scores_only": 97.8,
+    "playoff_pct_change": 2.3
+   },
+   {
+    "rank": 2,
+    "team": "Biggie H",
+    "owner": "Ilya Beuermann",
+    "record": "5-1",
+    "points_for": 761.0,
+    "points_against": 666.34,
+    "streak": "W5",
+    "power_rank": 3,
+    "all_play": "43-23",
+    "avg_score": 126.8,
+    "last3_avg": 136.0,
+    "streak_plain": "won 5 straight",
+    "roster_strength_pct": 114,
+    "rank_change": 1,
+    "standing_move": "up 1 in standings",
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 97.3,
+    "top_seed_pct": 30.1,
+    "playoff_pct_prev": 90.5,
+    "playoff_pct_scores_only": 96.3,
+    "playoff_pct_change": 5.8
+   },
+   {
+    "rank": 3,
+    "team": "St. Brown Town",
+    "owner": "Louis Struzik",
+    "record": "5-1",
+    "points_for": 733.62,
+    "points_against": 657.46,
+    "streak": "L1",
+    "power_rank": 5,
+    "all_play": "42-24",
+    "avg_score": 122.3,
+    "last3_avg": 120.8,
+    "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 108,
+    "rank_change": -2,
+    "standing_move": "down 2 in standings",
+    "power_change": 0,
+    "power_move": "no change in power rank",
+    "playoff_pct": 93.5,
+    "top_seed_pct": 13.1,
+    "playoff_pct_prev": 91.6,
+    "playoff_pct_scores_only": 91.0,
+    "playoff_pct_change": -0.6
+   },
+   {
+    "rank": 4,
+    "team": "CeeDeez nuts",
+    "owner": "Joey Ding",
+    "record": "4-2",
+    "points_for": 761.22,
+    "points_against": 615.5,
+    "streak": "W3",
+    "power_rank": 4,
+    "all_play": "41-25",
+    "avg_score": 126.9,
+    "last3_avg": 134.0,
+    "streak_plain": "won 3 straight",
+    "roster_strength_pct": 109,
+    "rank_change": 1,
+    "standing_move": "up 1 in standings",
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 81.1,
+    "top_seed_pct": 6.4,
+    "playoff_pct_prev": 82.6,
+    "playoff_pct_scores_only": 82.3,
+    "playoff_pct_change": -0.3
+   },
+   {
+    "rank": 5,
+    "team": "Patriots 2",
+    "owner": "Josh Hutter",
+    "record": "4-2",
+    "points_for": 697.36,
+    "points_against": 667.64,
+    "streak": "L1",
+    "power_rank": 7,
+    "all_play": "32-34",
+    "avg_score": 116.2,
+    "last3_avg": 115.8,
+    "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 104,
+    "rank_change": -1,
+    "standing_move": "down 1 in standings",
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 68.2,
+    "top_seed_pct": 2.2,
+    "playoff_pct_prev": 75.9,
+    "playoff_pct_scores_only": 67.0,
+    "playoff_pct_change": -8.9
+   },
+   {
+    "rank": 6,
+    "team": "Trevor trevor lawrence Lawrence",
+    "owner": "Stephen Shin",
+    "record": "3-3",
+    "points_for": 827.8,
+    "points_against": 706.88,
+    "streak": "W1",
+    "power_rank": 2,
+    "all_play": "51-15",
+    "avg_score": 138.0,
+    "last3_avg": 127.3,
+    "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 106,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": 0,
+    "power_move": "no change in power rank",
+    "playoff_pct": 84.1,
+    "top_seed_pct": 6.1,
+    "playoff_pct_prev": 74.4,
+    "playoff_pct_scores_only": 86.8,
+    "playoff_pct_change": 12.4
+   },
+   {
+    "rank": 7,
+    "team": "LaTorta Time",
+    "owner": "john korak",
+    "record": "3-3",
+    "points_for": 688.34,
+    "points_against": 697.1,
+    "streak": "W1",
+    "power_rank": 6,
+    "all_play": "31-35",
+    "avg_score": 114.7,
+    "last3_avg": 122.1,
+    "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 108,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 53.0,
+    "top_seed_pct": 0.7,
+    "playoff_pct_prev": 34.5,
+    "playoff_pct_scores_only": 45.0,
+    "playoff_pct_change": 10.5
+   },
+   {
+    "rank": 8,
+    "team": "Welcome 2 the Loveland",
+    "owner": "Ben Helleman",
+    "record": "3-3",
+    "points_for": 623.04,
+    "points_against": 645.0,
+    "streak": "W1",
+    "power_rank": 10,
+    "all_play": "17-49",
+    "avg_score": 103.8,
+    "last3_avg": 108.0,
+    "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 94,
+    "rank_change": 1,
+    "standing_move": "up 1 in standings",
+    "power_change": 2,
+    "power_move": "up 2 in power rank",
+    "playoff_pct": 13.9,
+    "top_seed_pct": 0.1,
+    "playoff_pct_prev": 11.0,
+    "playoff_pct_scores_only": 15.9,
+    "playoff_pct_change": 4.9
+   },
+   {
+    "rank": 9,
+    "team": "9 Vicious",
+    "owner": "David Evans",
+    "record": "2-4",
+    "points_for": 614.16,
+    "points_against": 724.44,
+    "streak": "L3",
+    "power_rank": 9,
+    "all_play": "22-44",
+    "avg_score": 102.4,
+    "last3_avg": 98.5,
+    "streak_plain": "lost 3 straight",
+    "roster_strength_pct": 94,
+    "rank_change": -1,
+    "standing_move": "down 1 in standings",
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 7.3,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 22.2,
+    "playoff_pct_scores_only": 9.9,
+    "playoff_pct_change": -12.3
+   },
+   {
+    "rank": 10,
+    "team": "Dak4President",
+    "owner": "Tyler Mueller",
+    "record": "1-5",
+    "points_for": 646.78,
+    "points_against": 716.88,
+    "streak": "L5",
+    "power_rank": 11,
+    "all_play": "18-48",
+    "avg_score": 107.8,
+    "last3_avg": 105.6,
+    "streak_plain": "lost 5 straight",
+    "roster_strength_pct": 84,
+    "rank_change": 1,
+    "standing_move": "up 1 in standings",
+    "power_change": 0,
+    "power_move": "no change in power rank",
+    "playoff_pct": 1.4,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 9.2,
+    "playoff_pct_scores_only": 4.3,
+    "playoff_pct_change": -4.9
+   },
+   {
+    "rank": 11,
+    "team": "Tank for Jeremiah",
+    "owner": "Leo Li",
+    "record": "1-5",
+    "points_for": 633.58,
+    "points_against": 781.7,
+    "streak": "L1",
+    "power_rank": 8,
+    "all_play": "27-39",
+    "avg_score": 105.6,
+    "last3_avg": 110.9,
+    "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 89,
+    "rank_change": -1,
+    "standing_move": "down 1 in standings",
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 1.6,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 9.9,
+    "playoff_pct_scores_only": 3.0,
+    "playoff_pct_change": -6.9
+   },
+   {
+    "rank": 12,
+    "team": "T Etty Jr Believer",
+    "owner": "Andrew Benn",
+    "record": "0-6",
+    "points_for": 615.86,
+    "points_against": 798.62,
+    "streak": "L6",
+    "power_rank": 12,
+    "all_play": "19-47",
+    "avg_score": 102.6,
+    "last3_avg": 99.0,
+    "streak_plain": "lost 6 straight",
+    "roster_strength_pct": 76,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": -2,
+    "power_move": "down 2 in power rank",
+    "playoff_pct": 0.1,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 2.9,
+    "playoff_pct_scores_only": 0.8,
+    "playoff_pct_change": -2.1
+   }
+  ],
+  "matchups": [
+   {
+    "home": {
+     "team": "Welcome 2 the Loveland",
+     "owner": "Ben Helleman",
+     "record": "3-3",
+     "streak": "W1",
+     "avg_score": 103.8,
+     "power_rank": 10,
+     "playoff_pct": 13.9,
+     "projected": 115.5
+    },
+    "away": {
+     "team": "CeeDeez nuts",
+     "owner": "Joey Ding",
+     "record": "4-2",
+     "streak": "W3",
+     "avg_score": 126.9,
+     "power_rank": 4,
+     "playoff_pct": 81.1,
+     "projected": 126.7
+    },
+    "playoff": false,
+    "summary": "Welcome 2 the Loveland (3-3) vs CeeDeez nuts (4-2, won 3 straight)"
+   },
+   {
+    "home": {
+     "team": "T Etty Jr Believer",
+     "owner": "Andrew Benn",
+     "record": "0-6",
+     "streak": "L6",
+     "avg_score": 102.6,
+     "power_rank": 12,
+     "playoff_pct": 0.1,
+     "projected": 101.1
+    },
+    "away": {
+     "team": "LaTorta Time",
+     "owner": "john korak",
+     "record": "3-3",
+     "streak": "W1",
+     "avg_score": 114.7,
+     "power_rank": 6,
+     "playoff_pct": 53.0,
+     "projected": 131.2
+    },
+    "playoff": false,
+    "summary": "T Etty Jr Believer (0-6, lost 6 straight) vs LaTorta Time (3-3)"
+   },
+   {
+    "home": {
+     "team": "Dak4President",
+     "owner": "Tyler Mueller",
+     "record": "1-5",
+     "streak": "L5",
+     "avg_score": 107.8,
+     "power_rank": 11,
+     "playoff_pct": 1.4,
+     "projected": 109.8
+    },
+    "away": {
+     "team": "San Antonio Spurs",
+     "owner": "Owen Gray",
+     "record": "5-1",
+     "streak": "W2",
+     "avg_score": 134.4,
+     "power_rank": 1,
+     "playoff_pct": 98.6,
+     "projected": 133.2
+    },
+    "playoff": false,
+    "summary": "Dak4President (1-5, lost 5 straight) vs San Antonio Spurs (5-1, won 2 straight)"
+   },
+   {
+    "home": {
+     "team": "Tank for Jeremiah",
+     "owner": "Leo Li",
+     "record": "1-5",
+     "streak": "L1",
+     "avg_score": 105.6,
+     "power_rank": 8,
+     "playoff_pct": 1.6,
+     "projected": 110.5
+    },
+    "away": {
+     "team": "Biggie H",
+     "owner": "Ilya Beuermann",
+     "record": "5-1",
+     "streak": "W5",
+     "avg_score": 126.8,
+     "power_rank": 3,
+     "playoff_pct": 97.3,
+     "projected": 136.4
+    },
+    "playoff": false,
+    "summary": "Tank for Jeremiah (1-5) vs Biggie H (5-1, won 5 straight)"
+   },
+   {
+    "home": {
+     "team": "Patriots 2",
+     "owner": "Josh Hutter",
+     "record": "4-2",
+     "streak": "L1",
+     "avg_score": 116.2,
+     "power_rank": 7,
+     "playoff_pct": 68.2,
+     "projected": 122.5
+    },
+    "away": {
+     "team": "Trevor trevor lawrence Lawrence",
+     "owner": "Stephen Shin",
+     "record": "3-3",
+     "streak": "W1",
+     "avg_score": 138.0,
+     "power_rank": 2,
+     "playoff_pct": 84.1,
+     "projected": 132.6
+    },
+    "playoff": false,
+    "summary": "Patriots 2 (4-2) vs Trevor trevor lawrence Lawrence (3-3)"
+   },
+   {
+    "home": {
+     "team": "St. Brown Town",
+     "owner": "Louis Struzik",
+     "record": "5-1",
+     "streak": "L1",
+     "avg_score": 122.3,
+     "power_rank": 5,
+     "playoff_pct": 93.5,
+     "projected": 120.4
+    },
+    "away": {
+     "team": "9 Vicious",
+     "owner": "David Evans",
+     "record": "2-4",
+     "streak": "L3",
+     "avg_score": 102.4,
+     "power_rank": 9,
+     "playoff_pct": 7.3,
+     "projected": 102.4
+    },
+    "playoff": false,
+    "summary": "St. Brown Town (5-1) vs 9 Vicious (2-4, lost 3 straight)"
+   }
+  ],
+  "position_edges": [
+   {
+    "home": "Welcome 2 the Loveland",
+    "away": "CeeDeez nuts",
+    "edges": [
+     "RB: CeeDeez nuts by 7.9 projected",
+     "TE: CeeDeez nuts by 2.7 projected",
+     "QB: CeeDeez nuts by 1.8 projected"
+    ]
+   },
+   {
+    "home": "T Etty Jr Believer",
+    "away": "LaTorta Time",
+    "edges": [
+     "RB: LaTorta Time by 27.1 projected",
+     "TE: LaTorta Time by 2.1 projected",
+     "QB: LaTorta Time by 1.9 projected"
+    ]
+   },
+   {
+    "home": "Dak4President",
+    "away": "San Antonio Spurs",
+    "edges": [
+     "RB: San Antonio Spurs by 19.1 projected",
+     "TE: San Antonio Spurs by 5.6 projected",
+     "QB: Dak4President by 1.8 projected"
+    ]
+   },
+   {
+    "home": "Tank for Jeremiah",
+    "away": "Biggie H",
+    "edges": [
+     "RB: Biggie H by 15.2 projected",
+     "WR: Biggie H by 5.4 projected",
+     "QB: Biggie H by 5.0 projected"
+    ]
+   },
+   {
+    "home": "Patriots 2",
+    "away": "Trevor trevor lawrence Lawrence",
+    "edges": [
+     "WR: Patriots 2 by 24.4 projected",
+     "RB: Trevor trevor lawrence Lawrence by 20.9 projected",
+     "TE: Trevor trevor lawrence Lawrence by 7.0 projected"
+    ]
+   },
+   {
+    "home": "St. Brown Town",
+    "away": "9 Vicious",
+    "edges": [
+     "RB: St. Brown Town by 17.6 projected",
+     "TE: St. Brown Town by 3.6 projected"
+    ]
+   }
+  ],
+  "recent_transactions": [
+   "Tank for Jeremiah added DeMario Douglas, dropped Brian Robinson Jr.",
+   "T Etty Jr Believer added T.J. Hockenson, dropped Marcus Mariota",
+   "LaTorta Time added Kyler Murray, dropped Jameis Winston",
+   "Trevor trevor lawrence Lawrence added Ryan Fitzgerald, dropped Rico Dowdle",
+   "CeeDeez nuts added Chris Boswell, dropped Cowboys D/ST",
+   "Welcome 2 the Loveland added Omar Cooper Jr., dropped Tre' Harris",
+   "Biggie H added Titans D/ST, dropped Rams D/ST",
+   "LaTorta Time added Panthers D/ST, dropped Courtland Sutton",
+   "San Antonio Spurs added 49ers D/ST",
+   "9 Vicious added Tank Dell, dropped Buccaneers D/ST",
+   "9 Vicious added Ryan Flournoy",
+   "9 Vicious added Dalton Schultz, dropped Bam Knight",
+   "Tank for Jeremiah added Tyrone Tracy Jr., dropped Kimani Vidal",
+   "Tank for Jeremiah added Jonah Coleman, dropped Chris Godwin Jr.",
+   "LaTorta Time added Rico Dowdle, dropped AJ Barner"
+  ],
+  "move_analysis": {
+   "note": "Each move with the team's needs and strengths (and, in dynasty leagues, its window) (no player values) and the players' positions and ages. Use it to say what a move means: does it fill a need, does it fit the team's window (dynasty only), did it get younger or older, was the FAAB bid big. A pickup that doesn't touch a team's needs or window is depth, not news. This is a redraft league: don't talk about windows, rebuilding or long-term plans.",
+   "moves": [
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Tank for Jeremiah",
+       "needs": [
+        "QB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 8,
+       "gets": [
+        {
+         "name": "DeMario Douglas",
+         "position": "WR"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Brian Robinson Jr.",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "T Etty Jr Believer",
+       "needs": [
+        "RB",
+        "WR",
+        "TE"
+       ],
+       "strengths": [
+        "QB"
+       ],
+       "win_now_rank": 12,
+       "gets": [
+        {
+         "name": "T.J. Hockenson",
+         "position": "TE"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Marcus Mariota",
+         "position": "QB"
+        }
+       ],
+       "fills_a_need": [
+        "TE"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "LaTorta Time",
+       "needs": [],
+       "strengths": [
+        "QB",
+        "RB"
+       ],
+       "win_now_rank": 4,
+       "gets": [
+        {
+         "name": "Kyler Murray",
+         "position": "QB"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Jameis Winston",
+         "position": "QB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Trevor trevor lawrence Lawrence",
+       "needs": [
+        "QB",
+        "WR"
+       ],
+       "strengths": [
+        "RB",
+        "TE"
+       ],
+       "win_now_rank": 2,
+       "gets": [
+        {
+         "name": "Ryan Fitzgerald"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Rico Dowdle",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "CeeDeez nuts",
+       "needs": [],
+       "strengths": [
+        "WR",
+        "TE"
+       ],
+       "win_now_rank": 5,
+       "gets": [
+        {
+         "name": "Chris Boswell"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Welcome 2 the Loveland",
+       "needs": [
+        "QB",
+        "RB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 11,
+       "gets": [
+        {
+         "name": "Omar Cooper Jr.",
+         "position": "WR"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Tre' Harris",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "LaTorta Time",
+       "needs": [],
+       "strengths": [
+        "QB",
+        "RB"
+       ],
+       "win_now_rank": 4,
+       "gives_up": [
+        {
+         "name": "Courtland Sutton",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "9 Vicious",
+       "needs": [
+        "QB",
+        "RB"
+       ],
+       "strengths": [],
+       "win_now_rank": 10,
+       "gets": [
+        {
+         "name": "Tank Dell",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "9 Vicious",
+       "needs": [
+        "QB",
+        "RB"
+       ],
+       "strengths": [],
+       "win_now_rank": 10,
+       "gets": [
+        {
+         "name": "Ryan Flournoy",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "9 Vicious",
+       "needs": [
+        "QB",
+        "RB"
+       ],
+       "strengths": [],
+       "win_now_rank": 10,
+       "gets": [
+        {
+         "name": "Dalton Schultz",
+         "position": "TE"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Bam Knight",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Tank for Jeremiah",
+       "needs": [
+        "QB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 8,
+       "gets": [
+        {
+         "name": "Tyrone Tracy Jr.",
+         "position": "RB"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Kimani Vidal",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Tank for Jeremiah",
+       "needs": [
+        "QB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 8,
+       "gets": [
+        {
+         "name": "Jonah Coleman",
+         "position": "RB"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Chris Godwin Jr.",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "LaTorta Time",
+       "needs": [],
+       "strengths": [
+        "QB",
+        "RB"
+       ],
+       "win_now_rank": 4,
+       "gets": [
+        {
+         "name": "Rico Dowdle",
+         "position": "RB"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "AJ Barner",
+         "position": "TE"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    }
+   ],
+   "defense_and_kicker_moves_skipped": 2
+  },
+  "story_hooks": [
+   {
+    "angle": "a must-win game",
+    "teams": [
+     "Patriots 2",
+     "Trevor trevor lawrence Lawrence"
+    ],
+    "evidence": "Patriots 2 (4-2) vs Trevor trevor lawrence Lawrence (3-3): playoff odds 68% and 84%, both still in the race",
+    "question": "Who needs this one more, and what does the loser's season look like afterwards?"
+   },
+   {
+    "angle": "a mismatch",
+    "teams": [
+     "San Antonio Spurs",
+     "Dak4President"
+    ],
+    "evidence": "Dak4President (1-5) vs San Antonio Spurs (5-1): power rank #1 against #11",
+    "question": "Is it as lopsided as it looks, or is there a trap in it?"
+   },
+   {
+    "angle": "a good roster with a bad record",
+    "teams": [
+     "LaTorta Time"
+    ],
+    "evidence": "LaTorta Time is 3-3 but has a roster strength of 108 (100 is average) and the #6 power rank",
+    "question": "Is a bounce-back coming, or is something holding them back?"
+   },
+   {
+    "angle": "the bubble",
+    "teams": [
+     "CeeDeez nuts",
+     "Patriots 2",
+     "Trevor trevor lawrence Lawrence",
+     "LaTorta Time"
+    ],
+    "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): CeeDeez nuts 81%, Patriots 2 68%, Trevor trevor lawrence Lawrence 84%, LaTorta Time 53%",
+    "question": "Which of these games moves the race the most?"
+   },
+   {
+    "angle": "a mismatch",
+    "teams": [
+     "CeeDeez nuts",
+     "Welcome 2 the Loveland"
+    ],
+    "evidence": "Welcome 2 the Loveland (3-3) vs CeeDeez nuts (4-2): power rank #4 against #10",
+    "question": "Is it as lopsided as it looks, or is there a trap in it?"
+   },
+   {
+    "angle": "where the lineups differ",
+    "teams": [
+     "Welcome 2 the Loveland",
+     "CeeDeez nuts"
+    ],
+    "evidence": "Welcome 2 the Loveland (3-3) vs CeeDeez nuts (4-2): RB: CeeDeez nuts by 7.9 projected; TE: CeeDeez nuts by 2.7 projected; QB: CeeDeez nuts by 1.8 projected",
+    "question": "Which position battle decides it?"
+   },
+   {
+    "angle": "a mismatch",
+    "teams": [
+     "LaTorta Time",
+     "T Etty Jr Believer"
+    ],
+    "evidence": "T Etty Jr Believer (0-6) vs LaTorta Time (3-3): power rank #6 against #12",
+    "question": "Is it as lopsided as it looks, or is there a trap in it?"
+   },
+   {
+    "angle": "where the lineups differ",
+    "teams": [
+     "T Etty Jr Believer",
+     "LaTorta Time"
+    ],
+    "evidence": "T Etty Jr Believer (0-6) vs LaTorta Time (3-3): RB: LaTorta Time by 27.1 projected; TE: LaTorta Time by 2.1 projected; QB: LaTorta Time by 1.9 projected",
+    "question": "Which position battle decides it?"
+   }
+  ],
+  "injured_starters": [
+   {
+    "team": "T Etty Jr Believer",
+    "player": "Christian Watson",
+    "position": "WR",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "T Etty Jr Believer",
+    "player": "T.J. Hockenson",
+    "position": "TE",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "LaTorta Time",
+    "player": "Jaylen Waddle",
+    "position": "WR",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "San Antonio Spurs",
+    "player": "Bucky Irving",
+    "position": "RB",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "Tank for Jeremiah",
+    "player": "Saquon Barkley",
+    "position": "RB",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "Biggie H",
+    "player": "Matthew Golden",
+    "position": "WR",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "Biggie H",
+    "player": "Breece Hall",
+    "position": "RB",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "Biggie H",
+    "player": "Brock Bowers",
+    "position": "TE",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "Patriots 2",
+    "player": "Puka Nacua",
+    "position": "WR",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "Trevor trevor lawrence Lawrence",
+    "player": "Josh Jacobs",
+    "position": "RB",
+    "status": "DAY_TO_DAY"
+   },
+   {
+    "team": "9 Vicious",
+    "player": "Jeremiyah Love",
+    "position": "RB",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "9 Vicious",
+    "player": "George Pickens",
+    "position": "WR",
+    "status": "QUESTIONABLE"
+   },
+   {
+    "team": "9 Vicious",
+    "player": "Dalton Schultz",
+    "position": "TE",
+    "status": "QUESTIONABLE"
+   }
+  ]
+ },
+ "facts_hash": "07e37f274572c2d9",
+ "message": "# 🔮 Week 7 Preview\nSix teams are stacked between 53% and 98% to make the playoffs, and the Patriots 2 vs Trevor game could swing two of them in opposite directions.\n\n## 🔥 Game of the Week\nPatriots 2 (4-2) against Trevor trevor lawrence Lawrence (3-3) is the one that actually matters. Patriots 2 just lost their last game and their playoff odds fell from 75.9% to 68.2%, the second-biggest drop in the league this week. Trevor sits at power rank #2 with a league-high 138.0 average score and odds climbing from 74.4% to 84.1%.\n\nPatriots 2 win the WR matchup by 24.4 projected points, but Trevor answers with a 20.9-point edge at RB and a 7.0-point edge at TE, with Josh Jacobs (day-to-day) the swing piece. Give the nod to Trevor: two positions of advantage beats one, and the power rank gap backs it up.\n\n## 📋 All Matchups\n```\nWelcome 2 …  3-3 v 4-2  CeeDeez nu…\nT Etty Jr …  0-6 v 3-3  LaTorta Ti…\nDak4Presid…  1-5 v 5-1  San Antoni…\nTank for J…  1-5 v 5-1  Biggie H\nPatriots 2   4-2 v 3-3  Trevor tre…\nSt. Brown …  5-1 v 2-4  9 Vicious\n```\n\n- Welcome 2 the Loveland vs CeeDeez nuts: CeeDeez nuts win RB, TE and QB on paper, but the projected gap (126.7 to 115.5) is closer than the #4 vs #10 power rank suggests.\n- Patriots 2 vs Trevor trevor lawrence Lawrence: Trevor, on the strength of RB and TE edges (see above).\n- St. Brown Town vs 9 Vicious: St. Brown Town, up 17.6 at RB and sitting on 93.5% playoff odds against a team that's lost 3 straight.\n- Blowout watch: San Antonio Spurs crush Dak4President, Biggie H roll over Tank for Jeremiah, and LaTorta Time (up 27.1 projected at RB alone) run through T Etty Jr Believer.\n\n## 🚑 Injury Report\nBiggie H has three questionable starters (Matthew Golden, Breece Hall, Brock Bowers) heading into a game they should still win comfortably, but check the lineup anyway. 9 Vicious also has three questionable starters (Jeremiyah Love, George Pickens, Dalton Schultz) in a game they're already underdogs in. Trevor's Josh Jacobs is day-to-day in the Game of the Week.\n\nT Etty Jr Believer (Christian Watson, T.J. Hockenson), LaTorta Time (Jaylen Waddle), San Antonio Spurs (Bucky Irving), Tank for Jeremiah (Saquon Barkley) and Patriots 2 (Puka Nacua) all have a questionable starter too.\n\n## 🔁 Recent Moves\nT Etty Jr Believer grabbed T.J. Hockenson to fill their TE need, a real addition for a team chasing pride at 0-6. Tank for Jeremiah kept adding running backs (Tyrone Tracy Jr., Jonah Coleman) while their actual needs at QB and TE still sit open.\n\n LaTorta Time's moves (Kyler Murray, Rico Dowdle) were swaps inside positions they're already strong at, not urgent but not costly either.\n\n## 🎯 Playoff Stakes\n```\n # Team          Rec     PF  Pwr Odds\n 1 San Antoni…   5-1  806.1    1  99%\n 2 Biggie H      5-1  761.0  3▲1  97%\n 3 St. Brown …   5-1  733.6    5  94%\n 4 CeeDeez nu…   4-2  761.2  4▼1  81%\n 5 Patriots 2    4-2  697.4  7▼1  68%\n 6 Trevor tre…   3-3  827.8    2  84%\n 7 LaTorta Ti…   3-3  688.3  6▲1  53%\n 8 Welcome 2 …   3-3  623.0 10▲2  14%\n 9 9 Vicious     2-4  614.2  9▼1   7%\n10 Dak4Presid…   1-5  646.8   11   1%\n11 Tank for J…   1-5  633.6  8▲1   2%\n12 T Etty Jr …   0-6  615.9 12▼2  <1%\n```\nTrevor's playoff number jumped from 74.4% to 84.1%, the biggest riser in the league, while Patriots 2 fell from 75.9% to 68.2%. LaTorta Time climbed from 34.5% to 53.0% and is sitting on a power rank (#6) that doesn't match its 3-3 record.\n\nOn the other end, 9 Vicious cratered from 22.2% to 7.3% and Tank for Jeremiah slid from 9.9% to 1.6%, both running out of room fast. Nobody has clinched and nobody is eliminated, but the gap between the bubble teams and the basement is turning into a canyon.\n\n## ⏰ Reminders\nSet your lineups before kickoff. Double-check anyone listed questionable above before you lock it in.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-10-22T22:59:57+00:00",
+ "posted_at": "2026-10-22T23:16:06+00:00"
 }
