@@ -11,7 +11,7 @@ import requests
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
 from .writer.checks import strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
-from .writer.verify import build_verifier_request, cut_unsupported, parse_issues
+from .writer.verify import build_review_request, parse_review
 from .writer.common import build_request
 from .writer.fallback import write_fallback
 from .writer.registry import WRITERS
@@ -58,26 +58,19 @@ def usable_writers(cfg: Config, args) -> list[str]:
     return [] if args.no_llm else [w for w in cfg.writers if WRITERS[w].available()]
 
 
-def fact_check(write, league: str, writer: str, facts: dict, text: str, user: str) -> str:
-    """A second pass by the same model in a different role: it reads the post next to the data and lists what the data doesn't
-    support. The writer then rewrites without those statements; whatever the checker still flags is cut out. If the checker
-    itself fails the post goes out as it is (the cheaper deterministic checks have already run)."""
-    system, ask = build_verifier_request(facts, text)
-    for attempt in range(2):
-        try:
-            issues = parse_issues(write(ask, system=system))
-        except Exception as e:
-            print(redact(f"[{league}] {writer} fact-check unavailable: {e}"), file=sys.stderr)
-            return text
-        if not issues:
-            return text
-        print(f"[{league}] fact-check flagged {len(issues)}: " + " | ".join(i["quote"][:70] for i in issues), file=sys.stderr)
-        if attempt == 1:
-            return cut_unsupported(text, issues)
-        notes = "\n\nA fact-check found these statements that the data does not support:\n- " + "\n- ".join(
-            f'"{i["quote"]}" ({i["problem"]})' for i in issues) + "\nRemove or fix each one using only the data; keep everything else. Rewrite the whole post."
-        text = write(user + notes + "\n\nPrevious draft:\n" + text)
-        system, ask = build_verifier_request(facts, text)
+def fact_check(write, league: str, writer: str, facts: dict, text: str) -> str:
+    """A second pass by the same model in a different role: an editor who reads the post next to the data and makes the small
+    corrections itself, removing or fixing only what the data doesn't support. If the edit looks too big to trust, or the
+    reviewer fails, the post goes out as it is (the cheaper deterministic checks have already run)."""
+    system, ask = build_review_request(facts, text)
+    try:
+        changes, edited = parse_review(write(ask, system=system), text)
+    except Exception as e:
+        print(redact(f"[{league}] {writer} fact-check unavailable: {e}"), file=sys.stderr)
+        return text
+    if edited:
+        print(f"[{league}] fact-check fixed {len(changes)}: " + " | ".join(c[:90] for c in changes), file=sys.stderr)
+        return edited
     return text
 
 
@@ -104,7 +97,7 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
                 if claims:
                     notes += "\n\nThese statements in your previous draft contradict the data:\n- " + "\n- ".join(claims) + "\nFix or remove them."
                 text = write(user + notes + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
-            text = fact_check(write, lg.name, name, facts, text, user)
+            text = fact_check(write, lg.name, name, facts, text)
             return render_tables(re.sub(r"\n{3,}", "\n\n", strip_em_dashes(text)), facts), name
         except Exception as e:
             print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)

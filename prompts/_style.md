@@ -14,6 +14,7 @@ The posts are read by friends in a group chat. They should read like a sharp per
 - You don't have to mention every team. Write about the notable ones, and give each team you do cover the same fair treatment: nobody is favored or picked on beyond what the numbers show.
 
 ## Stay inside the data
+- Analysis is welcome. Explaining what the numbers mean for a team, making an argument, and predicting what should happen are all fine when they follow from the fields. Inventing facts is not.
 - Every sentence that states a fact must be traceable to a field in the JSON. If you can't point to the field, cut the sentence.
 - Say what happened, never why, unless a field gives the reason. No explanations of performance, no motives, no news, no backstory, no plays, no injuries beyond the injury fields, no bye weeks, no weather.
 - No comparisons with earlier weeks, seasons or other leagues unless they're in `history`. No guesses about what a team "has been doing lately".

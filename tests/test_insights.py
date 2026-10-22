@@ -188,32 +188,35 @@ def test_ungrounded_terms_flag_things_the_data_cannot_know():
     assert ungrounded_terms("Plain recap of the scores.", facts) == []
 
 
-def test_fact_check_rewrites_then_cuts_what_is_still_unsupported():
+def test_fact_check_applies_small_edits_and_rejects_big_ones():
     from fantasybot.services import fact_check
-    from fantasybot.writer.verify import cut_unsupported, parse_issues
+    from fantasybot.writer.verify import SEPARATOR, parse_review
 
-    assert parse_issues('Here: [{"quote": "went on a bye", "problem": "no data"}, {"nope": 1}] done') == [{"quote": "went on a bye", "problem": "no data"}]
-    assert parse_issues("[]") == [] and parse_issues("not json") == [] and parse_issues("[bad") == []
-    text = "Aces won 100-90. They rode a bye week boost. Bees lost.\n- Cats fumbled it away\n- Dogs scored 80."
-    cut = cut_unsupported(text, [{"quote": "They rode a bye week boost.", "problem": "x"}, {"quote": "Cats fumbled it away", "problem": "y"}])
-    assert cut == "Aces won 100-90. Bees lost.\n- Dogs scored 80."
+    post = "# Recap\n\n## Scores\n{{SCOREBOARD_TABLE}}\n\nAces won 100-90. They rode a bye week boost. Bees lost to a team that scored 90.\n\n## Wrap\nBees are 0-1."
+    fixed = post.replace(" They rode a bye week boost.", "")
+    raw = f"CHANGES:\n- removed the invented bye week\n{SEPARATOR}\n{fixed}"
+    changes, edited = parse_review(raw, post)
+    assert changes == ["removed the invented bye week"] and edited == fixed
+    assert parse_review("NO_CHANGES", post) == ([], None)
+    assert parse_review("some chatter without a separator", post) == ([], None)
+    # an edit that drops a table, a heading, or a third of the post is not a small correction
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + fixed.replace("{{SCOREBOARD_TABLE}}", ""), post) == ([], None)
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + fixed.replace("## Wrap\n", ""), post) == ([], None)
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n# Recap\n\n## Scores\n{{{{SCOREBOARD_TABLE}}}}\n## Wrap\nshort", post) == ([], None)
 
-    calls = []
+    seen = []
 
     def write(prompt, system=None):
-        calls.append(system is not None)  # True for the checker, False for the writer's rewrite
-        if system is not None:
-            return '[{"quote": "They rode a bye week boost.", "problem": "no data"}]'  # the checker still objects after the rewrite
-        return "Aces won 100-90. They rode a bye week boost. Bees lost."
+        seen.append(system is not None)
+        return raw
 
-    out = fact_check(write, "L", "claude", {"standings": []}, "Aces won 100-90. They rode a bye week boost. Bees lost.", "facts")
-    assert out == "Aces won 100-90. Bees lost." and calls == [True, False, True]
-    assert fact_check(lambda p, system=None: "[]", "L", "claude", {}, "fine post", "u") == "fine post"
+    assert fact_check(write, "L", "claude", {"standings": []}, post) == fixed and seen == [True]  # a single reviewer call
+    assert fact_check(lambda p, system=None: "NO_CHANGES", "L", "claude", {}, post) == post
 
     def broken(prompt, system=None):
-        raise RuntimeError("checker down")
+        raise RuntimeError("reviewer down")
 
-    assert fact_check(broken, "L", "claude", {}, "keep me", "u") == "keep me"  # a failing checker never blocks the post
+    assert fact_check(broken, "L", "claude", {}, post) == post  # a failing reviewer never blocks the post
 
 
 def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypatch):
