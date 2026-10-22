@@ -39,10 +39,9 @@ leagues:
     # watchlist: [Jahmyr Gibbs, Puka Nacua]   # players tracked in your personal briefing
     # values: model             # player values from our own model instead of FantasyCalc (the market); see README
     # season: 2026             # ESPN only; defaults to the current season
-    context: |
-      A
-    reminders:
-      - 
+    # context: |                # inside jokes or rules for the writer (it sees this as commissioner notes)
+    #   ...
+    # reminders: ["Set your lineups before Thursday"]
 
   - name: 7G ESPN Fantasy Football
     platform: espn
@@ -58,4 +57,4 @@ leagues:
     league_id: "407387841"
     sport: nba
     reports: [recap, preview]
-    my_team: Stephen's Smart Team
+    my_team: Cade n em

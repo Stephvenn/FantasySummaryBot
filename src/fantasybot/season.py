@@ -20,7 +20,8 @@ def default_week(report: str, info: LeagueInfo, schedule: list[Matchup]) -> int:
     cur = info.current_week
     started = cur in started_weeks(schedule, cur)
     if report == "recap":
-        return cur if started else max(cur - 1, 1)
+        finished = started and all(m.final for m in schedule if m.week == cur)  # a basketball week spans days: don't recap one still in play
+        return cur if finished else max(cur - 1, 1)
     return cur + 1 if started else cur
 
 

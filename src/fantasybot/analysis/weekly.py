@@ -20,7 +20,7 @@ class Result:
 
 def played(schedule: list[Matchup], through_week: int) -> list[Matchup]:
     """Games with scores up to and including `through_week`, oldest first."""
-    return sorted((m for m in schedule if m.week <= through_week and m.started), key=lambda m: m.week)
+    return sorted((m for m in schedule if m.week <= through_week and m.started and m.final), key=lambda m: m.week)
 
 
 def scores_by_week(schedule: list[Matchup], through_week: int) -> dict[int, dict[str, float]]:
@@ -112,7 +112,8 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
     out["high_score"] = {"team": name(hi.team_id), "score": round(hi.score, 2)}
     out["low_score"] = {"team": name(lo.team_id), "score": round(lo.score, 2)}
 
-    close, blow = min(games, key=lambda m: m.margin), max(games, key=lambda m: m.margin)
+    decided_games = [m for m in games if m.winner_side()] or games  # a tie is neither the closest game nor a blowout
+    close, blow = min(decided_games, key=lambda m: m.margin), max(decided_games, key=lambda m: m.margin)
     for key, m in (("closest_game", close), ("biggest_blowout", blow)):
         w, l = m.winner_side(), m.loser_side()
         out[key] = {
@@ -247,7 +248,8 @@ def move_impact(transactions: list[Transaction], games: list[Matchup], teams: di
         for player, tid in tx.drops:
             if player in where and where[player][0] != tid and where[player][1].points >= min_points:
                 new_tid, p = where[player]
-                out.append({"team": name(tid), "move": f"dropped {player}", "result": f"who scored {p.points:.1f} for {name(new_tid)}", "points": p.points})
+                verb = "traded away" if tx.kind == "trade" else "dropped"
+                out.append({"team": name(tid), "move": f"{verb} {player}", "result": f"who scored {p.points:.1f} for {name(new_tid)}", "points": p.points})
     return sorted(out, key=lambda x: -x["points"])
 
 

@@ -95,10 +95,13 @@ def add_dynasty_watch(provider: Provider, facts: dict, source: str = "fantasycal
 
 
 MINOR = ("D/ST", "DST", " Defense")  # defense and kicker shuffles are noise in a roster-moves section
+NFL_NICKNAMES = ("Cardinals", "Falcons", "Ravens", "Bills", "Panthers", "Bears", "Bengals", "Browns", "Cowboys", "Broncos", "Lions", "Packers", "Texans",
+                 "Colts", "Jaguars", "Chiefs", "Raiders", "Chargers", "Rams", "Dolphins", "Vikings", "Patriots", "Saints", "Giants", "Jets", "Eagles",
+                 "Steelers", "49ers", "Seahawks", "Buccaneers", "Titans", "Commanders")  # Sleeper names a defense "Baltimore Ravens"
 
 
 def _minor(name: str) -> bool:
-    return any(m in name for m in MINOR)
+    return any(m in name for m in MINOR) or name.rsplit(" ", 1)[-1] in NFL_NICKNAMES
 
 
 def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fantasycalc", dynasty: bool | None = None, limit: int = 14) -> dict | None:
@@ -116,9 +119,9 @@ def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fan
         out = {"name": name}
         if e.get("pos"):
             out["position"] = e["pos"]
-        if e.get("age"):
+        if dynasty and e.get("age"):  # ages and rookie status are long-term ideas: only meaningful in a dynasty league
             out["age"] = round(e["age"])
-        if e.get("rookie"):
+        if dynasty and e.get("rookie"):
             out["rookie"] = True
         return out
 
@@ -139,7 +142,7 @@ def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fan
         need = set(c.get("needs", []))
         out["fills_a_need"] = sorted({p["position"] for p in got if p.get("position") in need})
         ages = lambda xs: [p["age"] for p in xs if p.get("age")]  # noqa: E731
-        if ages(got) and ages(gave):
+        if dynasty and ages(got) and ages(gave):
             a, b = sum(ages(got)) / len(ages(got)), sum(ages(gave)) / len(ages(gave))
             out["age_move"] = "younger" if a < b - 1 else "older" if a > b + 1 else "about the same age"
         return out

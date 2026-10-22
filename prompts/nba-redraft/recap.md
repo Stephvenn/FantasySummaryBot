@@ -22,6 +22,7 @@ Teams play different numbers of NBA games in a week. Never claim a team had more
 - `schedule_luck`: every team's luck and strength of schedule (`luck` positive = lucky; `faced_rank` / `ahead_rank` 1 = toughest schedule so far / still to come). Use `luckiest`, `unluckiest`, `toughest_faced`, `easiest_faced`, `toughest_ahead` and `easiest_ahead` for the headline names. A few sentences on who the schedule has helped or hurt and whose road gets easier or harder; the table shows the rest.
 
 ## Accuracy rules
+- There is no home field: `home` and `away` in the data are just the two sides of a matchup. Never say a team hosts, travels, is at home or on the road.
 - Each upcoming game in `next_week_matchups` / `matchups` has a `summary` line with both teams' records and streaks. Describe the game from that line; don't mix up which team has which record or streak.
 - Streaks, movement and superlatives must come straight from fields, never from memory or the standings table's look:
   - A streak is only what `streak_plain` says ("won 5 straight"; "won the last game (not a streak)" is not a streak). Never write a streak length that isn't there.

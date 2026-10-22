@@ -172,3 +172,81 @@ def test_personal_briefings_may_talk_about_values_and_your_team():
     f = {"report": "personal", "league": {"sport": "nfl", "dynasty": True}, "standings": []}
     assert not guard_problems("Your team is thin at RB; Jeanty is worth 6,000 by value.", f)
     assert guard_problems("The data says you are thin.", f)
+
+
+# ---------------------------------------------------------------- data and rendering fixes from the QA pass
+
+def test_tables_survive_hostile_names_and_never_round_up_certainty():
+    from fantasybot.writer.tables import _width, standings_table, scoreboard_table, render_tables
+
+    rows = [{"rank": 1, "team": "```evil```", "owner": "o", "record": "5-1", "points_for": 100.0, "power_rank": 1, "playoff_pct": 99.9},
+            {"rank": 2, "team": "\U0001f525\U0001f525 Fire Squad Supreme", "owner": "o", "record": "4-2", "points_for": 90.0, "power_rank": 2, "playoff_pct": 0.1},
+            {"rank": 3, "team": "Cats", "owner": "o", "record": "3-3", "points_for": 80.0, "power_rank": 3, "playoff_pct": 50.0, "playoff_status": "clinched"},
+            {"rank": 4, "team": "Dogs", "owner": "o", "record": "1-5", "points_for": 70.0, "power_rank": 4, "playoff_pct": 0.0, "playoff_status": "eliminated"}]
+    table = standings_table({"standings": rows})
+    assert table.count("```") == 2  # a team name can't close the code block
+    assert ">99%" in table and "<1%" in table and "100%" not in table
+    assert "✓" in table and "✗" in table
+    body = table.split("\n")[1:-1]
+    assert max(_width(line) for line in body) <= 43
+    games = [{"home": {"team": "A very long losing team name here", "score": 90.0}, "away": {"team": "Cats", "score": 100.0}, "winner": "away"}]
+    assert "…" in scoreboard_table({"games": games})
+    assert "{{SECRET}}" not in render_tables("x\n{{SECRET}}", {"standings": rows, "league": {}})
+
+
+def test_ties_are_not_the_closest_game_and_trades_are_not_drops():
+    from fantasybot.analysis.weekly import awards, move_impact
+    from fantasybot.models import Matchup, PlayerLine, Side, Team, Transaction
+
+    teams = {str(i): Team(str(i), n, "o") for i, n in enumerate(["Aces", "Bees", "Cats", "Dogs"], 1)}
+    games = [Matchup(week=1, home=Side(team_id="1", score=100.0), away=Side(team_id="2", score=100.0)),  # a tie
+             Matchup(week=1, home=Side(team_id="3", score=110.0), away=Side(team_id="4", score=90.0))]
+    out = awards(games, teams, {})
+    assert out["closest_game"]["winner"] == "Cats" and out["biggest_blowout"]["winner"] == "Cats"  # the tie is neither
+    where = Matchup(week=1, home=Side(team_id="2", score=1.0, lineup=[PlayerLine(name="Star", position="RB", points=20.0)]), away=Side(team_id="1", score=1.0))
+    trade = Transaction(kind="trade", team_ids=["1", "2"], drops=[("Star", "1")], adds=[("Star", "2")])
+    moves = move_impact([trade], [where], teams)
+    assert moves and all("dropped" not in m["move"] for m in moves) and any("traded away Star" in m["move"] for m in moves)
+
+
+def test_a_basketball_week_still_in_play_is_not_recapped_or_counted():
+    from fantasybot.analysis.weekly import played
+    from fantasybot.models import LeagueInfo, Matchup, Side
+    from fantasybot.season import default_week
+
+    info = LeagueInfo(name="L", platform="espn", sport="nba", season=2027, current_week=3, reg_season_weeks=20, playoff_teams=6, scoring="points")
+    done = [Matchup(week=2, home=Side(team_id="1", score=300.0), away=Side(team_id="2", score=280.0))]
+    live = [Matchup(week=3, home=Side(team_id="1", score=120.0), away=Side(team_id="2", score=90.0), final=False)]
+    assert default_week("recap", info, done + live) == 2  # the live week isn't finished
+    assert played(done + live, 3) == done  # and it doesn't count toward records yet
+    finished = [Matchup(week=3, home=Side(team_id="1", score=320.0), away=Side(team_id="2", score=290.0))]
+    assert default_week("recap", info, done + finished) == 3
+
+
+def test_private_briefings_and_unsent_posts_never_reach_the_league_writer(tmp_path):
+    from fantasybot.history import HistoryStore
+
+    store = HistoryStore(tmp_path)
+    base = {"league": "L", "season": 2026, "facts": {"standings": []}}
+    store.save({**base, "report": "recap", "week": 1, "label": "week01-recap", "message": "SENT recap", "writer": "claude", "posted_at": "t"})
+    store.save({**base, "report": "personal", "week": 1, "label": "week01-personal", "message": "PRIVATE briefing Ethical Ball worth 5000", "writer": "claude", "posted_at": "t"})
+    store.save({**base, "report": "recap", "week": 2, "label": "week02-recap", "message": "UNSENT test post", "writer": "claude"})
+    store.save({**base, "report": "recap", "week": 3, "label": "week03-recap", "message": "TEMPLATE post", "writer": "template", "posted_at": "t"})
+    ctx = store.context("L", 2026, "recap", 4, 5)
+    shown = " ".join(p["text"] for p in ctx.get("previous_posts", []))
+    assert "SENT recap" in shown and "PRIVATE" not in shown and "UNSENT" not in shown and "TEMPLATE" not in shown
+
+
+def test_template_fallback_is_clean_and_pretty():
+    from fantasybot.writer.fallback import write_fallback
+
+    facts = {"report": "recap", "league": {"name": "L", "week": 3, "historical": True, "sport": "nfl", "dynasty": False}, "games": [], "standings": [],
+             "injured_starters": [{"player": "X", "status": "DAY_TO_DAY", "team": "Aces"}]}
+    out = write_fallback(facts)
+    assert "—" not in out and "DAY_TO_DAY" not in out and "day to day" in out and "Throwback" in out and "## Results" not in out
+
+
+def test_personal_briefing_facts_carry_the_dynasty_flag(monkeypatch):
+    from fantasybot import personal
+
+    assert "dynasty=bool(dynasty)" in __import__("inspect").getsource(personal.personal_facts)

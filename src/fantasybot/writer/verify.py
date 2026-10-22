@@ -21,7 +21,7 @@ Find every statement the data does NOT support, and fix it with the smallest pos
 - a data field name or variable name written out (snake_case words like avg_score, anything in backticks): rewrite it in plain words
 Supported means stated in the data, or a direct calculation or comparison from it (a margin, a sum, "the highest score", "ranked 3rd").
 Opinions, analysis, interpretation of the numbers, jokes, trash talk and predictions are fine as long as they don't assert an unsupported fact.
-Be precise, not nitpicky: leave anything you can verify from the data alone.
+Be precise, not nitpicky: leave anything you can verify from the data alone. If the data simply lacks a field (a missing position, an absent price), the data cannot contradict the sentence: leave that sentence alone and never "correct" it from a partial count. Never add facts.
 How to edit: remove the unsupported clause or sentence, or correct the number or name using the data. Do not rewrite anything else: keep every other word,
 the headings, their order, the {{{{PLACEHOLDER}}}} lines and the code-block tables exactly as they are. Never add new claims.
 Output exactly NO_CHANGES if the draft is fully supported. Otherwise output exactly this, with nothing before or after:

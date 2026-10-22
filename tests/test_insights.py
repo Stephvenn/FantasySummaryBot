@@ -265,8 +265,8 @@ def test_move_analysis_gives_context_for_each_move(monkeypatch):
     assert out["defense_and_kicker_moves_skipped"] == 1 and len(out["moves"]) == 1
     side = out["moves"][0]["sides"][0]
     assert out["moves"][0]["type"] == "waiver claim" and out["moves"][0]["faab_spent"] == 12
-    assert side["team"] == "Aces" and side["gets"] == [{"name": "Some Back", "position": "RB", "age": 22, "rookie": True}]
-    assert side["gives_up"][0]["age"] == 31 and side["age_move"] == "younger"
+    assert side["team"] == "Aces" and side["gets"] == [{"name": "Some Back", "position": "RB"}]  # a redraft league has no ages or rookies
+    assert "age" not in side["gives_up"][0] and "age_move" not in side
     assert isinstance(side["needs"], list) and side["fills_a_need"] == sorted(set(side["needs"]) & {"RB"})
     assert "window" not in side and "future_rank" not in side and "redraft" in out["note"]  # a redraft league has no windows
     import dataclasses
@@ -275,6 +275,7 @@ def test_move_analysis_gives_context_for_each_move(monkeypatch):
     monkeypatch.setattr(dynasty_report, "dynasty_assets", lambda provider, dynasty=None, source="fantasycalc": (info_dyn, teams, assets))
     dyn = dynasty_report.move_analysis(P(), txs, teams, dynasty=True)["moves"][0]["sides"][0]
     assert "window" in dyn and "future_rank" in dyn and "roster_age" in dyn  # a dynasty league keeps them
+    assert dyn["gets"] == [{"name": "Some Back", "position": "RB", "age": 22, "rookie": True}] and dyn["age_move"] == "younger"
 
 
 def test_streak_check_skips_sentences_about_a_pronoun():

@@ -47,6 +47,11 @@ ESPN_BENCH_SLOTS = {"BE", "IR"}
 ESPN_SLOT_NAMES = {"RB/WR/TE": "FLEX", "OP": "SUPER_FLEX", "RB/WR": "WRRB_FLEX", "WR/TE": "REC_FLEX", "D/ST": "DEF"}
 
 
+def _real_projection(value):
+    """ESPN reports -1 when a player has no projection."""
+    return value if value is not None and value >= 0 else None
+
+
 class EspnProvider(CachingMixin):
     platform = "espn"
 
@@ -135,7 +140,7 @@ class EspnProvider(CachingMixin):
             out.append(
                 Team(
                     id=str(t.team_id),
-                    name=t.team_name,
+                    name=t.team_name.strip(),
                     owner=owner,
                     wins=t.wins,
                     losses=t.losses,
@@ -149,7 +154,8 @@ class EspnProvider(CachingMixin):
     def _score(self, side: dict) -> float:
         if self._categories:
             return float((side.get("cumulativeScore") or {}).get("wins", 0))
-        return float(side.get("totalPoints") or 0)
+        # totalPoints only counts finished scoring periods; the live total includes today, like the box scores do
+        return float(max(side.get("totalPointsLive") or 0, side.get("totalPoints") or 0))
 
     def schedule(self) -> list[Matchup]:
         out = []
@@ -162,6 +168,8 @@ class EspnProvider(CachingMixin):
                     home=Side(team_id=str(home.get("teamId")), score=self._score(home)),
                     away=Side(team_id=str(away.get("teamId")), score=self._score(away)) if away else None,
                     is_playoff=m.get("playoffTierType", "NONE") != "NONE",
+                    # football weeks are judged by the calendar; a basketball week is final only once ESPN has named a winner
+                    final=self._is_football or (m.get("winner") or "UNDECIDED") != "UNDECIDED",
                 )
             )
         return out
@@ -180,6 +188,7 @@ class EspnProvider(CachingMixin):
         except Exception:
             # Box scores fail for old seasons / some private settings; fall back to scores only.
             return self._scores_only(week)
+        week_final = all(m.final for m in self._scores_only(week)) if not self._is_football else True
         out = []
         for b in boxes:
             home = self._box_side(b.home_team, b.home_score, getattr(b, "home_projected", None), b.home_lineup)
@@ -190,7 +199,7 @@ class EspnProvider(CachingMixin):
                 home, away = away, None
             if home is None:
                 continue
-            out.append(Matchup(week=week, home=home, away=away, is_playoff=getattr(b, "is_playoff", False)))
+            out.append(Matchup(week=week, home=home, away=away, is_playoff=getattr(b, "is_playoff", False), final=week_final))
         return out
 
     @staticmethod
@@ -200,14 +209,14 @@ class EspnProvider(CachingMixin):
         return Side(
             team_id=str(team.team_id),
             score=float(score or 0),
-            projected=float(projected) if projected is not None else None,
+            projected=float(projected) if projected is not None and float(projected) >= 0 else None,  # ESPN uses -1 for "no projection"
             lineup=[
                 PlayerLine(
                     name=p.name,
                     position=getattr(p, "position", ""),
                     pro_team=getattr(p, "proTeam", ""),
                     points=float(getattr(p, "points", 0) or 0),
-                    projected=getattr(p, "projected_points", None),
+                    projected=_real_projection(getattr(p, "projected_points", None)),
                     injury_status=None
                     if getattr(p, "injuryStatus", None) in HEALTHY
                     else p.injuryStatus,
@@ -289,7 +298,22 @@ class EspnProvider(CachingMixin):
         """playerId -> roster Player, used to look up positions for draft picks."""
         return {p.playerId: p for t in self.league.teams for p in t.roster}
 
+    @cached_property
+    def _nfl_positions(self) -> dict:
+        """player name -> position from nflverse, for drafted players who aren't on a roster now (about a quarter of picks)."""
+        if not self._is_football:
+            return {}
+        try:
+            from ..analysis.names import player_key
+            from ..model.data import week1_rosters
+
+            return {player_key(i["name"]): i["pos"] for i in week1_rosters(self.info().season, self.cache).values()}
+        except Exception:
+            return {}
+
     def draft(self) -> Draft | None:
+        from ..analysis.names import player_key
+
         picks = getattr(self.league, "draft", None) or []
         if not picks:
             return None
@@ -305,7 +329,7 @@ class EspnProvider(CachingMixin):
                     pick=p.round_pick or (i - 1) % teams_n + 1,
                     team_id=str(getattr(p.team, "team_id", "")),
                     player=p.playerName or self._player_names.get(p.playerId, str(p.playerId)),
-                    position=getattr(rp, "position", ""),
+                    position=getattr(rp, "position", "") or self._nfl_positions.get(player_key(p.playerName or ""), ""),
                     pro_team=getattr(rp, "proTeam", ""),
                     price=p.bid_amount or None,
                     keeper=bool(p.keeper_status),

@@ -8,13 +8,34 @@ Kept ~42 characters wide so they fit on a phone without wrapping.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Callable
 
 NAME_WIDTH = 12
 
 
+def _width(text: str) -> int:
+    """Display width: emoji and CJK characters take two columns in a monospace block."""
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" or ord(c) >= 0x1F000 else 0 if unicodedata.combining(c) or c in "\u200d\ufe0f" else 1 for c in text)
+
+
+def _fit(team: str, width: int = NAME_WIDTH) -> str:
+    """The team name cut to `width` display columns (with an ellipsis), and with nothing that could break out of the code block."""
+    team = team.replace("`", "'").replace("\n", " ").strip()
+    if _width(team) <= width:
+        return team
+    out = ""
+    for c in team:
+        if _width(out + c) > width - 1:
+            break
+        out += c
+    return out + "…"
+
+
 def _name(team: str) -> str:
-    return (team if len(team) <= NAME_WIDTH else team[: NAME_WIDTH - 1] + "…").ljust(NAME_WIDTH)
+    fitted = _fit(team)
+    return fitted + " " * (NAME_WIDTH - _width(fitted))
 
 
 def _move(change: int | None) -> str:
@@ -30,6 +51,19 @@ def _block(lines: list[str]) -> str:
 STATUS_MARK = {"clinched_top_seed": " ✓1", "clinched": " ✓", "eliminated": " ✗"}
 
 
+def _odds(r: dict) -> str:
+    """Playoff odds for the table: the clinch mark instead of a percentage once it's settled, and never a rounded-up certainty."""
+    mark = STATUS_MARK.get(r.get("playoff_status"))
+    if mark:
+        return mark.strip().rjust(5)
+    pct = r.get("playoff_pct", 0) or 0
+    if 99.5 <= pct < 100:
+        return ">99%".rjust(5)
+    if 0 < pct < 0.5:
+        return "<1%".rjust(5)
+    return f"{pct:.0f}%".rjust(5)
+
+
 def standings_table(facts: dict) -> str:
     rows = facts.get("standings") or []
     with_odds = any("playoff_pct" in r for r in rows)
@@ -37,8 +71,9 @@ def standings_table(facts: dict) -> str:
     for r in rows:
         line = f"{r['rank']:>2} {_name(r['team'])} {r['record']:>5} {r['points_for']:>7.1f} {r.get('power_rank') or '':>2}{_move(r.get('power_change')):<3}"
         if with_odds:
-            line += f"{r.get('playoff_pct', 0):>5.0f}%"
-        line += STATUS_MARK.get(r.get("playoff_status"), "")
+            line += _odds(r)
+        elif STATUS_MARK.get(r.get("playoff_status")):
+            line += STATUS_MARK[r["playoff_status"]]
         lines.append(line.rstrip())
     return _block(lines) if rows else ""
 
@@ -50,7 +85,7 @@ def scoreboard_table(facts: dict) -> str:
             continue
         h, a = g["home"], g["away"]
         w, l = (h, a) if h["score"] >= a["score"] else (a, h)
-        lines.append(f"{_name(w['team'])} {w['score']:>6.1f} - {l['score']:<6.1f} {l['team'][:NAME_WIDTH]}")
+        lines.append(f"{_name(w['team'])} {w['score']:>6.1f} - {l['score']:<6.1f} {_fit(l['team'])}")
     return _block(lines)
 
 
@@ -58,7 +93,7 @@ def matchups_table(facts: dict) -> str:
     lines = []
     for g in facts.get("matchups") or facts.get("next_week_matchups") or []:
         h, a = g["home"], g["away"]
-        lines.append(f"{_name(h['team'])} {h['record']:>5}  vs  {a['record']:<5} {a['team'][:NAME_WIDTH]}")
+        lines.append(f"{_name(h['team'])} {h['record']:>5}  vs  {a['record']:<5} {_fit(a['team'])}")
     return _block(lines)
 
 
@@ -103,4 +138,4 @@ def render_tables(text: str, facts: dict) -> str:
             text = text.replace(token, table)
         elif token == main and table:
             text = text.rstrip() + f"\n\n{heading}\n" + table
-    return text
+    return re.sub(r"\{\{[A-Z_]+\}\}", "", text)  # a placeholder nothing fills (the writer invented one) never reaches Discord

@@ -12,6 +12,11 @@ def _section(lines: list[str], title: str, items: Iterable[str], bullet: str = "
         lines += [f"{bullet}{i}" for i in items]
 
 
+def _label(key: str) -> str:
+    """A data key as a readable label: 'mvp' -> 'MVP', 'best_single_game' -> 'Best single game'."""
+    return "MVP" if key == "mvp" else key.replace("_", " ").capitalize()
+
+
 def _award_lines(aw: dict) -> list[str]:
     fmt = {
         "high_score": lambda a: f"High score: {a['team']} ({a['score']})",
@@ -27,7 +32,7 @@ def write_fallback(facts: dict) -> str:
     lg = facts["league"]
     if facts["report"] == "draft":
         d = facts["draft"]
-        lines = [f"# {lg['name']} — {lg['season']} Draft Recap", f"{d['draft_type'].title()} draft, {d['total_picks']} picks"]
+        lines = [f"# {lg['name']}: {lg['season']} Draft Recap", f"{d['draft_type'].title()} draft, {d['total_picks']} picks"]
         _section(lines, "First round", d.get("first_round") or [])
         _section(lines, "Biggest prices", d.get("most_expensive") or [])
         _section(
@@ -40,10 +45,10 @@ def write_fallback(facts: dict) -> str:
 
     if facts["report"] == "dynasty":
         notes = facts.get("league_notes") or {}
-        lines = [f"# {lg['name']} — Dynasty Outlook", "{{DYNASTY_TABLE}}"]
+        lines = [f"# {lg['name']}: Dynasty Outlook", "{{DYNASTY_TABLE}}"]
         _section(lines, "Top young players", notes.get("top_young_players") or [])
-        _section(lines, "Value risers (30 days)", notes.get("value_risers_30d") or [])
-        _section(lines, "Value fallers (30 days)", notes.get("value_fallers_30d") or [])
+        _section(lines, "Trending up (30 days)", notes.get("risers_30d") or [])
+        _section(lines, "Trending down (30 days)", notes.get("fallers_30d") or [])
         _section(lines, "Most draft capital", notes.get("most_draft_capital") or [])
         return "\n".join(lines)
 
@@ -59,15 +64,17 @@ def write_fallback(facts: dict) -> str:
 
     if facts["report"] == "wrapped":
         champ = lg.get("champion")
-        lines = [f"# {lg['name']} — {lg['season']} Wrapped", f"🏆 Champion: **{champ}**" if champ else "", "{{STANDINGS_TABLE}}"]
-        _section(lines, "Season highlights", (f"{k.replace('_', ' ').capitalize()}: {v}" for k, v in (facts.get("season_highlights") or {}).items()))
-        _section(lines, "Player awards", (f"{k.replace('_', ' ').capitalize()}: {v}" for k, v in (facts.get("player_awards") or {}).items()))
+        lines = [f"# {lg['name']}: {lg['season']} Wrapped", f"🏆 Champion: **{champ}**" if champ else "", "{{STANDINGS_TABLE}}"]
+        _section(lines, "Season highlights", (f"{_label(k)}: {v}" for k, v in (facts.get("season_highlights") or {}).items()))
+        _section(lines, "Player awards", (f"{_label(k)}: {v}" for k, v in (facts.get("player_awards") or {}).items()))
         _section(lines, "Luck", (f"{r['team']}: {r['luck']:+} wins vs expected" for r in (facts.get("luck") or [])[:1] + (facts.get("luck") or [])[-1:]))
-        _section(lines, "Trades in hindsight", (f"Week {t['week']}: " + " / ".join(f"{s['team']} {s['points_started_since']}" for s in t["sides"]) for t in facts.get("trades") or []))
+        _section(lines, "Trades in hindsight", (f"Week {t['week']}: " + " / ".join(f"{s['team']} {s['points_started_since']}" for s in t["sides"]) for t in facts.get("trades") or [] if any(s.get("points_started_since") for s in t["sides"])))
         _section(lines, "Best pickups", (f"{a['player']} ({a['team']}): {a['points_started']}" for a in (facts.get("waivers") or {}).get("best_adds") or []))
         return "\n".join(x for x in lines if x)
 
-    lines = [f"# {lg['name']} — Week {lg['week']} {facts['report'].title()}"]
+    lines = [f"# {lg['name']}: Week {lg['week']} {facts['report'].title()}"]
+    if lg.get("historical"):
+        lines.append(f"📼 Throwback: Week {lg['week']}")
     _section(lines, "🚨 Playoff Alerts", facts.get("playoff_alerts") or [])
     if facts.get("games"):
         lines += ["\n## Results", "{{SCOREBOARD_TABLE}}"]
@@ -75,7 +82,7 @@ def write_fallback(facts: dict) -> str:
     if facts.get("matchups"):
         lines += ["\n## Matchups", "{{MATCHUPS_TABLE}}"]
     _section(lines, "Transactions", facts.get("transactions") or facts.get("recent_transactions") or [])
-    _section(lines, "Injured starters", (f"{i['player']} ({i['status']}) — {i['team']}" for i in facts.get("injured_starters") or []))
+    _section(lines, "Injured starters", (f"{i['player']} ({str(i['status']).replace('_', ' ').lower()}), {i['team']}" for i in facts.get("injured_starters") or []))
     lines += ["\n## Standings", "{{STANDINGS_TABLE}}"]  # filled in by tables.render_tables
     _section(lines, "Reminders", facts.get("reminders") or [])
     return "\n".join(lines)

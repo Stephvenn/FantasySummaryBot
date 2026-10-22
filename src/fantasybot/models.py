@@ -87,6 +87,7 @@ class Matchup:
     home: Side
     away: Side | None = None  # None means a bye
     is_playoff: bool = False
+    final: bool = True  # False while a week that spans several days (basketball) is still being played
 
     @property
     def sides(self) -> list[Side]:
@@ -126,6 +127,7 @@ class Matchup:
             home=Side.from_dict(d["home"]),
             away=Side.from_dict(d["away"]) if d.get("away") else None,
             is_playoff=d.get("is_playoff", False),
+            final=d.get("final", True),
         )
 
 

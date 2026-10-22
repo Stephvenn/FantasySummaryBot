@@ -41,7 +41,7 @@ def lineup_efficiency(games: list[Matchup], teams: dict[str, Team]) -> list[dict
                 continue
             actual = sum(p.points for p in side.lineup if p.starter)
             rows.append({"team": teams[side.team_id].name, "scored": round(actual, 1), "best_possible": round(best, 1),
-                         "points_left": round(max(best - actual, 0), 1), "efficiency_pct": round(100 * min(actual / best, 1))})
+                         "points_left": round(max(best - actual, 0), 1), "efficiency_pct": int(100 * min(actual / best, 1))})
     return sorted(rows, key=lambda r: (r["efficiency_pct"], -r["points_left"]))
 
 
@@ -137,8 +137,8 @@ def fraud_alerts(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
             out.append({"team": teams[win.team_id].name.strip(), "score": round(win.score, 2), "beat": teams[lose.team_id].name.strip(),
                         "beat_score": round(lose.score, 2), "teams_that_outscored_them": len(scores) - 1 - below,
                         "teams_in_league": len(scores),
-                        "note": f"Won with the {'lowest' if below == 0 else 'second-lowest' if below == 1 else 'third-lowest'} winning-side score of the "
-                                f"week: {len(scores) - 1 - below} of the other {len(scores) - 1} teams scored more than {win.score:.1f}."})
+                        "note": f"Their score was the {'lowest' if below == 0 else 'second-lowest' if below == 1 else 'third-lowest'} of the whole week, yet they won: "
+                                f"{len(scores) - 1 - below} of the other {len(scores) - 1} teams scored more than {win.score:.1f}."})
     return sorted(out, key=lambda x: x["score"])[:2]
 
 

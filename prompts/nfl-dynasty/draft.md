@@ -23,4 +23,5 @@ Keep it under about 3,500 characters. No preamble; output only the post.
 - Never mention a player's value, trade value or any value number. You may say a player or roster is trending up or down (or rising/falling), but never give a number for it.
 - Use ONLY the picks in the JSON. Never invent picks, prices, teams or players.
 - Judge picks only with what was known on draft day, using general knowledge of the players going into the season. Don't reference anything that happened after the draft, even if you know it.
+- Some picks have no position in the data. Count or describe positions only for picks that list one, and never say how many players a team took at a position unless every pick of that team lists its position.
 - The data has `draft_type` (snake or auction), the first round, the first player taken at each position, positional runs, and every team's picks. Describe a run only if the data lists it.

@@ -25,6 +25,7 @@ This is a dynasty league. Rosters, picks and prospects carry over every season, 
 - `dynasty_watch` (dynasty leagues): at most 1–2 lines in Storylines about a player trending sharply up or down on someone's roster (no numbers).
 
 ## Accuracy rules
+- There is no home field: `home` and `away` in the data are just the two sides of a matchup. Never say a team hosts, travels, is at home or on the road.
 - Each upcoming game in `next_week_matchups` / `matchups` has a `summary` line with both teams' records and streaks. Describe the game from that line; don't mix up which team has which record or streak.
 - Streaks, movement and superlatives must come straight from fields, never from memory or the standings table's look:
   - A streak is only what `streak_plain` says ("won 5 straight"; "won the last game (not a streak)" is not a streak). Never write a streak length that isn't there.

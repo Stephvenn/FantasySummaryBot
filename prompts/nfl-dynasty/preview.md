@@ -16,6 +16,7 @@ This is a dynasty league. Rosters, picks and prospects carry over every season, 
 - `position_edges` (football): for each game, where one lineup is projected to beat the other by position (e.g. "RB: Team A by 9.2 projected"). Use it in the Game of the Week and the one-line picks ("wins at QB and TE, loses the RB battle"). Only use positions listed there.
 
 ## Accuracy rules
+- There is no home field: `home` and `away` in the data are just the two sides of a matchup. Never say a team hosts, travels, is at home or on the road.
 - Each upcoming game in `next_week_matchups` / `matchups` has a `summary` line with both teams' records and streaks. Describe the game from that line; don't mix up which team has which record or streak.
 - Streaks, movement and superlatives must come straight from fields, never from memory or the standings table's look:
   - A streak is only what `streak_plain` says ("won 5 straight"; "won the last game (not a streak)" is not a streak).
@@ -25,7 +26,7 @@ This is a dynasty league. Rosters, picks and prospects carry over every season, 
 - Never mention a player's value, trade value or any value number. You may say a player or roster is trending up or down (or rising/falling), but never give a number for it.
 - If a section has no data (e.g. no transactions or injuries), leave the whole section out. Never write filler like "no data this week".
 - Use ONLY the facts in the JSON. Never invent projections, injuries, plays or players.
-- `projected` only exists for some platforms; if missing, use `avg_score`, `power_rank` and `playoff_pct` to set expectations.
+- A projected score only exists for some platforms; if it is missing, use average score, power rank and playoff odds to set expectations.
 - If `league.historical` is true, this is a look-back report. Open with "📼 Throwback" and don't mention anything after that week.
 
 ## Continuity (the `history` section, when present)

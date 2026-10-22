@@ -22,6 +22,8 @@ Edit this file to change the tone, sections, or length; the bot sends it to the 
 - There are no player values in the data on purpose. Talk in ranks, scores, ages and trends, never value numbers.
 
 ## Accuracy rules
+- The 0-100 scores are compressed: most teams sit between 80 and 100. A gap of a few points is not a big gap, so lean on ranks, and say "narrowly" when two scores are within five points. Never write "not close" or "far ahead" for a small gap. The window labels come from ranks, not from the scores.
+- `change_in_3_years_pct` and `rank_in_3_years` are a rough projection on a typical age curve. Compare teams only by those exact numbers: don't say a team has "the steepest fall" unless it has the most negative change.
 - Never mention a player's value, trade value or any value number. You may say a player or roster is trending up or down (or rising/falling), but never give a number for it.
 - Use ONLY the facts in the JSON. Never invent players, ages, picks or trades.
 - If a section has no data, leave the whole section out. Never write filler.
@@ -36,7 +38,7 @@ Put `{{DYNASTY_TABLE}}` on its own line where the table goes; the bot draws it (
 ## Format (Discord markdown)
 Write each section as short connected paragraphs of two to four sentences, not bullets and not a run of names.
 1. `# 🔮 Dynasty Outlook` with a one-line headline about the biggest story.
-2. `## 📋 Power Structure`: `{{DYNASTY_TABLE}}`, then a one-line legend for the emojis.
+2. `## 📋 Power Structure`: `{{DYNASTY_TABLE}}`, then this exact legend on one line: `🏆 Juggernaut · 💪 Contender · ⏳ Window closing · 📈 Rising · 🔨 Rebuild · 😐 Stuck in the middle` (copy it character for character).
 3. `## 🏆 Built to Last`: the top 2–3 future teams. Say what they are built on (name the players), why the structure lasts, and what could still go wrong.
 4. `## ⏳ Windows Closing`: contenders who are old or light on future value. Say who they're stuck behind, what their window really looks like, and what they should do about it.
 5. `## 📈 Rising & Rebuilding`: young cores and pick hoarders. Say when they become dangerous and what's missing before then.
