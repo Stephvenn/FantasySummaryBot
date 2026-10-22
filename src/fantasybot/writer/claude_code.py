@@ -11,7 +11,9 @@ empty temp directory, so it can only read the prompt and write text back.
 
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -37,7 +39,25 @@ def _env() -> dict[str, str]:
     return env
 
 
-def write(system: str, user: str, model: str, temperature: float | None = None, sleep=time.sleep, run=subprocess.run) -> str:
+def _run(cmd, input=None, capture_output=None, text=None, timeout=None, cwd=None, env=None):
+    """subprocess.run with a timeout that actually works for a program that starts children: the whole process group is killed.
+
+    (With plain subprocess.run, killing only the parent leaves the children holding the output pipe open, and the call then waits
+    forever instead of timing out; one hung for 23 minutes.)"""
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd, env=env, start_new_session=True)
+    try:
+        out, err = proc.communicate(input=input, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            proc.kill()
+        proc.communicate()  # reap it; the pipes close now that the whole group is gone
+        raise
+    return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+
+def write(system: str, user: str, model: str, temperature: float | None = None, sleep=time.sleep, run=_run) -> str:
     """`temperature` is accepted for a uniform writer interface; the CLI doesn't expose it."""
     cmd = [
         "claude", "-p",

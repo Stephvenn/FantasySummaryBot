@@ -291,3 +291,17 @@ def test_writer_gets_no_hint_of_which_team_is_yours(cfg, sleeper):
         assert "my_team" not in text and "your_team" not in text
         system, _ = build_request("PROMPT", facts)
         assert "Neutrality" in system and "no favoritism" in system
+
+
+def test_a_timeout_kills_the_whole_process_group_instead_of_hanging():
+    """The AI program starts children; killing only the parent left them holding the pipe and the call never returned."""
+    import subprocess
+    import time
+
+    from fantasybot.writer import claude_code
+
+    start = time.time()
+    with pytest.raises(subprocess.TimeoutExpired):
+        claude_code._run(["sh", "-c", "sleep 30 & sleep 30"], input="", timeout=1)
+    assert time.time() - start < 8  # returned promptly, not after the children's 30 seconds
+    assert claude_code._run(["sh", "-c", "cat"], input="hello", timeout=5).stdout == "hello"
