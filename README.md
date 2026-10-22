@@ -22,12 +22,12 @@ All numbers are computed in code. The AI only turns them into prose, and tables 
    - Sleeper: the number in `sleeper.com/leagues/<ID>/...`. Sleeper gives a league a new ID each season.
    - ESPN: `leagueId=<ID>` in the league URL.
 4. **ESPN private leagues only:** on fantasy.espn.com, open your browser's dev tools, go to Application → Cookies, and copy the `espn_s2` and `SWID` values.
-5. **Add GitHub secrets:** in the repo, go to Settings → Secrets and variables → Actions → New repository secret:
-   - `DISCORD_WEBHOOK_URL`, or one `DISCORD_WEBHOOK_<LEAGUE_NAME>` per league (see below)
-   - `CLAUDE_CODE_OAUTH_TOKEN` and/or `GEMINI_API_KEY`
-   - `ESPN_S2` and `ESPN_SWID` (ESPN private leagues only)
+5. **Add GitHub secrets:** in the repo, go to Settings → Secrets and variables → Actions → New repository secret. Writing and posting are separate workflows and each only sees the secrets it needs (see [Schedule](#schedule)):
+   - `DISCORD_WEBHOOK_URL`, or one `DISCORD_WEBHOOK_<LEAGUE_NAME>` per league (see below): used only by the post workflow
+   - `CLAUDE_CODE_OAUTH_TOKEN` and/or `GEMINI_API_KEY`: used only by the write workflow
+   - `ESPN_S2` and `ESPN_SWID` (ESPN private leagues only): used by both
 6. **Edit [config.yaml](config.yaml):** set `platform`, `league_id` and `sport`, and optionally add `context` (inside jokes, rivalries) and `reminders`.
-7. **Test it:** go to Actions → Fantasy updates → Run workflow, leaving **dry_run** checked. The post appears in the run log. Run it again unchecked to post for real.
+7. **Test it:** go to Actions → Write and post now (manual) → Run workflow, leaving **dry_run** checked. The post appears in the run log. Run it again unchecked to post for real.
 
 ## Multiple leagues
 
@@ -39,16 +39,27 @@ You can add as many leagues as you like, and mix ESPN and Sleeper. Add one entry
 
 ## Schedule
 
-These run automatically from [.github/workflows/weekly.yml](.github/workflows/weekly.yml), with times in UTC:
+Writing and posting are two separate GitHub workflows, so the AI work happens overnight and the posts go out at the usual times:
 
-| When | Report |
-|---|---|
-| Tue 14:00 UTC | `recap`: scoreboard, awards, Hall of Shame, storylines, luck and schedule chart, moves, standings & playoff odds, next week |
-| Thu 14:00 UTC (10am ET) | `preview`: matchups, game of the week, injured starters, playoff stakes, reminders |
-| First Wed of the month, 22:00 UTC | `dynasty`: Dynasty Outlook (dynasty leagues only, see below) |
-| After the championship recap | `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) |
+| Workflow | When (UTC) | What it does |
+|---|---|---|
+| [write.yml](.github/workflows/write.yml) | Tue, Wed (first of the month) and Thu at 08:17, about 4am Eastern | Writes the recap, dynasty outlook or preview with the AI and saves it on the `history` branch. It holds the AI token and no Discord secrets. About 3 to 5 minutes per post. |
+| [post.yml](.github/workflows/post.yml) | Tue 14:00, Thu 14:00, first Wed 22:00 | Sends the saved text to Discord. No AI, no Node, about a minute of runner time. It holds the Discord webhooks and no AI token. |
+| [manual.yml](.github/workflows/manual.yml) | When you click Run | Writes and posts in one go: backfills, a one-off post, or a dry run printed in the log. |
 
-To change the times, edit the `cron` lines. Leagues that are out of season are skipped automatically.
+Why two: the AI calls count against your Claude plan's usage limits (they reset on a rolling window), so running them at 4am keeps them out of your daytime limit. It also keeps the GitHub Actions minutes small and means the Discord secrets and the AI token never sit in the same job.
+
+| Post | Written | Posted |
+|---|---|---|
+| `recap`: scoreboard, awards, Hall of Shame, storylines, luck and schedule chart, moves, standings & playoff odds, next week | Tue 08:17 | Tue 14:00 |
+| `preview`: matchups, game of the week, injured starters, playoff stakes, reminders | Thu 08:17 | Thu 14:00 (10am ET) |
+| `dynasty`: Dynasty Outlook (dynasty leagues only, see below) | First Wed 08:17 | First Wed 22:00 |
+| `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) | With the championship recap | With the championship recap |
+
+- **A post saved but not yet sent:** the post workflow sends exactly what was saved. If nothing was saved (the write job failed, or the AI hit its limit), the post job fails loudly and sends nothing. It never writes live or falls back to a plain list. To retry: run `write.yml` manually with the same report, then `post.yml`.
+- **If the AI is unavailable:** nothing is posted by default (`writer.fallback: skip` in `config.yaml`). Set `fallback: template` to allow the plain list of results instead.
+- **Locally:** `--write-only` saves a post without sending it (no webhook needed) and `--post-only` sends the saved text.
+- To change the times, edit the `cron` lines. Leagues that are out of season are skipped automatically.
 
 ## What goes in a post
 

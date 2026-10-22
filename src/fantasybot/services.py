@@ -75,6 +75,10 @@ def fact_check(write, league: str, writer: str, facts: dict, text: str) -> str:
     return text
 
 
+class WriterUnavailable(RuntimeError):
+    """Every AI writer failed (a usage limit, an outage), and the config says not to post the plain template instead."""
+
+
 def _safely(fn, *args) -> list:
     """A bug in one check must never throw away a good draft."""
     try:
@@ -118,6 +122,7 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
     pass then fact-checks it, and finalize() removes anything that still breaks a hard rule."""
     if writers:
         system, user = build_request(cfg.prompt_for(lg, report, (facts.get("league") or {}).get("dynasty")), facts)
+    last_error = ""
     for name in writers:
         try:
             write = lambda u, system=system: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
@@ -135,5 +140,9 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
             text = fact_check(write, lg.name, name, facts, text)
             return render_tables(finalize(text, facts), facts), name
         except Exception as e:
+            last_error = redact(str(e))
             print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)
+    if writers and cfg.fallback == "skip":
+        raise WriterUnavailable(f"the AI writer failed ({last_error[:160]}), so no post was written. Not posting the plain template "
+                                "(set writer.fallback: template in config.yaml to allow it).")
     return render_tables(finalize(write_fallback(facts), facts), facts), "template"

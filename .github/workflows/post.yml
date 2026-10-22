@@ -1,0 +1,130 @@
+name: Post saved posts
+
+on:
+  schedule:
+    - cron: "0 14 * * 2"   # Tuesday 14:00 UTC (10am ET): last week's recap
+    - cron: "0 14 * * 4"   # Thursday 14:00 UTC (10am ET, 9am after the clocks change): the preview, ahead of the Thursday game
+    - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
+  workflow_dispatch:
+    inputs:
+      report:
+        description: Report type to post
+        type: choice
+        options: [recap, preview, draft, dynasty, wrapped]
+        default: recap
+      league:
+        description: League name from config.yaml, or "all"
+        default: all
+      week:
+        description: Week number (blank = auto)
+        required: false
+      repost:
+        description: Post again even if this report was already posted
+        type: boolean
+        default: false
+
+# Write access is only so the final step can save to the `history` branch. The token is
+# never stored on disk (persist-credentials: false) and only that step receives it.
+permissions:
+  contents: write
+
+concurrency:
+  group: fantasybot-history  # shared with the write workflow: only one pushes to the history branch at a time
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    # The posts were written overnight by the write workflow, so this job only reads them and sends them: no AI, no Node,
+    # a minute or two of runner time.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The written posts live on their own branch, separate from the code.
+      - id: hist
+        uses: actions/checkout@v7
+        continue-on-error: true  # the branch doesn't exist until the first save
+        with:
+          ref: history
+          path: history
+          persist-credentials: false
+      - name: Start history branch
+        if: steps.hist.outcome == 'failure'
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          rm -rf history
+          git init -q -b history history
+          git -C history remote add origin "https://github.com/$REPO.git"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Exact pins + wheels only: no package build scripts run, and no secrets exist in this step.
+      - run: "pip install --only-binary=:all: -r requirements.txt"
+      - id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: sleeper-players-${{ steps.day.outputs.day }}
+          restore-keys: sleeper-players-
+      - name: Run
+        # Secrets are exposed to this step only. No AI tokens here: this job never writes.
+        env:
+          PYTHONPATH: src
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          # One webhook per league (each in its own Discord server). The suffix is the
+          # league's `name` from config.yaml, uppercased, with spaces/dashes as underscores.
+          DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE }}
+          DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL }}
+          DISCORD_WEBHOOK_ESPN_BASKETBALL: ${{ secrets.DISCORD_WEBHOOK_ESPN_BASKETBALL }}
+          # An ESPN league on a different ESPN account would add, e.g.:
+          # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
+          # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          IN_REPORT: ${{ inputs.report }}
+          IN_LEAGUE: ${{ inputs.league }}
+          IN_WEEK: ${{ inputs.week }}
+          IN_REPOST: ${{ inputs.repost }}
+        run: |
+          args=(--post-only)
+          if [ "$EVENT" = "schedule" ]; then
+            case "$SCHEDULE" in
+              "0 14 * * 4") args+=(--report preview) ;;
+              "0 22 * * 3")
+                # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
+                if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
+                args+=(--report dynasty) ;;
+              *) args+=(--report recap) ;;
+            esac
+          else
+            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
+            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
+          fi
+          python -m fantasybot --history-dir history "${args[@]}"
+      - name: Save history
+        # Runs even if a league failed, so anything that was posted is remembered (no double posts).
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+        run: |
+          cd history
+          git add -A
+          if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
+          safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
+          git "${safe[@]}" commit -q -m "Posted from run $RUN"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          for attempt in 1 2 3; do
+            git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
+            if git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD:history; then exit 0; fi
+            sleep 5
+          done
+          echo "Could not save history" >&2; exit 1

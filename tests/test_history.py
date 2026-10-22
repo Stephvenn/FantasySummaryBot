@@ -115,7 +115,7 @@ def test_gemini_budget_exhaustion_falls_back_to_template(sleeper, monkeypatch):
     budget.configure({"gemini": {"max_calls": 0, "min_interval": 0}})
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key-123456")
     lg = LeagueConfig(name="x", platform="sleeper", league_id="111")
-    cfg = Config(leagues=[lg], prompt_dir=str(Path(__file__).parents[1] / "prompts"))
+    cfg = Config(leagues=[lg], prompt_dir=str(Path(__file__).parents[1] / "prompts"), fallback="template")
     text, used = cli.write_message(cfg, lg, "recap", build_facts(sleeper, "recap"), ["gemini"])
     assert used == "template" and text.startswith("# Test League")
 
@@ -125,3 +125,36 @@ def test_disk_cache_expiry(tmp_path):
     c.put("k", {"a": 1})
     assert c.get("k") == {"a": 1}
     assert c.get("k", max_age=-1) is None
+
+
+def test_write_only_saves_without_posting_then_post_only_sends_the_saved_text(run):
+    main, ai_calls, posts = run
+    main("--report", "recap", "--write-only")
+    assert len(ai_calls) == 1 and posts == []  # written, not posted
+    main("--report", "recap", "--post-only")
+    assert len(ai_calls) == 1 and posts == ["post for recap 3"]  # the saved text went out, with no second AI call
+    main("--report", "recap", "--post-only")
+    assert len(posts) == 1  # and never twice
+
+
+def test_write_only_needs_no_webhook(cli_main, monkeypatch, tmp_path):
+    monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key-123456")
+    monkeypatch.setattr(cli, "write_message", lambda cfg, lg, report, facts, writers: ("written text", "gemini"))
+    cli_main("--report", "recap", "--write-only")  # no DISCORD_WEBHOOK_*: the write job never holds the Discord secrets
+    saved = HistoryStore(tmp_path / "history").load("Test League", 2026, "week03-recap")
+    assert saved and saved["message"] == "written text" and not saved.get("posted_at")
+
+
+def test_post_only_fails_loudly_when_nothing_was_written(run, capsys):
+    main, ai_calls, posts = run
+    with pytest.raises(SystemExit):
+        main("--report", "recap", "--post-only")
+    assert posts == [] and ai_calls == []  # it never falls back to writing live
+    assert "no written post is saved" in capsys.readouterr().err
+
+
+def test_write_only_and_post_only_conflict(run):
+    main, _, _ = run
+    with pytest.raises(SystemExit):
+        main("--report", "recap", "--write-only", "--post-only")

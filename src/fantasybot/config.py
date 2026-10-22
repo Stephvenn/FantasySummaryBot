@@ -71,6 +71,7 @@ class Config:
     limits: dict[str, dict[str, float]] = field(default_factory=dict)  # see net.DEFAULT_LIMITS
     history_dir: str = "history"
     previous_posts: int = 2  # how many earlier posts the AI sees for continuity
+    fallback: str = "skip"  # when the AI writer fails: "skip" (post nothing, fail loudly) or "template" (post the plain list)
 
     def league(self, name: str) -> LeagueConfig:
         """Exact name, or a unique case-insensitive part of one (e.g. "espn")."""
@@ -166,7 +167,10 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         "limits": raw.get("limits"),
         "history_dir": history.get("dir"),
         "previous_posts": history.get("previous_posts"),
+        "fallback": writer.get("fallback"),
     }
+    if options["fallback"] not in (None, "skip", "template"):
+        raise SystemExit(f"writer.fallback must be skip or template, not {options['fallback']!r}")
     # Only pass what's set, so the dataclass defaults above are the single source of truth.
     cfg = Config(leagues=leagues, **{k: v for k, v in options.items() if v is not None})
     # Relative folders are relative to config.yaml, wherever the command is run from.

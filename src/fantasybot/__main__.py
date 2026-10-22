@@ -31,7 +31,7 @@ from .wrapped import season_over
 
 def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
     """Fail before spending API calls if we'd have nowhere valid to post."""
-    if args.dry_run or args.out_dir:
+    if args.dry_run or args.out_dir or args.write_only:
         return
     url = lg.webhook_url(report)
     if not url and report in PRIVATE_REPORTS:
@@ -50,11 +50,17 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if report == "recap" and not args.force and any(not m.final for m in provider.schedule() if m.week == week):
         print(f"[{lg.name}] week {week} is still being played; skipping the recap (use --force to write it anyway)")
         return
-    sending = not (args.dry_run or args.out_dir)
+    sending = not (args.dry_run or args.out_dir or args.write_only)
     record = store.load(lg.name, season, label)
 
-    if sending and record and record.get("posted_at") and not args.repost and not args.test:
+    if (sending or args.write_only) and record and record.get("posted_at") and not args.repost and not args.test:
         print(f"[{lg.name}] {label} already posted {record['posted_at']}; skipping (use --repost to send again)")
+        return
+
+    if args.post_only:  # the overnight job already wrote it: no data fetch, no AI, just send the saved text
+        if not record or not record.get("message"):
+            raise LookupError(f"no written post is saved for {label}: the overnight write job may have failed (run it again, or write it now with --write-only)")
+        send_saved(cfg, lg, report, label, record, args, store)
         return
 
     facts = build_facts(provider, report, week, lg.context, lg.reminders, dynasty=lg.is_dynasty(provider), league=lg)
@@ -85,8 +91,17 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if args.dry_run:
         print(f"----- [{lg.name}] {label} (dry run, {len(message)} chars) -----")
         print(message)
+    if args.write_only:
+        print(f"[{lg.name}] {label}: written and saved ({len(message)} chars, {record.get('writer')}); it will be posted by the post job")
+        return
     if not sending:
         return
+    send_saved(cfg, lg, report, label, record, args, store)
+
+
+def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: dict, args, store: HistoryStore) -> None:
+    """Post a saved report's text and remember that it went out."""
+    message = record["message"]
     if args.test and report not in PRIVATE_REPORTS:
         message = f"🧪 **Test post** · {lg.name} · {label}\n{message}"
     post_to_discord(lg.webhook_url(report), message, cfg.discord_username, cfg.discord_avatar_url)
@@ -140,6 +155,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--report", help="report type: recap, preview, draft, dynasty, wrapped, personal (matches prompts/<style>/<report>.md)")
     p.add_argument("--week", type=int, help="override the week (default: auto-detect)")
     p.add_argument("--dry-run", action="store_true", help="print instead of posting")
+    p.add_argument("--write-only", action="store_true", help="write the post and save it in the history, but don't post it (the overnight job: no Discord webhook needed)")
+    p.add_argument("--post-only", action="store_true", help="post the text the write job saved, with no AI call and no data fetch (fails if nothing was saved)")
     p.add_argument("--test", action="store_true", help="post to your test server (DISCORD_WEBHOOK_TEST, else DISCORD_WEBHOOK_PERSONAL, in .env) instead of the league's channel; not marked as posted")
     p.add_argument("--no-llm", action="store_true", help="skip the AI writers (Claude and Gemini) and use the plain template")
     p.add_argument("--force", action="store_true", help="run even if the league is out of season")
@@ -155,6 +172,8 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--repost", action="store_true", help="post again even if this report was already posted")
     h.add_argument("--regenerate", action="store_true", help="write new text even if the data hasn't changed")
     args = p.parse_args(argv)
+    if args.write_only and args.post_only:
+        p.error("--write-only and --post-only are opposites: pick one")
     if not args.report and not args.backfill:
         p.error("--report is required unless --backfill is used")
     if args.report and not re.fullmatch(r"[a-z0-9_-]{1,40}", args.report):

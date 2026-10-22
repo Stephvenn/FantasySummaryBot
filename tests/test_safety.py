@@ -230,9 +230,20 @@ def test_falls_through_writers_to_template(sleeper, monkeypatch):
     for mod in WRITERS.values():
         monkeypatch.setattr(mod, "write", broken)
     lg = LeagueConfig(name="x", platform="sleeper", league_id="111")
-    cfg = Config(leagues=[lg], writers=["claude", "gemini"], prompt_dir=str(Path(__file__).parents[1] / "prompts"))
+    cfg = Config(leagues=[lg], writers=["claude", "gemini"], prompt_dir=str(Path(__file__).parents[1] / "prompts"), fallback="template")
     text, used = cli.write_message(cfg, lg, "recap", build_facts(sleeper, "recap"), ["claude", "gemini"])
     assert used == "template" and "```" in text
+    # By default a league never gets the bare list because the AI was down: nothing is written, loudly.
+    import pytest as _pytest
+
+    from fantasybot.services import WriterUnavailable
+
+    strict = Config(leagues=[lg], writers=["claude", "gemini"], prompt_dir=str(Path(__file__).parents[1] / "prompts"))
+    assert strict.fallback == "skip"
+    with _pytest.raises(WriterUnavailable) as err:
+        cli.write_message(strict, lg, "recap", build_facts(sleeper, "recap"), ["claude", "gemini"])
+    assert "no post was written" in str(err.value) and "writer.fallback" in str(err.value)
+    assert cli.write_message(strict, lg, "recap", build_facts(sleeper, "recap"), [])[1] == "template"  # --no-llm still means the template
 
 
 def test_sleeper_rejects_bad_ids_and_sanitizes_sport(tmp_path):

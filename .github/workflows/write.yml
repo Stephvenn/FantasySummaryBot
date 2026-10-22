@@ -1,10 +1,12 @@
-name: Fantasy updates
+name: Write posts (overnight)
 
 on:
   schedule:
-    - cron: "0 14 * * 2"   # Tuesday 14:00 UTC (10am ET): last week's recap
-    - cron: "0 14 * * 4"   # Thursday 14:00 UTC (10am ET, 9am after the clocks change): preview, ahead of the Thursday game
-    - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
+    # About 4am Eastern (3am after the clocks change), hours before the posts go out, so the AI runs overnight and the
+    # posts are waiting when the post workflow sends them at the usual times. A slightly odd minute also dodges GitHub's busy top of the hour.
+    - cron: "17 8 * * 2"   # Tuesday: last week's recap (posted Tuesday 14:00 UTC)
+    - cron: "17 8 * * 4"   # Thursday: the preview (posted Thursday 14:00 UTC)
+    - cron: "17 8 * * 3"   # Wednesday: monthly dynasty outlook (first Wednesday only; posted that evening)
   workflow_dispatch:
     inputs:
       report:
@@ -18,20 +20,8 @@ on:
       week:
         description: Week number (blank = auto)
         required: false
-      backfill:
-        description: Post the draft + a recap for every week that already happened
-        type: boolean
-        default: false
-      dry_run:
-        description: Print to the log instead of posting to Discord
-        type: boolean
-        default: true
-      repost:
-        description: Post again even if this report was already posted
-        type: boolean
-        default: false
       regenerate:
-        description: Write new text even if the data hasn't changed (uses an AI call)
+        description: Write new text even if the data hasn't changed (uses AI calls)
         type: boolean
         default: false
 
@@ -41,11 +31,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: fantasybot
+  group: fantasybot-history  # shared with the post workflow: only one pushes to the history branch at a time
   cancel-in-progress: false
 
 jobs:
-  post:
+  write:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -101,14 +91,8 @@ jobs:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
-          # One webhook per league (each in its own Discord server). The suffix is the
-          # league's `name` from config.yaml, uppercased, with spaces/dashes as underscores.
-          DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE }}
-          DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL }}
-          DISCORD_WEBHOOK_ESPN_BASKETBALL: ${{ secrets.DISCORD_WEBHOOK_ESPN_BASKETBALL }}
           # An ESPN league on a different ESPN account would add, e.g.:
           # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
           # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
@@ -117,32 +101,21 @@ jobs:
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
-          IN_BACKFILL: ${{ inputs.backfill }}
-          IN_DRY_RUN: ${{ inputs.dry_run }}
-          IN_REPOST: ${{ inputs.repost }}
           IN_REGENERATE: ${{ inputs.regenerate }}
         run: |
-          args=()
+          args=(--write-only)
           if [ "$EVENT" = "schedule" ]; then
             case "$SCHEDULE" in
-              "0 14 * * 4") args+=(--report preview) ;;
-              "0 22 * * 3")
+              "17 8 * * 4") args+=(--report preview) ;;
+              "17 8 * * 3")
                 # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
                 if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
                 args+=(--report dynasty) ;;
               *) args+=(--report recap) ;;
             esac
           else
-            args+=(--league "$IN_LEAGUE")
-            if [ "$IN_BACKFILL" = "true" ]; then
-              args+=(--backfill)
-              if [ "$IN_REPORT" != "draft" ]; then args+=(--report "$IN_REPORT"); fi
-            else
-              args+=(--report "$IN_REPORT")
-            fi
+            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
-            if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
-            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
             if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
           fi
           python -m fantasybot --history-dir history "${args[@]}"
@@ -157,7 +130,7 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
           safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
-          git "${safe[@]}" commit -q -m "Reports from run $RUN"
+          git "${safe[@]}" commit -q -m "Written posts from run $RUN"
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
           for attempt in 1 2 3; do
             git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
