@@ -1,0 +1,507 @@
+{
+ "league": "ESPN Basketball",
+ "season": 2027,
+ "report": "recap",
+ "week": 1,
+ "label": "week01-recap",
+ "facts": {
+  "report": "recap",
+  "league": {
+   "name": "7G Fantasy 🏀",
+   "platform": "espn",
+   "sport": "nba",
+   "season": 2027,
+   "regular_season_weeks": 18,
+   "playoff_teams": 6,
+   "week": 1,
+   "scoring": "points",
+   "is_playoffs": false,
+   "weeks_left_in_regular_season": 17,
+   "historical": true,
+   "note": "This is a look-back report written after the fact, as of the end of week 1. Only use facts up to that point.",
+   "dynasty": false
+  },
+  "standings": [
+   {
+    "rank": 1,
+    "team": "Raptors 2",
+    "owner": "Josh Hutter",
+    "record": "1-0",
+    "points_for": 1417.0,
+    "points_against": 1304.0,
+    "streak": "W1",
+    "power_rank": 1,
+    "all_play": "9-0",
+    "avg_score": 1417.0,
+    "last3_avg": 1417.0,
+    "streak_plain": "won the last game (not a streak)",
+    "playoff_pct": 89.0,
+    "top_seed_pct": 33.5
+   },
+   {
+    "rank": 2,
+    "team": "Sean's Super Team",
+    "owner": "Sean Lee",
+    "record": "1-0",
+    "points_for": 1119.0,
+    "points_against": 835.0,
+    "streak": "W1",
+    "power_rank": 3,
+    "all_play": "7-2",
+    "avg_score": 1119.0,
+    "last3_avg": 1119.0,
+    "streak_plain": "won the last game (not a streak)",
+    "playoff_pct": 70.5,
+    "top_seed_pct": 11.7
+   },
+   {
+    "rank": 3,
+    "team": "keyonte george fanclub",
+    "owner": "john korak",
+    "record": "1-0",
+    "points_for": 1060.0,
+    "points_against": 929.0,
+    "streak": "W1",
+    "power_rank": 4,
+    "all_play": "6-3",
+    "avg_score": 1060.0,
+    "last3_avg": 1060.0,
+    "streak_plain": "won the last game (not a streak)",
+    "playoff_pct": 65.4,
+    "top_seed_pct": 9.7
+   },
+   {
+    "rank": 4,
+    "team": "BiggestJHutty",
+    "owner": "Ilya Beuermann",
+    "record": "1-0",
+    "points_for": 1052.0,
+    "points_against": 913.0,
+    "streak": "W1",
+    "power_rank": 5,
+    "all_play": "5-4",
+    "avg_score": 1052.0,
+    "last3_avg": 1052.0,
+    "streak_plain": "won the last game (not a streak)",
+    "playoff_pct": 65.0,
+    "top_seed_pct": 9.4
+   },
+   {
+    "rank": 5,
+    "team": "Big Baller Club",
+    "owner": "Kaya Muvuti",
+    "record": "1-0",
+    "points_for": 1039.0,
+    "points_against": 920.0,
+    "streak": "W1",
+    "power_rank": 6,
+    "all_play": "4-5",
+    "avg_score": 1039.0,
+    "last3_avg": 1039.0,
+    "streak_plain": "won the last game (not a streak)",
+    "playoff_pct": 64.8,
+    "top_seed_pct": 8.4
+   },
+   {
+    "rank": 6,
+    "team": "Cade n em",
+    "owner": "Stephen Shin",
+    "record": "0-1",
+    "points_for": 1304.0,
+    "points_against": 1417.0,
+    "streak": "L1",
+    "power_rank": 2,
+    "all_play": "8-1",
+    "avg_score": 1304.0,
+    "last3_avg": 1304.0,
+    "streak_plain": "lost the last game (not a streak)",
+    "playoff_pct": 77.5,
+    "top_seed_pct": 15.5
+   },
+   {
+    "rank": 7,
+    "team": "LEBRONNNN",
+    "owner": "David Evans",
+    "record": "0-1",
+    "points_for": 929.0,
+    "points_against": 1060.0,
+    "streak": "L1",
+    "power_rank": 7,
+    "all_play": "3-6",
+    "avg_score": 929.0,
+    "last3_avg": 929.0,
+    "streak_plain": "lost the last game (not a streak)",
+    "playoff_pct": 45.0,
+    "top_seed_pct": 3.3
+   },
+   {
+    "rank": 8,
+    "team": "Only The Family",
+    "owner": "Julian Coleman-Hilke",
+    "record": "0-1",
+    "points_for": 920.0,
+    "points_against": 1039.0,
+    "streak": "L1",
+    "power_rank": 8,
+    "all_play": "2-7",
+    "avg_score": 920.0,
+    "last3_avg": 920.0,
+    "streak_plain": "lost the last game (not a streak)",
+    "playoff_pct": 44.0,
+    "top_seed_pct": 3.1
+   },
+   {
+    "rank": 9,
+    "team": "Bryan’s Homies",
+    "owner": "Bryan Ki",
+    "record": "0-1",
+    "points_for": 913.0,
+    "points_against": 1052.0,
+    "streak": "L1",
+    "power_rank": 9,
+    "all_play": "1-8",
+    "avg_score": 913.0,
+    "last3_avg": 913.0,
+    "streak_plain": "lost the last game (not a streak)",
+    "playoff_pct": 42.7,
+    "top_seed_pct": 3.1
+   },
+   {
+    "rank": 10,
+    "team": "Ontario Ehrmantrauts",
+    "owner": "Owen Gray",
+    "record": "0-1",
+    "points_for": 835.0,
+    "points_against": 1119.0,
+    "streak": "L1",
+    "power_rank": 10,
+    "all_play": "0-9",
+    "avg_score": 835.0,
+    "last3_avg": 835.0,
+    "streak_plain": "lost the last game (not a streak)",
+    "playoff_pct": 36.1,
+    "top_seed_pct": 2.2
+   }
+  ],
+  "games": [
+   {
+    "home": {
+     "team": "Sean's Super Team",
+     "score": 1119.0,
+     "top_player": "Ty Jerome (SG) 165.0"
+    },
+    "away": {
+     "team": "Ontario Ehrmantrauts",
+     "score": 835.0,
+     "top_player": "Scottie Barnes (SF) 97.0"
+    },
+    "playoff": false,
+    "winner": "Sean's Super Team",
+    "margin": 284.0
+   },
+   {
+    "home": {
+     "team": "keyonte george fanclub",
+     "score": 1060.0,
+     "top_player": "Domantas Sabonis (C) 153.0"
+    },
+    "away": {
+     "team": "LEBRONNNN",
+     "score": 929.0,
+     "top_player": "Luka Doncic (PG) 162.0"
+    },
+    "playoff": false,
+    "winner": "keyonte george fanclub",
+    "margin": 131.0
+   },
+   {
+    "home": {
+     "team": "Only The Family",
+     "score": 920.0,
+     "top_player": "Jalen Johnson (PF) 158.0"
+    },
+    "away": {
+     "team": "Big Baller Club",
+     "score": 1039.0,
+     "top_player": "Dyson Daniels (SG) 144.0"
+    },
+    "playoff": false,
+    "winner": "Big Baller Club",
+    "margin": 119.0
+   },
+   {
+    "home": {
+     "team": "BiggestJHutty",
+     "score": 1052.0,
+     "top_player": "Austin Reaves (SG) 146.0"
+    },
+    "away": {
+     "team": "Bryan’s Homies",
+     "score": 913.0,
+     "top_player": "Giannis Antetokounmpo (PF) 128.0"
+    },
+    "playoff": false,
+    "winner": "BiggestJHutty",
+    "margin": 139.0
+   },
+   {
+    "home": {
+     "team": "Cade n em",
+     "score": 1304.0,
+     "top_player": "Tyrese Maxey (PG) 200.0"
+    },
+    "away": {
+     "team": "Raptors 2",
+     "score": 1417.0,
+     "top_player": "Tyrese Haliburton (PG) 151.0"
+    },
+    "playoff": false,
+    "winner": "Raptors 2",
+    "margin": 113.0
+   }
+  ],
+  "awards": {
+   "high_score": {
+    "team": "Raptors 2",
+    "score": 1417.0
+   },
+   "low_score": {
+    "team": "Ontario Ehrmantrauts",
+    "score": 835.0
+   },
+   "closest_game": {
+    "winner": "Raptors 2",
+    "loser": "Cade n em",
+    "margin": 113.0
+   },
+   "biggest_blowout": {
+    "winner": "Sean's Super Team",
+    "loser": "Ontario Ehrmantrauts",
+    "margin": 284.0
+   },
+   "bad_beat": {
+    "team": "Cade n em",
+    "score": 1304.0,
+    "note": "highest score in a loss"
+   },
+   "lucky_win": {
+    "team": "Big Baller Club",
+    "score": 1039.0,
+    "note": "lowest score in a win"
+   },
+   "league_median": 1052.0,
+   "upsets": [],
+   "player_of_the_week": {
+    "player": "Tyrese Maxey",
+    "position": "PG",
+    "points": 200.0,
+    "team": "Cade n em"
+   }
+  },
+  "what_decided_each_game": [
+   {
+    "winner": "Raptors 2",
+    "loser": "Cade n em",
+    "margin": 113.0,
+    "carried_by": "Tyrese Haliburton (151.0): without them, Raptors 2 loses"
+   },
+   {
+    "winner": "Big Baller Club",
+    "loser": "Only The Family",
+    "margin": 119.0,
+    "carried_by": "Dyson Daniels (144.0): without them, Big Baller Club loses"
+   },
+   {
+    "winner": "keyonte george fanclub",
+    "loser": "LEBRONNNN",
+    "margin": 131.0,
+    "carried_by": "Domantas Sabonis (153.0): without them, keyonte george fanclub loses"
+   },
+   {
+    "winner": "BiggestJHutty",
+    "loser": "Bryan’s Homies",
+    "margin": 139.0,
+    "carried_by": "Austin Reaves (146.0): without them, BiggestJHutty loses"
+   }
+  ],
+  "lineup_blunders": [],
+  "transactions": [
+   "Cade n em added Jimmy Butler III, dropped Kyshawn George",
+   "Raptors 2 added Aaron Gordon",
+   "Sean's Super Team added Jalen Suggs",
+   "Cade n em added Zach LaVine"
+  ],
+  "roster_move_impact": [
+   {
+    "team": "Cade n em",
+    "move": "added Zach LaVine",
+    "result": "scored 123.0",
+    "points": 123.0
+   },
+   {
+    "team": "Sean's Super Team",
+    "move": "added Jalen Suggs",
+    "result": "scored 75.0",
+    "points": 75.0
+   },
+   {
+    "team": "Raptors 2",
+    "move": "added Aaron Gordon",
+    "result": "scored 61.0",
+    "points": 61.0
+   }
+  ],
+  "next_week_matchups": [
+   {
+    "home": {
+     "team": "Ontario Ehrmantrauts",
+     "owner": "Owen Gray",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 835.0,
+     "power_rank": 10,
+     "playoff_pct": 36.1
+    },
+    "away": {
+     "team": "LEBRONNNN",
+     "owner": "David Evans",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 929.0,
+     "power_rank": 7,
+     "playoff_pct": 45.0
+    },
+    "playoff": false,
+    "summary": "Ontario Ehrmantrauts (0-1) vs LEBRONNNN (0-1)"
+   },
+   {
+    "home": {
+     "team": "Big Baller Club",
+     "owner": "Kaya Muvuti",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 1039.0,
+     "power_rank": 6,
+     "playoff_pct": 64.8
+    },
+    "away": {
+     "team": "Sean's Super Team",
+     "owner": "Sean Lee",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 1119.0,
+     "power_rank": 3,
+     "playoff_pct": 70.5
+    },
+    "playoff": false,
+    "summary": "Big Baller Club (1-0) vs Sean's Super Team (1-0)"
+   },
+   {
+    "home": {
+     "team": "Bryan’s Homies",
+     "owner": "Bryan Ki",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 913.0,
+     "power_rank": 9,
+     "playoff_pct": 42.7
+    },
+    "away": {
+     "team": "keyonte george fanclub",
+     "owner": "john korak",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 1060.0,
+     "power_rank": 4,
+     "playoff_pct": 65.4
+    },
+    "playoff": false,
+    "summary": "Bryan’s Homies (0-1) vs keyonte george fanclub (1-0)"
+   },
+   {
+    "home": {
+     "team": "Raptors 2",
+     "owner": "Josh Hutter",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 1417.0,
+     "power_rank": 1,
+     "playoff_pct": 89.0
+    },
+    "away": {
+     "team": "Only The Family",
+     "owner": "Julian Coleman-Hilke",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 920.0,
+     "power_rank": 8,
+     "playoff_pct": 44.0
+    },
+    "playoff": false,
+    "summary": "Raptors 2 (1-0) vs Only The Family (0-1)"
+   },
+   {
+    "home": {
+     "team": "Cade n em",
+     "owner": "Stephen Shin",
+     "record": "0-1",
+     "streak": "L1",
+     "avg_score": 1304.0,
+     "power_rank": 2,
+     "playoff_pct": 77.5
+    },
+    "away": {
+     "team": "BiggestJHutty",
+     "owner": "Ilya Beuermann",
+     "record": "1-0",
+     "streak": "W1",
+     "avg_score": 1052.0,
+     "power_rank": 5,
+     "playoff_pct": 65.0
+    },
+    "playoff": false,
+    "summary": "Cade n em (0-1) vs BiggestJHutty (1-0)"
+   }
+  ],
+  "story_hooks": [
+   {
+    "angle": "the bubble",
+    "teams": [
+     "Sean's Super Team",
+     "keyonte george fanclub",
+     "BiggestJHutty",
+     "Big Baller Club",
+     "Cade n em",
+     "LEBRONNNN",
+     "Only The Family",
+     "Bryan’s Homies",
+     "Ontario Ehrmantrauts"
+    ],
+    "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): Sean's Super Team 70%, keyonte george fanclub 65%, BiggestJHutty 65%, Big Baller Club 65%, Cade n em 78%, LEBRONNNN 45%, Only The Family 44%, Bryan’s Homies 43%, Ontario Ehrmantrauts 36%",
+    "question": "Who gets in, who is out of time, and which of them has the easier road?"
+   },
+   {
+    "angle": "the bad beat",
+    "teams": [
+     "Cade n em"
+    ],
+    "evidence": "Cade n em scored 1304.0, the highest score of anyone who lost",
+    "question": "Does the schedule owe them?"
+   },
+   {
+    "angle": "record vs power rank",
+    "teams": [
+     "Cade n em"
+    ],
+    "evidence": "Cade n em is 0-1 (#6 in the standings) but #2 in the power rankings",
+    "question": "Is the record flattering them or hiding how good they are? Should the league trust it?"
+   }
+  ]
+ },
+ "facts_hash": "082f207b1517e9fe",
+ "message": "📼 Throwback: Week 1\n\n# 🏀 Week 1 Recap\nRaptors 2 dropped 1417 to open the season, and somehow the team they beat still outscored every other winner in the league.\n\n## 📊 Scoreboard\n```\nSean's Sup… 1119.0 - 835.0 Ontario …\nkeyonte ge… 1060.0 - 929.0 LEBRONNNN\nBig Baller… 1039.0 - 920.0 Only The…\nBiggestJHu… 1052.0 - 913.0 Bryan’s …\nRaptors 2   1417.0 - 1304.0 Cade n em\n```\n\nFour of five games were blowouts (119, 131, 139 and a 284-point mauling), but Raptors 2 vs Cade n em was the one that actually stayed interesting. 113 points separated them, which counts as a nail-biter in a week this lopsided.\n\n## 🎬 The Big Story\nCade n em put up 1304, the highest score by anyone who lost this week, and still walked away 0-1. Tyrese Maxey went for 200, the top individual mark in the league, and none of it mattered because Tyrese Haliburton's 151 was enough to carry Raptors 2 to a 1417-1304 win.\n\nRaptors 2 sit first in the standings and first in the power rankings, a clean match between record and reputation. Cade n em are the opposite case: 0-1 in the standings but second in the power rankings, ahead of every other team except the Raptors.\n\nThat gap is worth watching. A tough loss like this doesn't fix the record by itself, but if Cade n em keeps scoring at this level, the standings should start to catch up to what the power rankings already think of them.\n\n## 🏆 Awards\n- High score: Raptors 2, 1417.0. No other winning team cracked 1120.\n- Low score: Ontario Ehrmantrauts, 835.0, and they got run over by 284 points to go with it.\n- Player of the week: Tyrese Maxey, 200.0 points, on the losing side. Brutal.\n- Toughest loss: Cade n em's 1304.0 would have won almost any other matchup this week.\n- Luckiest win: Big Baller Club needed only 1039.0, the lowest winning score on the board, to get there.\n\n## 📰 Storylines\n- Raptors 2 are the week's clear top dog: best record, best power rank, best odds at the top seed (33.5%). Nobody else is within shouting distance.\n- Cade n em's power rank says they're more dangerous than 0-1 suggests. If the standings don't start reflecting that soon, it's just a bad week one.\n- The playoff race is wide open: nine teams sit between 36% and 78% odds after one week. Nothing is settled and nobody should be panicking yet.\n- Ontario Ehrmantrauts are last in the standings, last in the power rankings, and own both the week's low score and its worst beatdown. Not the start anyone wanted.\n- Big Baller Club escaped with the week's lowest winning score, 1039.0, leaning on Dyson Daniels' 144. Thin margin for comfort.\n\n## 🔁 Roster Moves\nCade n em stayed busy, dropping Kyshawn George for Jimmy Butler III and also grabbing Zach LaVine, who scored 123 in his debut. Solid early return on a bench move, even in a loss. Raptors 2 added Aaron Gordon (61) and Sean's Super Team added Jalen Suggs (75), both quiet first weeks that didn't swing anything.\n\n## 🎯 Standings & Playoff Picture\n```\n # Team          Rec     PF  Pwr Odds\n 1 Raptors 2     1-0 1417.0    1  89%\n 2 Sean's Sup…   1-0 1119.0    3  70%\n 3 keyonte ge…   1-0 1060.0    4  65%\n 4 BiggestJHu…   1-0 1052.0    5  65%\n 5 Big Baller…   1-0 1039.0    6  65%\n 6 Cade n em     0-1 1304.0    2  78%\n 7 LEBRONNNN     0-1  929.0    7  45%\n 8 Only The F…   0-1  920.0    8  44%\n 9 Bryan’s Ho…   0-1  913.0    9  43%\n10 Ontario Eh…   0-1  835.0   10  36%\n```\n\nRaptors 2 are the only team above 85% to make the playoffs, and their shot at the top seed (33.5%) is more than double anyone else's.\n\nCade n em's 77.5% playoff odds despite an 0-1 record back up what the power rankings are already saying about them.\n\nOn the other end, Ontario Ehrmantrauts' 36.1% is the lowest in the league, and with the week's worst score and biggest blowout loss already on the books, they need things to turn fast.\n\n## 🔮 Next Week\nBig Baller Club (1-0) vs Sean's Super Team (1-0) is the week's unbeaten showdown. The winner stays perfect and opens real separation from the pack in the playoff race. Cade n em (0-1) vs BiggestJHutty (1-0) is the one to watch if you believe in the power rankings: this is where that #2 ranking should start showing up in the win column instead of just the point totals.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-10-27T14:39:38+00:00",
+ "posted_at": null
+}
