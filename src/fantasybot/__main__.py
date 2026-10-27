@@ -69,7 +69,8 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
 
     reusable = record and record.get("message") and record.get("facts_hash") == digest and record.get("writer") == (writers or ["template"])[0]
-    if reusable and not args.regenerate:
+    reused = bool(reusable and not args.regenerate)
+    if reused:
         message = record["message"]
         print(f"[{lg.name}] {label}: data unchanged, reusing saved text (no AI call)")
     else:
@@ -93,10 +94,25 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         print(message)
     if args.write_only:
         print(f"[{lg.name}] {label}: written and saved ({len(message)} chars, {record.get('writer')}); it will be posted by the post job")
+        if not reused:
+            send_review_copy(cfg, lg, report, label, message)
         return
     if not sending:
         return
     send_saved(cfg, lg, report, label, record, args, store)
+
+
+def send_review_copy(cfg: Config, lg: LeagueConfig, report: str, label: str, message: str) -> None:
+    """Send a freshly written post to your private server right away, so you can review it before it goes out. Never fails the write."""
+    url = lg.secret("DISCORD_WEBHOOK_PERSONAL")
+    if not url or report in PRIVATE_REPORTS:
+        return
+    try:
+        validate_webhook(url)
+        post_to_discord(url, f"📝 **Review copy** · {lg.name} · {label} · posts to the league at its usual time\n{message}", cfg.discord_username, cfg.discord_avatar_url)
+        print(f"[{lg.name}] sent a review copy to your private server")
+    except Exception as e:  # the real post must not depend on this
+        print(f"[{lg.name}] could not send the review copy: {e}")
 
 
 def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: dict, args, store: HistoryStore) -> None:
