@@ -57,5 +57,5 @@ leagues:
     platform: espn
     league_id: "407387841"
     sport: nba
-    reports: [recap, preview]
+    reports: []   # basketball summaries are off for now (no AI use); put recap, preview back to turn them on
     my_team: Cade n em
