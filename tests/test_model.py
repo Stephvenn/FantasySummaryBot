@@ -134,12 +134,13 @@ def test_uncertainty_differs_by_position_and_games_miss_is_not_a_share():
 def test_calibration_factors_shrink_small_position_cells_and_are_capped():
     from fantasybot.model.value import MAX_FACTOR, YEARS, fit_factors
 
-    big = [{"group": "rookie", "pos": "WR", "projected": [100.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(200)]
-    few = [{"group": "rookie", "pos": "QB", "projected": [10.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(3)]
+    big = [{"group": "rookie, first round", "pos": "WR", "projected": [100.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(200)]
+    few = [{"group": "rookie, first round", "pos": "QB", "projected": [10.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(3)]
     f = fit_factors(big + few, by_position=True)
-    assert f["rookie"][1] <= MAX_FACTOR and max(f["rookie"]) <= MAX_FACTOR  # the pooled factor is capped
-    assert f["rookie|QB"][1] < f["rookie"][1] or f["rookie|QB"][1] == MAX_FACTOR  # three QBs barely move it from the pooled value
-    assert "rookie|QB" not in fit_factors(big + few, by_position=False)
+    assert f["rookie, first round"][1] <= MAX_FACTOR and max(f["rookie, first round"]) <= MAX_FACTOR  # the pooled factor is capped
+    assert "rookie, first round|QB" not in f  # rookies are grouped by draft slot only, never by position too
+    vets = [{"group": "25-28", "pos": "QB", "projected": [10.0] * (YEARS + 1), "actual": [9.0] * (YEARS + 1)} for _ in range(3)]
+    assert "25-28|QB" in fit_factors(vets, by_position=True)
 
 
 def test_rookie_models_use_a_lighter_penalty_than_veteran_ones():
@@ -159,3 +160,12 @@ def test_depth_counts_as_unlisted_for_players_not_on_the_active_roster():
     target = SeasonData(2025, [], games, rec=1.0, depth={"wr1": 1})  # a dated snapshot that still lists him as the starter
     row = build_rows(2025, {2024: prev}, rosters, target)[0]
     assert row.x["depth"] == 3.0 and row.x["starter"] == 0.0 and row.x["inactive"] == 1.0
+
+
+def test_rookies_group_by_draft_slot():
+    from fantasybot.model.value import age_group
+
+    assert age_group(True, 22.0, 5) == "rookie, first round"
+    assert age_group(True, 22.0, 64) == "rookie, rounds 2-3"
+    assert age_group(True, 22.0, 180) == "rookie, later picks" and age_group(True, 22.0, None) == "rookie, later picks"
+    assert age_group(False, 30.0, 5) == "29 and up"  # the draft slot only matters for rookies

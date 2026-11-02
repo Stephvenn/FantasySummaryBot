@@ -101,7 +101,7 @@ def _entry(pid: str, name: str, pos: str, rookie: bool, ids: dict, info: dict, p
     # The team's games left (17 games over 18 weeks, one of them a bye) times the share he'll play.
     left = share * season_games(season) * max(season_games(season) + 1 - weeks_played, 0) / (season_games(season) + 1)
     return {
-        "id": pid, "name": name, "pos": pos, "rookie": rookie, **ids,
+        "id": pid, "name": name, "pos": pos, "rookie": rookie, "draft_pick": info.get("draft_pick"), **ids,
         "team": st.get("team") or info.get("team", ""), "status": st.get("status") or info.get("status", ""),
         "age": _age_now(info.get("birth", "")),
         "preseason_ppg": round(pre_ppg, 2), "preseason_games": round(pre_share * season_games(season), 1),
@@ -129,4 +129,4 @@ def _age_now(birth: str) -> float | None:
 def projections(rec: float, cache: DiskCache, season: int | None = None) -> list[dict]:
     """Cached for a day: training takes a few seconds and the data changes weekly."""
     season = season or current_season()
-    return cache.get_or_fetch(f"model-projections-v6-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)
+    return cache.get_or_fetch(f"model-projections-v7-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)
