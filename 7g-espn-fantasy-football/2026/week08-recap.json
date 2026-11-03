@@ -1,5 +1,7 @@
 {
  "league": "7G ESPN Fantasy Football",
+ "league_id": "792227136",
+ "platform": "espn",
  "season": 2026,
  "report": "recap",
  "week": 8,
@@ -33,12 +35,13 @@
     "avg_score": 125.8,
     "last3_avg": 121.5,
     "streak_plain": "won 7 straight",
+    "roster_strength_pct": 110,
     "rank_change": 1,
     "standing_move": "up 1 in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_pct": 99.3,
-    "top_seed_pct": 47.3,
+    "playoff_pct": 99.6,
+    "top_seed_pct": 52.1,
     "playoff_pct_prev": 97.5,
     "playoff_pct_scores_only": 99.3,
     "playoff_pct_change": 1.8
@@ -51,17 +54,18 @@
     "points_for": 1085.22,
     "points_against": 1035.86,
     "streak": "L1",
-    "power_rank": 1,
+    "power_rank": 2,
     "all_play": "71-17",
     "avg_score": 135.7,
     "last3_avg": 131.0,
     "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 110,
     "rank_change": -1,
     "standing_move": "down 1 in standings",
-    "power_change": 0,
-    "power_move": "no change in power rank",
-    "playoff_pct": 98.9,
-    "top_seed_pct": 40.7,
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 98.8,
+    "top_seed_pct": 36.9,
     "playoff_pct_prev": 99.6,
     "playoff_pct_scores_only": 98.9,
     "playoff_pct_change": -0.7
@@ -74,17 +78,18 @@
     "points_for": 956.92,
     "points_against": 791.82,
     "streak": "W1",
-    "power_rank": 5,
+    "power_rank": 4,
     "all_play": "49-39",
     "avg_score": 119.6,
     "last3_avg": 95.9,
     "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 105,
     "rank_change": 2,
     "standing_move": "up 2 in standings",
-    "power_change": -1,
-    "power_move": "down 1 in power rank",
-    "playoff_pct": 72.9,
-    "top_seed_pct": 3.3,
+    "power_change": 0,
+    "power_move": "no change in power rank",
+    "playoff_pct": 73.1,
+    "top_seed_pct": 2.5,
     "playoff_pct_prev": 70.0,
     "playoff_pct_scores_only": 72.9,
     "playoff_pct_change": 2.9
@@ -102,11 +107,12 @@
     "avg_score": 115.4,
     "last3_avg": 102.5,
     "streak_plain": "lost 3 straight",
+    "roster_strength_pct": 103,
     "rank_change": -1,
     "standing_move": "down 1 in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_pct": 64.2,
+    "playoff_pct": 66.7,
     "top_seed_pct": 1.2,
     "playoff_pct_prev": 81.6,
     "playoff_pct_scores_only": 64.2,
@@ -125,12 +131,13 @@
     "avg_score": 112.8,
     "last3_avg": 100.1,
     "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 102,
     "rank_change": 1,
     "standing_move": "up 1 in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_pct": 73.0,
-    "top_seed_pct": 1.9,
+    "playoff_pct": 76.5,
+    "top_seed_pct": 2.4,
     "playoff_pct_prev": 62.4,
     "playoff_pct_scores_only": 73.0,
     "playoff_pct_change": 10.6
@@ -148,12 +155,13 @@
     "avg_score": 111.5,
     "last3_avg": 126.9,
     "streak_plain": "won 3 straight",
+    "roster_strength_pct": 96,
     "rank_change": 2,
     "standing_move": "up 2 in standings",
     "power_change": 2,
     "power_move": "up 2 in power rank",
-    "playoff_pct": 63.9,
-    "top_seed_pct": 1.1,
+    "playoff_pct": 59.8,
+    "top_seed_pct": 0.7,
     "playoff_pct_prev": 28.8,
     "playoff_pct_scores_only": 63.9,
     "playoff_pct_change": 35.1
@@ -166,17 +174,18 @@
     "points_for": 1095.08,
     "points_against": 991.96,
     "streak": "L1",
-    "power_rank": 2,
+    "power_rank": 1,
     "all_play": "68-20",
     "avg_score": 136.9,
     "last3_avg": 136.6,
     "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 116,
     "rank_change": -3,
     "standing_move": "down 3 in standings",
-    "power_change": 0,
-    "power_move": "no change in power rank",
-    "playoff_pct": 84.1,
-    "top_seed_pct": 4.3,
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 85.7,
+    "top_seed_pct": 4.2,
     "playoff_pct_prev": 89.8,
     "playoff_pct_scores_only": 84.1,
     "playoff_pct_change": -5.7
@@ -194,11 +203,12 @@
     "avg_score": 105.4,
     "last3_avg": 89.3,
     "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 98,
     "rank_change": -1,
     "standing_move": "down 1 in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_pct": 20.2,
+    "playoff_pct": 21.6,
     "top_seed_pct": 0.1,
     "playoff_pct_prev": 47.6,
     "playoff_pct_scores_only": 20.2,
@@ -217,11 +227,12 @@
     "avg_score": 101.5,
     "last3_avg": 88.2,
     "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 85,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": -2,
     "power_move": "down 2 in power rank",
-    "playoff_pct": 6.2,
+    "playoff_pct": 4.2,
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 16.2,
     "playoff_pct_scores_only": 6.2,
@@ -235,16 +246,17 @@
     "points_for": 980.64,
     "points_against": 1036.0,
     "streak": "W1",
-    "power_rank": 4,
+    "power_rank": 5,
     "all_play": "39-49",
     "avg_score": 122.6,
     "last3_avg": 147.2,
     "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 98,
     "rank_change": 0,
     "standing_move": "no change in standings",
-    "power_change": 3,
-    "power_move": "up 3 in power rank",
-    "playoff_pct": 16.3,
+    "power_change": 2,
+    "power_move": "up 2 in power rank",
+    "playoff_pct": 13.3,
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 5.5,
     "playoff_pct_scores_only": 16.3,
@@ -263,11 +275,12 @@
     "avg_score": 102.5,
     "last3_avg": 90.9,
     "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 88,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_pct": 1.0,
+    "playoff_pct": 0.6,
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 0.9,
     "playoff_pct_scores_only": 1.0,
@@ -286,6 +299,7 @@
     "avg_score": 100.0,
     "last3_avg": 89.1,
     "streak_plain": "lost 8 straight",
+    "roster_strength_pct": 89,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 0,
@@ -825,6 +839,38 @@
     }
    ]
   },
+  "last_player_needs": {
+   "note": "Made-up stat lines: the points a big loser's starter (a different position in each game) would have needed to win, as arithmetic, not real plays.",
+   "games": [
+    {
+     "team": "T Etty Jr Believer",
+     "lost_to": "Biggie H",
+     "lost_by": 56.9,
+     "last_player": "Rams D/ST (DEF)",
+     "scored": 11.0,
+     "needed_points": 68.0,
+     "needed_stat_line": "12 defensive touchdowns"
+    },
+    {
+     "team": "LaTorta Time",
+     "lost_to": "CeeDeez nuts",
+     "lost_by": 33.98,
+     "last_player": "Sam LaPorta (TE)",
+     "scored": 6.5,
+     "needed_points": 40.6,
+     "needed_stat_line": "3 touchdowns, 8 catches and 146 total yards"
+    },
+    {
+     "team": "San Antonio Spurs",
+     "lost_to": "Welcome 2 the Loveland",
+     "lost_by": 30.38,
+     "last_player": "Ashton Jeanty (RB)",
+     "scored": 10.3,
+     "needed_points": 40.8,
+     "needed_stat_line": "3 touchdowns, 8 catches and 148 total yards"
+    }
+   ]
+  },
   "free_agent_heroes": {
    "note": "Free agents nobody had heard of (on no roster in this league now) who scored enough that adding one in place of the named starter would have flipped the loss. Scored standard plus this league's PPR.",
    "teams": [
@@ -861,6 +907,368 @@
    "Trevor trevor lawrence Lawrence added De'Zhaun Stribling, dropped Caleb Douglas",
    "9 Vicious added Dylan Sampson"
   ],
+  "move_analysis": {
+   "note": "Each move with the team's needs and strengths (and, in dynasty leagues, its window) (no player values) and the players' positions and ages. Use it to say what a move means: does it fill a need, does it fit the team's window (dynasty only), did it get younger or older, was the FAAB bid big. A pickup that doesn't touch a team's needs or window is depth, not news. This is a redraft league: don't talk about windows, rebuilding or long-term plans.",
+   "moves": [
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "LaTorta Time",
+       "needs": [
+        "QB"
+       ],
+       "strengths": [
+        "RB"
+       ],
+       "win_now_rank": 7,
+       "gets": [
+        {
+         "name": "Evan McPherson"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Welcome 2 the Loveland",
+       "needs": [
+        "QB",
+        "RB"
+       ],
+       "strengths": [],
+       "win_now_rank": 10,
+       "gets": [
+        {
+         "name": "Tyler Bass"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Dominic Zvada"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Trevor trevor lawrence Lawrence",
+       "needs": [
+        "WR"
+       ],
+       "strengths": [
+        "RB",
+        "TE"
+       ],
+       "win_now_rank": 1,
+       "gets": [
+        {
+         "name": "Caleb Douglas",
+         "position": "WR"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Ryan Fitzgerald"
+        }
+       ],
+       "fills_a_need": [
+        "WR"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "CeeDeez nuts",
+       "needs": [],
+       "strengths": [
+        "WR"
+       ],
+       "win_now_rank": 5,
+       "gives_up": [
+        {
+         "name": "Daniel Jones",
+         "position": "QB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "San Antonio Spurs",
+       "needs": [],
+       "strengths": [
+        "RB",
+        "TE"
+       ],
+       "win_now_rank": 3,
+       "gets": [
+        {
+         "name": "Mason Taylor",
+         "position": "TE"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "MarShawn Lloyd",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Trevor trevor lawrence Lawrence",
+       "needs": [
+        "WR"
+       ],
+       "strengths": [
+        "RB",
+        "TE"
+       ],
+       "win_now_rank": 1,
+       "gets": [
+        {
+         "name": "Seth McGowan",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Trevor trevor lawrence Lawrence",
+       "needs": [
+        "WR"
+       ],
+       "strengths": [
+        "RB",
+        "TE"
+       ],
+       "win_now_rank": 1,
+       "gets": [
+        {
+         "name": "Colby Parkinson",
+         "position": "TE"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Aaron Rodgers",
+         "position": "QB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Patriots 2",
+       "needs": [
+        "QB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 6,
+       "gets": [
+        {
+         "name": "Chad Ryland"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Eddy Pineiro"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Biggie H",
+       "needs": [],
+       "strengths": [
+        "QB",
+        "TE"
+       ],
+       "win_now_rank": 2,
+       "gets": [
+        {
+         "name": "Cairo Santos"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Christian Kirk",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Biggie H",
+       "needs": [],
+       "strengths": [
+        "QB",
+        "TE"
+       ],
+       "win_now_rank": 2,
+       "gets": [
+        {
+         "name": "Jadarian Price",
+         "position": "RB"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Ja'Kobi Lane",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Tank for Jeremiah",
+       "needs": [
+        "QB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 9,
+       "gives_up": [
+        {
+         "name": "Kendre Miller",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Tank for Jeremiah",
+       "needs": [
+        "QB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 9,
+       "gets": [
+        {
+         "name": "Kimani Vidal",
+         "position": "RB"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Dameon Pierce",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Trevor trevor lawrence Lawrence",
+       "needs": [
+        "WR"
+       ],
+       "strengths": [
+        "RB",
+        "TE"
+       ],
+       "win_now_rank": 1,
+       "gets": [
+        {
+         "name": "De'Zhaun Stribling",
+         "position": "WR"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Caleb Douglas",
+         "position": "WR"
+        }
+       ],
+       "fills_a_need": [
+        "WR"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "9 Vicious",
+       "needs": [
+        "QB",
+        "RB",
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 12,
+       "gets": [
+        {
+         "name": "Dylan Sampson",
+         "position": "RB"
+        }
+       ],
+       "fills_a_need": [
+        "RB"
+       ]
+      }
+     ]
+    }
+   ],
+   "defense_and_kicker_moves_skipped": 4
+  },
   "roster_move_impact": [
    {
     "team": "Welcome 2 the Loveland",
@@ -925,8 +1333,8 @@
      "record": "6-2",
      "streak": "L1",
      "avg_score": 135.7,
-     "power_rank": 1,
-     "playoff_pct": 98.9
+     "power_rank": 2,
+     "playoff_pct": 98.8
     },
     "away": {
      "team": "CeeDeez nuts",
@@ -934,8 +1342,8 @@
      "record": "5-3",
      "streak": "W1",
      "avg_score": 119.6,
-     "power_rank": 5,
-     "playoff_pct": 72.9
+     "power_rank": 4,
+     "playoff_pct": 73.1
     },
     "playoff": false,
     "summary": "San Antonio Spurs (6-2) vs CeeDeez nuts (5-3)"
@@ -948,7 +1356,7 @@
      "streak": "L1",
      "avg_score": 105.4,
      "power_rank": 9,
-     "playoff_pct": 20.2
+     "playoff_pct": 21.6
     },
     "away": {
      "team": "Biggie H",
@@ -957,7 +1365,7 @@
      "streak": "W7",
      "avg_score": 125.8,
      "power_rank": 3,
-     "playoff_pct": 99.3
+     "playoff_pct": 99.6
     },
     "playoff": false,
     "summary": "LaTorta Time (4-4) vs Biggie H (7-1, won 7 straight)"
@@ -970,7 +1378,7 @@
      "streak": "W3",
      "avg_score": 111.5,
      "power_rank": 8,
-     "playoff_pct": 63.9
+     "playoff_pct": 59.8
     },
     "away": {
      "team": "Trevor trevor lawrence Lawrence",
@@ -978,8 +1386,8 @@
      "record": "4-4",
      "streak": "L1",
      "avg_score": 136.9,
-     "power_rank": 2,
-     "playoff_pct": 84.1
+     "power_rank": 1,
+     "playoff_pct": 85.7
     },
     "playoff": false,
     "summary": "Welcome 2 the Loveland (5-3, won 3 straight) vs Trevor trevor lawrence Lawrence (4-4)"
@@ -1001,7 +1409,7 @@
      "streak": "L1",
      "avg_score": 101.5,
      "power_rank": 11,
-     "playoff_pct": 6.2
+     "playoff_pct": 4.2
     },
     "playoff": false,
     "summary": "T Etty Jr Believer (0-8, lost 8 straight) vs 9 Vicious (3-5)"
@@ -1013,8 +1421,8 @@
      "record": "2-6",
      "streak": "W1",
      "avg_score": 122.6,
-     "power_rank": 4,
-     "playoff_pct": 16.3
+     "power_rank": 5,
+     "playoff_pct": 13.3
     },
     "away": {
      "team": "St. Brown Town",
@@ -1023,7 +1431,7 @@
      "streak": "L3",
      "avg_score": 115.4,
      "power_rank": 6,
-     "playoff_pct": 64.2
+     "playoff_pct": 66.7
     },
     "playoff": false,
     "summary": "Dak4President (2-6) vs St. Brown Town (5-3, lost 3 straight)"
@@ -1036,7 +1444,7 @@
      "streak": "W1",
      "avg_score": 102.5,
      "power_rank": 10,
-     "playoff_pct": 1.0
+     "playoff_pct": 0.6
     },
     "away": {
      "team": "Patriots 2",
@@ -1045,7 +1453,7 @@
      "streak": "W1",
      "avg_score": 112.8,
      "power_rank": 7,
-     "playoff_pct": 73.0
+     "playoff_pct": 76.5
     },
     "playoff": false,
     "summary": "Tank for Jeremiah (2-6) vs Patriots 2 (5-3)"
@@ -1057,7 +1465,7 @@
     "teams": [
      "Welcome 2 the Loveland"
     ],
-    "evidence": "Welcome 2 the Loveland's playoff odds rose by about 35 points this week after they won by 30.4 over San Antonio Spurs; they are 5-3 with 64% odds now",
+    "evidence": "Welcome 2 the Loveland's playoff odds rose by about 35 points this week after they won by 30.4 over San Antonio Spurs; they are 5-3 with 60% odds now",
     "question": "Is this a real turning point for their season, or noise? What decides the next two weeks?"
    },
    {
@@ -1065,7 +1473,7 @@
     "teams": [
      "LaTorta Time"
     ],
-    "evidence": "LaTorta Time's playoff odds fell by about 27 points this week after they lost by 34.0 to CeeDeez nuts; they are 4-4 with 20% odds now",
+    "evidence": "LaTorta Time's playoff odds fell by about 27 points this week after they lost by 34.0 to CeeDeez nuts; they are 4-4 with 22% odds now",
     "question": "Is this a real turning point for their season, or noise? What decides the next two weeks?"
    },
    {
@@ -1075,11 +1483,9 @@
      "St. Brown Town",
      "Patriots 2",
      "Welcome 2 the Loveland",
-     "Trevor trevor lawrence Lawrence",
-     "LaTorta Time",
-     "Dak4President"
+     "LaTorta Time"
     ],
-    "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): CeeDeez nuts 73%, St. Brown Town 64%, Patriots 2 73%, Welcome 2 the Loveland 64%, Trevor trevor lawrence Lawrence 84%, LaTorta Time 20%, Dak4President 16%",
+    "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): CeeDeez nuts 73%, St. Brown Town 67%, Patriots 2 76%, Welcome 2 the Loveland 60%, LaTorta Time 22%",
     "question": "Who gets in, who is out of time, and which of them has the easier road?"
    },
    {
@@ -1121,7 +1527,7 @@
     "teams": [
      "Biggie H"
     ],
-    "evidence": "Biggie H has won 7 straight and sits at 7-1 with 99% playoff odds",
+    "evidence": "Biggie H has won 7 straight and sits at 7-1 with 100% playoff odds",
     "question": "What is driving it, and who ends it?"
    }
   ],
@@ -1136,18 +1542,24 @@
     "team": "San Antonio Spurs",
     "player": "Tyler Loop",
     "position": "K",
+    "status": "INJURY_RESERVE"
+   },
+   {
+    "team": "LaTorta Time",
+    "player": "Christian McCaffrey",
+    "position": "RB",
     "status": "QUESTIONABLE"
    },
    {
     "team": "LaTorta Time",
-    "player": "Lamar Jackson",
+    "player": "Kyler Murray",
     "position": "QB",
-    "status": "OUT"
+    "status": "QUESTIONABLE"
    },
    {
     "team": "Biggie H",
-    "player": "Hunter Henry",
-    "position": "TE",
+    "player": "Mike Evans",
+    "position": "WR",
     "status": "QUESTIONABLE"
    },
    {
@@ -1164,20 +1576,26 @@
    },
    {
     "team": "T Etty Jr Believer",
+    "player": "Travis Etienne Jr.",
+    "position": "RB",
+    "status": "INJURY_RESERVE"
+   },
+   {
+    "team": "T Etty Jr Believer",
     "player": "Christian Watson",
     "position": "WR",
     "status": "QUESTIONABLE"
    },
    {
     "team": "9 Vicious",
-    "player": "Jeremiyah Love",
-    "position": "RB",
+    "player": "Matthew Stafford",
+    "position": "QB",
     "status": "QUESTIONABLE"
    },
    {
     "team": "9 Vicious",
-    "player": "Matthew Stafford",
-    "position": "QB",
+    "player": "Kyle Monangai",
+    "position": "RB",
     "status": "QUESTIONABLE"
    },
    {
@@ -1188,10 +1606,10 @@
    }
   ]
  },
- "facts_hash": "afb8bfbdbac8c1af",
- "message": "# 🏈 Week 8 Recap\nThe #1 power rank team just got hung with a 30-point loss, and seven teams are still crammed between 16% and 85% on the playoff odds with six weeks to sort it out.\n\n## 📊 Scoreboard\n```\nCeeDeez nu…  90.9 - 56.9  LaTorta …\nWelcome 2 … 149.7 - 119.3 San Anto…\nBiggie H    143.9 - 87.0  T Etty J…\nDak4Presid… 179.0 - 159.3 Trevor t…\nTank for J… 102.9 - 85.3  9 Vicious\nPatriots 2   99.3 - 93.3  St. Brow…\n```\n\nPatriots 2 survived St. Brown Town by 5.96, and it came down to one call. St. Brown Town benched Blake Corum (13.3) for Quinshon Judkins (6.9), a swing that would have flipped the result outright. Patriots 2 moves to 5-3 and keeps its playoff math intact; St. Brown Town drops its third straight.\n\n## 🎬 The Big Story\nSan Antonio Spurs came into Week 8 as the #1 power rank team, sitting at 40.7% for the top seed. Welcome 2 the Loveland put a 30.38-point beating on them anyway, riding 37.5 from Tee Higgins. Take Higgins off that roster and Loveland loses this one.\n\nLoveland's playoff odds jumped from 28.8% to 63.9% on a third straight win. Biggie H, still at 47.3% for the top seed, is the one smiling here.\n\nSix weeks left, and Loveland has gone from near the bottom of the standings a month ago to a real bubble team with a pulse. Spurs just handed away a chunk of their top-seed cushion in one Sunday.\n\n📜 **Record Book**: Dak4President set a new high score at 178.98, breaking Trevor trevor lawrence Lawrence's old mark of 176.78. LaTorta Time set a new low at 56.9, breaking 9 Vicious's old mark of 67.08. Both this week.\n\n## 🏆 Awards\n- High score: Dak4President, 178.98, a league record for a team still sitting at 2-6.\n- Low score: LaTorta Time, 56.9, also a new league record, just for the opposite reason.\n- Player of the week: Joe Burrow, 39.48 for Dak4President, carrying that record score almost by himself.\n- Biggest upset: Dak4President over Trevor trevor lawrence Lawrence as 7.9-point underdogs, Burrow-powered start to finish.\n- Bad beat: Trevor trevor lawrence Lawrence dropped 159.3 and still lost, the highest losing score of the week.\n- Lucky win: CeeDeez nuts snuck by with 90.88, the lowest winning score of the week.\n- Biggest bust: Lamar Jackson, 0.0 on a 22.17 projection for LaTorta Time, in the same week they set the new low score.\n\n## 🤡 Hall of Shame\nSt. Brown Town's Corum-over-Judkins call above cost them the game outright. LaTorta Time piled on by starting Lamar Jackson's zero over Kyler Murray's 19.9, on top of a 56.9 team score and the league's worst lineup efficiency at 52%.\n\nPatriots 2 got away with one: benching Tyler Allgeier (36.1) for Aaron Jones Sr. (6.0) left 30.1 points on the bench, and they still won by 5.96. That's a near-disaster that didn't bite, this time.\n\n## 📰 Storylines\n- Biggie H has won 7 straight at 99.3% to make the playoffs, and they're also the luckiest team in the league at plus 2.0 wins above an average schedule.\n- Trevor trevor lawrence Lawrence is the unluckiest team in the league at minus 2.2, dropped 3 spots in the standings this week, and lost despite scoring 159.3.\n- LaTorta Time's playoff odds fell from 47.6% to 20.2% off the 56.9 collapse, the ugliest single-week drop in the league.\n- T Etty Jr Believer is 0-8, losers of 8 straight, at 0.0% to make the playoffs, with nothing left to play for but pride.\n- The bubble is jammed: CeeDeez nuts (72.9%), Patriots 2 (73.0%), St. Brown Town (64.2%) and Welcome 2 the Loveland (63.9%) are all fighting for the same handful of spots.\n\n## 🍀 Luck & Schedule\n```\nTeam         Rec Luck         Pst Nxt\nBiggie H     7-1 +2.0    |███   7  10\nWelcome 2 …  5-3 +1.8    |███   8   7\nPatriots 2   5-3 +1.1    |██    1  11\nLaTorta Ti…  4-4 +0.9    |██    5   5\nSt. Brown …  5-3 +0.7    |█     9   2\nCeeDeez nu…  5-3 +0.5    |█    12   3\n9 Vicious    3-5 +0.2    |      2   6\nSan Antoni…  6-2 -0.5   ░|     11   9\nTank for J…  2-6 -1.0  ░░|      6   1\nDak4Presid…  2-6 -1.5 ░░░|      4  12\nT Etty Jr …  0-8 -2.1 ░░░|      3   4\nTrevor tre…  4-4 -2.2 ░░░|     10   8\n```\nBiggie H is the luckiest team in the league, Trevor trevor lawrence Lawrence the unluckiest. Patriots 2 has faced the toughest schedule so far, CeeDeez nuts the easiest. Looking ahead, Tank for Jeremiah draws the hardest remaining slate while Dak4President gets the softest, which matters since Dak sits at just 16.3%.\n\n## 🕵️ The Wire Had Answers\nGardner Minshew, a free agent QB on Arizona, put up 19.5 points on no roster in this league. Had St. Brown Town started him over Jared Goff's 9.0, they'd have won by 4.5 instead of losing by 5.96 to Patriots 2.\n\n## 🔁 Roster Moves\nMost of the week's moves were kicker and defense churn, but a few paid off. Welcome 2 the Loveland's Tyler Bass pickup scored 16.0 in their upset win, and Biggie H got 14.0 from the Commanders D/ST plus 11.0 from Cairo Santos in their blowout. 9 Vicious got 12.9 out of Dylan Sampson in a loss, and Tank for Jeremiah's Bears D/ST add scored 10.0 in a win. None of it moves the season on its own, it's just the usual streaming.\n\n## 🚑 Injury Watch\nSan Antonio Spurs has Emeka Egbuka and Tyler Loop questionable. LaTorta Time's Lamar Jackson is out. Trevor trevor lawrence Lawrence has Michael Wilson and Bhayshul Tuten questionable, 9 Vicious has Jeremiyah Love and Matthew Stafford questionable, and Tank for Jeremiah's DJ Moore is questionable.\n\n## 🎯 Standings & Playoff Picture\n```\n # Team          Rec     PF  Pwr Odds\n 1 Biggie H      7-1 1006.3    3  99%\n 2 San Antoni…   6-2 1085.2    1  99%\n 3 CeeDeez nu…   5-3  956.9  5▼1  73%\n 4 St. Brown …   5-3  923.5  6▼1  64%\n 5 Patriots 2    5-3  902.8  7▼1  73%\n 6 Welcome 2 …   5-3  892.1  8▲2  64%\n 7 Trevor tre…   4-4 1095.1    2  84%\n 8 LaTorta Ti…   4-4  843.0  9▼1  20%\n 9 9 Vicious     3-5  811.6 11▼2   6%\n10 Dak4Presid…   2-6  980.6  4▲3  16%\n11 Tank for J…   2-6  820.2 10▲1   1%\n12 T Etty Jr …   0-8  800.3   12   0%\n```\nBiggie H (99.3%) and San Antonio Spurs (98.9%) have this close to locked, with the real fight being the top seed: Biggie H's 47.3% over Spurs' 40.7%. Trevor trevor lawrence Lawrence (84.1%) controls its own fate despite the bad beat.\n\nThe middle is where it gets interesting. Patriots 2 (73.0%) and CeeDeez nuts (72.9%) are nearly tied, St.\n\nBrown Town (64.2%) just shed 17.4 points of odds on a three-game skid, and Welcome 2 the Loveland (63.9%) rode the Spurs upset to a 35-point swing. LaTorta Time (20.2%) and Dak4President (16.3%) need a lot to break right.\n\nTank for Jeremiah (1.0%) and T Etty Jr Believer (0.0%) are playing out the string.\n\n## 🔮 Next Week\nSan Antonio Spurs (6-2) vs CeeDeez nuts (5-3): Spurs try to answer the Loveland loss, CeeDeez tries to keep its 72.9% climbing. A second straight Spurs loss tilts the top-seed math toward Biggie H.\n\nWelcome 2 the Loveland (5-3, won 3 straight) vs Trevor trevor lawrence Lawrence (4-4): Loveland tries to prove the Spurs upset was real, while Lawrence looks to turn its 84.1% odds and bad beat into an actual win.",
+ "facts_hash": "c32e12ffff12fc0d",
+ "message": "# 🏈 Week 8 Recap\nSan Antonio Spurs walked in at 6-1 looking like the class of the league. Tee Higgins said otherwise, and now the Spurs are glancing over their shoulder at six teams jammed into the bubble.\n\n## 📊 Scoreboard\n```\nCeeDeez nu…  90.9 - 56.9  LaTorta …\nWelcome 2 … 149.7 - 119.3 San Anto…\nBiggie H    143.9 - 87.0  T Etty J…\nDak4Presid… 179.0 - 159.3 Trevor t…\nTank for J… 102.9 - 85.3  9 Vicious\nPatriots 2   99.3 - 93.3  St. Brow…\n```\n\nThe game that actually moved the league: Welcome 2 the Loveland 149.66, San Antonio Spurs 119.28. Tee Higgins alone put up 37.5, and without him Loveland loses this one outright. The Spurs are 6-2 now, lost their last game, dropped a spot in power rank, and their playoff odds ticked down from 99.6% to 98.8%. Barely a dent on paper, but the aura took a hit.\n\n## 🎬 The Big Story\nWelcome 2 the Loveland's playoff odds jumped from 28.8% to 59.8% this week, the biggest swing in the league, off a 30.38-point win over the team sitting #1 in the standings. Tee Higgins went for 37.5 and carried the whole thing; take him off that roster and Loveland loses.\n\nThat's three straight wins now, and the power rank agrees, up 2 spots to #8. The Spurs slide into a far more crowded playoff picture than they're used to, power rank down a spot even with a 6-2 record still backing them.\n\nThe real fallout is league-wide. CeeDeez nuts (73.1%), Patriots 2 (76.5%), St. Brown Town (66.7%) and now Loveland (59.8%) are all alive for the final playoff spots, and Loveland just proved it can hang with anybody.\n\n## 🏆 Awards\n- High score: Dak4President, 178.98, riding Joe Burrow's 39.5.\n- Low score: LaTorta Time, 56.9. Rough week to exist.\n- Player of the week: Joe Burrow, 39.48, basically the whole win by himself.\n- Biggest upset: Dak4President (expected 121.8) over Trevor trevor lawrence Lawrence (expected 129.7), underdogs by 7.9 and got it done anyway.\n- Bad beat: Trevor trevor lawrence Lawrence dropped 159.3 and still lost, the highest losing score anyone's posted.\n- Lucky win: CeeDeez nuts snuck by with 90.88, the lowest winning score of the week.\n- Biggest bust: Lamar Jackson, 0.0 on a 22.17 projection for LaTorta Time. Brutal timing for that lineup.\n\n## 🤡 Hall of Shame\nSt. Brown Town loses by 5.96 to Patriots 2, and the box score says they handed it over: starting Quinshon Judkins (6.9) over Blake Corum (13.3) swings the whole game. That's a lineup call that cost them a win, full stop.\n\nLaTorta Time's week deserves its own paragraph. They lost by 33.98, started Lamar Jackson (0.0) over Kyler Murray (19.9), left 19.9 on the bench, and still finished with the league's worst lineup efficiency at 52%, a staggering 50.6 points left on the table. San Antonio Spurs, meanwhile, posted a perfect 100% lineup, the only team to do it.\n\n## 📰 Storylines\n- Biggie H is 7-1, winners of 7 straight, and the league's luckiest team by the numbers, with top-seed odds now at 52.1%.\n- LaTorta Time's playoff odds fell from 47.6% to 21.6%, the biggest drop of the week, after that 33.98-point loss and a historically bad lineup.\n- Trevor trevor lawrence Lawrence dropped 3 spots in the standings despite a 159.3-point outing, and the numbers back the sympathy: unluckiest team in the league.\n- T Etty Jr Believer sits at 0-8, losers of 8 straight, with 0.0% playoff odds. Pride and spoiler duty only from here.\n- Dak4President is 2-6 but averaging 147.2 over their last three, power rank up 2 spots, and they just beat the #1 power-ranked team in the league.\n\n## 🍀 Luck & Schedule\n```\nTeam         Rec Luck         Pst Nxt\nBiggie H     7-1 +2.0    |███   7  10\nWelcome 2 …  5-3 +1.8    |███   8   7\nPatriots 2   5-3 +1.1    |██    1  11\nLaTorta Ti…  4-4 +0.9    |██    5   5\nSt. Brown …  5-3 +0.7    |█     9   2\nCeeDeez nu…  5-3 +0.5    |█    12   3\n9 Vicious    3-5 +0.2    |      2   6\nSan Antoni…  6-2 -0.5   ░|     11   9\nTank for J…  2-6 -1.0  ░░|      6   1\nDak4Presid…  2-6 -1.5 ░░░|      4  12\nT Etty Jr …  0-8 -2.1 ░░░|      3   4\nTrevor tre…  4-4 -2.2 ░░░|     10   8\n```\nBiggie H is the luckiest team in the league, Trevor trevor lawrence Lawrence the unluckiest, which lines up with a 7-1 record that's gotten some help while Trevor's 4-4 mark has outscored almost everyone. Patriots 2 has faced the toughest schedule so far, CeeDeez nuts the easiest. Looking ahead, Tank for Jeremiah draws the hardest remaining slate while Dak4President gets the softest, which helps a team trying to climb out of 2-6.\n\n## 🎯 What They Needed\nGardner Minshew, on no roster in this league, scored 19.5. St. Brown Town started Jared Goff (9.0) instead and lost by 5.96. Minshew would have won it by 4.5.\n\nT Etty Jr Believer's Rams D/ST scored 11.0 in a 56.9-point loss; they needed 12 defensive touchdowns to cover it. LaTorta Time's Sam LaPorta needed 3 touchdowns, 8 catches and 146 yards to erase a 33.98-point deficit; he had 6.5. San Antonio Spurs needed a similarly absurd line from Ashton Jeanty to survive Loveland; he gave them 10.3.\n\n## 🔁 Roster Moves\nTrevor trevor lawrence Lawrence kept churning at wide receiver, their one listed need, cycling through Caleb Douglas before landing on De'Zhaun Stribling. Real need fill, but none of it was enough to save them from the week's bad beat.\n\n9 Vicious added Dylan Sampson at running back, a direct need fill for a roster that's thin there, and he scored 12.9 right away.\n\nWelcome 2 the Loveland's Tyler Bass pickup scored 16.0, a solid number from a kicker riding a team on a three-game winning streak.\n\nBiggie H and Patriots 2 both tinkered at defense and kicker, fine production but not need fills for rosters that are either already stacked or still thin at QB and TE.\n\n## 🚑 Injury Watch\nSan Antonio Spurs carry two: Emeka Egbuka (questionable) and kicker Tyler Loop (injury reserve). LaTorta Time has both Christian McCaffrey and Kyler Murray questionable, worth watching given the week they just had. T Etty Jr Believer has Travis Etienne Jr. on injury reserve and Christian Watson questionable, while 9 Vicious lists Matthew Stafford and Kyle Monangai both questionable.\n\n## 🎯 Standings & Playoff Picture\n```\n # Team          Rec     PF  Pwr Odds\n 1 Biggie H      7-1 1006.3    3 >99%\n 2 San Antoni…   6-2 1085.2  2▼1  99%\n 3 CeeDeez nu…   5-3  956.9    4  73%\n 4 St. Brown …   5-3  923.5  6▼1  67%\n 5 Patriots 2    5-3  902.8  7▼1  76%\n 6 Welcome 2 …   5-3  892.1  8▲2  60%\n 7 Trevor tre…   4-4 1095.1  1▲1  86%\n 8 LaTorta Ti…   4-4  843.0  9▼1  22%\n 9 9 Vicious     3-5  811.6 11▼2   4%\n10 Dak4Presid…   2-6  980.6  5▲2  13%\n11 Tank for J…   2-6  820.2 10▲1   1%\n12 T Etty Jr …   0-8  800.3   12   0%\n```\nBiggie H (99.6%) and San Antonio Spurs (98.8%) are all but in, with Biggie H holding a real shot at the #1 seed at 52.1%. Below them it's a jam: Trevor trevor lawrence Lawrence (85.7%), Patriots 2 (76.5%), CeeDeez nuts (73.1%), St. Brown Town (66.7%) and Welcome 2 the Loveland (59.8%) are all fighting for the same handful of spots, and Loveland's 35-point odds jump this week shows how fast that picture can move.\n\nLaTorta Time (21.6%) needs a lot to go right after this collapse. 9 Vicious (4.2%), Dak4President (13.3%) and Tank for Jeremiah (0.6%) are running out of road, and T Etty Jr Believer (0.0%) is mathematically done.\n\n## 🔮 Next Week\nSan Antonio Spurs (6-2) against CeeDeez nuts (5-3, won the last game) is a direct playoff-seeding fight. A second straight Spurs loss puts the top seed firmly in play for Biggie H; a CeeDeez win pushes their own odds well past 73%.\n\nWelcome 2 the Loveland (5-3, won 3 straight) takes on Trevor trevor lawrence Lawrence (4-4, lost the last game) in a bubble collision. Loveland just showed it can beat anybody; Trevor needs a bounce-back after posting the week's highest losing score.",
  "writer": "claude",
  "model": "sonnet",
- "written_at": "2026-11-03T16:30:04+00:00",
- "posted_at": "2026-11-03T19:50:29+00:00"
+ "written_at": "2026-11-03T23:18:49+00:00",
+ "posted_at": "2026-11-03T23:20:51+00:00"
 }

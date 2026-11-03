@@ -1,5 +1,7 @@
 {
  "league": "7G Dynasty League",
+ "league_id": "1401004659988004864",
+ "platform": "sleeper",
  "season": 2026,
  "report": "recap",
  "week": 8,
@@ -33,12 +35,13 @@
     "avg_score": 160.8,
     "last3_avg": 147.1,
     "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 115,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
     "playoff_pct": 100.0,
-    "top_seed_pct": 44.5,
+    "top_seed_pct": 48.9,
     "playoff_pct_prev": 100.0,
     "playoff_pct_scores_only": 100.0,
     "playoff_pct_change": 0.0
@@ -56,12 +59,13 @@
     "avg_score": 154.1,
     "last3_avg": 147.4,
     "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 108,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_pct": 99.6,
-    "top_seed_pct": 19.7,
+    "playoff_pct": 99.7,
+    "top_seed_pct": 18.0,
     "playoff_pct_prev": 98.7,
     "playoff_pct_scores_only": 99.6,
     "playoff_pct_change": 0.9
@@ -79,12 +83,13 @@
     "avg_score": 153.6,
     "last3_avg": 162.6,
     "streak_plain": "won 2 straight",
+    "roster_strength_pct": 109,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_pct": 99.8,
-    "top_seed_pct": 24.5,
+    "playoff_pct": 99.9,
+    "top_seed_pct": 24.3,
     "playoff_pct_prev": 98.7,
     "playoff_pct_scores_only": 99.8,
     "playoff_pct_change": 1.1
@@ -102,12 +107,13 @@
     "avg_score": 143.1,
     "last3_avg": 156.4,
     "streak_plain": "won 4 straight",
+    "roster_strength_pct": 101,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_pct": 98.9,
-    "top_seed_pct": 10.2,
+    "playoff_pct": 99.2,
+    "top_seed_pct": 8.1,
     "playoff_pct_prev": 96.2,
     "playoff_pct_scores_only": 98.9,
     "playoff_pct_change": 2.7
@@ -125,12 +131,13 @@
     "avg_score": 134.5,
     "last3_avg": 106.4,
     "streak_plain": "lost 2 straight",
+    "roster_strength_pct": 99,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_pct": 88.4,
-    "top_seed_pct": 0.9,
+    "playoff_pct": 88.7,
+    "top_seed_pct": 0.8,
     "playoff_pct_prev": 94.9,
     "playoff_pct_scores_only": 88.4,
     "playoff_pct_change": -6.5
@@ -148,11 +155,12 @@
     "avg_score": 130.8,
     "last3_avg": 119.4,
     "streak_plain": "won 2 straight",
+    "roster_strength_pct": 92,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_pct": 56.9,
+    "playoff_pct": 53.0,
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 59.5,
     "playoff_pct_scores_only": 56.9,
@@ -171,11 +179,12 @@
     "avg_score": 136.7,
     "last3_avg": 125.8,
     "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 98,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_pct": 52.2,
+    "playoff_pct": 54.5,
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 39.2,
     "playoff_pct_scores_only": 52.2,
@@ -194,11 +203,12 @@
     "avg_score": 116.1,
     "last3_avg": 111.2,
     "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 99,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_pct": 2.5,
+    "playoff_pct": 3.5,
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 8.0,
     "playoff_pct_scores_only": 2.5,
@@ -217,11 +227,12 @@
     "avg_score": 120.0,
     "last3_avg": 109.2,
     "streak_plain": "lost 3 straight",
+    "roster_strength_pct": 96,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_pct": 1.6,
+    "playoff_pct": 1.5,
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 4.0,
     "playoff_pct_scores_only": 1.6,
@@ -240,6 +251,7 @@
     "avg_score": 109.7,
     "last3_avg": 107.7,
     "streak_plain": "lost 5 straight",
+    "roster_strength_pct": 83,
     "rank_change": 0,
     "standing_move": "no change in standings",
     "power_change": 0,
@@ -681,6 +693,38 @@
     }
    ]
   },
+  "last_player_needs": {
+   "note": "Made-up stat lines: the points a big loser's starter (a different position in each game) would have needed to win, as arithmetic, not real plays.",
+   "games": [
+    {
+     "team": "Big D Fan Club",
+     "lost_to": "ThugJug",
+     "lost_by": 61.32,
+     "last_player": "Kansas City Chiefs (DEF)",
+     "scored": 1.0,
+     "needed_points": 62.4,
+     "needed_stat_line": "11 defensive touchdowns"
+    },
+    {
+     "team": "Hawk Tua",
+     "lost_to": "Huncho’s Henchmen",
+     "lost_by": 46.84,
+     "last_player": "Zay Flowers (WR)",
+     "scored": 0.0,
+     "needed_points": 46.9,
+     "needed_stat_line": "4 touchdowns, 9 catches and 139 total yards"
+    },
+    {
+     "team": "Ethical Ball",
+     "lost_to": "Gibby (iCarly)",
+     "lost_by": 40.86,
+     "last_player": "Omarion Hampton (RB)",
+     "scored": 4.7,
+     "needed_points": 45.7,
+     "needed_stat_line": "4 touchdowns, 9 catches and 127 total yards"
+    }
+   ]
+  },
   "free_agent_heroes": {
    "note": "Free agents nobody had heard of (on no roster in this league now) who scored enough that adding one in place of the named starter would have flipped the loss. Scored standard plus this league's PPR.",
    "teams": [
@@ -713,6 +757,352 @@
    "Hawk Tua dropped Darius Cooper",
    "Ethical Ball dropped Cole Payton"
   ],
+  "move_analysis": {
+   "note": "Each move with the team's needs and strengths (and, in dynasty leagues, its window) (no player values) and the players' positions and ages. Use it to say what a move means: does it fill a need, does it fit the team's window (dynasty only), did it get younger or older, was the FAAB bid big. A pickup that doesn't touch a team's needs or window is depth, not news. This is a dynasty league.",
+   "moves": [
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "BiggieJHutter",
+       "needs": [],
+       "strengths": [
+        "TE"
+       ],
+       "win_now_rank": 3,
+       "window": "Contender",
+       "future_rank": 5,
+       "roster_age": 26.4,
+       "gets": [
+        {
+         "name": "Hunter Henry",
+         "position": "TE",
+         "age": 32
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Mark Andrews",
+         "position": "TE",
+         "age": 31
+        }
+       ],
+       "fills_a_need": [],
+       "age_move": "about the same age"
+      }
+     ],
+     "faab_spent": 237
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Hawk Tua",
+       "needs": [
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 5,
+       "window": "Contender",
+       "future_rank": 8,
+       "roster_age": 27.8,
+       "gets": [
+        {
+         "name": "Tyler Huntley",
+         "position": "QB",
+         "age": 29
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Rashod Bateman",
+         "position": "WR",
+         "age": 27
+        }
+       ],
+       "fills_a_need": [],
+       "age_move": "older"
+      }
+     ],
+     "faab_spent": 11
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "BiggieJHutter",
+       "needs": [],
+       "strengths": [
+        "TE"
+       ],
+       "win_now_rank": 3,
+       "window": "Contender",
+       "future_rank": 5,
+       "roster_age": 26.4,
+       "gets": [
+        {
+         "name": "Ka'imi Fairbairn"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Tyler Loop"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ],
+     "faab_spent": 1
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Ethical Ball",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 8,
+       "window": "Rising",
+       "future_rank": 1,
+       "roster_age": 25.0,
+       "gets": [
+        {
+         "name": "Chad Ryland"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Ryan Fitzgerald"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "ThugJug",
+       "needs": [],
+       "strengths": [
+        "QB"
+       ],
+       "win_now_rank": 2,
+       "window": "Juggernaut",
+       "future_rank": 3,
+       "roster_age": 27.7,
+       "gets": [
+        {
+         "name": "Pat Freiermuth",
+         "position": "TE",
+         "age": 28
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Tyjae Spears",
+         "position": "RB",
+         "age": 25
+        }
+       ],
+       "fills_a_need": [],
+       "age_move": "older"
+      }
+     ]
+    },
+    {
+     "type": "trade",
+     "sides": [
+      {
+       "team": "Huncho’s Henchmen",
+       "needs": [
+        "QB"
+       ],
+       "strengths": [],
+       "win_now_rank": 4,
+       "window": "Contender",
+       "future_rank": 7,
+       "roster_age": 27.7,
+       "gets": [
+        {
+         "name": "Michael Penix Jr.",
+         "position": "QB",
+         "age": 26
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Trevor Lawrence",
+         "position": "QB",
+         "age": 27
+        }
+       ],
+       "picks_received": [
+        "2027 round 1 pick (originally ThugJug)"
+       ],
+       "fills_a_need": [
+        "QB"
+       ],
+       "age_move": "about the same age"
+      },
+      {
+       "team": "ThugJug",
+       "needs": [],
+       "strengths": [
+        "QB"
+       ],
+       "win_now_rank": 2,
+       "window": "Juggernaut",
+       "future_rank": 3,
+       "roster_age": 27.7,
+       "gets": [
+        {
+         "name": "Trevor Lawrence",
+         "position": "QB",
+         "age": 27
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Michael Penix Jr.",
+         "position": "QB",
+         "age": 26
+        }
+       ],
+       "picks_sent": [
+        "2027 round 1 pick (originally ThugJug)"
+       ],
+       "fills_a_need": [],
+       "age_move": "about the same age"
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "BearsFan27",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 10,
+       "window": "Rising",
+       "future_rank": 4,
+       "roster_age": 25.6,
+       "gets": [
+        {
+         "name": "Tyler Bass"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Keaton Mitchell",
+         "position": "RB",
+         "age": 25
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Hawk Tua",
+       "needs": [
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 5,
+       "window": "Contender",
+       "future_rank": 8,
+       "roster_age": 27.8,
+       "gives_up": [
+        {
+         "name": "Tyler Huntley",
+         "position": "QB",
+         "age": 29
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Hawk Tua",
+       "needs": [
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 5,
+       "window": "Contender",
+       "future_rank": 8,
+       "roster_age": 27.8,
+       "gives_up": [
+        {
+         "name": "Jalen McMillan",
+         "position": "WR",
+         "age": 25
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Hawk Tua",
+       "needs": [
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 5,
+       "window": "Contender",
+       "future_rank": 8,
+       "roster_age": 27.8,
+       "gives_up": [
+        {
+         "name": "Darius Cooper",
+         "position": "WR",
+         "age": 25
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Ethical Ball",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 8,
+       "window": "Rising",
+       "future_rank": 1,
+       "roster_age": 25.0,
+       "gives_up": [
+        {
+         "name": "Cole Payton",
+         "position": "QB",
+         "age": 24,
+         "rookie": true
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    }
+   ],
+   "defense_and_kicker_moves_skipped": 3
+  },
   "roster_move_impact": [
    {
     "team": "ThugJug",
@@ -766,7 +1156,7 @@
      "streak": "L3",
      "avg_score": 120.0,
      "power_rank": 9,
-     "playoff_pct": 1.6
+     "playoff_pct": 1.5
     },
     "away": {
      "team": "ThugJug",
@@ -775,7 +1165,7 @@
      "streak": "W1",
      "avg_score": 154.1,
      "power_rank": 3,
-     "playoff_pct": 99.6
+     "playoff_pct": 99.7
     },
     "playoff": false,
     "summary": "Ethical Ball (1-7, lost 3 straight) vs ThugJug (6-2)"
@@ -788,7 +1178,7 @@
      "streak": "L1",
      "avg_score": 116.1,
      "power_rank": 8,
-     "playoff_pct": 2.5
+     "playoff_pct": 3.5
     },
     "away": {
      "team": "JDrizzy27",
@@ -797,7 +1187,7 @@
      "streak": "W2",
      "avg_score": 130.8,
      "power_rank": 7,
-     "playoff_pct": 56.9
+     "playoff_pct": 53.0
     },
     "playoff": false,
     "summary": "Big D Fan Club (2-6) vs JDrizzy27 (4-4, won 2 straight)"
@@ -810,7 +1200,7 @@
      "streak": "W4",
      "avg_score": 143.1,
      "power_rank": 4,
-     "playoff_pct": 98.9
+     "playoff_pct": 99.2
     },
     "away": {
      "team": "A.B Lucas Vikings",
@@ -832,7 +1222,7 @@
      "streak": "W1",
      "avg_score": 136.7,
      "power_rank": 5,
-     "playoff_pct": 52.2
+     "playoff_pct": 54.5
     },
     "away": {
      "team": "BearsFan27",
@@ -854,7 +1244,7 @@
      "streak": "W2",
      "avg_score": 153.6,
      "power_rank": 2,
-     "playoff_pct": 99.8
+     "playoff_pct": 99.9
     },
     "away": {
      "team": "Hawk Tua",
@@ -863,7 +1253,7 @@
      "streak": "L2",
      "avg_score": 134.5,
      "power_rank": 6,
-     "playoff_pct": 88.4
+     "playoff_pct": 88.7
     },
     "playoff": false,
     "summary": "BiggieJHutter (6-2, won 2 straight) vs Hawk Tua (5-3, lost 2 straight)"
@@ -875,7 +1265,7 @@
     "teams": [
      "Huncho’s Henchmen"
     ],
-    "evidence": "Huncho’s Henchmen's playoff odds rose by about 13 points this week after they won by 46.8 over Hawk Tua; they are 3-5 with 52% odds now",
+    "evidence": "Huncho’s Henchmen's playoff odds rose by about 13 points this week after they won by 46.8 over Hawk Tua; they are 3-5 with 54% odds now",
     "question": "Is this a real turning point for their season, or noise? What decides the next two weeks?"
    },
    {
@@ -883,7 +1273,7 @@
     "teams": [
      "Hawk Tua"
     ],
-    "evidence": "Hawk Tua's playoff odds fell by about 6 points this week after they lost by 46.8 to Huncho’s Henchmen; they are 5-3 with 88% odds now",
+    "evidence": "Hawk Tua's playoff odds fell by about 6 points this week after they lost by 46.8 to Huncho’s Henchmen; they are 5-3 with 89% odds now",
     "question": "Is this a real turning point for their season, or noise? What decides the next two weeks?"
    },
    {
@@ -892,7 +1282,7 @@
      "JDrizzy27",
      "Huncho’s Henchmen"
     ],
-    "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): JDrizzy27 57%, Huncho’s Henchmen 52%",
+    "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): JDrizzy27 53%, Huncho’s Henchmen 54%",
     "question": "Who gets in, who is out of time, and which of them has the easier road?"
    },
    {
@@ -1012,8 +1402,8 @@
    ],
    "fallers_30d": [
     "Lamar Jackson (QB, 30) - Hawk Tua, trending down",
-    "Ashton Jeanty (RB, 23) - Gibby (iCarly), trending down",
-    "Jalen Hurts (QB, 28) - ThugJug, trending down"
+    "Jalen Hurts (QB, 28) - ThugJug, trending down",
+    "Jeremiyah Love (RB, 21) - BearsFan27, trending down"
    ],
    "most_draft_capital": [
     "Ethical Ball",
@@ -1022,10 +1412,10 @@
    ]
   }
  },
- "facts_hash": "3079e274a2849eda",
- "message": "# 🏈 Week 8 Recap\n\nBiggieJHutter just snapped A.B Lucas Vikings' win streak as a 12.7-point underdog by season average, the week's biggest upset.\n\n## 📊 Scoreboard\n```\nThugJug     164.0 - 102.6 Big D Fa…\nGibby (iCa… 167.5 - 126.6 Ethical …\nJDrizzy27   119.8 - 103.8 BearsFan…\nBiggieJHut… 168.0 - 136.7 A.B Luca…\nHuncho’s H… 146.0 - 99.1  Hawk Tua\n```\n\nThe Vikings came in averaging 164.3 a week, BiggieJHutter at 151.5, and the gap flipped anyway: BiggieJHutter 167.96, Vikings 136.7. That score swings the top-seed race more than it swings the standings.\n\n## 🎬 The Big Story\n\nA.B Lucas Vikings were favored by 12.7 points on paper and lost anyway, their first loss in weeks. BiggieJHutter rode Tony Pollard's 28.7 to the week's high score, while the Vikings' 136.7 was still the highest score by anyone who lost all week. That's a real bad beat, not a disaster.\n\nNeither team blew the lineup. BiggieJHutter ran at 92% efficiency, the Vikings at 91%. BiggieJHutter was just the bigger number.\n\nThe ripple matters more than the game. BiggieJHutter jumps to power rank #2 and sits 24.5% to win the top seed, closing on the Vikings' 44.5%. The Vikings stay #1 in both standings and power rank at 100% playoff odds, so their season is fine. Their aura isn't.\n\n## 🏆 Awards\n- High score: BiggieJHutter, 167.96. The upset special.\n- Low score: Hawk Tua, 99.14, in a loss by 46.84 that dropped their odds from 94.9% to 88.4%.\n- Player of the week: Joe Burrow, 39.48 for Big D Fan Club, in a game they lost by 61.32. A monster stat line with zero impact on the result.\n- Biggest upset: BiggieJHutter over the Vikings, covered above.\n- Bad beat: A.B Lucas Vikings, 136.7 and still lost.\n- Lucky win: JDrizzy27, 119.8 was the lowest score to actually win this week.\n\n## 🤡 Hall of Shame\n\nEthical Ball benched Tyler Allgeier (36.1) for Omarion Hampton (4.7), leaving 31.4 on the bench, the week's worst call. Didn't cost them the game (they lost by 40.86 regardless), but it's the kind of decision that explains 1-7.\n\nBearsFan27 added Tyler Bass off waivers and then sat him for Trey Smack, who scored 2.0. Bass dropped 16.0 points on the bench. Pickup of the week, lineup call of the year, wrong direction.\n\nBig D Fan Club posted the week's worst lineup efficiency at 68%, leaving 47.4 on the bench in a loss by 61.32.\n\n## 📰 Storylines\n- Huncho's Henchmen's playoff odds jumped from 39.2% to 52.2% off a 46.84-point beatdown of Hawk Tua. They're 3-5 but suddenly on the right side of the bubble.\n- Hawk Tua's odds slid from 94.9% to 88.4% on that same loss, now two straight losses deep. Still comfortably in, but the cushion is shrinking.\n- Gibby (iCarly) has won 4 straight at 98.9% odds, but they're also the league's luckiest team: an average schedule gives them 4.7 wins, not the 6 they have.\n- BearsFan27 has lost 5 straight at 1-7 with 0.1% odds, and still has the toughest schedule left in the league to face.\n- JDrizzy27 posted a perfect 100% lineup efficiency, the only team to do so, and still scored just 119.8, carried entirely by Drake Maye's 22.5.\n- Dynasty watch: Malik Nabers is trending up for A.B Lucas Vikings while Ashton Jeanty is trending down for Gibby.\n\n## 🍀 Luck & Schedule\n```\nTeam         Rec Luck         Pst Nxt\nGibby (iCa…  6-2 +1.3    |███   9   8\nHawk Tua     5-3 +1.0    |██    7   3\nThugJug      6-2 +0.4    |█     5   4\nBiggieJHut…  6-2 +0.2    |      8   9\nJDrizzy27    4-4 +0.2    |      1   5\nBig D Fan …  2-6 -0.2    |      2   2\nA.B Lucas …  6-2 -0.3   ░|     10  10\nBearsFan27   1-7 -0.7   ░|      3   1\nHuncho’s H…  3-5 -1.0  ░░|      4   6\nEthical Ba…  1-7 -1.0  ░░|      6   7\n```\n\nGibby (iCarly) is the luckiest team in the league and also gets one of the easier roads ahead, a scary combo for the chasing pack. Ethical Ball is the unluckiest, sitting one win below what an average schedule would give them. JDrizzy27 already survived the toughest schedule faced so far, while BearsFan27 somehow draws the hardest road still ahead on top of a five-game skid.\n\n## 🕵️ The Wire Had Answers\n\nChimere Dike (WR, TEN), on no roster in this league, scored 18.1 this week. Swap him in for Carnell Tate's 0.0 on BearsFan27 and they win by 2.1 instead of losing by 16.02.\n\n## 🔁 Roster Moves\n\nThugJug's Trevor Lawrence trade paid off fast: he scored 19.4 in his first week for a team already sitting #3 in power rank at 99.6% playoff odds, a win-now add for a contender. Huncho's Henchmen, who sent him out for Michael Penix Jr. and a 2027 first-round pick, bank future capital while they fight for a playoff spot right now.\n\nBiggieJHutter also dropped $237 in FAAB to add Hunter Henry over Mark Andrews, the week's biggest bid, from a team now riding two straight wins. They also streamed the Washington Commanders defense for 14.0 points, cheap and effective.\n\n## 🚑 Injury Watch\n- ThugJug: Christian Watson, Drake London (Questionable)\n- Gibby (iCarly): Michael Wilson, Bhayshul Tuten (Questionable)\n- Huncho's Henchmen: Amon-Ra St. Brown, Matthew Stafford (Questionable)\n- Hawk Tua: James Cook III, DJ Moore (Questionable)\n- BearsFan27: Kyler Murray (Questionable), Carnell Tate (Out)\n\n## 🎯 Standings & Playoff Picture\n```\n # Team          Rec     PF  Pwr Odds\n 1 A.B Lucas …   6-2 1286.6    1 100%\n 2 ThugJug       6-2 1233.1  3▼1 >99%\n 3 BiggieJHut…   6-2 1228.7  2▲1 >99%\n 4 Gibby (iCa…   6-2 1144.8    4  99%\n 5 Hawk Tua      5-3 1075.8  6▼1  88%\n 6 JDrizzy27     4-4 1046.6    7  57%\n 7 Huncho’s H…   3-5 1093.4  5▲1  52%\n 8 Big D Fan …   2-6  928.8    8   2%\n 9 Ethical Ba…   1-7  960.1    9   2%\n10 BearsFan27    1-7  877.4   10  <1%\n```\n\nThe top four (Vikings, ThugJug, BiggieJHutter, Gibby) are all 6-2 at 98.9% or better, basically a seeding fight now, not a survival one. The Vikings still lead the #1 seed race at 44.5%, but BiggieJHutter's upset and climb to power rank #2 says that gap is closing.\n\nHawk Tua's two-game slide has them at 88.4% but trending the wrong way. The real fight is JDrizzy27 (56.9%) against Huncho's Henchmen (52.2%) for the last playoff spot, with Huncho's momentum building off that blowout. Big D Fan Club (2.5%), Ethical Ball (1.6%) and BearsFan27 (0.1%) are running out of season.\n\n## 🔮 Next Week\n\nGibby (iCarly), winners of 4 straight, meet A.B Lucas Vikings, who just lost for the first time in weeks. Both are 6-2 and this is power rank #1 vs #4, with the Vikings needing a response and Gibby needing to prove their luck isn't the whole story.\n\nBiggieJHutter, fresh off the upset and on a two-game win streak, face Hawk Tua, who are losing two straight and sliding in power rank. A third straight BiggieJHutter win makes them the league's second-scariest team outright.",
+ "facts_hash": "928bc4d91916e3d8",
+ "message": "# 🏈 Week 8 Recap\nA.B Lucas Vikings scored enough to beat five other teams in the league and still lost, while BiggieJHutter just turned a 12.7-point underdog tag into the league's biggest upset.\n\n## 📊 Scoreboard\n```\nThugJug     164.0 - 102.6 Big D Fa…\nGibby (iCa… 167.5 - 126.6 Ethical …\nJDrizzy27   119.8 - 103.8 BearsFan…\nBiggieJHut… 168.0 - 136.7 A.B Luca…\nHuncho’s H… 146.0 - 99.1  Hawk Tua\n```\n\nGame of the week: BiggieJHutter 167.96, A.B Lucas Vikings 136.70. The Vikings still top the standings, but that scoreline is a real crack in the armor.\n\n## 🎬 The Big Story\nBiggieJHutter went in as 12.7-point underdogs by season average, projected for 151.5 against the Vikings' 164.3. Instead they dropped 167.96, led by Tony Pollard's 28.7, and took the league's biggest upset of the week.\n\nThe Vikings didn't collapse. Their 136.70 is the highest score by anyone who lost all week, a legit bad beat. They just ran into a team playing well above its own number.\n\nIt doesn't touch the Vikings' playoff math (still 100%, still the No. 1 power rank, 48.9% shot at the top seed), but it snaps their run of results and hands BiggieJHutter a second straight win, a bump to No. 2 power rank, and a 24.3% top-seed share of their own. The race for the top seed just got a lot more crowded.\n\n## 🏆 Awards\n- High score: BiggieJHutter, 167.96, backing up that upset with the week's best number.\n- Low score: Hawk Tua, 99.14, run over by Huncho's Henchmen by 46.84.\n- Player of the week: Joe Burrow, 39.48 for Big D Fan Club, who still lost by 61.32. Great stat line, wasted game.\n- Biggest upset: BiggieJHutter over A.B Lucas Vikings, covered above.\n- Bad beat: A.B Lucas Vikings, 136.70 and still went home with a loss.\n- Lucky win: JDrizzy27, 119.8 was the lowest winning score in the league, carried by Drake Maye's 22.5.\n\n## 🤡 Hall of Shame\nEthical Ball benched Tyler Allgeier (36.1) for Omarion Hampton (4.7), leaving 31.4 on the bench. Didn't cost them a game they were already losing badly, but it's the ugliest call of the week by a mile.\n\nBig D Fan Club posted the league's worst lineup efficiency at 68%, leaving 47.4 points unused. JDrizzy27 ran a perfect 100% lineup, the only team to do it this week, and needed every bit of it to win by a hair with the league's lowest winning score.\n\n## 📰 Storylines\n- Huncho's Henchmen's playoff odds jumped about 13 points to 54.5% after a 46.84-point win over Hawk Tua behind Tee Higgins' 37.5. Worth watching whether that's a real step forward or just one good week.\n- Hawk Tua dropped 6 points of odds to 88.7% and is now on a 2-game losing streak heading into the stretch run.\n- The bubble is a coin flip: JDrizzy27 at 53% and Huncho's Henchmen at 54.5% are fighting for the same spot.\n- BearsFan27 has lost 5 straight, sitting at 1-7 with 0.1% playoff odds.\n- Gibby (iCarly) has won 4 straight, sits at 99.2% to make the playoffs, and is the luckiest team in the league at +1.3 wins above expected.\n- Dynasty watch: Malik Nabers is trending up for the Vikings, while Jalen Hurts keeps trending down for ThugJug and Jeremiyah Love is cooling off on BearsFan27's rebuild.\n\n## 🍀 Luck & Schedule\n```\nTeam         Rec Luck         Pst Nxt\nGibby (iCa…  6-2 +1.3    |███   9   8\nHawk Tua     5-3 +1.0    |██    7   3\nThugJug      6-2 +0.4    |█     5   4\nBiggieJHut…  6-2 +0.2    |      8   9\nJDrizzy27    4-4 +0.2    |      1   5\nBig D Fan …  2-6 -0.2    |      2   2\nA.B Lucas …  6-2 -0.3   ░|     10  10\nBearsFan27   1-7 -0.7   ░|      3   1\nHuncho’s H…  3-5 -1.0  ░░|      4   6\nEthical Ba…  1-7 -1.0  ░░|      6   7\n```\n\nGibby (iCarly) is the luckiest team in the league, Ethical Ball the unluckiest, and that unluckiness still hasn't translated into wins. JDrizzy27 already faced the toughest schedule in the league; the Vikings had the easiest. Looking ahead, BearsFan27 draws the toughest road left while the Vikings get the easiest, which is not great news for anyone trying to chase them down.\n\n## 🎯 What They Needed\nBearsFan27 lost by 16.02 with Carnell Tate scoring 0.0. Free agent Chimere Dike (WR, TEN) put up 18.1 that week; swap him in for Tate and BearsFan27 wins by 2.1 instead.\n\n- Big D Fan Club lost by 61.32. Their Kansas City Chiefs defense scored 1.0 and would have needed 11 defensive touchdowns to cover it. A lot to ask of a defense.\n- Hawk Tua lost by 46.84. Zay Flowers scored 0.0 and would have needed 4 touchdowns, 9 catches and 139 total yards. Zero catches, zero chance.\n- Ethical Ball lost by 40.86. Omarion Hampton scored 4.7 and would've needed 4 touchdowns, 9 catches and 127 yards. Ambitious ask for a backup.\n\n## 🔁 Roster Moves\nThe week's biggest swing was the Huncho's Henchmen and ThugJug trade: Huncho's sent Trevor Lawrence to ThugJug and got back Michael Penix Jr. plus a 2027 first-round pick (originally ThugJug's own). Huncho's is a Contender with a quarterback need, so this fills the hole now and banks a future asset too. ThugJug, already strong at quarterback, added a win-now piece and gave up a future pick to get it, and it paid off fast: Lawrence scored 19.4 in his debut.\n\nBiggieJHutter dropped $237 in FAAB, the week's biggest bid, to swap Mark Andrews for Hunter Henry at tight end, already a position of strength for a Contender roster. It's lateral at best, big money spent on a spot that wasn't broken.\n\nHawk Tua's week was messier: they added Tyler Huntley by dropping Rashod Bateman, then dropped Huntley along with McMillan and Cooper days later, all while tight end stayed an unfilled need. A lot of churn, nothing fixed.\n\n## 🚑 Injury Watch\nThugJug is managing Christian Watson and Drake London, both questionable. Gibby (iCarly) has Michael Wilson and Bhayshul Tuten flagged. Huncho's Henchmen are watching Amon-Ra St. Brown and Matthew Stafford. Hawk Tua has James Cook III and DJ Moore questionable, and BearsFan27 has Kyler Murray questionable with Carnell Tate out.\n\n## 🎯 Standings & Playoff Picture\n```\n # Team          Rec     PF  Pwr Odds\n 1 A.B Lucas …   6-2 1286.6    1 100%\n 2 ThugJug       6-2 1233.1  3▼1 >99%\n 3 BiggieJHut…   6-2 1228.7  2▲1 >99%\n 4 Gibby (iCa…   6-2 1144.8    4  99%\n 5 Hawk Tua      5-3 1075.8  6▼1  89%\n 6 JDrizzy27     4-4 1046.6    7  53%\n 7 Huncho’s H…   3-5 1093.4  5▲1  54%\n 8 Big D Fan …   2-6  928.8    8   4%\n 9 Ethical Ba…   1-7  960.1    9   2%\n10 BearsFan27    1-7  877.4   10  <1%\n```\n\nFour teams sit at 6-2, and the Vikings still hold the top power rank and a near-lock 100% playoff share, though their 48.9% top-seed number means that race is wide open with BiggieJHutter (24.3%) and ThugJug (18.0%) both in range. Gibby (iCarly) has turned a 4-game streak into 99.2% odds of its own.\n\nHawk Tua's 88.7% is still solid but headed the wrong way after back-to-back losses. The real fight is at the bottom of the bubble: JDrizzy27 (53.0%) and Huncho's Henchmen (54.5%) are basically splitting a coin for the last spots, while Big D Fan Club (3.5%), Ethical Ball (1.5%) and BearsFan27 (0.1%) are nearly out of math.\n\n## 🔮 Next Week\nGibby (iCarly) (6-2, won 4 straight) meets A.B Lucas Vikings (6-2) in a direct showdown for position atop the standings. A Gibby win keeps the league's longest active winning streak alive at the Vikings' expense.",
  "writer": "claude",
  "model": "sonnet",
- "written_at": "2026-11-03T16:24:50+00:00",
- "posted_at": "2026-11-03T19:50:17+00:00"
+ "written_at": "2026-11-03T23:11:17+00:00",
+ "posted_at": "2026-11-03T23:20:36+00:00"
 }
