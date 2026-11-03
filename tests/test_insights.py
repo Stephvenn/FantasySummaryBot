@@ -354,13 +354,13 @@ def test_last_player_needs_only_keeps_large_losses_with_absurd_stat_lines():
     assert needed_line("DEF", 20, 1.0) == "4 defensive touchdowns" and needed_line("K", 7, 1.0) == "3 field goals" and needed_line("QB", 20, 0) == "2 touchdown passes and 300 passing yards"
 
 
-def test_last_player_needs_mixes_positions_and_leaves_kickers_for_last():
+def test_last_player_needs_picks_three_games_each_with_a_different_position():
     from fantasybot.analysis.statline import last_player_needs
 
-    teams = {str(i): Team(str(i), n, n) for i, n in enumerate("ABCDEF", 1)}
-    k = lambda: PlayerLine(name="Kicker", position="K", points=1.0, starter=True, slot="K")  # noqa: E731
-    wr = lambda: PlayerLine(name="Dud", position="WR", points=1.0, starter=True, slot="WR")  # noqa: E731
-    big = Matchup(week=1, home=Side(team_id="1", score=60.0, lineup=[k(), wr()]), away=Side(team_id="2", score=120.0))
-    next_ = Matchup(week=1, home=Side(team_id="3", score=70.0, lineup=[k(), wr()]), away=Side(team_id="4", score=120.0))
-    out = last_player_needs([big, next_], teams, 1.0)
-    assert [r["last_player"] for r in out] == ["Dud (WR)", "Kicker (K)"]  # the second game can't reuse the receiver, so only then a kicker
+    teams = {str(i): Team(str(i), str(i), str(i)) for i in range(1, 15)}
+    mk = lambda pos, slot=None: PlayerLine(name=f"{pos} guy", position=pos, points=1.0, starter=True, slot=slot or pos)  # noqa: E731
+    lineups = [[mk("K"), mk("WR")], [mk("K"), mk("WR")], [mk("K"), mk("WR"), mk("RB")], [mk("K")], [mk("WR")]]
+    games = [Matchup(week=1, home=Side(team_id=str(2 * i + 1), score=60.0 - i, lineup=lu), away=Side(team_id=str(2 * i + 2), score=130.0)) for i, lu in enumerate(lineups)]
+    out = last_player_needs(games, teams, 1.0)
+    assert [r["last_player"] for r in out] == ["WR guy (WR)", "K guy (K)", "RB guy (RB)"]  # biggest gaps first; the kicker only where the game has nothing else
+    assert len({r["team"] for r in out}) == 3

@@ -43,9 +43,9 @@ def needed_line(position: str, target: float, ppr: float) -> str | None:
     return None
 
 
-def last_player_needs(games: list[Matchup], teams: dict[str, Team], ppr: float, limit: int = 2) -> list[dict]:
+def last_player_needs(games: list[Matchup], teams: dict[str, Team], ppr: float, limit: int = 3) -> list[dict]:
     """Large losses where the stat line needed to cover the gap is absurd, biggest gaps first. Each loser offers its lowest-scoring starter
-    at each position; the victims are mixed so two games don't pick the same position, and a kicker is only picked when nothing else fits."""
+    at each position; up to three games are highlighted, each with a different position, and a kicker is only picked when nothing else fits."""
     options = []
     for m in sorted(games, key=lambda g: -g.margin):
         loser, winner = m.loser_side(), m.winner_side()
@@ -69,7 +69,8 @@ def last_player_needs(games: list[Matchup], teams: dict[str, Team], ppr: float, 
             options.append(sorted(found, key=lambda f: PREFERRED.index(f[0])))
     out, used = [], set()
     for found in options:
-        pos, row = next((f for f in found if f[0] not in used), found[0])
-        used.add(pos)
-        out.append(row)
+        pos, row = next(((p, r) for p, r in found if p not in used), (None, None))
+        if pos:  # a game with only a position that's already been used is skipped, so no two highlights repeat one
+            used.add(pos)
+            out.append(row)
     return out[:limit]
