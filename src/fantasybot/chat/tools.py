@@ -79,7 +79,7 @@ class Tools:
         """Drop cached data (one league, or all) so the next request refetches it."""
         name = pick_league(self.cfg, league).name if league else None
         with self._lock:
-            for key in [k for k in self._cache if name is None or k.split(":")[1] == name]:
+            for key in [k for k in self._cache if name is None or f":{name}:" in f":{k}:"]:
                 del self._cache[key]
 
     def _personal(self, league: str | None, team: str | None = None) -> Personal:
@@ -252,23 +252,24 @@ def scoped_specs(scope: Scope) -> dict[str, tuple[str, dict]]:
     return out
 
 
-def _call(tools: Tools, name: str, args: dict, scope: Scope | None = None) -> tuple[str, bool]:
-    if name not in SPECS or (scope and name not in scope.tools):
+def _call(tools: Tools, name: str, args: dict, scope: Scope | None) -> tuple[str, bool]:
+    if scope is None:  # fail closed: a tool call without a league scope is never answered
+        return "no league is set for this chat", True
+    if name not in SPECS or name not in scope.tools:
         return f"unknown tool {name!r}", True
     args = dict(args or {})
-    if scope:
-        asked = args.pop("league", None)
-        if asked:  # a tool call naming another league is refused, whatever the reason for it
-            try:
-                same = tools.cfg.league(str(asked)).name == scope.league
-            except LookupError:
-                same = False
-            if not same:
-                return f"This chat is limited to {scope.league}. Ask the user to open a chat for the other league.", True
-        if name == "list_leagues":
-            return json.dumps([x for x in tools.list_leagues() if x["league"] == scope.league]), False
-        if "league" in SPECS[name][1]["properties"]:
-            args["league"] = scope.league
+    asked = args.pop("league", None)
+    if asked:  # a tool call naming another league is refused, whatever the reason for it
+        try:
+            same = tools.cfg.league(str(asked)).name == scope.league
+        except LookupError:
+            same = False
+        if not same:
+            return f"This chat is limited to {scope.league}. Ask the user to open a chat for the other league.", True
+    if name == "list_leagues":
+        return json.dumps([x for x in tools.list_leagues() if x["league"] == scope.league]), False
+    if "league" in SPECS[name][1]["properties"]:
+        args["league"] = scope.league
     allowed = set(SPECS[name][1]["properties"])
     fn: Callable = getattr(tools, name)
     try:
@@ -281,7 +282,7 @@ def _call(tools: Tools, name: str, args: dict, scope: Scope | None = None) -> tu
     return (text[:MAX_REPLY] + " …(truncated)" if len(text) > MAX_REPLY else text), False
 
 
-def handle(tools: Tools, msg: dict, scope: Scope | None = None) -> dict | None:
+def handle(tools: Tools, msg: dict, scope: Scope | None) -> dict | None:
     method, mid, params = msg.get("method"), msg.get("id"), msg.get("params") or {}
     if mid is None:
         return None  # a notification (e.g. notifications/initialized)
@@ -289,7 +290,7 @@ def handle(tools: Tools, msg: dict, scope: Scope | None = None) -> dict | None:
         result = {"protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": {"tools": {}},
                   "serverInfo": {"name": "fantasy", "version": "1.0"}}
     elif method == "tools/list":
-        result = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (d, s) in (scoped_specs(scope) if scope else SPECS).items()]}
+        result = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (d, s) in (scoped_specs(scope) if scope else {}).items()]}
     elif method == "tools/call":
         text, failed = _call(tools, params.get("name", ""), params.get("arguments") or {}, scope)
         result = {"content": [{"type": "text", "text": text}], "isError": failed}
@@ -300,7 +301,7 @@ def handle(tools: Tools, msg: dict, scope: Scope | None = None) -> dict | None:
     return {"jsonrpc": "2.0", "id": mid, "result": result}
 
 
-def serve(tools: Tools, scope: Scope | None = None, stdin=sys.stdin, stdout=sys.stdout) -> None:
+def serve(tools: Tools, scope: Scope | None, stdin=sys.stdin, stdout=sys.stdout) -> None:
     for line in stdin:
         if not line.strip():
             continue

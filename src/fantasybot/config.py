@@ -27,6 +27,7 @@ class LeagueConfig:
     my_team: str | None = None  # your team's name: the default side for the trade tool, chat and personal report
     watchlist: list[str] = field(default_factory=list)  # players to track in your personal report
     values: str = "fantasycalc"  # player values for trades, drafts, waivers and the outlook: fantasycalc (market) or model (ours)
+    shared_webhook_ok: bool = True  # load_config turns this off when there are several leagues: they never share a channel
 
     @property
     def env_key(self) -> str:
@@ -56,7 +57,12 @@ class LeagueConfig:
             return self.secret("DISCORD_WEBHOOK_PERSONAL")
         if os.environ.get("FANTASYBOT_TEST") == "1":  # --test: only ever your own server (test, else personal), never a league's webhook
             return os.environ.get("DISCORD_WEBHOOK_TEST") or self.secret("DISCORD_WEBHOOK_PERSONAL")
-        return self.secret("DISCORD_WEBHOOK", shared="DISCORD_WEBHOOK_URL")
+        # Each league posts to its own channel. The shared DISCORD_WEBHOOK_URL is only for a config with a single league; with several, a
+        # league whose own secret is missing gets no webhook (and fails loudly) instead of posting into another league's channel.
+        own = os.environ.get(f"DISCORD_WEBHOOK_{self.env_key}")
+        if own:
+            return own
+        return (os.environ.get("DISCORD_WEBHOOK_URL") or None) if self.shared_webhook_ok else None
 
 
 @dataclass
@@ -109,6 +115,27 @@ class Config:
         return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan") else "")
 
 
+RESERVED_KEYS = {"PERSONAL", "TEST", "URL"}  # DISCORD_WEBHOOK_<KEY> would be your private, test or shared webhook
+
+
+def check_league_identities(leagues: list[LeagueConfig]) -> None:
+    """Leagues must never be mistaken for one another: no reserved or repeated names (they name secrets and history folders)
+    and no league listed twice."""
+    from .history import slug
+
+    seen: dict[str, dict[str, str]] = {"secret name": {}, "history folder": {}, "league": {}}
+    for lg in leagues:
+        key = lg.env_key
+        if not key.strip("_"):
+            raise SystemExit(f"League name {lg.name!r} has no letters or digits, so it can't name a secret or a history folder")
+        if key in RESERVED_KEYS or key.startswith("PERSONAL_"):
+            raise SystemExit(f"League name {lg.name!r} would use the secret DISCORD_WEBHOOK_{key}, which is reserved for your private or test webhook. Rename the league.")
+        for kind, ident in (("secret name", key), ("history folder", slug(lg.name)), ("league", f"{lg.platform}:{lg.sport}:{lg.league_id}")):
+            if ident in seen[kind]:
+                raise SystemExit(f"Leagues {seen[kind][ident]!r} and {lg.name!r} have the same {kind} ({ident}). Each league must be distinct.")
+            seen[kind][ident] = lg.name
+
+
 def load_env_file(path: str | Path) -> None:
     """Secrets for running on your own computer: KEY=value lines in a gitignored .env file.
     Variables already set (e.g. GitHub secrets) win."""
@@ -146,6 +173,9 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         if lg.get("values", "fantasycalc") not in ("fantasycalc", "model"):
             raise SystemExit(f"{lg['name']}: values must be fantasycalc or model, not {lg['values']!r}")
         leagues.append(LeagueConfig(**lg))
+    check_league_identities(leagues)
+    for lg in leagues:
+        lg.shared_webhook_ok = len(leagues) == 1
     history = raw.get("history") or {}
     writers = writer.get("provider") or ["gemini"]
     writers = [writers] if isinstance(writers, str) else list(writers)

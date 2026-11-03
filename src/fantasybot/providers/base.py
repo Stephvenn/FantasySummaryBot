@@ -55,7 +55,7 @@ class Provider(Protocol):
 
 
 # Bump when the shape or logic behind cached data changes, so stale entries are refetched.
-CACHE_VERSION = 3  # 3: a failed transactions fetch used to be cached as "no moves"
+CACHE_VERSION = 4  # 4: the key includes the sport; 3: a failed transactions fetch used to be cached as "no moves"
 
 
 class PartialResult(Exception):
@@ -82,7 +82,7 @@ class CachingMixin:
         info = self.info()
         if week >= info.current_week:  # current/future weeks are still changing
             return fetch()
-        key = f"v{CACHE_VERSION}-{self.platform}-{self.league_id}-{info.season}-{kind}-w{week}"
+        key = f"v{CACHE_VERSION}-{self.platform}-{getattr(self, 'sport', '') or ''}-{self.league_id}-{info.season}-{kind}-w{week}"
         raw = self.cache.get_or_fetch(key, lambda: encode(fetch()) if encode else fetch(), service=self.platform)
         return decode(raw) if decode else raw
 

@@ -23,7 +23,7 @@ All numbers are computed in code. The AI only turns them into prose, and tables 
    - ESPN: `leagueId=<ID>` in the league URL.
 4. **ESPN private leagues only:** on fantasy.espn.com, open your browser's dev tools, go to Application → Cookies, and copy the `espn_s2` and `SWID` values.
 5. **Add GitHub secrets:** in the repo, go to Settings → Secrets and variables → Actions → New repository secret. Writing and posting are separate workflows and each only sees the secrets it needs (see [Schedule](#schedule)):
-   - `DISCORD_WEBHOOK_URL`, or one `DISCORD_WEBHOOK_<LEAGUE_NAME>` per league (see below): used only by the post workflow
+   - one `DISCORD_WEBHOOK_<LEAGUE_NAME>` per league (see below), or `DISCORD_WEBHOOK_URL` when you have a single league: used only by the post workflow
    - `CLAUDE_CODE_OAUTH_TOKEN` and/or `GEMINI_API_KEY`: used only by the write workflow
    - `ESPN_S2` and `ESPN_SWID` (ESPN private leagues only): used by both
 6. **Edit [config.yaml](config.yaml):** set `platform`, `league_id` and `sport`, and optionally add `context` (inside jokes, rivalries) and `reminders`.
@@ -33,8 +33,8 @@ All numbers are computed in code. The AI only turns them into prose, and tables 
 
 You can add as many leagues as you like, and mix ESPN and Sleeper. Add one entry per league under `leagues:` in `config.yaml`. Every scheduled run then posts for each league whose `reports:` list includes that report.
 
-- **One channel for everything:** do nothing extra. All leagues post to `DISCORD_WEBHOOK_URL`.
-- **A separate channel or server per league:** create a webhook in each channel, then add a secret named `DISCORD_WEBHOOK_<LEAGUE_NAME>`. The league name is uppercased, with spaces and dashes turned into underscores, so `7G Dynasty League` becomes `DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE`. Then add a matching line to the workflow's `Run` step. GitHub only gives a workflow the secrets it names explicitly.
+- **Leagues are kept strictly separate.** With more than one league, each needs its own channel and its own `DISCORD_WEBHOOK_<LEAGUE_NAME>` secret. `DISCORD_WEBHOOK_URL` is only used when there is a single league, so a missing secret fails loudly instead of posting into another league's channel. League names can't be `Personal`, `Test` or `URL`, or start with `Personal`, and no two can share a secret name, history folder or league id. A league's saved history is tied to its platform and league id, so renaming a league onto a different one is refused.
+- **Setting up a channel per league:** create a webhook in each channel, then add a secret named `DISCORD_WEBHOOK_<LEAGUE_NAME>`. The league name is uppercased, with spaces and dashes turned into underscores, so `7G Dynasty League` becomes `DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE`. Then add a matching line to the workflow's `Run` step. GitHub only gives a workflow the secrets it names explicitly.
 - **ESPN leagues under different ESPN accounts:** use `ESPN_S2_<LEAGUE_NAME>` and `ESPN_SWID_<LEAGUE_NAME>` the same way.
 
 ## Schedule

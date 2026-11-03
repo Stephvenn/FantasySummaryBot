@@ -80,7 +80,6 @@ jobs:
         # Secrets are exposed to this step only. No AI tokens here: this job never writes.
         env:
           PYTHONPATH: src
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           # One webhook per league (each in its own Discord server). The suffix is the

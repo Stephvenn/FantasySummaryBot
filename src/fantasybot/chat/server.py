@@ -34,6 +34,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from ..config import Config, load_config
+from ..history import slug
 from ..net import budget, redact
 from ..writer.claude_code import _env
 from .tools import SYNCED_HISTORY, Scope, Tools, handle
@@ -328,7 +329,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        workdir = ROOT / ".cache" / "chat"  # Claude Code keeps chat sessions per folder; this one is empty
+        workdir = ROOT / ".cache" / "chat" / slug(lg.name)  # Claude Code keeps chat sessions (and any memory) per folder: one empty folder per league
         workdir.mkdir(parents=True, exist_ok=True)
         errors = tempfile.TemporaryFile("w+")  # a file, not a pipe, so a chatty stderr can't stall Claude
         proc = subprocess.Popen(

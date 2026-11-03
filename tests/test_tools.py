@@ -115,14 +115,17 @@ def test_env_file(tmp_path, monkeypatch):
     assert os.environ["GEMINI_API_KEY"] == "already-set" and "lower" not in os.environ
 
 
+SCOPE = tools.Scope("Test League", "nfl")
+
+
 def _rpc(t, method, mid=1, **params):
-    return tools.handle(t, {"jsonrpc": "2.0", "id": mid, "method": method, "params": params})
+    return tools.handle(t, {"jsonrpc": "2.0", "id": mid, "method": method, "params": params}, SCOPE)
 
 
 def test_tool_server_protocol(cfg):
     t = tools.Tools(cfg)
     assert _rpc(t, "initialize", protocolVersion="2025-06-18")["result"]["capabilities"] == {"tools": {}}
-    assert tools.handle(t, {"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    assert tools.handle(t, {"jsonrpc": "2.0", "method": "notifications/initialized"}, SCOPE) is None
     names = {x["name"] for x in _rpc(t, "tools/list")["result"]["tools"]}
     assert {"evaluate_trade", "find_trades", "draft_plan", "league_report", "past_posts"} <= names
     assert "error" in _rpc(t, "resources/list")
@@ -138,9 +141,9 @@ def test_tool_server_protocol(cfg):
 
 def test_tool_server_reports_and_posts(cfg):
     t = tools.Tools(cfg)
-    report = json.loads(tools._call(t, "league_report", {"report": "recap", "week": 3})[0])
+    report = json.loads(tools._call(t, "league_report", {"report": "recap", "week": 3}, SCOPE)[0])
     assert report["report"] == "recap" and report["standings"]
-    assert "No saved posts" in tools._call(t, "past_posts", {})[0]
+    assert "No saved posts" in tools._call(t, "past_posts", {}, SCOPE)[0]
 
 
 def test_tool_server_keeps_stdout_clean(cfg, capsys):
@@ -148,7 +151,7 @@ def test_tool_server_keeps_stdout_clean(cfg, capsys):
 
     out = io.StringIO()
     lines = [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"}), "not json", ""]
-    tools.serve(tools.Tools(cfg), stdin=iter(line + "\n" for line in lines), stdout=out)
+    tools.serve(tools.Tools(cfg), SCOPE, stdin=iter(line + "\n" for line in lines), stdout=out)
     assert [json.loads(x) for x in out.getvalue().splitlines()] == [{"jsonrpc": "2.0", "id": 1, "result": {}}]
 
 
@@ -299,3 +302,48 @@ def test_a_conversation_stays_in_its_league(tmp_path):
     assert log.league_of("a") is None
     log.record("a", "Football League")
     assert server.ChatSessions(tmp_path / "s.json").league_of("a") == "Football League"  # survives a restart
+
+
+def test_tools_fail_closed_without_a_league(cfg):
+    t = tools.Tools(cfg)
+    text, failed = tools._call(t, "past_posts", {}, None)
+    assert failed and "no league" in text
+    listed = tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, None)["result"]["tools"]
+    assert listed == []
+
+
+def test_unscoped_tool_server_needs_a_league(monkeypatch):
+    with pytest.raises(SystemExit):
+        tools.main([])  # --league is required
+
+
+def test_forget_matches_the_whole_league_name(two):
+    t = tools.Tools(two)
+    for key in ("league:Football League", "personal:Football League:Team 2", "league:Hoops League", "league:Football League 2"):
+        t._cache[key] = (0, object())
+    t.forget("Football League")
+    assert set(t._cache) == {"league:Hoops League", "league:Football League 2"}
+
+
+def test_scope_token_ends_with_the_message(two):
+    import io
+
+    class Fake(server.ChatHandler):
+        port, token = 8765, "launch"
+
+        def __init__(self, auth):
+            raw = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode()
+            self.headers = {"Host": "127.0.0.1:8765", "Authorization": auth, "Content-Length": str(len(raw))}
+            self.rfile, self.path, self.sent = io.BytesIO(raw), "/mcp", None
+
+        def _send(self, status, body, ctype):
+            self.sent = (status, body)
+
+    Fake.tools, Fake.scopes = tools.Tools(two), {"tok": tools.Scope("Hoops League", "nba")}
+    ok = Fake("Bearer tok"); ok.do_POST()
+    assert ok.sent[0] == 200 and {x["name"] for x in json.loads(ok.sent[1])["result"]["tools"]} == {"list_leagues", "league_report", "past_posts"}
+    Fake.scopes.pop("tok")  # what happens when the message ends
+    gone = Fake("Bearer tok"); gone.do_POST()
+    assert gone.sent[0] == 401
+    launch = Fake("Bearer launch"); launch.do_POST()
+    assert launch.sent[0] == 401  # the page token never reaches the tools

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
 from .delivery.discord import DiscordError, post_to_discord, validate_webhook
-from .history import HistoryStore, facts_hash, label_for, now
+from .history import HistoryStore, facts_hash, label_for, now, slug
 from .net import budget
 from .report import build_facts
 from .season import past_weeks, resolve_week
@@ -39,11 +39,13 @@ def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
     if not url and args.test:
         raise DiscordError("no test webhook: add DISCORD_WEBHOOK_TEST=... (or DISCORD_WEBHOOK_PERSONAL=...) to your .env, a webhook in your own server")
     if not url:
-        raise DiscordError(f"no webhook: set DISCORD_WEBHOOK_{lg.env_key} or DISCORD_WEBHOOK_URL")
+        raise DiscordError(f"no webhook for {lg.name}: set DISCORD_WEBHOOK_{lg.env_key}" + (" or DISCORD_WEBHOOK_URL" if lg.shared_webhook_ok else
+                           " (each league needs its own webhook; the shared DISCORD_WEBHOOK_URL is only used when there is a single league)"))
     validate_webhook(url)
 
 
 def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStore, provider=None, week: int | None = None) -> None:
+    store.bind(lg)  # this history folder must belong to this very league
     provider = provider or make_provider(lg)
     week = resolve_week(provider, report, week or args.week)
     season, label = provider.info().season, label_for(report, week)
@@ -86,7 +88,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         context = store.context(lg.name, season, report, week, cfg.previous_posts, facts)
         message, used = write_message(cfg, lg, report, {**facts, "history": context} if context else facts, writers)
         record = {
-            "league": lg.name, "season": season, "report": report, "week": week, "label": label,
+            "league": lg.name, "league_id": str(lg.league_id), "platform": lg.platform, "season": season, "report": report, "week": week, "label": label,
             "facts": facts, "facts_hash": digest, "message": message, "writer": used,
             "model": cfg.model_for(used) if used in WRITERS else None, "written_at": now(),
             "posted_at": (record or {}).get("posted_at"),
@@ -94,7 +96,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         store.save(record)
 
     if args.out_dir:
-        path = Path(args.out_dir) / lg.name / f"{label}.md"
+        path = Path(args.out_dir) / slug(lg.name) / f"{label}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(message)
         print(f"[{lg.name}] wrote {path}")

@@ -20,11 +20,6 @@ on:
 permissions:
   contents: read
 
-# Write access is only so the final step can save to the `history` branch. The token is
-# never stored on disk (persist-credentials: false) and only that step receives it.
-permissions:
-  contents: write
-
 jobs:
   review:
     # Only after a scheduled write that succeeded (a manually started write sends its own copy with "Run workflow" here).

@@ -418,6 +418,7 @@ async function loadLeague(name) {
     const res = await fetch("/api/league?name=" + encodeURIComponent(name), { headers: { "X-Chat-Token": TOKEN } });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+    if (name !== state.league) return;  // the chat moved to another league while this loaded: never show these rosters there
     tb.data = data; tb.give.clear(); tb.get.clear();
     const names = data.teams.map((t) => t.name);
     const fill = (sel, pick) => { sel.innerHTML = names.map((n) => `<option>${esc(n)}</option>`).join(""); sel.value = pick; };

@@ -14,11 +14,11 @@ def test_short_message_single_chunk():
 
 def test_backfill_writes_draft_and_every_past_week(cli_main, tmp_path):
     cli_main("--backfill", "--no-llm", "--out-dir", "out")
-    out = tmp_path / "out" / "Test League"
+    out = tmp_path / "out" / "test-league"
     assert sorted(p.name for p in out.iterdir()) == ["draft.md", "week01-recap.md", "week02-recap.md", "week03-recap.md"]
     assert "1-0" in (out / "week01-recap.md").read_text()
 
 
 def test_backfill_week_range(cli_main, tmp_path):
     cli_main("--backfill", "--from-week", "2", "--to-week", "2", "--no-llm", "--out-dir", "out")
-    assert sorted(p.name for p in (tmp_path / "out" / "Test League").iterdir()) == ["week02-recap.md"]
+    assert sorted(p.name for p in (tmp_path / "out" / "test-league").iterdir()) == ["week02-recap.md"]

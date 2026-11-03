@@ -57,6 +57,22 @@ class HistoryStore:
     def __init__(self, root: str | Path = "history"):
         self.root = Path(root)
 
+    def bind(self, lg) -> None:
+        """Tie this league's history folder to the league itself (platform, sport and id), not just its name. If the same name is later
+        pointed at a different league, the old posts must not become the new league's history, so this refuses instead."""
+        folder = self.root / slug(lg.name)
+        marker = folder / "league.json"
+        identity = {"platform": lg.platform, "sport": lg.sport, "league_id": str(lg.league_id)}
+        try:
+            saved = json.loads(marker.read_text())
+        except (OSError, ValueError):
+            saved = None
+        if saved is None:
+            write_json_atomic(marker, identity, indent=1)
+        elif saved != identity:
+            raise RuntimeError(f"The saved history for {lg.name!r} belongs to a different league ({saved['platform']} {saved['league_id']}). "
+                               "Use a new league name, or delete that history folder on purpose.")
+
     def _dir(self, league: str, season: int) -> Path:
         return self.root / slug(league) / str(season)
 

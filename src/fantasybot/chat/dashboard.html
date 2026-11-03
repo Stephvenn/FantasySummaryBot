@@ -361,15 +361,19 @@ for (const id of ["source", "horizon"]) $("#" + id).onclick = (e) => { if (e.tar
 $("#refresh").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "Refreshing…"; await api("refresh").catch(() => {}); S.data[S.league] = { rosters: {} }; await render(); b.disabled = false; b.textContent = "Refresh"; };
 
 // ---- pages ----
+let renderRun = 0;
 async function render() {
+  const run = ++renderRun;  // a slow page for a league you have since left must never be drawn under the new one
   header();
   const main = $("#main"); main.innerHTML = ""; main.append(loading());
   try {
     await need("summary", () => api("summary"));
+    if (run !== renderRun) return;
     header();
     const page = await PAGES[S.tab]();
+    if (run !== renderRun) return;
     main.innerHTML = ""; main.append(...[].concat(page));
-  } catch (e) { main.innerHTML = ""; main.append(panel("Couldn't load", errorBox(e))); }
+  } catch (e) { if (run !== renderRun) return; main.innerHTML = ""; main.append(panel("Couldn't load", errorBox(e))); }
 }
 
 function playerCols(extra = []) {
