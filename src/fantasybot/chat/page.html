@@ -176,6 +176,9 @@
     #log { padding: 56px 16px 8px; }
     form { padding: 8px 12px 12px; }
   }
+  .league-pick { padding: 0 12px 8px; }
+  .league-pick label { display: block; font-size: 12px; color: var(--ink-2); margin: 0 4px 4px; }
+  .league-pick select { width: 100%; min-height: var(--ctl); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 10px; font: inherit; }
 </style>
 </head>
 <body>
@@ -183,6 +186,7 @@
 <div id="scrim"></div>
 <aside id="side" aria-label="Chats">
   <header><h1>Chat</h1><a href="/" target="_top">Dashboard<svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg></a></header>
+  <div class="league-pick"><label for="league">League</label><select id="league" aria-label="League for this chat"></select></div>
   <button class="side-btn" id="new" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>New chat</button>
   <button class="side-btn" id="tb-open" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5"/></svg>Trade builder</button>
   <div id="chats"></div>
@@ -219,10 +223,15 @@ const LEAGUES = __LEAGUES__;
 const STORE = "fantasy-chat-v1";
 const $ = (id) => document.getElementById(id);
 
-let state = { chats: [], current: null };
+let state = { chats: [], current: null, league: null };
 try { state = JSON.parse(localStorage.getItem(STORE)) || state; } catch (e) {}
+// Every chat belongs to one league. Chats saved before that (no league) can't say which one they were about, so they are kept but not shown.
+if (!LEAGUES.some((l) => l.name === state.league)) state.league = LEAGUES[0]?.name || null;
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
-const chat = () => state.chats.find((c) => c.id === state.current);
+const curLeague = () => LEAGUES.find((l) => l.name === state.league) || LEAGUES[0];
+const isFootball = (l) => (l?.sport || "").toLowerCase() === "nfl";
+const mine = () => state.chats.filter((c) => c.league === state.league);
+const chat = () => mine().find((c) => c.id === state.current);
 let busy = false;
 
 // ---- markdown (escaped first, so model output can never inject HTML) ----
@@ -268,21 +277,25 @@ function markdown(src) {
 
 // ---- rendering ----
 function suggestions() {
-  const mine = LEAGUES.find((l) => l.team);
-  const espn = LEAGUES.find((l) => /espn/i.test(l.name));
+  const l = curLeague(), t = l?.team;
+  if (!isFootball(l)) return [
+    t ? `How is ${t} doing this season?` : "How is my team doing?",
+    "Who is most likely to make the playoffs?",
+    "What did the bot say about last week?",
+  ];
   return [
-    mine ? `Find trades for ${mine.team} in ${mine.name}` : "Find trades for my team",
-    espn ? `Who is most likely to make the playoffs in ${espn.name}?` : "Who is most likely to make the playoffs?",
+    t ? `Find trades for ${t}` : "Find trades for my team",
+    "Who is most likely to make the playoffs?",
     "Is this fair: I give Jahmyr Gibbs, I get Puka Nacua and a 2027 1st?",
     "Plan my draft: 12 teams, I pick 5th, half PPR, 15 rounds",
-    mine ? `How does ${mine.team} stack up long term?` : "Rank every team's future",
+    t ? `How does ${t} stack up long term?` : "Rank every team's future",
   ];
 }
 
 function render() {
   const c = chat();
   $("chats").innerHTML = "";
-  for (const x of [...state.chats].reverse()) {
+  for (const x of [...mine()].reverse()) {
     const row = document.createElement("div");
     row.className = "chat-item" + (x.id === state.current ? " active" : "");
     const open = document.createElement("button");
@@ -299,7 +312,7 @@ function render() {
   const msgs = $("msgs");
   msgs.innerHTML = "";
   if (!c || !c.messages.length) {
-    msgs.innerHTML = `<div id="empty"><h1>What's on your mind?</h1><p>Trades, rosters, standings, playoff odds, past recaps or your draft. Ask about ${LEAGUES.map((l) => esc(l.name)).join(" or ")}.</p><div id="chips"></div></div>`;
+    msgs.innerHTML = `<div id="empty"><h1>What's on your mind?</h1><p>${isFootball(curLeague()) ? "Trades, rosters, standings, playoff odds, past recaps or your draft." : "Standings, playoff odds, matchups and past recaps."} This chat only knows ${esc(curLeague()?.name || "your league")}.</p><div id="chips"></div></div>`;
     for (const s of suggestions()) {
       const b = document.createElement("button");
       b.className = "sugg"; b.type = "button"; b.innerHTML = '<span></span><svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg>'; b.firstChild.textContent = s;
@@ -329,7 +342,7 @@ async function send(text) {
   if (busy || !text.trim()) return;
   let c = chat();
   if (!c) {
-    c = { id: crypto.randomUUID(), session: null, title: text.slice(0, 48), messages: [] };
+    c = { id: crypto.randomUUID(), session: null, league: state.league, title: text.slice(0, 48), messages: [] };
     state.chats.push(c); state.current = c.id;
   }
   c.messages.push({ role: "user", text });
@@ -349,9 +362,9 @@ async function send(text) {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Chat-Token": TOKEN },
-      body: JSON.stringify({ message: text, session: c.session }),
+      body: JSON.stringify({ message: text, session: c.session, league: c.league }),
     });
-    if (!res.ok) throw new Error(res.status === 403 ? "The chat server restarted; reload this page." : `Server error ${res.status}`);
+    if (!res.ok) throw new Error(res.status === 403 ? "The chat server restarted; reload this page." : res.status === 409 ? "This conversation can't be continued (it belongs to a different league or the server lost track of it). Start a new chat." : `Server error ${res.status}`);
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = "";
     for (;;) {
@@ -383,6 +396,12 @@ $("form").onsubmit = (e) => { e.preventDefault(); const t = $("input").value; $(
 $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
 $("input").addEventListener("input", grow);
 function closeSide() { $("side").classList.remove("open"); $("scrim").classList.remove("on"); $("menu").setAttribute("aria-expanded", "false"); }
+function drawLeagues() {
+  $("league").innerHTML = LEAGUES.map((l) => `<option${l.name === state.league ? " selected" : ""}>${esc(l.name)}</option>`).join("");
+  $("tb-open").hidden = !isFootball(curLeague());  // the trade builder uses football values
+  $("input").placeholder = "Ask about " + (curLeague()?.name || "your league") + "…";
+}
+$("league").onchange = () => { if (busy) { drawLeagues(); return; } state.league = $("league").value; state.current = null; tb.data = null; save(); drawLeagues(); render(); closeSide(); };
 $("new").onclick = () => { if (busy) return; state.current = null; save(); render(); closeSide(); $("input").focus(); };
 $("menu").onclick = () => { const o = $("side").classList.toggle("open"); $("scrim").classList.toggle("on", o); $("menu").setAttribute("aria-expanded", String(o)); };
 $("scrim").onclick = closeSide;
@@ -434,13 +453,12 @@ function drawSides() {
   drawSide("tb-get", $("tb-them").value, tb.get, $("tb-get-q").value);
   drawTotals();
 }
-$("tb-league").innerHTML = LEAGUES.map((l) => `<option>${esc(l.name)}</option>`).join("");
-$("tb-league").onchange = () => loadLeague($("tb-league").value);
+$("tb-league").hidden = true;  // the trade builder follows the league this chat is about
 $("tb-me").onchange = () => { tb.give.clear(); drawSides(); };
 $("tb-them").onchange = () => { tb.get.clear(); drawSides(); };
 $("tb-give-q").oninput = drawSides;
 $("tb-get-q").oninput = drawSides;
-$("tb-open").onclick = () => { $("tb").showModal(); closeSide(); if (!tb.data) loadLeague($("tb-league").value); };
+$("tb-open").onclick = () => { $("tb").showModal(); closeSide(); if (!tb.data) loadLeague(state.league); };
 $("tb-close").onclick = () => $("tb").close();
 $("tb-go").onclick = () => {
   const list = (s) => [...s].join(", ") || "nothing";
@@ -448,6 +466,12 @@ $("tb-go").onclick = () => {
               `${$("tb-me").value} gives ${list(tb.give)}; ${$("tb-me").value} gets ${list(tb.get)}.`;
   $("tb").close(); send(msg);
 };
+// Opened from the dashboard with a league: use that league's chats.
+try {
+  const want = new URLSearchParams(location.search).get("league");
+  if (want && LEAGUES.some((l) => l.name === want)) { state.league = want; state.current = null; }
+} catch (e) {}
+drawLeagues();
 render();
 $("input").focus();
 // A question handed over from the dashboard ("Ask Claude about it"): start a fresh chat with it ready to send.

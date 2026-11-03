@@ -154,10 +154,11 @@ def test_tool_server_keeps_stdout_clean(cfg, capsys):
 
 def test_chat_runs_claude_locked_down(cfg):
     cfg.prompt_dir = str(server.ROOT / "prompts")
-    cmd = server.claude_command(cfg, "s1", False, 8765, "tok")
+    lg = cfg.leagues[0]
+    cmd = server.claude_command(cfg, lg, False, "s1", False, 8765, "tok")
     assert cmd[cmd.index("--tools") + 1] == ""
     assert "--strict-mcp-config" in cmd and cmd[cmd.index("--allowedTools") + 1] == "mcp__fantasy"
-    assert cmd[cmd.index("--session-id") + 1] == "s1" and "--resume" in server.claude_command(cfg, "s1", True, 8765, "tok")
+    assert cmd[cmd.index("--session-id") + 1] == "s1" and "--resume" in server.claude_command(cfg, lg, False, "s1", True, 8765, "tok")
     mcp = json.loads(cmd[cmd.index("--mcp-config") + 1])["mcpServers"]
     assert list(mcp) == ["fantasy"] and mcp["fantasy"]["url"] == "http://127.0.0.1:8765/mcp"
     assert mcp["fantasy"]["headers"] == {"Authorization": "Bearer tok"}
@@ -244,3 +245,57 @@ def test_dashboard_routes_are_locked_down(cfg):
     elsewhere = Fake("/", host="evil.example:8765")
     elsewhere.do_GET()
     assert elsewhere.sent[0] == 404
+
+
+TWO = ("leagues:\n  - name: Football League\n    platform: sleeper\n    league_id: '111'\n    sport: nfl\n    my_team: Team 2\n    dynasty: true\n"
+       "  - name: Hoops League\n    platform: espn\n    league_id: '222'\n    sport: nba\n    my_team: Hoopers\n")
+
+
+@pytest.fixture
+def two(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "config.yaml").write_text(TWO)
+    (tmp_path / "prompts").mkdir()
+    for name in ("chat.md", "trade.md", "draft_plan.md"):
+        (tmp_path / "prompts" / name).write_text(f"# {name}\n")
+    cfg = load_config("config.yaml")
+    cfg.prompt_dir = str(tmp_path / "prompts")
+    return cfg
+
+
+def test_a_chat_can_only_see_and_use_its_own_league(two):
+    t = tools.Tools(two)
+    scope = tools.Scope("Football League", "nfl")
+    listed = {x["name"]: x["inputSchema"] for x in tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, scope)["result"]["tools"]}
+    assert "evaluate_trade" in listed and all("league" not in sch["properties"] for sch in listed.values())  # nothing to choose: it is fixed
+    # Asking for the other league by name is refused, in any spelling, and the answer says nothing about it.
+    for other in ("Hoops League", "hoops", "HOOPS LEAGUE"):
+        text, failed = tools._call(t, "league_overview", {"league": other}, scope)
+        assert failed and "limited to Football League" in text and "Hoopers" not in text
+    # The league list shows this league only.
+    assert [x["league"] for x in json.loads(tools._call(t, "list_leagues", {}, scope)[0])] == ["Football League"]
+
+
+def test_a_basketball_chat_gets_only_the_tools_that_apply(two):
+    t = tools.Tools(two)
+    scope = tools.Scope("Hoops League", "nba")
+    names = {x["name"] for x in tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, scope)["result"]["tools"]}
+    assert names == {"list_leagues", "league_report", "past_posts"}
+    text, failed = tools._call(t, "evaluate_trade", {"partner": "x"}, scope)
+    assert failed and "unknown tool" in text
+    assert [x["league"] for x in json.loads(tools._call(t, "list_leagues", {}, scope)[0])] == ["Hoops League"]
+
+
+def test_each_chat_prompt_names_only_its_own_league(two):
+    football, hoops = two.leagues
+    fb, hp = server.system_prompt(two, football, True), server.system_prompt(two, hoops, False)
+    assert "Football League" in fb and "Hoops League" not in fb and "Hoopers" not in fb
+    assert "Hoops League" in hp and "Football League" not in hp and "Team 2" not in hp
+    assert "trade.md" in fb and "trade.md" not in hp  # the football guides are not in a basketball chat
+
+
+def test_a_conversation_stays_in_its_league(tmp_path):
+    log = server.ChatSessions(tmp_path / "s.json")
+    assert log.league_of("a") is None
+    log.record("a", "Football League")
+    assert server.ChatSessions(tmp_path / "s.json").league_of("a") == "Football League"  # survives a restart

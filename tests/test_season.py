@@ -154,6 +154,7 @@ def test_chat_server_hosts_tools_over_http(cfg):
             self.sent = (status, body)
 
     Fake.tools = tools.Tools(cfg)
+    Fake.scopes = {"secret": tools.Scope("Test League", "nfl")}  # a message's tool access: its own league only
     h = Fake({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_leagues", "arguments": {}}})
     h.do_POST()
     assert h.sent[0] == 200 and "Test League" in json.loads(h.sent[1])["result"]["content"][0]["text"]

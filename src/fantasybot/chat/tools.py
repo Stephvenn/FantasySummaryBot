@@ -16,6 +16,7 @@ import os
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from typing import Any, Callable
 
 from ..config import Config, load_config
@@ -221,13 +222,57 @@ SPECS: dict[str, tuple[str, dict]] = {
 }
 
 
-def _call(tools: Tools, name: str, args: dict) -> tuple[str, bool]:
-    if name not in SPECS:
+# What a chat can use depends on the league's sport. The football tools run on NFL data (FantasyCalc, nflverse); basketball has no
+# equivalent for those, so a basketball chat gets only what works for it.
+SPORT_TOOLS: dict[str, frozenset[str]] = {
+    "nfl": frozenset(SPECS),
+    "other": frozenset({"list_leagues", "league_report", "past_posts"}),
+}
+
+
+@dataclass(frozen=True)
+class Scope:
+    """One chat's league. The server sets it from the chat itself, never from anything Claude says."""
+    league: str
+    sport: str
+
+    @property
+    def tools(self) -> frozenset[str]:
+        return SPORT_TOOLS.get((self.sport or "").lower(), SPORT_TOOLS["other"])
+
+
+def scoped_specs(scope: Scope) -> dict[str, tuple[str, dict]]:
+    """The tools this chat may see: only its sport's, and with no `league` argument to choose (it is fixed)."""
+    out = {}
+    for name, (desc, schema) in SPECS.items():
+        if name not in scope.tools:
+            continue
+        props = {k: v for k, v in schema["properties"].items() if k != "league"}
+        out[name] = (desc, {**schema, "properties": props, "required": [r for r in schema["required"] if r != "league"]})
+    return out
+
+
+def _call(tools: Tools, name: str, args: dict, scope: Scope | None = None) -> tuple[str, bool]:
+    if name not in SPECS or (scope and name not in scope.tools):
         return f"unknown tool {name!r}", True
+    args = dict(args or {})
+    if scope:
+        asked = args.pop("league", None)
+        if asked:  # a tool call naming another league is refused, whatever the reason for it
+            try:
+                same = tools.cfg.league(str(asked)).name == scope.league
+            except LookupError:
+                same = False
+            if not same:
+                return f"This chat is limited to {scope.league}. Ask the user to open a chat for the other league.", True
+        if name == "list_leagues":
+            return json.dumps([x for x in tools.list_leagues() if x["league"] == scope.league]), False
+        if "league" in SPECS[name][1]["properties"]:
+            args["league"] = scope.league
     allowed = set(SPECS[name][1]["properties"])
     fn: Callable = getattr(tools, name)
     try:
-        out = fn(**{k: v for k, v in (args or {}).items() if k in allowed and v is not None})
+        out = fn(**{k: v for k, v in args.items() if k in allowed and v is not None})
     except (LookupError, ValueError, TypeError) as e:
         return redact(str(e)), True
     except Exception as e:  # a failing tool shouldn't end the chat
@@ -236,7 +281,7 @@ def _call(tools: Tools, name: str, args: dict) -> tuple[str, bool]:
     return (text[:MAX_REPLY] + " …(truncated)" if len(text) > MAX_REPLY else text), False
 
 
-def handle(tools: Tools, msg: dict) -> dict | None:
+def handle(tools: Tools, msg: dict, scope: Scope | None = None) -> dict | None:
     method, mid, params = msg.get("method"), msg.get("id"), msg.get("params") or {}
     if mid is None:
         return None  # a notification (e.g. notifications/initialized)
@@ -244,9 +289,9 @@ def handle(tools: Tools, msg: dict) -> dict | None:
         result = {"protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": {"tools": {}},
                   "serverInfo": {"name": "fantasy", "version": "1.0"}}
     elif method == "tools/list":
-        result = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (d, s) in SPECS.items()]}
+        result = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (d, s) in (scoped_specs(scope) if scope else SPECS).items()]}
     elif method == "tools/call":
-        text, failed = _call(tools, params.get("name", ""), params.get("arguments") or {})
+        text, failed = _call(tools, params.get("name", ""), params.get("arguments") or {}, scope)
         result = {"content": [{"type": "text", "text": text}], "isError": failed}
     elif method == "ping":
         result = {}
@@ -255,7 +300,7 @@ def handle(tools: Tools, msg: dict) -> dict | None:
     return {"jsonrpc": "2.0", "id": mid, "result": result}
 
 
-def serve(tools: Tools, stdin=sys.stdin, stdout=sys.stdout) -> None:
+def serve(tools: Tools, scope: Scope | None = None, stdin=sys.stdin, stdout=sys.stdout) -> None:
     for line in stdin:
         if not line.strip():
             continue
@@ -264,7 +309,7 @@ def serve(tools: Tools, stdin=sys.stdin, stdout=sys.stdout) -> None:
         except ValueError:
             continue
         with contextlib.redirect_stdout(sys.stderr):  # stray prints must not corrupt the protocol
-            reply = handle(tools, msg)
+            reply = handle(tools, msg, scope)
         if reply is not None:
             stdout.write(json.dumps(reply) + "\n")
             stdout.flush()
@@ -273,11 +318,13 @@ def serve(tools: Tools, stdin=sys.stdin, stdout=sys.stdout) -> None:
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="fantasybot.chat.tools")
     p.add_argument("--root", default=".", help="the repo folder (config.yaml, .cache, history)")
+    p.add_argument("--league", required=True, help="the one league this tool server may reach; leagues are never mixed")
     args = p.parse_args(argv)
     os.chdir(args.root)
     cfg = load_config("config.yaml")
     budget.configure(cfg.limits)
-    serve(Tools(cfg))
+    lg = cfg.league(args.league)
+    serve(Tools(cfg), Scope(lg.name, lg.sport))
 
 
 if __name__ == "__main__":

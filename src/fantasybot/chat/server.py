@@ -36,7 +36,7 @@ from urllib.parse import parse_qs
 from ..config import Config, load_config
 from ..net import budget, redact
 from ..writer.claude_code import _env
-from .tools import SYNCED_HISTORY, Tools, handle
+from .tools import SYNCED_HISTORY, Scope, Tools, handle
 
 ROOT = Path(__file__).resolve().parents[3]  # the repo folder
 PAGE = Path(__file__).with_name("page.html")
@@ -66,29 +66,58 @@ TOOL_STATUS = {
 GIT_TIMEOUT = 60
 
 
-def system_prompt(cfg: Config) -> str:
-    """prompts/chat.md, plus the trade and draft advice guides and the user's leagues."""
+def system_prompt(cfg: Config, lg, dynasty: bool | None = None) -> str:
+    """The prompt for a chat about ONE league: the chat prompt for its sport and format (prompts/<sport>-<dynasty|redraft>/chat.md,
+    then prompts/<sport>/chat.md, then prompts/chat.md), the football trade and draft guides when it is a football league, and
+    that league alone. Nothing about any other league is ever in it."""
     prompts = Path(cfg.prompt_dir)
-    parts = [(prompts / "chat.md").read_text()]
-    for title, name in (("Trade advice guide", "trade.md"), ("Draft advice guide", "draft_plan.md")):
-        parts.append(f"# {title} (when a tool returns that kind of data)\n\n" + (prompts / name).read_text())
-    leagues = "\n".join(f"- {lg.name} ({lg.platform}); user's team: {lg.my_team or 'unknown, ask'}" for lg in cfg.leagues)
-    parts.append("# The user's leagues\n\n" + leagues)
+    parts = [cfg.prompt_path(lg, "chat", dynasty).read_text()]
+    if (lg.sport or "").lower() == "nfl":
+        for title, name in (("Trade advice guide", "trade.md"), ("Draft advice guide", "draft_plan.md")):
+            parts.append(f"# {title} (when a tool returns that kind of data)\n\n" + (prompts / name).read_text())
+    fmt = {True: "dynasty", False: "redraft"}.get(dynasty, "")
+    parts.append(f"# This chat's league\n\n- {lg.name} ({lg.platform} {lg.sport.upper()}{', ' + fmt if fmt else ''}); user's team: {lg.my_team or 'unknown, ask'}\n"
+                 "This chat is about this league only. Your tools are limited to it.")
     return "\n\n".join(parts)
 
 
-def claude_command(cfg: Config, session: str, resume: bool, port: int, token: str) -> list[str]:
-    tools = {"fantasy": {"type": "http", "url": f"http://127.0.0.1:{port}/mcp", "headers": {"Authorization": f"Bearer {token}"}}}
+def claude_command(cfg: Config, lg, dynasty: bool | None, session: str, resume: bool, port: int, scope_token: str) -> list[str]:
+    tools = {"fantasy": {"type": "http", "url": f"http://127.0.0.1:{port}/mcp", "headers": {"Authorization": f"Bearer {scope_token}"}}}
     return [
         "claude", "-p",
         "--output-format", "stream-json", "--verbose",
         "--model", cfg.model_for("claude"),
-        "--system-prompt", system_prompt(cfg),
+        "--system-prompt", system_prompt(cfg, lg, dynasty),
         "--tools", "",  # no shell, files or web
         "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": tools}),
         "--allowedTools", "mcp__fantasy",  # only the league tools, without asking
         *(["--resume", session] if resume else ["--session-id", session]),
     ]
+
+
+class ChatSessions:
+    """Which league each conversation belongs to, kept on disk. A conversation can only be continued in the league it started in,
+    so what one league's chat has seen can never be carried into another's."""
+
+    def __init__(self, path: Path):
+        self.path, self._lock = path, threading.Lock()
+
+    def _load(self) -> dict:
+        try:
+            return json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def league_of(self, session: str) -> str | None:
+        with self._lock:
+            return self._load().get(session)
+
+    def record(self, session: str, league: str) -> None:
+        with self._lock:
+            data = self._load()
+            data[session] = league
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps(data))
 
 
 def events(proc: subprocess.Popen):
@@ -133,6 +162,8 @@ class ChatHandler(BaseHTTPRequestHandler):
     token: str
     port: int
     tools: Tools
+    scopes: dict  # per-message tool access: a random token -> the one league (Scope) that message may read
+    sessions: ChatSessions
 
     def log_message(self, *args) -> None:  # keep the terminal quiet
         pass
@@ -239,14 +270,16 @@ class ChatHandler(BaseHTTPRequestHandler):
 
     def _mcp(self) -> None:
         """The league tools over MCP's HTTP transport (JSON responses), for this server's own Claude Code runs."""
-        if not self._authorized("Authorization", "Bearer "):
+        bearer = self.headers.get("Authorization", "")
+        scope = next((sc for tok, sc in list(self.scopes.items()) if secrets.compare_digest(bearer, "Bearer " + tok)), None)
+        if not (self._host_ok() and scope):
             return self._send(HTTPStatus.UNAUTHORIZED, b"unauthorized", "text/plain")
         try:
             msg = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1_000_000)))
         except ValueError:
             return self._send(HTTPStatus.BAD_REQUEST, b"bad request", "text/plain")
         batch = msg if isinstance(msg, list) else [msg]
-        replies = [r for r in (handle(self.tools, m) for m in batch if isinstance(m, dict)) if r is not None]
+        replies = [r for r in (handle(self.tools, m, scope) for m in batch if isinstance(m, dict)) if r is not None]
         if not replies:
             return self._send(HTTPStatus.ACCEPTED, b"", "text/plain")  # notifications only
         self._json(replies if isinstance(msg, list) else replies[0])
@@ -267,12 +300,29 @@ class ChatHandler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64_000)))
             message = str(body.get("message") or "").strip()[:MAX_MESSAGE]
             session = str(body.get("session") or "")
+            league_name = str(body.get("league") or "")
         except ValueError:
             return self._send(HTTPStatus.BAD_REQUEST, b"bad request", "text/plain")
-        resume = bool(UUID.fullmatch(session))
-        session = session if resume else str(uuid.uuid4())
         if not message:
             return self._send(HTTPStatus.BAD_REQUEST, b"empty message", "text/plain")
+        try:
+            lg = self.cfg.league(league_name) if league_name else None
+        except LookupError:
+            lg = None
+        if lg is None:
+            return self._send(HTTPStatus.BAD_REQUEST, b"choose a league for this chat", "text/plain")
+        resume = bool(UUID.fullmatch(session))
+        if resume and self.sessions.league_of(session) != lg.name:
+            # Unknown, or started in another league: never resumed here.
+            return self._send(HTTPStatus.CONFLICT, b"this conversation belongs to a different league; start a new chat", "text/plain")
+        session = session if resume else str(uuid.uuid4())
+        self.sessions.record(session, lg.name)
+        try:
+            dynasty = self.tools._league(lg.name).dynasty
+        except Exception:
+            dynasty = lg.dynasty
+        scope_token = secrets.token_urlsafe(24)
+        self.scopes[scope_token] = Scope(lg.name, lg.sport)
 
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/x-ndjson")
@@ -282,7 +332,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         workdir.mkdir(parents=True, exist_ok=True)
         errors = tempfile.TemporaryFile("w+")  # a file, not a pipe, so a chatty stderr can't stall Claude
         proc = subprocess.Popen(
-            claude_command(self.cfg, session, resume, self.port, self.token), cwd=workdir, env=_env(), text=True,
+            claude_command(self.cfg, lg, dynasty, session, resume, self.port, scope_token), cwd=workdir, env=_env(), text=True,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
         )
         timer = threading.Timer(TIMEOUT, proc.kill)
@@ -303,6 +353,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass  # the page was closed or the chat cleared; stop Claude
         finally:
+            self.scopes.pop(scope_token, None)  # this message's tool access ends with it
             timer.cancel()
             if proc.poll() is None:
                 proc.kill()
@@ -327,7 +378,8 @@ def main(argv: list[str] | None = None) -> None:
     budget.configure(cfg.limits)
     if not args.no_sync:
         threading.Thread(target=lambda: print("History:", sync_history(ROOT, ROOT / SYNCED_HISTORY), flush=True), daemon=True).start()
-    handler = type("Handler", (ChatHandler,), {"cfg": cfg, "token": secrets.token_urlsafe(24), "port": args.port, "tools": Tools(cfg)})
+    handler = type("Handler", (ChatHandler,), {"cfg": cfg, "token": secrets.token_urlsafe(24), "port": args.port, "tools": Tools(cfg), "scopes": {},
+                                              "sessions": ChatSessions(ROOT / ".cache" / "chat-sessions.json")})
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"Fantasy chat running at {url}  (Ctrl+C to stop)")

@@ -692,7 +692,7 @@ function draftResult(r) {
 function openChat(q) { S.tab = "chat"; S.chatQ = q; render(); }
 function chatPage() {
   const f = document.createElement("iframe");
-  f.src = "/chat" + (S.chatQ ? "?q=" + encodeURIComponent(S.chatQ) : ""); S.chatQ = null;
+  f.src = "/chat?league=" + encodeURIComponent(S.league || "") + (S.chatQ ? "&q=" + encodeURIComponent(S.chatQ) : ""); S.chatQ = null;
   return f;
 }
 
