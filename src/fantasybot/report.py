@@ -256,7 +256,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         if (frauds := fraud_alerts(played, teams)):
             facts["fraud_alert"] = frauds
         if info.sport == "nfl" and (needs := last_player_needs(played, teams, info.ppr)):
-            facts["last_player_needs"] = {"note": "Made-up stat lines: the points each close loser's lowest-scoring starter would have needed to win, as arithmetic, not real plays.",
+            facts["last_player_needs"] = {"note": "Made-up stat lines: the points a big loser's starter (a different position in each game) would have needed to win, as arithmetic, not real plays.",
                                           "games": needs}
         if info.sport == "nfl" and not historical:
             try:
