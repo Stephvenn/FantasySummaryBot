@@ -61,6 +61,7 @@ TOOL_STATUS = {
     "watchlist": "Checking your watchlist",
     "season_wrapped": "Reviewing the whole season",
     "model_vs_market": "Comparing our model with the market",
+    "injury_news": "Looking up injury news",
 }
 GIT_TIMEOUT = 60
 

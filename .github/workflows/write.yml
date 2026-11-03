@@ -2,11 +2,13 @@ name: Write posts (overnight)
 
 on:
   schedule:
-    # About 4am Eastern (3am after the clocks change), hours before the posts go out, so the AI runs overnight and the
-    # posts are waiting when the post workflow sends them at the usual times. A slightly odd minute also dodges GitHub's busy top of the hour.
-    - cron: "17 8 * * 2"   # Tuesday: last week's recap (posted Tuesday 14:00 UTC)
-    - cron: "17 8 * * 4"   # Thursday: the preview (posted Thursday 14:00 UTC)
-    - cron: "17 8 * * 3"   # Wednesday: monthly dynasty outlook (first Wednesday only; posted that evening)
+    # Early, so a late start doesn't matter: GitHub often runs scheduled jobs hours late (the last two weeks they started 7-8 hours
+    # behind). When a write finishes, the review workflow sends you the review copy at once, and the post workflow posts it if it's
+    # already 11am EST (16:00 UTC) or later; otherwise the post workflow's own 16:00 UTC run picks it up.
+    # An odd minute also dodges GitHub's busy top of the hour.
+    - cron: "17 7 * * 2"   # Tuesday 07:17 UTC: last week's recap. Not earlier: Monday Night Football ends about 05:30 UTC, and a recap waits for the week to finish
+    - cron: "3 5 * * 4"   # Thursday 05:03 UTC = 12:03am EST: the preview
+    - cron: "3 5 * * 3"   # Wednesday 05:03 UTC = 12:03am EST: monthly dynasty outlook (first Wednesday only; posted that evening)
   workflow_dispatch:
     inputs:
       report:
@@ -91,8 +93,6 @@ jobs:
           PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Review copies go to your private server as soon as a post is written (the AI step itself never sees this).
-          DISCORD_WEBHOOK_PERSONAL: ${{ secrets.DISCORD_WEBHOOK_PERSONAL }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           # An ESPN league on a different ESPN account would add, e.g.:
@@ -108,8 +108,8 @@ jobs:
           args=(--write-only)
           if [ "$EVENT" = "schedule" ]; then
             case "$SCHEDULE" in
-              "17 8 * * 4") args+=(--report preview) ;;
-              "17 8 * * 3")
+              "3 5 * * 4") args+=(--report preview) ;;
+              "3 5 * * 3")
                 # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
                 if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
                 args+=(--report dynasty) ;;

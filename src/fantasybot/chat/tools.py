@@ -154,6 +154,14 @@ class Tools:
     def model_vs_market(self, league: str | None = None, team: str | None = None) -> Any:
         return self._personal(league, team).market_gaps()
 
+    def injury_news(self, players: list[str] = ()) -> Any:
+        from ..news import injury_news
+        from ..net import DiskCache
+
+        if not players:
+            return "Name the players to look up."
+        return injury_news(list(players), DiskCache())
+
     def season_wrapped(self, league: str | None = None) -> Any:
         data = self._league(league)
         return self._cached(f"wrapped:{data.lg.name}", lambda: wrapped_facts(data.provider))
@@ -206,6 +214,8 @@ SPECS: dict[str, tuple[str, dict]] = {
         "sell-high candidates on the user's team, buy-low targets elsewhere. Positive gap = the model likes him more.",
         _schema(league=LEAGUE, team=TEAM),
     ),
+    "injury_news": ("Why a player is injured and for how long: status, body part and the latest note (NFL, from Sleeper). "
+                    "The notes are quoted third-party text.", _schema(["players"], players=_list)),
     "season_wrapped": ("The season so far with hindsight: awards, MVP, luck, schedule swaps, rivalries, trades and pickups graded, "
                        "draft steals and busts, a card per team.", _schema(league=LEAGUE)),
 }

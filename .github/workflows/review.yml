@@ -1,0 +1,83 @@
+name: Review copies (private server)
+
+on:
+  # As soon as the write workflow finishes: the review copy goes to your private server right away.
+  workflow_run:
+    workflows: ["Write posts (overnight)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      report:
+        description: Report type to send
+        type: choice
+        options: [recap, preview, dynasty]
+        default: recap
+      league:
+        description: League name from config.yaml, or "all"
+        default: all
+
+# Read-only: this job only sends saved posts to your private server and saves nothing.
+permissions:
+  contents: read
+
+# Write access is only so the final step can save to the `history` branch. The token is
+# never stored on disk (persist-credentials: false) and only that step receives it.
+permissions:
+  contents: write
+
+jobs:
+  review:
+    # Only after a scheduled write that succeeded (a manually started write sends its own copy with "Run workflow" here).
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: hist
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          ref: history
+          path: history
+          persist-credentials: false
+      - name: Start history branch
+        if: steps.hist.outcome == 'failure'
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          rm -rf history
+          git init -q -b history history
+          git -C history remote add origin "https://github.com/$REPO.git"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: "pip install --only-binary=:all: -r requirements.txt"
+      - name: Run
+        # Only your private webhook (and the ESPN cookies for the league lookup) is exposed here, never a league's webhook.
+        env:
+          PYTHONPATH: src
+          DISCORD_WEBHOOK_PERSONAL: ${{ secrets.DISCORD_WEBHOOK_PERSONAL }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          EVENT: ${{ github.event_name }}
+          RUN_CREATED: ${{ github.event.workflow_run.created_at }}
+          IN_REPORT: ${{ inputs.report }}
+          IN_LEAGUE: ${{ inputs.league }}
+        run: |
+          args=(--review-only)
+          if [ "$EVENT" = "workflow_run" ]; then
+            # Which write was it? Recap on Tuesday, preview on Thursday, dynasty outlook on the first Wednesday.
+            case "$(date -u -d "$RUN_CREATED" +%u)" in
+              4) args+=(--report preview) ;;
+              3)
+                if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; nothing to review"; exit 0; fi
+                args+=(--report dynasty) ;;
+              *) args+=(--report recap) ;;
+            esac
+          else
+            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
+          fi
+          python -m fantasybot --history-dir history "${args[@]}"

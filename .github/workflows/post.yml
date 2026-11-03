@@ -2,9 +2,13 @@ name: Post saved posts
 
 on:
   schedule:
-    - cron: "0 14 * * 2"   # Tuesday 14:00 UTC (10am ET): last week's recap
-    - cron: "0 14 * * 4"   # Thursday 14:00 UTC (10am ET, 9am after the clocks change): the preview, ahead of the Thursday game
+    - cron: "0 16 * * 2"   # Tuesday 16:00 UTC = 11am EST (fixed: GitHub cron is UTC and ignores daylight saving, so 12pm during Eastern Daylight Time): last week's recap
+    - cron: "0 16 * * 4"   # Thursday 16:00 UTC = 11am EST: the preview, ahead of the Thursday game
     - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
+  # If the write finished after the times above (GitHub starts scheduled jobs hours late), post right then, but never before 11am EST.
+  workflow_run:
+    workflows: ["Write posts (overnight)"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       report:
@@ -34,6 +38,7 @@ concurrency:
 
 jobs:
   post:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule')
     runs-on: ubuntu-latest
     # The posts were written overnight by the write workflow, so this job only reads them and sends them: no AI, no Node,
     # a minute or two of runner time.
@@ -88,15 +93,26 @@ jobs:
           # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
+          RUN_CREATED: ${{ github.event.workflow_run.created_at }}
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
           IN_REPOST: ${{ inputs.repost }}
         run: |
           args=(--post-only)
-          if [ "$EVENT" = "schedule" ]; then
+          if [ "$EVENT" = "workflow_run" ]; then
+            # The write just finished. Post now if it is already past the usual time; otherwise the scheduled run will do it.
+            case "$(date -u -d "$RUN_CREATED" +%u)" in
+              4) args+=(--report preview); earliest=16 ;;
+              3)
+                if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
+                args+=(--report dynasty); earliest=22 ;;
+              *) args+=(--report recap); earliest=16 ;;
+            esac
+            if [ "$(date -u +%-H)" -lt "$earliest" ]; then echo "Written early; it will post at ${earliest}:00 UTC"; exit 0; fi
+          elif [ "$EVENT" = "schedule" ]; then
             case "$SCHEDULE" in
-              "0 14 * * 4") args+=(--report preview) ;;
+              "0 16 * * 4") args+=(--report preview) ;;
               "0 22 * * 3")
                 # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
                 if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi

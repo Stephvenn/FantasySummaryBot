@@ -43,17 +43,17 @@ Writing and posting are two separate GitHub workflows, so the AI work happens ov
 
 | Workflow | When (UTC) | What it does |
 |---|---|---|
-| [write.yml](.github/workflows/write.yml) | Tue, Wed (first of the month) and Thu at 08:17, about 4am Eastern | Writes the recap, dynasty outlook or preview with the AI and saves it on the `history` branch. It holds the AI token and no Discord secrets. About 3 to 5 minutes per post. |
-| [post.yml](.github/workflows/post.yml) | Tue 14:00, Thu 14:00, first Wed 22:00 | Sends the saved text to Discord. No AI, no Node, about a minute of runner time. It holds the Discord webhooks and no AI token. |
+| [write.yml](.github/workflows/write.yml) | Tue 07:17 UTC (recap), Thu 05:03 UTC (preview) and the first Wed 05:03 UTC (dynasty outlook), both just after midnight EST | Writes the recap, dynasty outlook or preview with the AI and saves it on the `history` branch. It holds the AI token and no Discord secrets. About 3 to 5 minutes per post. |
+| [post.yml](.github/workflows/post.yml) | Tue 16:00, Thu 16:00 UTC (11am EST), first Wed 22:00; also right after a late write finishes | Sends the saved text to Discord. No AI, no Node, about a minute of runner time. It holds the Discord webhooks and no AI token. |
 | [manual.yml](.github/workflows/manual.yml) | When you click Run | Writes and posts in one go: backfills, a one-off post, or a dry run printed in the log. |
 
-Why two: the AI calls count against your Claude plan's usage limits (they reset on a rolling window), so running them at 4am keeps them out of your daytime limit. It also keeps the GitHub Actions minutes small and means the Discord secrets and the AI token never sit in the same job.
+Why two: the AI calls count against your Claude plan's usage limits (they reset on a rolling window), so running them overnight keeps them out of your daytime limit. A third workflow, [review.yml](.github/workflows/review.yml), sends each saved post to your private server the moment the write finishes. The post workflow posts at 16:00 UTC (11am EST), or as soon as the write finishes if that was later. GitHub often starts scheduled jobs hours late, so the writing starts early enough to survive that. It also keeps the GitHub Actions minutes small and means the Discord secrets and the AI token never sit in the same job.
 
 | Post | Written | Posted |
 |---|---|---|
-| `recap`: scoreboard, awards, Hall of Shame, storylines, luck and schedule chart, moves, standings & playoff odds, next week | Tue 08:17 | Tue 14:00 |
-| `preview`: matchups, game of the week, injured starters, playoff stakes, reminders | Thu 08:17 | Thu 14:00 (10am ET) |
-| `dynasty`: Dynasty Outlook (dynasty leagues only, see below) | First Wed 08:17 | First Wed 22:00 |
+| `recap`: scoreboard, awards, Hall of Shame, storylines, luck and schedule chart, moves, standings & playoff odds, next week | Tue 07:17 UTC | Tue 16:00 UTC (11am EST, fixed) |
+| `preview`: matchups, game of the week, injured starters, playoff stakes, reminders | Thu 05:03 UTC | Thu 16:00 UTC (11am EST, fixed) |
+| `dynasty`: Dynasty Outlook (dynasty leagues only, see below) | First Wed 05:03 UTC | First Wed 22:00 |
 | `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) | With the championship recap | With the championship recap |
 
 - **A post saved but not yet sent:** the post workflow sends exactly what was saved. If nothing was saved (the write job failed, or the AI hit its limit), the post job fails loudly and sends nothing. It never writes live or falls back to a plain list. To retry: run `write.yml` manually with the same report, then `post.yml`.

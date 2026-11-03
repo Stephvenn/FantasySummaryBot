@@ -31,7 +31,7 @@ from .wrapped import season_over
 
 def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
     """Fail before spending API calls if we'd have nowhere valid to post."""
-    if args.dry_run or args.out_dir or args.write_only:
+    if args.dry_run or args.out_dir or args.write_only or args.review_only:
         return
     url = lg.webhook_url(report)
     if not url and report in PRIVATE_REPORTS:
@@ -50,11 +50,20 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if report == "recap" and not args.force and any(not m.final for m in provider.schedule() if m.week == week):
         print(f"[{lg.name}] week {week} is still being played; skipping the recap (use --force to write it anyway)")
         return
-    sending = not (args.dry_run or args.out_dir or args.write_only)
+    sending = not (args.dry_run or args.out_dir or args.write_only or args.review_only)
     record = store.load(lg.name, season, label)
 
     if (sending or args.write_only) and record and record.get("posted_at") and not args.repost and not args.test:
         print(f"[{lg.name}] {label} already posted {record['posted_at']}; skipping (use --repost to send again)")
+        return
+
+    if args.review_only:  # sent to your private server ahead of the real post; no data fetch, no AI
+        if not record or not record.get("message"):
+            send_review_note(lg, f"No post is saved for {label} yet. The write job may be late or may have failed; check the Actions tab.")
+        elif record.get("posted_at"):
+            print(f"[{lg.name}] {label} was already posted; no review copy")
+        else:
+            send_review_copy(cfg, lg, report, label, record["message"])
         return
 
     if args.post_only:  # the overnight job already wrote it: no data fetch, no AI, just send the saved text
@@ -94,25 +103,39 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         print(message)
     if args.write_only:
         print(f"[{lg.name}] {label}: written and saved ({len(message)} chars, {record.get('writer')}); it will be posted by the post job")
-        if not reused:
-            send_review_copy(cfg, lg, report, label, message)
         return
     if not sending:
         return
     send_saved(cfg, lg, report, label, record, args, store)
 
 
-def send_review_copy(cfg: Config, lg: LeagueConfig, report: str, label: str, message: str) -> None:
-    """Send a freshly written post to your private server right away, so you can review it before it goes out. Never fails the write."""
+def _private_url(lg: LeagueConfig, report: str | None = None) -> str | None:
     url = lg.secret("DISCORD_WEBHOOK_PERSONAL")
-    if not url or report in PRIVATE_REPORTS:
-        return
-    try:
+    if url:
         validate_webhook(url)
+    return url
+
+
+def send_review_copy(cfg: Config, lg: LeagueConfig, report: str, label: str, message: str) -> None:
+    """Send a saved post to your private server before it goes to the league, so you can review it. Never fails the run."""
+    try:
+        url = _private_url(lg)
+        if not url or report in PRIVATE_REPORTS:
+            return
         post_to_discord(url, f"📝 **Review copy** · {lg.name} · {label} · posts to the league at its usual time\n{message}", cfg.discord_username, cfg.discord_avatar_url)
         print(f"[{lg.name}] sent a review copy to your private server")
     except Exception as e:  # the real post must not depend on this
         print(f"[{lg.name}] could not send the review copy: {e}")
+
+
+def send_review_note(lg: LeagueConfig, text: str) -> None:
+    print(f"[{lg.name}] {text}")
+    try:
+        url = _private_url(lg)
+        if url:
+            post_to_discord(url, f"⚠️ **{lg.name}**: {text}", None, None)
+    except Exception as e:
+        print(f"[{lg.name}] could not send the note: {e}")
 
 
 def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: dict, args, store: HistoryStore) -> None:
@@ -172,6 +195,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--week", type=int, help="override the week (default: auto-detect)")
     p.add_argument("--dry-run", action="store_true", help="print instead of posting")
     p.add_argument("--write-only", action="store_true", help="write the post and save it in the history, but don't post it (the overnight job: no Discord webhook needed)")
+    p.add_argument("--review-only", action="store_true", help="send the saved post to your private server (DISCORD_WEBHOOK_PERSONAL) ahead of the real post; no AI, no league webhook")
     p.add_argument("--post-only", action="store_true", help="post the text the write job saved, with no AI call and no data fetch (fails if nothing was saved)")
     p.add_argument("--test", action="store_true", help="post to your test server (DISCORD_WEBHOOK_TEST, else DISCORD_WEBHOOK_PERSONAL, in .env) instead of the league's channel; not marked as posted")
     p.add_argument("--no-llm", action="store_true", help="skip the AI writers (Claude and Gemini) and use the plain template")
@@ -188,8 +212,8 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--repost", action="store_true", help="post again even if this report was already posted")
     h.add_argument("--regenerate", action="store_true", help="write new text even if the data hasn't changed")
     args = p.parse_args(argv)
-    if args.write_only and args.post_only:
-        p.error("--write-only and --post-only are opposites: pick one")
+    if sum(map(bool, (args.write_only, args.post_only, args.review_only))) > 1:
+        p.error("choose one of --write-only, --post-only and --review-only")
     if not args.report and not args.backfill:
         p.error("--report is required unless --backfill is used")
     if args.report and not re.fullmatch(r"[a-z0-9_-]{1,40}", args.report):
