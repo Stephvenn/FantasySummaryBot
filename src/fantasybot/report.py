@@ -8,6 +8,7 @@ from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
 from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
 from .analysis.pickups import free_agent_heroes
+from .analysis.statline import last_player_needs
 from .analysis.stories import preview_hooks, recap_hooks
 from .analysis.power import power_rankings
 from .analysis.strength import outlook
@@ -254,6 +255,9 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["schedule_luck"] = schedule_luck(teams, schedule, through, info.reg_season_weeks)
         if (frauds := fraud_alerts(played, teams)):
             facts["fraud_alert"] = frauds
+        if info.sport == "nfl" and (needs := last_player_needs(played, teams, info.ppr)):
+            facts["last_player_needs"] = {"note": "Made-up stat lines: the points each close loser's lowest-scoring starter would have needed to win, as arithmetic, not real plays.",
+                                          "games": needs}
         if info.sport == "nfl" and not historical:
             try:
                 rostered = {p.platform_id for players in provider.rosters().values() for p in players}

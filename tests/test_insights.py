@@ -334,3 +334,21 @@ def test_every_recap_prompt_asks_for_one_storyline_per_line():
     for f in files:
         text = f.read_text()
         assert "own line as a bullet" in text and "Never merge storylines" in text, f
+
+
+def test_last_player_needs_only_keeps_large_losses_with_absurd_stat_lines():
+    from fantasybot.analysis.statline import last_player_needs, needed_line
+
+    def game(a, b, lineup):
+        return Matchup(week=1, home=Side(team_id=a[0], score=a[1], lineup=lineup), away=Side(team_id=b[0], score=b[1]))
+
+    teams = {"1": Team("1", "Aces", "a"), "2": Team("2", "Bees", "b"), "3": Team("3", "Cats", "c"), "4": Team("4", "Dogs", "d")}
+    wr = lambda pts: PlayerLine(name="Dud", position="WR", points=pts, starter=True, slot="WR")  # noqa: E731
+    dst = PlayerLine(name="Hawks D", position="D/ST", points=2.0, starter=True, slot="DEF")
+    close = game(("1", 100.0), ("2", 105.0), [wr(2.0)])  # a near miss
+    plausible = game(("1", 100.0), ("2", 114.0), [wr(10.0)])  # needs 24: a big game, not a joke
+    absurd = game(("3", 90.0), ("4", 150.0), [wr(2.0), dst])  # 60 points: the defense is the victim
+    out = last_player_needs([close, plausible, absurd], teams, 1.0)
+    assert [r["team"] for r in out] == ["Cats"] and out[0]["last_player"] == "Hawks D (DEF)" and out[0]["scored"] == 2.0
+    assert out[0]["lost_by"] == 60.0 and out[0]["needed_stat_line"] == "11 defensive touchdowns" and "_absurdity" not in out[0]
+    assert needed_line("DEF", 20, 1.0) == "4 defensive touchdowns" and needed_line("K", 7, 1.0) == "3 field goals" and needed_line("QB", 20, 0) == "2 touchdown passes and 300 passing yards"
