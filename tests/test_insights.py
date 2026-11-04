@@ -364,3 +364,21 @@ def test_last_player_needs_picks_three_games_each_with_a_different_position():
     out = last_player_needs(games, teams, 1.0)
     assert [r["last_player"] for r in out] == ["WR guy (WR)", "K guy (K)", "RB guy (RB)"]  # biggest gaps first; the kicker only where the game has nothing else
     assert len({r["team"] for r in out}) == 3
+
+
+def test_schedule_ahead_uses_current_rosters_when_available_and_scoring_averages_otherwise():
+    from fantasybot.analysis.insights import schedule_luck
+
+    teams = {str(i): Team(str(i), n, "o") for i, n in enumerate(["Aces", "Bees", "Cats", "Dogs"], 1)}
+    sched = [_game(1, "1", "2", 100.0, 90.0), _game(1, "3", "4", 120.0, 60.0),
+             _game(2, "1", "3", 100.0, 110.0), _game(2, "2", "4", 95.0, 70.0),
+             _game(3, "1", "4", 0.0, 0.0), _game(3, "2", "3", 0.0, 0.0)]
+    plain = schedule_luck(teams, sched, 2, 3)
+    assert plain["ahead_basis"] == "scoring average" and all("ahead_strength_pct" not in r for r in plain["teams"])
+    ratio = {"1": {3: 1.0}, "2": {3: 1.0}, "3": {3: 1.0}, "4": {3: 1.5}}  # Dogs got healthy: the toughest opponent left, though they scored least
+    out = schedule_luck(teams, sched, 2, 3, {"ratio": ratio})
+    rows = {r["team"]: r for r in out["teams"]}
+    assert out["ahead_basis"] == "current rosters" and rows["Aces"]["ahead_strength_pct"] == 150 and rows["Aces"]["ahead_rank"] == 1  # Aces play Dogs in week 3
+    assert rows["Bees"]["ahead_strength_pct"] == 100 and rows["Aces"]["faced_avg"] == 103.8  # the past stays on scoring
+    partial = schedule_luck(teams, sched, 2, 3, {"ratio": {"4": {3: 1.5}}})  # not every opponent has a reading: nobody is judged on a different footing
+    assert partial["ahead_basis"] == "scoring average"

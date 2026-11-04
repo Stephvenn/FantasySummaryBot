@@ -252,7 +252,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["lineup_efficiency_summary"] = {"worst": eff[0]["team"].strip(), "best": eff[-1]["team"].strip(),
                                                   "perfect_lineups": [r["team"].strip() for r in eff if r["efficiency_pct"] >= 100]}
         if 2 <= through <= info.reg_season_weeks:
-            facts["schedule_luck"] = schedule_luck(teams, schedule, through, info.reg_season_weeks)
+            facts["schedule_luck"] = schedule_luck(teams, schedule, through, info.reg_season_weeks, strength)
         if (frauds := fraud_alerts(played, teams)):
             facts["fraud_alert"] = frauds
         if info.sport == "nfl" and (needs := last_player_needs(played, teams, info.ppr)):

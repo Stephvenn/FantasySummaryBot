@@ -142,16 +142,22 @@ def fraud_alerts(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
     return sorted(out, key=lambda x: x["score"])[:2]
 
 
-def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int, reg_weeks: int) -> dict:
-    """Every team's luck from its schedule (actual wins vs the wins an average schedule would give) and strength of schedule:
-    how well the opponents it has faced, and will face, score on average (1 = toughest)."""
+def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int, reg_weeks: int, strength: dict | None = None) -> dict:
+    """Every team's luck from its schedule (actual wins vs the wins an average schedule would give) and strength of schedule (1 = toughest).
+    Opponents already faced are judged by how they scored. Opponents still to face are judged by their current rosters when `strength`
+    (the roster outlook) is given: each opponent's expected score that week vs the league's average team, so injuries, byes and trades count."""
+    ratio = (strength or {}).get("ratio") or {}
     avg = {tid: mean(v) for tid, v in scores_by_team(schedule, through).items()}
     results = results_by_team(schedule, through)
     ahead: dict[str, list[str]] = defaultdict(list)
+    ahead_roster: dict[str, list[float]] = defaultdict(list)
     for m in schedule:
         if m.away and through < m.week <= reg_weeks and not m.is_playoff:
             ahead[m.home.team_id].append(m.away.team_id)
             ahead[m.away.team_id].append(m.home.team_id)
+            for me, opp in ((m.home.team_id, m.away.team_id), (m.away.team_id, m.home.team_id)):
+                if (r := ratio.get(opp, {}).get(m.week)) is not None:
+                    ahead_roster[me].append(r)
     by_name = {t.name: tid for tid, t in teams.items()}
     rows = []
     for r in luck(teams, schedule, through):
@@ -161,12 +167,19 @@ def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int,
         coming = [avg[o] for o in ahead.get(tid, []) if o in avg]
         rows.append({**r, "team": r["team"].strip(), "record": f"{sum(x.outcome == 'W' for x in rs)}-{sum(x.outcome == 'L' for x in rs)}",
                      "faced_avg": round(mean(faced), 1) if faced else None, "ahead_avg": round(mean(coming), 1) if coming else None})
-    for key, rank in (("faced_avg", "faced_rank"), ("ahead_avg", "ahead_rank")):
+        # Only when every game still to play has a roster reading, so no team is judged on a different footing from the rest
+        if len(ahead_roster.get(tid, [])) == len(ahead.get(tid, [])) and ahead_roster.get(tid):
+            rows[-1]["ahead_strength_pct"] = round(100 * mean(ahead_roster[tid]))
+    use_roster = bool(rows) and all("ahead_strength_pct" in r for r in rows if r["ahead_avg"] is not None) and any("ahead_strength_pct" in r for r in rows)
+    for key, rank in (("faced_avg", "faced_rank"), ("ahead_strength_pct" if use_roster else "ahead_avg", "ahead_rank")):
         have = sorted((r for r in rows if r[key] is not None), key=lambda r: -r[key])
         for i, r in enumerate(have, 1):
             r[rank] = i
     return {"note": "luck = actual wins minus the wins an average schedule would give (positive = lucky). faced_avg / ahead_avg = the average "
-                    "score of the opponents already faced / still to face; rank 1 = toughest schedule.",
+                    "score of the opponents already faced / still to face; rank 1 = toughest schedule." + (
+                " The rank for games still to play uses the opponents' current rosters instead (ahead_strength_pct: 100 = an average team, "
+                "counting injuries, byes and trades), so ahead_avg may disagree with ahead_rank." if use_roster else ""),
+            "ahead_basis": "current rosters" if use_roster else "scoring average",
             "toughest_faced": next((r["team"] for r in rows if r.get("faced_rank") == 1), None),
             "easiest_faced": max(rows, key=lambda r: r.get("faced_rank") or 0)["team"] if rows else None,
             "toughest_ahead": next((r["team"] for r in rows if r.get("ahead_rank") == 1), None),
