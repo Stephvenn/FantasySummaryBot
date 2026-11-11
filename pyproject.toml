@@ -13,12 +13,13 @@ fantasybot = "fantasybot.__main__:main"
 fantasy-chat = "fantasybot.chat.server:main"
 fantasy-trade = "fantasybot.trade:main"
 fantasy-draft = "fantasybot.draftplan:main"
+fantasy-stream = "fantasybot.stream:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"fantasybot.chat" = ["page.html", "dashboard.html", "board.html"]
+"fantasybot.chat" = ["page.html", "dashboard.html", "board.html", "stream.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
