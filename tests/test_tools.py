@@ -283,10 +283,23 @@ def test_a_basketball_chat_gets_only_the_tools_that_apply(two):
     t = tools.Tools(two)
     scope = tools.Scope("Hoops League", "nba")
     names = {x["name"] for x in tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, scope)["result"]["tools"]}
-    assert names == {"list_leagues", "league_report", "past_posts"}
+    assert names == {"list_leagues", "league_report", "past_posts", "streaming_plan"}
     text, failed = tools._call(t, "evaluate_trade", {"partner": "x"}, scope)
     assert failed and "unknown tool" in text
     assert [x["league"] for x in json.loads(tools._call(t, "list_leagues", {}, scope)[0])] == ["Hoops League"]
+
+
+def test_the_streaming_plan_is_a_basketball_tool_for_its_own_league(two, monkeypatch):
+    t = tools.Tools(two)
+    football = {x["name"] for x in tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, tools.Scope("Football League", "nfl"))["result"]["tools"]}
+    assert "streaming_plan" not in football
+    scope = tools.Scope("Hoops League", "nba")
+    assert tools._call(t, "streaming_plan", {"league": "Football League"}, scope)[1]  # another league is refused
+    asked = []
+    monkeypatch.setattr("fantasybot.stream.streaming_plan", lambda cfg, league=None: asked.append(league) or {"league": league})
+    text, failed = tools._call(t, "streaming_plan", {}, scope)
+    assert not failed and asked == ["Hoops League"]  # the league comes from the chat's scope
+    assert tools._call(t, "streaming_plan", {}, tools.Scope("Football League", "nfl"))[1]
 
 
 def test_each_chat_prompt_names_only_its_own_league(two):
@@ -341,9 +354,94 @@ def test_scope_token_ends_with_the_message(two):
 
     Fake.tools, Fake.scopes = tools.Tools(two), {"tok": tools.Scope("Hoops League", "nba")}
     ok = Fake("Bearer tok"); ok.do_POST()
-    assert ok.sent[0] == 200 and {x["name"] for x in json.loads(ok.sent[1])["result"]["tools"]} == {"list_leagues", "league_report", "past_posts"}
+    assert ok.sent[0] == 200 and {x["name"] for x in json.loads(ok.sent[1])["result"]["tools"]} == {"list_leagues", "league_report", "past_posts", "streaming_plan"}
     Fake.scopes.pop("tok")  # what happens when the message ends
     gone = Fake("Bearer tok"); gone.do_POST()
     assert gone.sent[0] == 401
     launch = Fake("Bearer launch"); launch.do_POST()
     assert launch.sent[0] == 401  # the page token never reaches the tools
+
+
+def test_the_weekly_plan_page_and_data_are_locked_down(two, monkeypatch):
+    import io
+
+    class Fake(server.ChatHandler):
+        port, token = 8765, "secret"
+
+        def __init__(self, path, token="secret", host="127.0.0.1:8765"):
+            self.headers = {"Host": host, "X-Chat-Token": token, "Content-Length": "2"}
+            self.path, self.rfile, self.sent = path, io.BytesIO(b"{}"), None
+
+        def _send(self, status, body, ctype):
+            self.sent = (status, body)
+
+    Fake.cfg, Fake.tools = two, tools.Tools(two)
+    asked = []
+    monkeypatch.setattr("fantasybot.stream.streaming_plan", lambda cfg, league=None: asked.append(league) or {"league": league, "moves": []})
+    page = Fake("/stream?league=Hoops%20League")
+    page.do_GET()
+    assert page.sent[0] == 200 and b"secret" in page.sent[1] and b"Hoops League" in page.sent[1] and b"Weekly Plan" in page.sent[1]
+    for token in ("wrong", ""):
+        denied = Fake("/api/stream?league=Hoops%20League", token)
+        denied.do_GET()
+        assert denied.sent[0] == 403
+    elsewhere = Fake("/api/stream?league=Hoops%20League", host="evil.example:8765")
+    elsewhere.do_GET()
+    assert elsewhere.sent[0] == 403 and not asked
+    ok = Fake("/api/stream?league=Hoops%20League")
+    ok.do_GET()
+    assert ok.sent[0] == 200 and json.loads(ok.sent[1]) == {"league": "Hoops League", "moves": []} and asked == ["Hoops League"]
+    Fake("/api/stream?league=Hoops%20League").do_GET()
+    assert asked == ["Hoops League"]  # the second look came from the cache
+    again = Fake("/api/stream?league=Hoops%20League&refresh=1")
+    again.do_GET()
+    assert asked == ["Hoops League", "Hoops League"]  # Refresh refetches
+    # The dashboard sends ESPN basketball leagues to the plan, and the draft board links to it.
+    dashboard = Fake("/")
+    dashboard.do_GET()
+    assert b'"/stream?league="' in dashboard.sent[1]
+
+
+def test_a_page_that_left_before_the_answer_is_not_an_error(two):
+    class Gone(server.ChatHandler):
+        def __init__(self, fail_at):
+            self.fail_at, self.wfile = fail_at, self
+            self.headers = {}
+
+        def _maybe(self, where):
+            if where == self.fail_at:
+                raise BrokenPipeError(32, "Broken pipe")
+
+        send_response = lambda self, status: None  # noqa: E731
+        send_header = lambda self, key, value: None  # noqa: E731
+        end_headers = lambda self: self._maybe("headers")  # noqa: E731
+        write = lambda self, body: self._maybe("body")  # noqa: E731
+
+    for where in ("headers", "body"):
+        Gone(where)._send(200, b"{}", "application/json")  # no traceback in the terminal
+
+
+def test_the_football_dashboard_does_not_answer_for_other_sports(two):
+    import io
+
+    class Fake(server.ChatHandler):
+        port, token = 8765, "secret"
+
+        def __init__(self, route):
+            self.headers = {"Host": "127.0.0.1:8765", "X-Chat-Token": "secret", "Content-Length": "2"}
+            self.path, self.rfile, self.sent = route, io.BytesIO(b"{}"), None
+
+        def _send(self, status, body, ctype):
+            self.sent = (status, body)
+
+    Fake.cfg, Fake.tools = two, tools.Tools(two)
+    for route in ("players", "me", "summary", "teams"):
+        h = Fake(f"/api/{route}?league=Hoops%20League")
+        h.do_GET()
+        assert h.sent[0] == 400 and b"football" in h.sent[1] and b"Weekly Plan" in h.sent[1]
+    h = Fake("/api/refresh?league=Hoops%20League")
+    h.do_GET()
+    assert h.sent[0] == 200  # clearing a league's cache is fine for any sport
+    page = Fake("/")
+    page.do_GET()
+    assert b"if (goBoard()) return;" in page.sent[1]  # picking a basketball league leaves the dashboard without calling football's API

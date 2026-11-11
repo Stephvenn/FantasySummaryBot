@@ -143,6 +143,59 @@ The post also covers the league's best young players, the biggest value risers a
 
 Sleeper dynasty leagues are detected automatically. Force it either way with `dynasty: true/false` on a league in `config.yaml`, and add `dynasty` to its `reports:` list to schedule it. To run it now: `--report dynasty`.
 
+## Basketball streaming plan
+
+For an ESPN basketball league with a weekly acquisition limit (say 4), the bot works out which free agents to add and drop to
+score the most points that count this week. It uses no AI and only recommends: you make the moves in the ESPN app.
+
+```bash
+.venv/bin/fantasy-stream --league "ESPN Basketball"     # add --json for the raw data
+```
+
+(Use the `.venv/bin/` command from the project folder: plain `python -m fantasybot.stream` only works with the virtual environment active.)
+
+The website shows the same plan: pick the basketball league in the dashboard and it opens the **Weekly plan** page (the draft board is linked from there). The chat for that league has it as its `streaming_plan` tool ("who should I stream this week?").
+
+How it decides:
+- **Value:** a player's expected points per game are his scoring rate per minute times the minutes he should play. The rate comes from
+  ESPN's last-7-day, last-15-day and season points per minute (scored by your league's rules) and ESPN's own projection, so a few hot
+  games can't swing it. The minutes are the average of his last five games.
+- **Coming back from injury:** ESPN calls a player ACTIVE the moment he returns, so the plan reads his game log instead. If he missed
+  2+ of his team's last five games, or played far fewer minutes than usual in one, those games are left out and he's counted for at
+  least 85% of his season minutes. He's tagged "coming back from injury?" so you can see why.
+- **Games:** the NBA schedule for the rest of the matchup week (Monday to Sunday). Only games that make your daily lineup count, so a
+  streamer adds nothing on a day when your starters already all play.
+- **Injuries and roles:** OUT players score nothing and questionable ones are discounted. When a teammate averaging 24+ minutes is out,
+  his minutes go to the players at his positions (shown as "+N min"), up to 38 a game.
+- **Head-to-head:** your league is won week by week, so it reads this week's opponent and the score, values their roster the same way,
+  and shows your chance to win the week. That chance counts each player's game-to-game swings and also how far a team's expected
+  total can be off (about 11%), so it won't claim certainty on day two. The more lopsided the matchup, the less a point this week can
+  change who wins: this week's points count for less (35% at a 93% win chance, never under 5%) and the moves lean toward next week,
+  which can mean a Sunday add for a player with no game left this week.
+- **Injured reserve:** a player who is OUT on an active spot is suggested for an open injured-reserve spot first. It's free (not an
+  acquisition) and opens a roster spot.
+- **Next week:** next week's points count for `lookahead` (default 50%) next to this week's. A Sunday add with four games next week
+  beats one with one, and dropping a good player is charged for the games he'd play next week.
+- **Timing:** it can add on day one or swap midweek (Monday–Wednesday team now, Thursday–Sunday team later). Each add is one
+  acquisition; it reads how many you have left from ESPN. Moves for today are marked **Today**, the rest **Later**: check those
+  again on their day, because injuries and form change.
+- **Reserve:** until Thursday it holds back `reserve_moves` (default 1) acquisitions for an injury, unless a move gains 25+ points.
+- **Waivers:** players ESPN has on waivers can't be added yet, so they're listed apart, and anyone you drop is on waivers for the
+  league's waiver period (24 hours here), so you can't get him back this week.
+- **Locks:** adds and drops lock at the day's first game; lineup spots lock game by game. The plan assumes you set your best lineup
+  every day.
+- **Never dropped:** players in `undroppable`, anyone in the league's top `keep_top` (default 30) by normal output, players ESPN won't
+  let you drop, and your injured-reserve players.
+
+```yaml
+- name: ESPN Basketball
+  my_team: Cade n em
+  undroppable: [Nikola Jokic, Victor Wembanyama]   # names can be partial
+  # keep_top: 30
+  # lookahead: 0.5       # next week's weight (0 = this week only)
+  # reserve_moves: 1     # acquisitions held back until Thursday
+```
+
 ## Dashboard and chat
 
 A web app on your Mac for everything in this project:
@@ -281,6 +334,7 @@ Run this once to get short commands (they work from any folder):
 | `.venv/bin/fantasy-chat` | `PYTHONPATH=src .venv/bin/python -m fantasybot.chat` |
 | `.venv/bin/fantasy-trade …` | `… -m fantasybot.trade …` |
 | `.venv/bin/fantasy-draft …` | `… -m fantasybot.draftplan …` |
+| `.venv/bin/fantasy-stream …` | `… -m fantasybot.stream …` |
 | `.venv/bin/fantasybot …` | `… -m fantasybot …` |
 
 With the virtual environment active (`source .venv/bin/activate`), drop the `.venv/bin/`.

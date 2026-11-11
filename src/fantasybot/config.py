@@ -26,6 +26,10 @@ class LeagueConfig:
     dynasty: bool | None = None  # None = detect from the platform (Sleeper marks dynasty leagues)
     my_team: str | None = None  # your team's name: the default side for the trade tool, chat and personal report
     watchlist: list[str] = field(default_factory=list)  # players to track in your personal report
+    undroppable: list[str] = field(default_factory=list)  # basketball streaming plan: players it never suggests dropping
+    keep_top: int = 30  # ...and neither anyone ranked this high in the league by recent form
+    lookahead: float = 0.5  # how much next week's points count next to this week's when choosing moves (0 = only this week)
+    reserve_moves: int = 1  # acquisitions held back until Thursday, for an injury, unless a move is clearly worth one
     values: str = "fantasycalc"  # player values for trades, drafts, waivers and the outlook: fantasycalc (market) or model (ours)
     shared_webhook_ok: bool = True  # load_config turns this off when there are several leagues: they never share a channel
 
@@ -169,6 +173,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         lg = dict(lg)
         lg["league_id"] = str(lg["league_id"])
         lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]  # skip blank "- " entries
+        lg["undroppable"] = [str(x) for x in lg.get("undroppable") or [] if x]
         lg["context"] = (lg.get("context") or "").strip()
         if lg.get("values", "fantasycalc") not in ("fantasycalc", "model"):
             raise SystemExit(f"{lg['name']}: values must be fantasycalc or model, not {lg['values']!r}")
