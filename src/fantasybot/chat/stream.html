@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Weekly Plan</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f7; --surface: #ffffff; --ink: #1d1d1f; --ink-2: #5f5f66; --ink-3: #6e6e73;
+    --line: rgba(0,0,0,.10); --line-strong: rgba(0,0,0,.18);
+    --fill: rgba(120,120,128,.12); --fill-hover: rgba(120,120,128,.20);
+    --accent: #0066cc; --accent-fill: #0071e3; --accent-ink: #ffffff; --accent-soft: rgba(0,113,227,.10);
+    --good: #17692d; --good-soft: rgba(23,105,45,.11); --bad: #c4281f; --bad-soft: rgba(196,40,31,.09);
+    --row-hover: #f5f5f7; --bar-bg: rgba(245,245,247,.82);
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%236e6e73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    --ctl: 32px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000; --surface: #1c1c1e; --ink: #f5f5f7; --ink-2: #a1a1a6; --ink-3: #8e8e93;
+      --line: rgba(255,255,255,.12); --line-strong: rgba(255,255,255,.22);
+      --fill: rgba(120,120,128,.24); --fill-hover: rgba(120,120,128,.36);
+      --accent: #3d9bff; --accent-fill: #0a6ee0; --accent-soft: rgba(10,132,255,.16);
+      --good: #32d74b; --good-soft: rgba(50,215,75,.15); --bad: #ff6961; --bad-soft: rgba(255,69,58,.18);
+      --row-hover: #2a2a2d; --bar-bg: rgba(0,0,0,.74);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238e8e93' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    }
+  }
+  @media (pointer: coarse) { :root { --ctl: 44px; } select { font-size: 16px; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  button, select { font: inherit; color: inherit; }
+  a { color: var(--accent); text-decoration: none; text-underline-offset: 3px; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  select { background-color: var(--fill); border: 0; border-radius: var(--r-md); height: var(--ctl); padding: 0 30px 0 12px; min-width: 0; appearance: none; -webkit-appearance: none;
+    background-image: var(--chev); background-repeat: no-repeat; background-position: right 11px center; cursor: pointer; text-overflow: ellipsis; }
+  select:hover { background-color: var(--fill-hover); }
+  .btn { border: 0; background: var(--fill); color: var(--ink); border-radius: var(--r-md); height: var(--ctl); padding: 0 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--fill-hover); }
+  .btn.prim { background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+  .toolbar { position: sticky; top: 0; z-index: 10; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 24px;
+    background: var(--bar-bg); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); }
+  @supports not (backdrop-filter: blur(1px)) { .toolbar { background: var(--bg); } }
+  .toolbar h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .toolbar .sp { flex: 1; }
+  a.back { display: inline-flex; align-items: center; gap: 2px; min-height: var(--ctl); margin-left: -6px; padding: 0 6px; }
+  #league { max-width: 240px; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 20px 24px 48px; }
+
+  .hero { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 16px; overflow: hidden; }
+  .hero > div { padding: 16px 22px 18px; min-width: 0; }
+  .hero > div + div { border-left: 1px solid var(--line); }
+  .hero .lbl { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+  .hero .big { font-size: 30px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+  .hero .big small { font-size: 15px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  .hero .gain { color: var(--good); font-size: 15px; font-weight: 600; margin-left: 6px; letter-spacing: 0; }
+  .hero .sub { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+  .alert { display: none; align-items: flex-start; gap: 10px; background: var(--bad-soft); color: var(--bad); border-radius: var(--r-md); padding: 10px 14px; margin-bottom: 16px; font-weight: 500; }
+  .alert.on { display: flex; }
+  .alert svg { flex: none; margin-top: 2px; }
+
+  h2 { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .surface { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+  .none { padding: 16px; color: var(--ink-2); }
+  .move { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; }
+  .move + .move { border-top: 1px solid var(--line); }
+  .day { flex: none; width: 54px; text-align: center; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-weight: 700; padding: 6px 0 5px; line-height: 1.2; }
+  .day small { display: block; font-weight: 500; font-size: 11px; opacity: .8; }
+  .move .what { flex: 1; min-width: 0; }
+  .move .what b { font-weight: 600; }
+  .move .drop { color: var(--ink-2); }
+  .gains { text-align: right; flex: none; font-weight: 600; color: var(--good); }
+  .gains small { display: block; font-weight: 500; font-size: 12px; color: var(--ink-2); }
+  .gains .neg { color: var(--bad); }
+  .group { padding: 10px 16px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: var(--fill); }
+  .group + .move { border-top: 0; }
+  .move + .group { border-top: 1px solid var(--line); }
+  .day.now { background: var(--accent-fill); color: var(--accent-ink); }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: var(--r-sm); background: var(--fill); color: var(--ink-2); font-weight: 500; }
+  .tag.inj { background: var(--bad-soft); color: var(--bad); }
+  .tag.flag { background: var(--accent-soft); color: var(--accent); }
+  .tag.keep { background: var(--good-soft); color: var(--good); }
+
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 14px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; font-weight: 600; color: var(--ink-2); height: 36px; padding-top: 0; padding-bottom: 0; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--row-hover); }
+  th:first-child, td:first-child { text-align: left; }
+  td:first-child { white-space: normal; min-width: 200px; }
+  .nm { font-weight: 600; }
+  .foot { font-size: 12px; line-height: 1.55; color: var(--ink-2); margin: 16px 0 0; max-width: 70ch; }
+  .sk { height: 14px; border-radius: 4px; background: var(--fill); margin: 0 auto 16px; max-width: 520px; animation: sk 1.4s ease-in-out infinite alternate; }
+  @keyframes sk { from { opacity: .5; } to { opacity: 1; } }
+  @media (max-width: 700px) {
+    .toolbar { position: static; padding: 8px 16px; }
+    .page { padding: 16px 16px 40px; }
+    .hero { grid-template-columns: 1fr; }
+    .hero > div + div { border-left: 0; border-top: 1px solid var(--line); }
+    #league { flex: 1 1 120px; max-width: none; }
+    .move { flex-wrap: wrap; }
+  }
+</style></head><body>
+<header class="toolbar">
+  <a class="back" href="/"><svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 1.5L2 7.5l5.5 6"/></svg>Dashboard</a>
+  <h1>Weekly Plan</h1>
+  <a href="#" id="board">Draft board</a>
+  <span class="sp"></span>
+  <label class="sr" for="league">League</label><select id="league"></select>
+  <button class="btn prim" id="go" type="button">Refresh</button>
+</header>
+<div class="page">
+  <div class="alert" id="err" role="alert"></div>
+  <section class="hero" id="hero" aria-live="polite"><div><div class="lbl">Loading&hellip;</div></div></section>
+  <h2>Moves to make</h2>
+  <div class="surface" id="moves"><div class="none"><div class="sk"></div><div class="sk"></div>Working out this week&rsquo;s plan&hellip;</div></div>
+  <h2>Your roster</h2>
+  <div class="surface"><div class="wrap"><table id="roster"><thead><tr><th>Player</th><th>Games left</th><th>Value</th><th>Form</th></tr></thead><tbody></tbody></table></div></div>
+  <h2>Best free agents this week</h2>
+  <div class="surface"><div class="wrap"><table id="fa"><thead><tr><th>Player</th><th>Games left</th><th>Value</th><th>Form</th></tr></thead><tbody></tbody></table></div></div>
+  <div id="waivers"></div>
+  <p class="foot" id="note"></p>
+</div>
+<script>
+const TOKEN="__TOKEN__", LEAGUES=__LEAGUES__;
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mine=LEAGUES.filter((l)=>l.sport==="nba"&&l.platform==="espn");
+const q=new URLSearchParams(location.search);
+for(const l of mine)$("league").add(new Option(l.name,l.name));
+$("league").value=mine.some((l)=>l.name===q.get("league"))?q.get("league"):(mine[0]||{}).name||"";
+const ICON_ERR='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h.01"/></svg>';
+function showErr(m){const e=$("err");e.innerHTML=m?ICON_ERR+"<span></span>":"";if(m)e.lastChild.textContent=m;e.classList.toggle("on",!!m)}
+const tags=(notes,keep)=>{
+  const t=(notes||[]).map((n)=>`<span class="tag ${/out|injury|day to day|questionable|doubtful|suspension/i.test(n)&&!/teammate|minutes/i.test(n)?"inj":"flag"}">${esc(n)}</span>`);
+  if(keep)t.unshift(`<span class="tag keep">Never dropped: ${esc(keep)}</span>`);
+  return t.length?`<div class="tags">${t.join("")}</div>`:"";
+};
+const signed=(n)=>(n>0?"+":"")+Math.round(n);
+const pct=(c)=>c>=0.995?">99%":c<=0.005?"<1%":Math.round(c*100)+"%";
+function draw(p){
+  const mu=p.matchup, a=p.acquisitions, gain=Math.round(p.after.points-p.before.points), g=p.after.games-p.before.games, ng=Math.round(p.after.next_points-p.before.next_points);
+  $("hero").innerHTML=`
+    <div><div class="lbl">This week</div><div class="big">Week ${esc(p.week)}</div><div class="sub">${p.days_left} scoring ${p.days_left===1?"day":"days"} left &middot; ${a.left} of ${a.limit} acquisitions left</div>${mu?`<div class="sub">vs ${esc(mu.opponent)}: ${mu.score.you}&ndash;${mu.score.them} &middot; <b>${pct(mu.win_chance.now)} to win</b>${mu.win_chance.with_plan!==mu.win_chance.now?` (${pct(mu.win_chance.with_plan)} with the plan)`:""}</div>`:""}</div>
+    <div><div class="lbl">Games that count</div><div class="big">${p.after.games}${g>0?`<span class="gain">+${g}</span>`:""}</div><div class="sub">${p.before.games} with your roster as it is</div></div>
+    <div><div class="lbl">Expected points</div><div class="big">${Math.round(p.after.points)}${gain>0?`<span class="gain">+${gain}</span>`:""}</div><div class="sub">${Math.round(p.before.points)} as it is &middot; next week ${Math.round(p.after.next_points)}${ng?` (${signed(ng)})`:""}</div></div>`;
+  const move=(m)=>{
+    const d=p.day_labels[String(m.day)], nx=Math.round(m.next_week_points);
+    return `<div class="move"><div class="day${m.when==="today"?" now":""}">${esc(d||"Day")}<small>${d?"day "+m.day:m.day}</small></div>
+      <div class="what"><div><b>Add ${esc(m.add)}</b></div><div class="drop">${m.drop?"Drop "+esc(m.drop):"Into an open roster spot (nobody dropped)"}</div>${tags(m.reasons)}</div>
+      <div class="gains">${signed(m.points)} pts<small>${m.games>=0?"+":""}${m.games} ${Math.abs(m.games)===1?"game":"games"}</small><small class="${nx<0?"neg":""}">${signed(nx)} next week</small></div></div>`};
+  const today=p.moves.filter((m)=>m.when==="today"), later=p.moves.filter((m)=>m.when!=="today");
+  const ir=p.ir_moves.length?`<div class="group">First: move to injured reserve (free, not an acquisition; it opens a roster spot)</div>`+p.ir_moves.map((m)=>`<div class="move"><div class="day now">IR</div><div class="what"><div><b>Move ${esc(m.name)} to injured reserve</b></div><div class="drop">${esc(String(m.status||"").replace(/_/g," ").toLowerCase())}</div></div></div>`).join(""):"";
+  $("moves").innerHTML=ir+(p.moves.length?(today.length?`<div class="group">Do today, before tip-off</div>`+today.map(move).join(""):"")
+      +(later.length?`<div class="group">Later this week: check again that day, injuries and form change</div>`+later.map(move).join(""):"")
+    :(ir?"":'<div class="none">No move beats your current roster by enough to be worth an acquisition.</div>'));
+  const row=(r,keep)=>`<tr><td><div class="nm">${esc(r.name)}</div>${tags(r.notes,keep)}</td><td>${r.games_left}</td><td>${r.value}</td><td>${r.form}</td></tr>`;
+  $("roster").tBodies[0].innerHTML=p.roster.map((r)=>row(r,r.protected)).join("");
+  $("fa").tBodies[0].innerHTML=p.best_free_agents.length?p.best_free_agents.map((r)=>row(r)).join(""):'<tr><td colspan="4" class="none">No free agents with games left.</td></tr>';
+  $("waivers").innerHTML=p.on_waivers.length?`<h2>On waivers: can't be added yet</h2><div class="surface"><div class="none">${p.on_waivers.map((w)=>`<b>${esc(w.name)}</b> (${w.value})`).join(" &middot; ")}</div></div>`:"";
+  const extra=[...(p.notes||[]),...(p.undroppable_not_found.length?["Not on your roster, so ignored: "+p.undroppable_not_found.join(", ")]:[])];
+  $("note").textContent="Value is expected points per game: his scoring rate per minute (last 7 and 15 days, the season and ESPN's projection, scored with this league's rules) times the minutes he should play, lowered for injuries and raised when a teammate's absence opens minutes. Games that count are those that make your daily lineup. Next week counts for "+Math.round(p.lookahead*100)+"% next to this week, so an add is credited for his games after Sunday and a drop is charged for them. The league is head-to-head, so the more lopsided this week's matchup, the less a point this week can change who wins: it counts for less and the moves lean toward next week. It only recommends: make the moves in ESPN. "+extra.join(". ")+".";
+}
+async function load(refresh){
+  const btn=$("go"), league=$("league").value;
+  if(!league){showErr("No ESPN basketball league is set up in config.yaml.");return}
+  btn.disabled=true; btn.textContent="Updating…";
+  try{
+    const r=await fetch("/api/stream?league="+encodeURIComponent(league)+(refresh?"&refresh=1":""),{headers:{"X-Chat-Token":TOKEN},cache:"no-store"});
+    if(r.status===403){showErr("The server was restarted, so this page is out of date. Reloading…");setTimeout(()=>location.reload(),1200);return}
+    const j=await r.json();
+    if($("league").value!==league)return;  // a slow answer for a league you have since left is never drawn under the new one
+    if(j.error){showErr(j.error);return}
+    showErr(""); draw(j);
+  }catch(e){showErr("Couldn't load the plan: "+e)}
+  finally{btn.disabled=false;btn.textContent="Refresh"}
+}
+const links=()=>{$("board").href="/board?league="+encodeURIComponent($("league").value)};
+$("go").onclick=()=>load(true);
+$("league").onchange=()=>{links();history.replaceState(null,"","/stream?league="+encodeURIComponent($("league").value));load(false)};
+links();load(false);
+</script></body></html>

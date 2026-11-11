@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[3]  # the repo folder
 PAGE = Path(__file__).with_name("page.html")
 DASHBOARD = Path(__file__).with_name("dashboard.html")
 BOARD = Path(__file__).with_name("board.html")
+STREAM = Path(__file__).with_name("stream.html")
 TIMEOUT = 300
 MAX_MESSAGE = 8000
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -174,14 +175,17 @@ class ChatHandler(BaseHTTPRequestHandler):
         return self.headers.get("Host") in (f"127.0.0.1:{self.port}", f"localhost:{self.port}")
 
     def _send(self, status: int, body: bytes, ctype: str) -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the page navigated away or was closed before the answer was ready: nobody is waiting for it
 
     def _authorized(self, header: str = "X-Chat-Token", prefix: str = "") -> bool:
         return self._host_ok() and secrets.compare_digest(self.headers.get(header, ""), prefix + self.token)
@@ -196,11 +200,13 @@ class ChatHandler(BaseHTTPRequestHandler):
             return self._league_data(params.get("name", ""))
         if path == "/api/board":
             return self._board(params.get("league") or None)
+        if path == "/api/stream":
+            return self._stream(params.get("league") or None, params.get("refresh") == "1")
         if path.startswith("/api/"):
             return self._dashboard(path.removeprefix("/api/"), params)
         if path == "/mcp":
             return self._send(HTTPStatus.METHOD_NOT_ALLOWED, b"", "text/plain")  # no server-to-client stream
-        pages = {"/": DASHBOARD, "/chat": PAGE, "/board": BOARD}
+        pages = {"/": DASHBOARD, "/chat": PAGE, "/board": BOARD, "/stream": STREAM}
         if not self._host_ok() or path not in pages:
             return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
         leagues = [{"name": lg.name, "team": lg.my_team, "platform": lg.platform, "sport": lg.sport, "values": lg.values} for lg in self.cfg.leagues]
@@ -217,6 +223,20 @@ class ChatHandler(BaseHTTPRequestHandler):
         budget.new_run()
         try:
             self._json(nba_board(self.cfg, league))
+        except Exception as e:
+            self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
+
+    def _stream(self, league: str | None, refresh: bool) -> None:
+        """This week's add/drop plan for one basketball league (stream.py); cached like the chat's data."""
+        if not self._authorized():
+            return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
+        from ..services import friendly_error
+
+        budget.new_run()
+        try:
+            self._json(self.tools.streaming_plan(league, refresh=refresh))
+        except (LookupError, ValueError) as e:
+            self._json({"error": str(e).strip("'")}, HTTPStatus.BAD_REQUEST)
         except Exception as e:
             self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
 
@@ -243,6 +263,15 @@ class ChatHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         if name not in handlers:
             return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
+        try:  # these tools run on football data (FantasyCalc, nflverse): for another sport they would only return football players
+            from ..trade import pick_league
+
+            lg = pick_league(self.cfg, league)
+        except LookupError as e:
+            return self._json({"error": str(e).strip("'")}, HTTPStatus.BAD_REQUEST)
+        if lg.sport != "nfl":
+            return self._json({"error": f"{lg.name} is a {lg.sport.upper()} league, and the dashboard is for football leagues. Use its Weekly Plan or Draft board page."},
+                              HTTPStatus.BAD_REQUEST)
         budget.new_run()
         try:
             self._json(handlers[name](self.tools.board(league)))

@@ -163,6 +163,15 @@ class Tools:
             return "Name the players to look up."
         return injury_news(list(players), DiskCache())
 
+    def streaming_plan(self, league: str | None = None, refresh: bool = False) -> Any:
+        from ..stream import streaming_plan
+
+        lg = pick_league(self.cfg, league)
+        if refresh:  # the website's Refresh button: this league's plan only, nothing else it has cached
+            with self._lock:
+                self._cache.pop(f"stream:{lg.name}", None)
+        return self._cached(f"stream:{lg.name}", lambda: streaming_plan(self.cfg, lg.name))
+
     def season_wrapped(self, league: str | None = None) -> Any:
         data = self._league(league)
         return self._cached(f"wrapped:{data.lg.name}", lambda: wrapped_facts(data.provider))
@@ -217,6 +226,14 @@ SPECS: dict[str, tuple[str, dict]] = {
     ),
     "injury_news": ("Why a player is injured and for how long: status, body part and the latest note (NFL, from Sleeper). "
                     "The notes are quoted third-party text.", _schema(["players"], players=_list)),
+    "streaming_plan": (
+        "Basketball only. This week's add/drop plan with the league's weekly acquisitions: who to add and drop and on which day, "
+        "from recent form (ESPN last-7 and last-15 day points), games left, injuries and teammates' absences. Never drops the "
+        "user's undroppable or top players. Games and points before and after, the best free agents and who is protected. Also this "
+        "week's opponent, the score and the user's chance to win the week (the league is head-to-head, so a decided week hardly "
+        "matters), and injured players to move to injured reserve (free, not an acquisition).",
+        _schema(league=LEAGUE),
+    ),
     "season_wrapped": ("The season so far with hindsight: awards, MVP, luck, schedule swaps, rivalries, trades and pickups graded, "
                        "draft steals and busts, a card per team.", _schema(league=LEAGUE)),
 }
@@ -225,7 +242,8 @@ SPECS: dict[str, tuple[str, dict]] = {
 # What a chat can use depends on the league's sport. The football tools run on NFL data (FantasyCalc, nflverse); basketball has no
 # equivalent for those, so a basketball chat gets only what works for it.
 SPORT_TOOLS: dict[str, frozenset[str]] = {
-    "nfl": frozenset(SPECS),
+    "nfl": frozenset(SPECS) - {"streaming_plan"},
+    "nba": frozenset({"list_leagues", "league_report", "past_posts", "streaming_plan"}),
     "other": frozenset({"list_leagues", "league_report", "past_posts"}),
 }
 

@@ -59,3 +59,6 @@ leagues:
     sport: nba
     reports: []   # basketball summaries are off for now (no AI use); put recap, preview back to turn them on
     my_team: Cade n em
+    undroppable: [Tyrese Maxey, Yaxel Lendeborg, Evan Mobley, Darius Acuff Jr., Pascal Siakam, Cade Cunningham, Caleb Wilson, Cameron Boozer, Duncan Robinson, Jarrett Allen]   # the weekly streaming plan never suggests dropping these (plus anyone in the league's top keep_top by recent form, default 30)
+    # lookahead: 0.5       # how much next week's points count next to this week's when choosing moves (0 = this week only)
+    # reserve_moves: 1     # acquisitions held back until Thursday for an injury, unless a move is clearly worth one

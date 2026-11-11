@@ -194,6 +194,7 @@
 <header class="toolbar">
   <a class="back" href="/"><svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 1.5L2 7.5l5.5 6"/></svg>Dashboard</a>
   <h1>Draft Board</h1>
+  <a href="#" id="plan" hidden>Weekly plan</a>
   <span class="sp"></span>
   <label class="sr" for="league">League</label><select id="league"></select>
   <button class="btn" id="undo" type="button" title="Undo the last pick you marked">Undo pick</button>
@@ -332,6 +333,8 @@ function markFromText(text){
 const bulk=$("bulk"), say=(n)=>{bulk.value="";$("bulkmsg").textContent=n?`Marked ${n} drafted. Paste again any time to add more.`:"Didn\u2019t recognise any player names in that. Try copying the draft room\u2019s pick list again."};
 bulk.addEventListener("paste",(e)=>{if(!D)return;e.preventDefault();say(markFromText((e.clipboardData||window.clipboardData).getData("text")))});
 bulk.addEventListener("keydown",(e)=>{if(e.key==="Enter"&&D)say(markFromText(bulk.value))});
-$("go").onclick=load;$("league").onchange=()=>{D=null;try{marks=JSON.parse(localStorage.getItem(mkey())||"[]")}catch(e){marks=[]}load()};
-setInterval(()=>{if($("auto").checked)load()},15000);load();
+// An ESPN basketball league also has the weekly add/drop plan.
+const planLink=()=>{const l=LEAGUES.find((x)=>x.name===$("league").value),a=$("plan");a.hidden=!(l&&l.sport==="nba"&&l.platform==="espn");a.href="/stream?league="+encodeURIComponent($("league").value)};
+$("go").onclick=load;$("league").onchange=()=>{planLink();D=null;try{marks=JSON.parse(localStorage.getItem(mkey())||"[]")}catch(e){marks=[]}load()};
+planLink();setInterval(()=>{if($("auto").checked)load()},15000);load();
 </script></body></html>

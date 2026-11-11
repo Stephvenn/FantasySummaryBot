@@ -18,12 +18,16 @@ STATS = ("PTS", "REB", "AST", "STL", "BLK", "TO", "FG%", "FT%", "3PM")
 HIDDEN = ("BE", "IR", "UTIL", "UT")
 
 
-def _fetch_players(league_obj, season: int, limit: int = 500) -> list[dict]:
-    """Every player ESPN knows about, most-owned first, with this and last season's stats scored by the league."""
-    filt = {"players": {"filterSlotIds": {"value": list(range(0, 20))}, "limit": limit,
-                        "sortPercOwned": {"sortPriority": 1, "sortAsc": False},
-                        "filterStatsForTopScoringPeriodIds": {"value": 5, "additionalValue": [f"00{season}", f"10{season}", f"00{season - 1}"]}}}
-    return league_obj.espn_request.league_get(params={"view": "kona_player_info"}, headers={"x-fantasy-filter": json.dumps(filt)})["players"]
+def _fetch_players(league_obj, season: int, limit: int = 500, extra: tuple = (), ids: list[int] | None = None) -> list[dict]:
+    """Every player ESPN knows about, most-owned first, with this and last season's stats scored by the league.
+    `extra` adds stat splits (the weekly streaming planner asks for the last 7 and 15 days); `ids` limits it to those players."""
+    stats = [f"00{season}", f"10{season}", f"00{season - 1}", *extra]
+    players = {"filterSlotIds": {"value": list(range(0, 20))}, "limit": limit,
+               "sortPercOwned": {"sortPriority": 1, "sortAsc": False},
+               "filterStatsForTopScoringPeriodIds": {"value": 5, "additionalValue": stats}}
+    if ids:
+        players["filterIds"] = {"value": list(ids)}
+    return league_obj.espn_request.league_get(params={"view": "kona_player_info"}, headers={"x-fantasy-filter": json.dumps({"players": players})})["players"]
 
 
 def _row(raw: dict, season: int) -> dict | None:

@@ -354,9 +354,16 @@ function header() {
     b.onclick = () => { S.tab = k; store("tab", k); render(); }; $("#tabs").append(b);
   }
 }
-// Other sports have no FantasyCalc/NFL model data: they get the draft board built from the platform's projections.
-const goBoard = () => { const l = LEAGUES.find((x) => x.name === S.league); if (l && l.sport !== "nfl") location.href = "/board?league=" + encodeURIComponent(l.name); };
-$("#league").onchange = (e) => { S.league = e.target.value; goBoard(); store("league", S.league); S.trade = { partner: null, give: new Set(), get: new Set() }; S.draft = { result: null, mock: null }; render(); };
+// Other sports have no FantasyCalc/NFL model data. An ESPN basketball league gets its weekly add/drop plan (the draft board is linked from
+// there); the rest get the draft board built from the platform's projections.
+// It returns true when it leaves for that page, and the dashboard stops: this page's calls are football's, and the navigation would only cancel them.
+const goBoard = () => {
+  const l = LEAGUES.find((x) => x.name === S.league);
+  if (!l || l.sport === "nfl") return false;
+  location.href = (l.sport === "nba" && l.platform === "espn" ? "/stream?league=" : "/board?league=") + encodeURIComponent(l.name);
+  return true;
+};
+$("#league").onchange = (e) => { S.league = e.target.value; if (goBoard()) return; store("league", S.league); S.trade = { partner: null, give: new Set(), get: new Set() }; S.draft = { result: null, mock: null }; render(); };
 for (const id of ["source", "horizon"]) $("#" + id).onclick = (e) => { if (e.target.dataset.v) { S[id] = e.target.dataset.v; store(id, S[id]); render(); } };
 $("#refresh").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "Refreshing…"; await api("refresh").catch(() => {}); S.data[S.league] = { rosters: {} }; await render(); b.disabled = false; b.textContent = "Refresh"; };
 
