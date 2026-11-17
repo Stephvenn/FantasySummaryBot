@@ -1,0 +1,1335 @@
+{
+ "league": "7G Dynasty League",
+ "league_id": "1401004659988004864",
+ "platform": "sleeper",
+ "season": 2026,
+ "report": "recap",
+ "week": 10,
+ "label": "week10-recap",
+ "facts": {
+  "report": "recap",
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "sleeper",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "week": 10,
+   "scoring": "points",
+   "is_playoffs": false,
+   "weeks_left_in_regular_season": 4,
+   "dynasty": true
+  },
+  "standings": [
+   {
+    "rank": 1,
+    "team": "A.B Lucas Vikings",
+    "owner": "dougaccino",
+    "record": "8-2",
+    "points_for": 1621.84,
+    "points_against": 1259.54,
+    "streak": "W2",
+    "power_rank": 1,
+    "all_play": "74-16",
+    "avg_score": 162.2,
+    "last3_avg": 157.3,
+    "streak_plain": "won 2 straight",
+    "roster_strength_pct": 121,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": 0,
+    "power_move": "no change in power rank",
+    "playoff_pct": 100.0,
+    "top_seed_pct": 74.7,
+    "playoff_pct_prev": 100.0,
+    "playoff_pct_scores_only": 100.0,
+    "playoff_pct_change": 0.0
+   },
+   {
+    "rank": 2,
+    "team": "ThugJug",
+    "owner": "ThugJug",
+    "record": "8-2",
+    "points_for": 1534.52,
+    "points_against": 1297.9,
+    "streak": "W3",
+    "power_rank": 2,
+    "all_play": "60-30",
+    "avg_score": 153.5,
+    "last3_avg": 155.1,
+    "streak_plain": "won 3 straight",
+    "roster_strength_pct": 114,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 100.0,
+    "top_seed_pct": 19.8,
+    "playoff_pct_prev": 99.8,
+    "playoff_pct_scores_only": 100.0,
+    "playoff_pct_change": 0.2
+   },
+   {
+    "rank": 3,
+    "team": "BiggieJHutter",
+    "owner": "BiggieJHutter",
+    "record": "7-3",
+    "points_for": 1534.56,
+    "points_against": 1300.64,
+    "streak": "L1",
+    "power_rank": 3,
+    "all_play": "64-26",
+    "avg_score": 153.5,
+    "last3_avg": 157.9,
+    "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 99,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 99.9,
+    "top_seed_pct": 4.3,
+    "playoff_pct_prev": 100.0,
+    "playoff_pct_scores_only": 99.9,
+    "playoff_pct_change": -0.1
+   },
+   {
+    "rank": 4,
+    "team": "Gibby (iCarly)",
+    "owner": "owengray3",
+    "record": "7-3",
+    "points_for": 1423.8,
+    "points_against": 1413.78,
+    "streak": "W1",
+    "power_rank": 5,
+    "all_play": "50-40",
+    "avg_score": 142.4,
+    "last3_avg": 148.8,
+    "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 101,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 99.8,
+    "top_seed_pct": 1.2,
+    "playoff_pct_prev": 98.0,
+    "playoff_pct_scores_only": 99.7,
+    "playoff_pct_change": 1.7
+   },
+   {
+    "rank": 5,
+    "team": "Huncho’s Henchmen",
+    "owner": "Hunch0JC",
+    "record": "5-5",
+    "points_for": 1402.22,
+    "points_against": 1339.58,
+    "streak": "W3",
+    "power_rank": 4,
+    "all_play": "50-40",
+    "avg_score": 140.2,
+    "last3_avg": 151.6,
+    "streak_plain": "won 3 straight",
+    "roster_strength_pct": 101,
+    "rank_change": 2,
+    "standing_move": "up 2 in standings",
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 78.7,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 55.6,
+    "playoff_pct_scores_only": 75.9,
+    "playoff_pct_change": 20.3
+   },
+   {
+    "rank": 6,
+    "team": "Hawk Tua",
+    "owner": "KDM247",
+    "record": "5-5",
+    "points_for": 1335.58,
+    "points_against": 1405.82,
+    "streak": "L4",
+    "power_rank": 6,
+    "all_play": "40-50",
+    "avg_score": 133.6,
+    "last3_avg": 119.6,
+    "streak_plain": "lost 4 straight",
+    "roster_strength_pct": 99,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 68.9,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 75.8,
+    "playoff_pct_scores_only": 68.7,
+    "playoff_pct_change": -7.1
+   },
+   {
+    "rank": 7,
+    "team": "JDrizzy27",
+    "owner": "JDrizzy27",
+    "record": "5-5",
+    "points_for": 1320.6,
+    "points_against": 1414.42,
+    "streak": "L1",
+    "power_rank": 7,
+    "all_play": "42-48",
+    "avg_score": 132.1,
+    "last3_avg": 131.3,
+    "streak_plain": "lost the last game (not a streak)",
+    "roster_strength_pct": 90,
+    "rank_change": -2,
+    "standing_move": "down 2 in standings",
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 52.5,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 69.9,
+    "playoff_pct_scores_only": 55.6,
+    "playoff_pct_change": -14.3
+   },
+   {
+    "rank": 8,
+    "team": "Big D Fan Club",
+    "owner": "BennsBigCommunity",
+    "record": "2-8",
+    "points_for": 1200.7,
+    "points_against": 1403.74,
+    "streak": "L3",
+    "power_rank": 8,
+    "all_play": "28-62",
+    "avg_score": 120.1,
+    "last3_avg": 124.9,
+    "streak_plain": "lost 3 straight",
+    "roster_strength_pct": 100,
+    "rank_change": 0,
+    "standing_move": "no change in standings",
+    "power_change": 0,
+    "power_move": "no change in power rank",
+    "playoff_pct": 0.1,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 0.5,
+    "playoff_pct_scores_only": 0.1,
+    "playoff_pct_change": -0.4
+   },
+   {
+    "rank": 9,
+    "team": "BearsFan27",
+    "owner": "TruckLover27",
+    "record": "2-8",
+    "points_for": 1154.82,
+    "points_against": 1343.82,
+    "streak": "W1",
+    "power_rank": 9,
+    "all_play": "24-66",
+    "avg_score": 115.5,
+    "last3_avg": 127.1,
+    "streak_plain": "won the last game (not a streak)",
+    "roster_strength_pct": 87,
+    "rank_change": 1,
+    "standing_move": "up 1 in standings",
+    "power_change": 1,
+    "power_move": "up 1 in power rank",
+    "playoff_pct": 0.0,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 0.0,
+    "playoff_pct_scores_only": 0.0,
+    "playoff_pct_change": 0.0
+   },
+   {
+    "rank": 10,
+    "team": "Ethical Ball",
+    "owner": "BigSthaPlugg",
+    "record": "1-9",
+    "points_for": 1168.16,
+    "points_against": 1517.56,
+    "streak": "L5",
+    "power_rank": 10,
+    "all_play": "18-72",
+    "avg_score": 116.8,
+    "last3_avg": 111.6,
+    "streak_plain": "lost 5 straight",
+    "roster_strength_pct": 88,
+    "rank_change": -1,
+    "standing_move": "down 1 in standings",
+    "power_change": -1,
+    "power_move": "down 1 in power rank",
+    "playoff_pct": 0.0,
+    "top_seed_pct": 0.0,
+    "playoff_pct_prev": 0.3,
+    "playoff_pct_scores_only": 0.0,
+    "playoff_pct_change": -0.3
+   }
+  ],
+  "games": [
+   {
+    "home": {
+     "team": "JDrizzy27",
+     "score": 122.38,
+     "top_player": "Brock Purdy (QB) 31.7"
+    },
+    "away": {
+     "team": "ThugJug",
+     "score": 143.42,
+     "top_player": "Chuba Hubbard (RB) 34.2"
+    },
+    "playoff": false,
+    "winner": "ThugJug",
+    "margin": 21.04
+   },
+   {
+    "home": {
+     "team": "A.B Lucas Vikings",
+     "score": 170.84,
+     "top_player": "Christian McCaffrey (RB) 46.3"
+    },
+    "away": {
+     "team": "Ethical Ball",
+     "score": 95.48,
+     "top_player": "Jared Goff (QB) 20.4"
+    },
+    "playoff": false,
+    "winner": "A.B Lucas Vikings",
+    "margin": 75.36
+   },
+   {
+    "home": {
+     "team": "Big D Fan Club",
+     "score": 155.46,
+     "top_player": "Joe Burrow (QB) 33.2"
+    },
+    "away": {
+     "team": "Huncho’s Henchmen",
+     "score": 171.8,
+     "top_player": "Ja'Marr Chase (WR) 34.1"
+    },
+    "playoff": false,
+    "winner": "Huncho’s Henchmen",
+    "margin": 16.34
+   },
+   {
+    "home": {
+     "team": "Hawk Tua",
+     "score": 146.92,
+     "top_player": "Patrick Mahomes (QB) 35.4"
+    },
+    "away": {
+     "team": "Gibby (iCarly)",
+     "score": 154.88,
+     "top_player": "Emmett Johnson (RB) 35.1"
+    },
+    "playoff": false,
+    "winner": "Gibby (iCarly)",
+    "margin": 7.96
+   },
+   {
+    "home": {
+     "team": "BiggieJHutter",
+     "score": 162.88,
+     "top_player": "George Pickens (WR) 43.5"
+    },
+    "away": {
+     "team": "BearsFan27",
+     "score": 164.04,
+     "top_player": "Parker Washington (WR) 28.2"
+    },
+    "playoff": false,
+    "winner": "BearsFan27",
+    "margin": 1.16
+   }
+  ],
+  "awards": {
+   "high_score": {
+    "team": "Huncho’s Henchmen",
+    "score": 171.8
+   },
+   "low_score": {
+    "team": "Ethical Ball",
+    "score": 95.48
+   },
+   "closest_game": {
+    "winner": "BearsFan27",
+    "loser": "BiggieJHutter",
+    "margin": 1.16
+   },
+   "biggest_blowout": {
+    "winner": "A.B Lucas Vikings",
+    "loser": "Ethical Ball",
+    "margin": 75.36
+   },
+   "bad_beat": {
+    "team": "BiggieJHutter",
+    "score": 162.88,
+    "note": "highest score in a loss"
+   },
+   "lucky_win": {
+    "team": "ThugJug",
+    "score": 143.42,
+    "note": "lowest score in a win"
+   },
+   "league_median": 155.46,
+   "upsets": [
+    {
+     "winner": "BearsFan27",
+     "loser": "BiggieJHutter",
+     "based_on": "season average",
+     "winner_expected": 110.1,
+     "loser_expected": 152.4,
+     "underdog_by": 42.3
+    }
+   ],
+   "biggest_upset": {
+    "winner": "BearsFan27",
+    "loser": "BiggieJHutter",
+    "based_on": "season average",
+    "winner_expected": 110.1,
+    "loser_expected": 152.4,
+    "underdog_by": 42.3
+   },
+   "player_of_the_week": {
+    "player": "Christian McCaffrey",
+    "position": "RB",
+    "points": 46.3,
+    "team": "A.B Lucas Vikings"
+   },
+   "bench_regret": {
+    "team": "ThugJug",
+    "benched": "Deebo Samuel Sr. (WR) 25.9",
+    "started_instead": "Chris Olave 6.0",
+    "points_left": 19.9,
+    "cost_them_the_game": false
+   }
+  },
+  "what_decided_each_game": [
+   {
+    "winner": "BearsFan27",
+    "loser": "BiggieJHutter",
+    "margin": 1.16,
+    "carried_by": "Parker Washington (28.2): without them, BearsFan27 loses",
+    "loser_would_have_won_by_starting": "Deshaun Watson (21.4) over Tyler Shough (10.0)",
+    "heartbreaker": true
+   },
+   {
+    "winner": "Gibby (iCarly)",
+    "loser": "Hawk Tua",
+    "margin": 7.96,
+    "carried_by": "Emmett Johnson (35.1): without them, Gibby (iCarly) loses"
+   },
+   {
+    "winner": "Huncho’s Henchmen",
+    "loser": "Big D Fan Club",
+    "margin": 16.34,
+    "carried_by": "Ja'Marr Chase (34.1): without them, Huncho’s Henchmen loses"
+   },
+   {
+    "winner": "ThugJug",
+    "loser": "JDrizzy27",
+    "margin": 21.04,
+    "carried_by": "Chuba Hubbard (34.2): without them, ThugJug loses"
+   }
+  ],
+  "lineup_blunders": [
+   {
+    "team": "ThugJug",
+    "benched": "Deebo Samuel Sr. (WR) 25.9",
+    "started_instead": "Chris Olave 6.0",
+    "points_left": 19.9,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "A.B Lucas Vikings",
+    "benched": "Minnesota Vikings (DEF) 21.0",
+    "started_instead": "Jacksonville Jaguars 3.0",
+    "points_left": 18.0,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "Ethical Ball",
+    "benched": "Omarion Hampton (RB) 17.5",
+    "started_instead": "Tyler Allgeier 1.4",
+    "points_left": 16.1,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "Gibby (iCarly)",
+    "benched": "Josh Downs (WR) 15.3",
+    "started_instead": "Jalen Coker 0.3",
+    "points_left": 15.0,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "JDrizzy27",
+    "benched": "J.J. McCarthy (QB) 17.1",
+    "started_instead": "Drake Maye 3.0",
+    "points_left": 14.1,
+    "cost_them_the_game": false
+   },
+   {
+    "team": "BiggieJHutter",
+    "benched": "Deshaun Watson (QB) 21.4",
+    "started_instead": "Tyler Shough 10.0",
+    "points_left": 11.4,
+    "cost_them_the_game": true
+   },
+   {
+    "team": "Big D Fan Club",
+    "benched": "Justin Herbert (QB) 16.3",
+    "started_instead": "Bryce Young 8.1",
+    "points_left": 8.16,
+    "cost_them_the_game": false
+   }
+  ],
+  "lineup_efficiency_this_week": [
+   {
+    "team": "Ethical Ball",
+    "scored": 95.5,
+    "best_possible": 125.2,
+    "points_left": 29.7,
+    "efficiency_pct": 76
+   },
+   {
+    "team": "A.B Lucas Vikings",
+    "scored": 170.8,
+    "best_possible": 209.5,
+    "points_left": 38.6,
+    "efficiency_pct": 81
+   },
+   {
+    "team": "Gibby (iCarly)",
+    "scored": 154.9,
+    "best_possible": 180.2,
+    "points_left": 25.3,
+    "efficiency_pct": 85
+   },
+   {
+    "team": "ThugJug",
+    "scored": 143.4,
+    "best_possible": 168.1,
+    "points_left": 24.7,
+    "efficiency_pct": 85
+   },
+   {
+    "team": "JDrizzy27",
+    "scored": 122.4,
+    "best_possible": 141.8,
+    "points_left": 19.4,
+    "efficiency_pct": 86
+   },
+   {
+    "team": "BiggieJHutter",
+    "scored": 162.9,
+    "best_possible": 185.9,
+    "points_left": 23.0,
+    "efficiency_pct": 87
+   },
+   {
+    "team": "Big D Fan Club",
+    "scored": 155.5,
+    "best_possible": 173.1,
+    "points_left": 17.7,
+    "efficiency_pct": 89
+   },
+   {
+    "team": "Huncho’s Henchmen",
+    "scored": 171.8,
+    "best_possible": 179.0,
+    "points_left": 7.2,
+    "efficiency_pct": 95
+   },
+   {
+    "team": "Hawk Tua",
+    "scored": 146.9,
+    "best_possible": 146.9,
+    "points_left": 0.0,
+    "efficiency_pct": 100
+   },
+   {
+    "team": "BearsFan27",
+    "scored": 164.0,
+    "best_possible": 164.0,
+    "points_left": 0.0,
+    "efficiency_pct": 100
+   }
+  ],
+  "lineup_efficiency_summary": {
+   "worst": "Ethical Ball",
+   "best": "BearsFan27",
+   "perfect_lineups": [
+    "Hawk Tua",
+    "BearsFan27"
+   ]
+  },
+  "schedule_luck": {
+   "note": "luck = actual wins minus the wins an average schedule would give (positive = lucky). faced_avg / ahead_avg = the average score of the opponents already faced / still to face; rank 1 = toughest schedule. The rank for games still to play uses the opponents' current rosters instead (ahead_strength_pct: 100 = an average team, counting injuries, byes and trades), so ahead_avg may disagree with ahead_rank.",
+   "ahead_basis": "current rosters",
+   "toughest_faced": "Ethical Ball",
+   "easiest_faced": "A.B Lucas Vikings",
+   "toughest_ahead": "ThugJug",
+   "easiest_ahead": "Gibby (iCarly)",
+   "luckiest": "Gibby (iCarly)",
+   "unluckiest": "Big D Fan Club",
+   "teams": [
+    {
+     "team": "Gibby (iCarly)",
+     "wins": 7.0,
+     "expected_wins": 5.6,
+     "luck": 1.4,
+     "all_play": "50-40",
+     "record": "7-3",
+     "faced_avg": 136.1,
+     "ahead_avg": 127.0,
+     "ahead_strength_pct": 94,
+     "faced_rank": 6,
+     "ahead_rank": 10
+    },
+    {
+     "team": "ThugJug",
+     "wins": 8.0,
+     "expected_wins": 6.7,
+     "luck": 1.3,
+     "all_play": "60-30",
+     "record": "8-2",
+     "faced_avg": 134.8,
+     "ahead_avg": 147.4,
+     "ahead_strength_pct": 109,
+     "faced_rank": 8,
+     "ahead_rank": 1
+    },
+    {
+     "team": "Hawk Tua",
+     "wins": 5.0,
+     "expected_wins": 4.4,
+     "luck": 0.6,
+     "all_play": "40-50",
+     "record": "5-5",
+     "faced_avg": 137.9,
+     "ahead_avg": 137.0,
+     "ahead_strength_pct": 104,
+     "faced_rank": 5,
+     "ahead_rank": 2
+    },
+    {
+     "team": "JDrizzy27",
+     "wins": 5.0,
+     "expected_wins": 4.7,
+     "luck": 0.3,
+     "all_play": "42-48",
+     "record": "5-5",
+     "faced_avg": 139.1,
+     "ahead_avg": 138.2,
+     "ahead_strength_pct": 96,
+     "faced_rank": 3,
+     "ahead_rank": 8
+    },
+    {
+     "team": "BiggieJHutter",
+     "wins": 7.0,
+     "expected_wins": 7.1,
+     "luck": -0.1,
+     "all_play": "64-26",
+     "record": "7-3",
+     "faced_avg": 133.2,
+     "ahead_avg": 136.5,
+     "ahead_strength_pct": 100,
+     "faced_rank": 9,
+     "ahead_rank": 5
+    },
+    {
+     "team": "A.B Lucas Vikings",
+     "wins": 8.0,
+     "expected_wins": 8.2,
+     "luck": -0.2,
+     "all_play": "74-16",
+     "record": "8-2",
+     "faced_avg": 132.4,
+     "ahead_avg": 130.6,
+     "ahead_strength_pct": 101,
+     "faced_rank": 10,
+     "ahead_rank": 4
+    },
+    {
+     "team": "Huncho’s Henchmen",
+     "wins": 5.0,
+     "expected_wins": 5.6,
+     "luck": -0.6,
+     "all_play": "50-40",
+     "record": "5-5",
+     "faced_avg": 135.0,
+     "ahead_avg": 145.3,
+     "ahead_strength_pct": 100,
+     "faced_rank": 7,
+     "ahead_rank": 6
+    },
+    {
+     "team": "BearsFan27",
+     "wins": 2.0,
+     "expected_wins": 2.7,
+     "luck": -0.7,
+     "all_play": "24-66",
+     "record": "2-8",
+     "faced_avg": 140.8,
+     "ahead_avg": 138.7,
+     "ahead_strength_pct": 102,
+     "faced_rank": 2,
+     "ahead_rank": 3
+    },
+    {
+     "team": "Ethical Ball",
+     "wins": 1.0,
+     "expected_wins": 2.0,
+     "luck": -1.0,
+     "all_play": "18-72",
+     "record": "1-9",
+     "faced_avg": 141.5,
+     "ahead_avg": 125.3,
+     "ahead_strength_pct": 95,
+     "faced_rank": 1,
+     "ahead_rank": 9
+    },
+    {
+     "team": "Big D Fan Club",
+     "wins": 2.0,
+     "expected_wins": 3.1,
+     "luck": -1.1,
+     "all_play": "28-62",
+     "record": "2-8",
+     "faced_avg": 139.0,
+     "ahead_avg": 143.7,
+     "ahead_strength_pct": 98,
+     "faced_rank": 4,
+     "ahead_rank": 7
+    }
+   ]
+  },
+  "fraud_alert": [
+   {
+    "team": "ThugJug",
+    "score": 143.42,
+    "beat": "JDrizzy27",
+    "beat_score": 122.38,
+    "teams_that_outscored_them": 7,
+    "teams_in_league": 10,
+    "note": "Their score was the third-lowest of the whole week, yet they won: 7 of the other 9 teams scored more than 143.4."
+   }
+  ],
+  "last_player_needs": {
+   "note": "Made-up stat lines: the points a big loser's starter (a different position in each game) would have needed to win, as arithmetic, not real plays.",
+   "games": [
+    {
+     "team": "Ethical Ball",
+     "lost_to": "A.B Lucas Vikings",
+     "lost_by": 75.36,
+     "last_player": "Indianapolis Colts (DEF)",
+     "scored": 13.0,
+     "needed_points": 88.5,
+     "needed_stat_line": "15 defensive touchdowns"
+    }
+   ]
+  },
+  "free_agent_heroes": {
+   "note": "Free agents nobody had heard of (on no roster in this league now) who scored enough that adding one in place of the named starter would have flipped the loss. Scored standard plus this league's PPR.",
+   "teams": [
+    {
+     "team": "BiggieJHutter",
+     "lost_by": 1.16,
+     "free_agent": "Ronnie Rivers",
+     "position": "RB",
+     "nfl_team": "LA",
+     "points": 8.1,
+     "replaces": "Kyren Williams (5.2)",
+     "would_have_won_by": 1.7,
+     "points_before_this_week": 3.4
+    }
+   ]
+  },
+  "transactions": [
+   "Gibby (iCarly) added Baltimore Ravens ($25 FAAB)",
+   "BearsFan27 added Darren Waller ($144 FAAB)",
+   "BiggieJHutter added Green Bay Packers, dropped Dallas Cowboys ($2 FAAB)",
+   "Hawk Tua added Joe Milton",
+   "ThugJug added Audric Estime, dropped Chicago Bears ($111 FAAB)",
+   "Ethical Ball added Kyle McCord, dropped Seth McGowan",
+   "Ethical Ball added Cyrus Allen, dropped Chris Bell",
+   "A.B Lucas Vikings added Malik Washington, dropped Kyle Pitts Sr.",
+   "Ethical Ball added Kaleb Johnson",
+   "Ethical Ball added Indianapolis Colts, dropped New Orleans Saints",
+   "Ethical Ball added Chris Bell, dropped Cyrus Allen ($10 FAAB)",
+   "ThugJug added Buffalo Bills, dropped Chris Boswell",
+   "Big D Fan Club added Justice Hill",
+   "JDrizzy27 added Quentin Johnston, dropped Jordan Watkins"
+  ],
+  "move_analysis": {
+   "note": "Each move with the team's needs and strengths (and, in dynasty leagues, its window) (no player values) and the players' positions and ages. Use it to say what a move means: does it fill a need, does it fit the team's window (dynasty only), did it get younger or older, was the FAAB bid big. A pickup that doesn't touch a team's needs or window is depth, not news. This is a dynasty league.",
+   "moves": [
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "BearsFan27",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 8,
+       "window": "Rising",
+       "future_rank": 4,
+       "roster_age": 25.7,
+       "gets": [
+        {
+         "name": "Darren Waller",
+         "position": "TE",
+         "age": 34
+        }
+       ],
+       "fills_a_need": []
+      }
+     ],
+     "faab_spent": 144
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Hawk Tua",
+       "needs": [
+        "TE"
+       ],
+       "strengths": [],
+       "win_now_rank": 4,
+       "window": "Window closing",
+       "future_rank": 9,
+       "roster_age": 27.9,
+       "gets": [
+        {
+         "name": "Joe Milton",
+         "position": "QB",
+         "age": 27
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "ThugJug",
+       "needs": [],
+       "strengths": [
+        "QB"
+       ],
+       "win_now_rank": 2,
+       "window": "Juggernaut",
+       "future_rank": 3,
+       "roster_age": 27.6,
+       "gets": [
+        {
+         "name": "Audric Estime"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ],
+     "faab_spent": 111
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Ethical Ball",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 10,
+       "window": "Rising",
+       "future_rank": 1,
+       "roster_age": 25.0,
+       "gets": [
+        {
+         "name": "Kyle McCord"
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Seth McGowan",
+         "position": "RB",
+         "age": 25
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Ethical Ball",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 10,
+       "window": "Rising",
+       "future_rank": 1,
+       "roster_age": 25.0,
+       "gets": [
+        {
+         "name": "Cyrus Allen",
+         "position": "WR",
+         "age": 24,
+         "rookie": true
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Chris Bell",
+         "position": "WR",
+         "age": 22,
+         "rookie": true
+        }
+       ],
+       "fills_a_need": [],
+       "age_move": "older"
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "A.B Lucas Vikings",
+       "needs": [],
+       "strengths": [
+        "RB"
+       ],
+       "win_now_rank": 1,
+       "window": "Juggernaut",
+       "future_rank": 2,
+       "roster_age": 26.0,
+       "gets": [
+        {
+         "name": "Malik Washington",
+         "position": "WR",
+         "age": 26
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Kyle Pitts Sr.",
+         "position": "TE",
+         "age": 26
+        }
+       ],
+       "fills_a_need": [],
+       "age_move": "about the same age"
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Ethical Ball",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 10,
+       "window": "Rising",
+       "future_rank": 1,
+       "roster_age": 25.0,
+       "gets": [
+        {
+         "name": "Kaleb Johnson",
+         "position": "RB",
+         "age": 23
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "waiver claim",
+     "sides": [
+      {
+       "team": "Ethical Ball",
+       "needs": [],
+       "strengths": [],
+       "win_now_rank": 10,
+       "window": "Rising",
+       "future_rank": 1,
+       "roster_age": 25.0,
+       "gets": [
+        {
+         "name": "Chris Bell",
+         "position": "WR",
+         "age": 22,
+         "rookie": true
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Cyrus Allen",
+         "position": "WR",
+         "age": 24,
+         "rookie": true
+        }
+       ],
+       "fills_a_need": [],
+       "age_move": "younger"
+      }
+     ],
+     "faab_spent": 10
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "ThugJug",
+       "needs": [],
+       "strengths": [
+        "QB"
+       ],
+       "win_now_rank": 2,
+       "window": "Juggernaut",
+       "future_rank": 3,
+       "roster_age": 27.6,
+       "gives_up": [
+        {
+         "name": "Chris Boswell"
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "Big D Fan Club",
+       "needs": [],
+       "strengths": [
+        "TE"
+       ],
+       "win_now_rank": 7,
+       "window": "Rebuild",
+       "future_rank": 8,
+       "roster_age": 26.7,
+       "gets": [
+        {
+         "name": "Justice Hill",
+         "position": "RB",
+         "age": 29
+        }
+       ],
+       "fills_a_need": []
+      }
+     ]
+    },
+    {
+     "type": "free-agent pickup",
+     "sides": [
+      {
+       "team": "JDrizzy27",
+       "needs": [
+        "RB",
+        "TE"
+       ],
+       "strengths": [
+        "QB"
+       ],
+       "win_now_rank": 9,
+       "window": "Rebuild",
+       "future_rank": 7,
+       "roster_age": 26.2,
+       "gets": [
+        {
+         "name": "Quentin Johnston",
+         "position": "WR",
+         "age": 25
+        }
+       ],
+       "gives_up": [
+        {
+         "name": "Jordan Watkins",
+         "position": "WR",
+         "age": 25
+        }
+       ],
+       "fills_a_need": [],
+       "age_move": "about the same age"
+      }
+     ]
+    }
+   ],
+   "defense_and_kicker_moves_skipped": 3
+  },
+  "roster_move_impact": [
+   {
+    "team": "A.B Lucas Vikings",
+    "move": "added Malik Washington",
+    "result": "scored 13.4 ON THE BENCH",
+    "points": 13.36
+   },
+   {
+    "team": "Ethical Ball",
+    "move": "added Indianapolis Colts",
+    "result": "scored 13.0",
+    "points": 13.0
+   },
+   {
+    "team": "ThugJug",
+    "move": "added Buffalo Bills",
+    "result": "scored 13.0",
+    "points": 13.0
+   },
+   {
+    "team": "Ethical Ball",
+    "move": "added Kyle McCord",
+    "result": "scored 12.8",
+    "points": 12.76
+   },
+   {
+    "team": "Big D Fan Club",
+    "move": "added Justice Hill",
+    "result": "scored 8.8 ON THE BENCH",
+    "points": 8.8
+   }
+  ],
+  "next_week_matchups": [
+   {
+    "home": {
+     "team": "A.B Lucas Vikings",
+     "owner": "dougaccino",
+     "record": "8-2",
+     "streak": "W2",
+     "avg_score": 162.2,
+     "power_rank": 1,
+     "playoff_pct": 100.0
+    },
+    "away": {
+     "team": "ThugJug",
+     "owner": "ThugJug",
+     "record": "8-2",
+     "streak": "W3",
+     "avg_score": 153.5,
+     "power_rank": 2,
+     "playoff_pct": 100.0
+    },
+    "playoff": false,
+    "summary": "A.B Lucas Vikings (8-2, won 2 straight) vs ThugJug (8-2, won 3 straight)"
+   },
+   {
+    "home": {
+     "team": "Huncho’s Henchmen",
+     "owner": "Hunch0JC",
+     "record": "5-5",
+     "streak": "W3",
+     "avg_score": 140.2,
+     "power_rank": 4,
+     "playoff_pct": 78.7
+    },
+    "away": {
+     "team": "JDrizzy27",
+     "owner": "JDrizzy27",
+     "record": "5-5",
+     "streak": "L1",
+     "avg_score": 132.1,
+     "power_rank": 7,
+     "playoff_pct": 52.5
+    },
+    "playoff": false,
+    "summary": "Huncho’s Henchmen (5-5, won 3 straight) vs JDrizzy27 (5-5)"
+   },
+   {
+    "home": {
+     "team": "Hawk Tua",
+     "owner": "KDM247",
+     "record": "5-5",
+     "streak": "L4",
+     "avg_score": 133.6,
+     "power_rank": 6,
+     "playoff_pct": 68.9
+    },
+    "away": {
+     "team": "Ethical Ball",
+     "owner": "BigSthaPlugg",
+     "record": "1-9",
+     "streak": "L5",
+     "avg_score": 116.8,
+     "power_rank": 10,
+     "playoff_pct": 0.0
+    },
+    "playoff": false,
+    "summary": "Hawk Tua (5-5, lost 4 straight) vs Ethical Ball (1-9, lost 5 straight)"
+   },
+   {
+    "home": {
+     "team": "BiggieJHutter",
+     "owner": "BiggieJHutter",
+     "record": "7-3",
+     "streak": "L1",
+     "avg_score": 153.5,
+     "power_rank": 3,
+     "playoff_pct": 99.9
+    },
+    "away": {
+     "team": "Big D Fan Club",
+     "owner": "BennsBigCommunity",
+     "record": "2-8",
+     "streak": "L3",
+     "avg_score": 120.1,
+     "power_rank": 8,
+     "playoff_pct": 0.1
+    },
+    "playoff": false,
+    "summary": "BiggieJHutter (7-3) vs Big D Fan Club (2-8, lost 3 straight)"
+   },
+   {
+    "home": {
+     "team": "Gibby (iCarly)",
+     "owner": "owengray3",
+     "record": "7-3",
+     "streak": "W1",
+     "avg_score": 142.4,
+     "power_rank": 5,
+     "playoff_pct": 99.8
+    },
+    "away": {
+     "team": "BearsFan27",
+     "owner": "TruckLover27",
+     "record": "2-8",
+     "streak": "W1",
+     "avg_score": 115.5,
+     "power_rank": 9,
+     "playoff_pct": 0.0
+    },
+    "playoff": false,
+    "summary": "Gibby (iCarly) (7-3) vs BearsFan27 (2-8)"
+   }
+  ],
+  "story_hooks": [
+   {
+    "angle": "odds swing",
+    "teams": [
+     "Huncho’s Henchmen"
+    ],
+    "evidence": "Huncho’s Henchmen's playoff odds rose by about 20 points this week after they won by 16.3 over Big D Fan Club; they are 5-5 with 79% odds now",
+    "question": "Is this a real turning point for their season, or noise? What decides the next two weeks?"
+   },
+   {
+    "angle": "odds swing",
+    "teams": [
+     "JDrizzy27"
+    ],
+    "evidence": "JDrizzy27's playoff odds fell by about 14 points this week after they lost by 21.0 to ThugJug; they are 5-5 with 52% odds now",
+    "question": "Is this a real turning point for their season, or noise? What decides the next two weeks?"
+   },
+   {
+    "angle": "a game that turned on one thing",
+    "teams": [
+     "BearsFan27",
+     "BiggieJHutter"
+    ],
+    "evidence": "BearsFan27 beat BiggieJHutter by 1.2; Parker Washington (28.2): without them, BearsFan27 loses; Deshaun Watson (21.4) over Tyler Shough (10.0)",
+    "question": "Was it skill, luck or a lineup mistake, and what does it do to each team's season?"
+   },
+   {
+    "angle": "the bubble",
+    "teams": [
+     "Huncho’s Henchmen",
+     "Hawk Tua",
+     "JDrizzy27"
+    ],
+    "evidence": "Teams still genuinely in the race (15% to 85% playoff odds): Huncho’s Henchmen 79%, Hawk Tua 69%, JDrizzy27 52%",
+    "question": "Who gets in, who is out of time, and which of them has the easier road?"
+   },
+   {
+    "angle": "the upset",
+    "teams": [
+     "BearsFan27",
+     "BiggieJHutter"
+    ],
+    "evidence": "BearsFan27 (expected 110.1) beat BiggieJHutter (expected 152.4), underdogs by 42.3",
+    "question": "A one-week fluke or a sign the ranking is wrong?"
+   },
+   {
+    "angle": "the bad beat",
+    "teams": [
+     "BiggieJHutter"
+    ],
+    "evidence": "BiggieJHutter scored 162.9, the highest score of anyone who lost",
+    "question": "Does the schedule owe them?"
+   },
+   {
+    "angle": "a streak",
+    "teams": [
+     "Ethical Ball"
+    ],
+    "evidence": "Ethical Ball has lost 5 straight and sits at 1-9 with 0% playoff odds",
+    "question": "What is driving it, and who ends it?"
+   },
+   {
+    "angle": "a streak",
+    "teams": [
+     "Hawk Tua"
+    ],
+    "evidence": "Hawk Tua has lost 4 straight and sits at 5-5 with 69% playoff odds",
+    "question": "What is driving it, and who ends it?"
+   }
+  ],
+  "injured_starters": [
+   {
+    "team": "JDrizzy27",
+    "player": "Drake Maye",
+    "position": "QB",
+    "status": "Out"
+   },
+   {
+    "team": "JDrizzy27",
+    "player": "Travis Kelce",
+    "position": "TE",
+    "status": "Questionable"
+   },
+   {
+    "team": "BiggieJHutter",
+    "player": "Brock Bowers",
+    "position": "TE",
+    "status": "Out"
+   },
+   {
+    "team": "Gibby (iCarly)",
+    "player": "Luther Burden III",
+    "position": "WR",
+    "status": "Questionable"
+   }
+  ],
+  "dynasty_watch": {
+   "top_young_players": [
+    "Jeremiyah Love (RB, 22) - BearsFan27",
+    "Luther Burden III (WR, 23) - Gibby (iCarly)",
+    "Ashton Jeanty (RB, 23) - Gibby (iCarly)"
+   ],
+   "risers_30d": [
+    "Matthew Golden (WR, 23) - A.B Lucas Vikings, trending up",
+    "Luther Burden III (WR, 23) - Gibby (iCarly), trending up",
+    "Joe Burrow (QB, 30) - Big D Fan Club, trending up"
+   ],
+   "fallers_30d": [
+    "Ashton Jeanty (RB, 23) - Gibby (iCarly), trending down",
+    "Lamar Jackson (QB, 30) - Hawk Tua, trending down",
+    "Derrick Henry (RB, 33) - Huncho’s Henchmen, trending down"
+   ],
+   "most_draft_capital": [
+    "Ethical Ball",
+    "BearsFan27",
+    "Huncho’s Henchmen"
+   ]
+  }
+ },
+ "facts_hash": "03cd14814af0cb1f",
+ "message": "# 🏈 Week 10 Recap\nBiggieJHutter put up the fourth-highest score of the entire week and still lost by 1.16, because somebody trusted Tyler Shough at quarterback over a 21.4-point Deshaun Watson sitting on the bench.\n\n## 📊 Scoreboard\n```\nThugJug     143.4 - 122.4 JDrizzy27\nA.B Lucas … 170.8 - 95.5  Ethical …\nHuncho’s H… 171.8 - 155.5 Big D Fa…\nGibby (iCa… 154.9 - 146.9 Hawk Tua\nBearsFan27  164.0 - 162.9 BiggieJH…\n```\n\nFive games, one that actually mattered: BearsFan27 edged BiggieJHutter 164.04 to 162.88. Both teams cleared 160 and it still came down to barely a point, the kind of margin that wrecks a Sunday without moving the standings much.\n\n## 🎬 The Big Story\nBearsFan27 beat BiggieJHutter by 1.16, and Parker Washington's 28.2 points were the whole game for the underdogs, the single player who swung it. George Pickens went off for 43.5 on the other side and it still wasn't enough.\n\nThe real story is what BiggieJHutter left in reserve. That's a lineup card that cost a 7-3 team a win it should have had.\n\nBiggieJHutter was a 152.4-point favorite by season average against a BearsFan27 team expected to score 110.1. That's the biggest upset of the season, and it knocks BiggieJHutter's power rank down a spot while BearsFan27 gets to feel something other than misery for a week.\n\n📜 **Record Book**: that 1.16 margin is a new league record for closest game, breaking Gibby (iCarly)'s 2.72-point squeaker from Week 5.\n\n## 🏆 Awards\n- High score: Huncho's Henchmen, 171.8, powered by Ja'Marr Chase's 34.1.\n- Low score: Ethical Ball, 95.48, with Jared Goff's 20.4 leading a quiet offense.\n- Player of the week: Christian McCaffrey, 46.3 for A.B Lucas Vikings, in a blowout that was never close.\n- Biggest upset: BearsFan27 over BiggieJHutter, a 42.3-point underdog by the numbers.\n- Bad beat: BiggieJHutter's 162.88 is the highest score by anyone who lost this week.\n- Lucky win: ThugJug won with 143.42, the lowest winning score of the week.\n\n## 🤡 Hall of Shame\nBiggieJHutter's Deshaun Watson benching is the headline: 11.4 points left unused, and the data marks it as what cost them the game outright. Rough week to bet on Tyler Shough.\n\nThugJug benched Deebo Samuel Sr. (25.9) for Chris Olave (6.0), leaving 19.9 points on the table. Didn't cost them since they still won, but that habit eventually bites.\n\nA.B Lucas Vikings sat their own defense (21.0) for Jacksonville's (3.0), an 18-point own-goal that only didn't matter because they won by 75.36.\n\n## 🚨 Fraud Alert\nThugJug \"won\" with 143.42, the third-lowest score of the entire week. Seven of the other nine teams scored more than that. They beat JDrizzy27 and that's the whole highlight reel.\n\n## 📰 Storylines\n- Huncho's Henchmen's playoff odds jumped from 55.6% to 78.7%, the biggest swing in the league, on a 3-game win streak and a 16.3-point win over Big D Fan Club. They're up 2 in the standings and squarely in the bubble now.\n- JDrizzy27 fell from 69.9% to 52.5% after a 21.04-point loss to ThugJug, dropping 2 spots in the standings. Chuba Hubbard's 34.2 made sure of it.\n- The bubble is three teams deep: Huncho's Henchmen (78.7%), Hawk Tua (68.9%), JDrizzy27 (52.5%), all fighting for the last spots with four weeks left.\n- Hawk Tua has lost 4 straight and sits at 68.9% odds. Emmett Johnson's 35.1 for Gibby sank them by 7.96.\n- Ethical Ball is 1-9 with 5 straight losses and 0% playoff odds. Nothing in the numbers points to a turnaround.\n- Dynasty watch: Matthew Golden is trending up for A.B Lucas Vikings while Ashton Jeanty is trending down for Gibby (iCarly).\n\n## 🍀 Luck & Schedule\n```\nTeam         Rec Luck         Pst Nxt\nGibby (iCa…  7-3 +1.4    |███   6  10\nThugJug      8-2 +1.3    |███   8   1\nHawk Tua     5-5 +0.6    |█     5   2\nJDrizzy27    5-5 +0.3    |█     3   8\nBiggieJHut…  7-3 -0.1    |      9   5\nA.B Lucas …  8-2 -0.2    |     10   4\nHuncho’s H…  5-5 -0.6   ░|      7   6\nBearsFan27   2-8 -0.7   ░|      2   3\nEthical Ba…  1-9 -1.0  ░░|      1   9\nBig D Fan …  2-8 -1.1  ░░|      4   7\n```\n\nGibby (iCarly) is the luckiest team in the league, running 1.4 wins ahead of what an average schedule would have given them, and they've also got the easiest schedule left.\n\nBig D Fan Club is the unluckiest team in the league by the same measure, which explains a 2-8 record that doesn't fully match its output.\n\nThugJug faces the toughest schedule still to come, a real question for a team that just won with 143.\n\n## 🎯 What They Needed\nEthical Ball lost to A.B Lucas Vikings by 75.36, and their defense, the Colts, scored 13.0. They needed 88.5, roughly 15 defensive touchdowns. Bold ask for a unit that isn't on offense.\n\nBiggieJHutter's 1.16-point loss means free agent Ronnie Rivers (RB, LA), on no roster in this league, would have outscored Kyren Williams 8.1 to 5.2 and flipped the result by 1.7 points. He's been sitting there the whole time.\n\n## 🔁 Roster Moves\nBearsFan27 spent $144 in FAAB on Darren Waller, a 34-year-old tight end, on a team marked Rising. That's a win-now bid on a roster that's supposed to be building forward, a lot of FAAB for a player who doesn't fit the window.\n\nEthical Ball kept churning: added Kyle McCord and Kaleb Johnson, flipped between Cyrus Allen and Chris Bell at receiver, and swapped defenses. This is the Rising team with the best future rank in the league, and both McCord (12.76) and the Colts defense (13.0) produced for them this week.\n\nJDrizzy27 swapped Jordan Watkins for Quentin Johnston, same age, same position, while sitting on real holes at running back and tight end. For a Rebuild team, that's lateral movement, not progress.\n\nThugJug dropped $111 on Audric Estime with no listed needs on a roster already marked Juggernaut. Depth stacking on a team that's already rolling.\n\n## 🚑 Injury Watch\n- JDrizzy27: Drake Maye (QB) Out, Travis Kelce (TE) Questionable\n- BiggieJHutter: Brock Bowers (TE) Out\n- Gibby (iCarly): Luther Burden III (WR) Questionable\n\n## 🎯 Standings & Playoff Picture\n```\n # Team          Rec     PF  Pwr Odds\n 1 A.B Lucas …   8-2 1621.8    1 100%\n 2 ThugJug       8-2 1534.5  2▲1 100%\n 3 BiggieJHut…   7-3 1534.6  3▼1 >99%\n 4 Gibby (iCa…   7-3 1423.8  5▼1 >99%\n 5 Huncho’s H…   5-5 1402.2  4▲1  79%\n 6 Hawk Tua      5-5 1335.6  6▲1  69%\n 7 JDrizzy27     5-5 1320.6  7▼1  52%\n 8 Big D Fan …   2-8 1200.7    8  <1%\n 9 BearsFan27    2-8 1154.8  9▲1   0%\n10 Ethical Ba…   1-9 1168.2 10▼1   0%\n```\n\nA.B Lucas Vikings and ThugJug are both 8-2 and clear of the pack, with the Vikings holding 74.7% of the top-seed share against ThugJug's 19.8%. BiggieJHutter sits at 99.9% odds despite the ugly loss, the cushion is just that big.\n\nThe real race is four through seven. Gibby (iCarly) is safe at 99.8%, but Huncho's Henchmen (78.7%), Hawk Tua (68.9%) and JDrizzy27 (52.5%) are fighting over the last spot or two, and none of them control their fate outright. Big D Fan Club, BearsFan27 and Ethical Ball are mathematically buried with four weeks left.\n\n## 🔮 Next Week\nA.B Lucas Vikings (8-2, won 2 straight) play ThugJug (8-2, won 3 straight) in a matchup that could decide who's actually chasing the top seed down the stretch.\n\nHuncho's Henchmen (5-5, won 3 straight) play JDrizzy27 (5-5, lost the last game) in a direct bubble collision. Winner keeps rolling toward a playoff spot, loser starts needing help from everyone else.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-11-17T16:55:47+00:00",
+ "posted_at": null
+}
