@@ -11,6 +11,7 @@ from .analysis.pickups import free_agent_heroes
 from .analysis.statline import last_player_needs
 from .analysis.stories import preview_hooks, recap_hooks
 from .analysis.power import power_rankings
+from .analysis.pending import apply_pending_trades, apply_to_matchups, pending_trades
 from .analysis.strength import outlook
 from .analysis.weekly import (
     awards,
@@ -91,12 +92,12 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
     return rows
 
 
-def _roster_strength(provider: Provider, info: LeagueInfo, now_week: int) -> dict | None:
+def _roster_strength(provider: Provider, info: LeagueInfo, now_week: int, pending: list[Transaction] | None = None) -> dict | None:
     """Each team's current-roster strength for the weeks left (football); None if it can't be worked out."""
     if info.sport != "nfl" or now_week > info.reg_season_weeks:
         return None
     try:
-        sides = [s for m in provider.matchups(now_week) for s in m.sides]
+        sides = apply_pending_trades([s for m in provider.matchups(now_week) for s in m.sides], pending or [])
         return outlook(info, sides, now_week, projections(info.ppr, provider.cache), provider.cache)
     except Exception as e:  # the posts work without it: just use the scoring history
         print(f"[strength] roster outlook unavailable: {type(e).__name__}: {e}")
@@ -123,7 +124,7 @@ def _describe(tx: Transaction, teams: dict[str, Team]) -> str:
         for tid in tx.team_ids:
             got = [p for p, t in tx.adds + tx.picks if t == tid]
             parts.append(f"{name(tid)} gets {', '.join(got) or 'nothing'}")
-        return "TRADE: " + "; ".join(parts)
+        return ("PENDING TRADE (accepted, in review): " if tx.pending else "TRADE: ") + "; ".join(parts)
     out = []
     for tid in tx.team_ids or {t for _, t in tx.adds + tx.drops}:
         adds = [p for p, t in tx.adds if t == tid]
@@ -139,6 +140,20 @@ def _describe(tx: Transaction, teams: dict[str, Team]) -> str:
             s += f" (${tx.bid} FAAB)"
         out.append(s)
     return "; ".join(out)
+
+
+def _earlier_meetings(m: Matchup, teams: dict[str, Team], results) -> list[dict]:
+    """The games these two teams already played this season, oldest first, as plain sentences ("A beat B 120.5 to 100.0")."""
+    home, away = m.home.team_id, m.away.team_id
+    out = []
+    for r in results.get(home, []):
+        if r.opp_id != away:
+            continue
+        a, b = teams[home].name, teams[away].name
+        hi, lo = max(r.score, r.opp_score), min(r.score, r.opp_score)
+        out.append({"week": r.week, "result": f"{a} and {b} tied at {hi:.1f}" if r.outcome == "T" else
+                    f"{a if r.outcome == 'W' else b} beat {b if r.outcome == 'W' else a} {hi:.1f} to {lo:.1f}"})
+    return out
 
 
 def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standings: dict[str, dict]) -> list[dict]:
@@ -162,6 +177,9 @@ def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standing
             if side.projected:
                 g[key]["projected"] = round(side.projected, 1)
         g["playoff"] = m.is_playoff
+        meetings = _earlier_meetings(m, teams, results)
+        if meetings:
+            g["earlier_meetings"] = meetings
         h, a = g["home"], g["away"]
         g["summary"] = " vs ".join(
             f'{x["team"]} ({x["record"]}' + (f", {_streak_plain(x['streak'])}" if x["streak"] and not _streak_plain(x["streak"]).endswith("(not a streak)") else "") + ")"
@@ -211,7 +229,8 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
 
     raw_teams = provider.teams()
     teams = {t.id: t for t in as_of(raw_teams, schedule, min(through, info.reg_season_weeks), info.median_wins)}
-    strength = None if historical else _roster_strength(provider, info, week + 1 if report == "recap" else week)
+    pending = [] if historical else pending_trades(provider.transactions(week) + (provider.transactions(week + 1) if report == "recap" else []))  # accepted trades still in review count as done
+    strength = None if historical else _roster_strength(provider, info, week + 1 if report == "recap" else week, pending)
     standings = _standings(info, raw_teams, schedule, through, results, strength)
     by_name = {r["team"]: r for r in standings}
 
@@ -232,8 +251,8 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             f"This is a look-back report written after the fact, as of the end of week {through}. "
             "Only use facts up to that point."
         )
-    week_games = provider.matchups(week)
     txs = provider.transactions(week)
+    week_games = apply_to_matchups(provider.matchups(week), txs) if not historical and week >= info.current_week else provider.matchups(week)  # a finished week's scores are history
     moves = [_describe(t, teams) for t in txs]
     analysis = None
     if info.sport == "nfl" and not historical and txs:

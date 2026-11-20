@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .analysis.insights import records_watch, season_efficiency
+from .analysis.variety import plan_week
 from .config import PRIVATE_REPORTS
 from .net import write_json_atomic
 
@@ -110,9 +111,9 @@ class HistoryStore:
         # Private reports (your personal briefing) never feed a league post, and neither do posts that were never sent (test runs) or were only
         # the plain template: the writer would "follow up on" things nobody read, or carry an old mistake forward.
         before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week")) < sort_key(report, week) and r["report"] not in PRIVATE_REPORTS]
-        if not before:
-            return {}
         ctx: dict = {}
+        if not before:  # the first post of a season has no history, but still gets a variety plan
+            return self._with_variety(ctx, report, week, facts, before, league, season)
 
         trends: dict[str, dict] = {}
         recaps = [r for r in before if r["report"] == "recap"][-MAX_TREND_WEEKS:]
@@ -162,4 +163,11 @@ class HistoryStore:
         written = [r for r in before if r.get("message") and r.get("posted_at") and r.get("writer") != "template"][-previous_posts:] if previous_posts else []
         if written:
             ctx["previous_posts"] = [{"report": r["label"], "text": r["message"][:MAX_POST_CHARS]} for r in written]
+        return self._with_variety(ctx, report, week, facts, before, league, season)
+
+    @staticmethod
+    def _with_variety(ctx: dict, report: str, week: int | None, facts: dict | None, before: list[dict], league: str, season: int) -> dict:
+        """Add the variety plan (this league's own earlier posts only: `before` came from its own folder)."""
+        if plan := plan_week(report, week, facts or {}, before, league, season, ctx):
+            ctx["variety"] = plan
         return ctx

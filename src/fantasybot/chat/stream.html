@@ -142,7 +142,7 @@ $("league").value=mine.some((l)=>l.name===q.get("league"))?q.get("league"):(mine
 const ICON_ERR='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h.01"/></svg>';
 function showErr(m){const e=$("err");e.innerHTML=m?ICON_ERR+"<span></span>":"";if(m)e.lastChild.textContent=m;e.classList.toggle("on",!!m)}
 const tags=(notes,keep)=>{
-  const t=(notes||[]).map((n)=>`<span class="tag ${/out|injury|day to day|questionable|doubtful|suspension/i.test(n)&&!/teammate|minutes/i.test(n)?"inj":"flag"}">${esc(n)}</span>`);
+  const t=(notes||[]).map((n)=>`<span class="tag ${/out|injury|day to day|questionable|doubtful|suspension|expected back/i.test(n)&&!/teammate|minutes/i.test(n)?"inj":"flag"}">${esc(n)}</span>`);
   if(keep)t.unshift(`<span class="tag keep">Never dropped: ${esc(keep)}</span>`);
   return t.length?`<div class="tags">${t.join("")}</div>`:"";
 };
@@ -157,13 +157,14 @@ function draw(p){
   const move=(m)=>{
     const d=p.day_labels[String(m.day)], nx=Math.round(m.next_week_points);
     return `<div class="move"><div class="day${m.when==="today"?" now":""}">${esc(d||"Day")}<small>${d?"day "+m.day:m.day}</small></div>
-      <div class="what"><div><b>Add ${esc(m.add)}</b></div><div class="drop">${m.drop?"Drop "+esc(m.drop):"Into an open roster spot (nobody dropped)"}</div>${tags(m.reasons)}</div>
+      <div class="what"><div><b>Add ${esc(m.add)}</b></div><div class="drop">${m.drop?"Drop "+esc(m.drop):m.via_ir&&m.via_ir.length?"Nobody dropped, once "+esc(m.via_ir.join(", "))+" is on injured reserve (that frees a spot)":"Into an open roster spot (nobody dropped)"}</div>${tags(m.reasons)}</div>
       <div class="gains">${signed(m.points)} pts<small>${m.games>=0?"+":""}${m.games} ${Math.abs(m.games)===1?"game":"games"}</small><small class="${nx<0?"neg":""}">${signed(nx)} next week</small></div></div>`};
   const today=p.moves.filter((m)=>m.when==="today"), later=p.moves.filter((m)=>m.when!=="today");
   const ir=p.ir_moves.length?`<div class="group">First: move to injured reserve (free, not an acquisition; it opens a roster spot)</div>`+p.ir_moves.map((m)=>`<div class="move"><div class="day now">IR</div><div class="what"><div><b>Move ${esc(m.name)} to injured reserve</b></div><div class="drop">${esc(String(m.status||"").replace(/_/g," ").toLowerCase())}</div></div></div>`).join(""):"";
   $("moves").innerHTML=ir+(p.moves.length?(today.length?`<div class="group">Do today, before tip-off</div>`+today.map(move).join(""):"")
       +(later.length?`<div class="group">Later this week: check again that day, injuries and form change</div>`+later.map(move).join(""):"")
     :(ir?"":'<div class="none">No move beats your current roster by enough to be worth an acquisition.</div>'));
+  if(p.without_ir)$("moves").innerHTML+=`<div class="group">If ESPN won't let you use injured reserve, or you'd rather not</div>`+(p.without_ir.moves.length?p.without_ir.moves.map((m)=>`<div class="move"><div class="day">${esc(p.day_labels[String(m.day)]||"Day")}<small>${m.day}</small></div><div class="what"><div><b>Add ${esc(m.add)}</b></div><div class="drop">${m.drop?"Drop "+esc(m.drop):"Into an open roster spot"}</div></div><div class="gains">${signed(m.points)} pts<small>${signed(m.next_week_points)} next week</small></div></div>`).join(""):'<div class="none">No move beats your current roster by enough.</div>');
   const row=(r,keep)=>`<tr><td><div class="nm">${esc(r.name)}</div>${tags(r.notes,keep)}</td><td>${r.games_left}</td><td>${r.value}</td><td>${r.form}</td></tr>`;
   $("roster").tBodies[0].innerHTML=p.roster.map((r)=>row(r,r.protected)).join("");
   $("fa").tBodies[0].innerHTML=p.best_free_agents.length?p.best_free_agents.map((r)=>row(r)).join(""):'<tr><td colspan="4" class="none">No free agents with games left.</td></tr>';

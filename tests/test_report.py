@@ -58,6 +58,15 @@ def test_preview(sleeper):
     assert f["reminders"] == ["Set lineups"]
 
 
+def test_a_rematch_lists_the_earlier_meeting(sleeper):
+    games = {frozenset((g["home"]["team"], g["away"]["team"])): g for g in build_facts(sleeper, "preview")["matchups"]}
+    # week 4 repeats the week 1 pairings
+    assert games[frozenset(("Team 1", "Team 2"))]["earlier_meetings"] == [{"week": 1, "result": "Team 1 beat Team 2 120.5 to 100.0"}]
+    assert games[frozenset(("Team 3", "Team 4"))]["earlier_meetings"] == [{"week": 1, "result": "Team 4 beat Team 3 130.0 to 90.0"}]
+    recap = build_facts(sleeper, "recap", week=3)  # next week's games in a recap carry it too
+    assert all(g.get("earlier_meetings") for g in recap["next_week_matchups"])
+
+
 def test_draft_report(sleeper):
     f = build_facts(sleeper, "draft")
     d = f["draft"]

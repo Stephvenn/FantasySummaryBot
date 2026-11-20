@@ -165,7 +165,10 @@ How it decides:
   least 85% of his season minutes. He's tagged "coming back from injury?" so you can see why.
 - **Games:** the NBA schedule for the rest of the matchup week (Monday to Sunday). Only games that make your daily lineup count, so a
   streamer adds nothing on a day when your starters already all play.
-- **Injuries and roles:** OUT players score nothing and questionable ones are discounted. When a teammate averaging 24+ minutes is out,
+- **Injuries and return dates:** ESPN's fantasy data has no return dates, but its public injuries feed does. For each injured player the plan
+  counts only the games on or after his expected return (shown as "expected back Wed Nov 18 (illness)" or "out until Fri Nov 27
+  (quadriceps)") and gives him an 85% chance of being back on time, since the estimates slip. Without a date (a few deep-bench players, or if
+  the feed can't be reached) it falls back on his status alone: OUT scores nothing, questionable and day-to-day are discounted. When a teammate averaging 24+ minutes is out,
   his minutes go to the players at his positions (shown as "+N min"), up to 38 a game.
 - **Head-to-head:** your league is won week by week, so it reads this week's opponent and the score, values their roster the same way,
   and shows your chance to win the week. That chance counts each player's game-to-game swings and also how far a team's expected

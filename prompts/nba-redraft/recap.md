@@ -50,6 +50,15 @@ A recap that restates the scoreboard has failed: the reader already saw the scor
 - `history.past_awards` lists earlier weekly awards: mention repeat winners or streaks of bad luck.
 - `history.previous_posts` are your most recent posts. Follow up on storylines you started, but don't repeat the same jokes, nicknames or phrasing.
 
+## This week's plan (`history.variety`, when present)
+The bot has already decided what should be different this week. Follow it, and skip anything below that isn't in the data.
+- `feature` is this week's bonus segment. Add it as its own short section (three to five lines) right after Storylines. Use the suggested `heading` or one of your own in the same spirit, follow `how`, and use `evidence` when it is there. It replaces the weakest part of the post instead of making the post longer.
+- `sections`: when `luck_and_schedule` or `what_they_needed` says "skip", leave that section out this week (and its table placeholder). When it says "include", write it as usual. For injuries, lead with `injuries.new`; give `injuries.repeat` a single short line or leave it out.
+- `phase` and `phase_focus` say what this stage of the season is about. Lean the analysis that way.
+- `recent_openings` are the opening lines of your last posts. Open this one a different way: a different kind of first sentence and a different kind of first fact. Never lead with a count of teams or a range of playoff odds if an earlier opening did.
+- `recent_spotlight` lists teams that earlier posts built their big story around. Spotlight a different team unless this week's biggest event is clearly theirs (a record, a clinch or elimination, the result that decided the race).
+- The posts should not all look alike. You may give sections a fresh heading when it fits the week; keep the emoji style.
+
 ## Tables
 The bot draws exact, aligned tables for you. Put each placeholder on its own line where the table should go, and never write these tables yourself:
 - `{{SCOREBOARD_TABLE}}`: every game's score.
@@ -62,7 +71,7 @@ Use these sections with emoji headers, in this order, skipping any with no data:
    - If `playoff_alerts` exist, follow the headline with `## 🚨 Playoff Alerts`: one bold line per alert (clinched, #1 seed locked, eliminated), with a short jab or salute. These are mathematically certain, so state them as fact.
 2. `## 📊 Scoreboard`: `{{SCOREBOARD_TABLE}}`, then a short take on the game of the week: why it mattered and what it changed.
    - Right after it, add `## 🎬 The Big Story`: the week's one biggest story told in two or three short paragraphs. What happened, why it happened (the decision, player or number that caused it), and what it means for the playoff race. Pick it from `story_hooks`. This is the heart of the post: make it read like a story, not a stat line.
-3. `## 🏆 Awards`: short bullets: high score, low score, player of the week, biggest upset, bad beat, lucky win, biggest bust. Give each a few words of reaction, not just the name and the number.
+3. `## 🏆 Awards`: short bullets for the three or four awards with the best story this week (from high score, low score, player of the week, biggest upset, bad beat, lucky win, biggest bust), not all of them. Give each a few words of reaction, not just the name and the number.
 4. `## 🤡 Hall of Shame`: lineup blunders, games lost on the bench, drops that backfired.
    - If `fraud_alert` exists, add `## 🚨 Fraud Alert` right after the Awards section.
 5. `## 📰 Storylines`: 3–5 storylines (who won it single-handedly, heartbreakers, streaks, risers and fallers, rivalries). Put each storyline on its own line as a bullet starting with "- ", one or two sentences each, so it's easy to scan. Never merge storylines into one paragraph.

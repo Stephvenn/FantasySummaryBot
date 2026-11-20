@@ -12,16 +12,18 @@ from __future__ import annotations
 import argparse
 import json
 
-from .analysis.names import match
-from .analysis.streaming import (BIG_MINUTES, DECIDED, MAX_MINUTES, OUT, OUT_NEXT_WEEK, SHORT_GAME, Player, Stint, back_from_injury, expected_minutes,
+from .analysis.names import match, player_key
+from .analysis.streaming import (BIG_MINUTES, DECIDED, MAX_MINUTES, OUT, OUT_NEXT_WEEK, RETURN_CONFIDENCE, SHORT_GAME, Player, Stint, back_from_injury, expected_minutes,
                                  game_spread, minutes_gained, plan_moves, play_prob, points_per_minute, side_spread, this_week_weight, week_spread,
                                  week_total, win_chance)
 from .config import Config, LeagueConfig, load_config
+from .net import DiskCache, client
 from .nba import _fetch_players
 from .services import make_provider
 from .trade import pick_league
 
 DEFAULT_MOVES = 4
+INJURY_FEED = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"  # ESPN's public feed: the fantasy API gives no return dates
 IR_STATUSES = {"OUT", "INJURY_RESERVE"}  # a player with one of these can be moved to an injured-reserve spot
 RESERVE_GAIN = 25.0  # until Thursday, a move must gain this many points to use up the last acquisitions held in reserve
 NOT_SLOTS = ("BE", "IR", "")
@@ -33,6 +35,28 @@ def _connect(lg: LeagueConfig):
     if lg.name not in _connections:
         _connections[lg.name] = make_provider(lg).league
     return _connections[lg.name]
+
+
+def _parse_injuries(feed: dict) -> dict[str, dict]:
+    """ESPN's injuries feed as {player_key: {return, kind, status}}, for the players it gives an expected return date for."""
+    out = {}
+    for team in feed.get("injuries", []):
+        for item in team.get("injuries", []):
+            details = item.get("details") or {}
+            if details.get("returnDate") and (item.get("athlete") or {}).get("displayName"):
+                out[player_key(item["athlete"]["displayName"])] = {"return": details["returnDate"], "kind": (details.get("type") or "").lower(),
+                                                                   "status": item.get("status")}
+    return out
+
+
+def _injury_feed() -> dict[str, dict] | None:
+    """Every injured NBA player's expected return date, cached for half an hour; None if ESPN's feed can't be reached (the plan then
+    falls back on the injury status alone)."""
+    try:
+        feed = DiskCache().get_or_fetch("espn-nba-injuries", lambda: client("espn").get(INJURY_FEED).json(), max_age=1800, service="espn")
+        return _parse_injuries(feed)
+    except Exception:  # noqa: BLE001  the feed is a bonus: never let it stop the plan
+        return None
 
 
 def _parse(raw: dict, season: int) -> dict:
@@ -89,13 +113,32 @@ def _settle(rows: list[dict], games: dict[int, set[int]], today: int | None = No
     return {team for team, period in latest.items() if period == today}
 
 
-def _players(rows: list[dict]) -> dict[int, Player]:
+def _apply_returns(rows: list[dict], injuries: dict[str, dict], schedule: dict, first: int) -> None:
+    """Give each injured player his expected first day back (a scoring period) and a note to show. A player ESPN lists as healthy is left
+    alone, whatever the feed says. Players the feed doesn't cover keep None and fall back on the injury status."""
+    for r in rows:
+        r["back"], r["return_note"] = None, None
+        info = injuries.get(player_key(r["name"]))
+        if not info or not r["status"]:
+            continue
+        back = _period_of(schedule, first, info["return"])
+        if back is None:
+            continue
+        from datetime import date
+
+        when = date.fromisoformat(info["return"])
+        r["back"] = back
+        r["return_note"] = "%s %s %d%s" % ("out until" if back - first >= 7 else "expected back", when.strftime("%a %b"), when.day, f" ({info['kind']})" if info["kind"] else "")
+
+
+def _players(rows: list[dict], first: int | None = None) -> dict[int, Player]:
     """Everyone's expected points per game: rate x minutes (more when teammates are out) x the odds he plays; and the same for next week."""
     out_by_team: dict[int, list[tuple[int, str, float, frozenset]]] = {}
     mates_by_team: dict[int, list[tuple[int, float, frozenset]]] = {}
     for r in rows:
         if r["status"] in OUT:
-            if r["mins"] >= BIG_MINUTES:
+            back = r.get("back")
+            if r["mins"] >= BIG_MINUTES and (back is None or first is None or back - first >= 3):  # one back in a day or two isn't a hole to fill
                 out_by_team.setdefault(r["team"], []).append((r["id"], r["name"], r["mins"], r["slots"]))
         else:
             mates_by_team.setdefault(r["team"], []).append((r["id"], r["mins"], r["slots"]))
@@ -112,11 +155,18 @@ def _players(rows: list[dict]) -> dict[int, Player]:
             reasons.append("teammate out: %s (+%.0f min)" % (", ".join(n for n, _ in gains), mins - r["mins"]))
         if r["injury_note"] and r["status"] not in OUT:
             reasons.append(r["injury_note"])
-        if r["status"]:
+        back = r.get("back")  # ESPN's expected first day back, when it gives one
+        if r.get("return_note"):
+            reasons.append(r["return_note"])
+        elif r["status"]:
             reasons.append(r["status"].replace("_", " ").lower())
         usual = r["rate"] * r["mins"]
-        players[r["id"]] = Player(r["id"], r["name"], r["team"], r["slots"], r["rate"] * mins * play_prob(r["status"]), usual, tuple(reasons),
-                                  usual * (OUT_NEXT_WEEK if r["status"] in OUT else 1.0), game_spread(r["points_logs"], usual))
+        # With a return date he misses exactly the games before it (the planner skips them) and plays after it with RETURN_CONFIDENCE; without
+        # one, his status alone sets the odds he plays any given game.
+        prob = RETURN_CONFIDENCE if back is not None else play_prob(r["status"])
+        next_odds = RETURN_CONFIDENCE if back is not None else (OUT_NEXT_WEEK if r["status"] in OUT else 1.0)
+        players[r["id"]] = Player(r["id"], r["name"], r["team"], r["slots"], r["rate"] * mins * prob, usual, tuple(reasons), usual * next_odds,
+                                  game_spread(r["points_logs"], usual), back_day=back or 0)
     return players
 
 
@@ -144,6 +194,18 @@ def _opponent(data: dict, me: dict, period: int) -> tuple[dict, float, float] | 
     return None
 
 
+def _tag_moves(moves: list[dict], first: int, real_open: int, to_ir: list[str]) -> None:
+    """Say when each move is made and, for an add that drops nobody, where the roster spot comes from: one that's really open, or one
+    freed by first moving an injured player to injured reserve (which the add depends on)."""
+    for m in moves:
+        m["when"] = "today" if m["day"] == first else "later"
+        if m["drop"] is None:
+            if real_open > 0:
+                real_open -= 1
+            else:
+                m["via_ir"] = list(to_ir)
+
+
 def _bench_size(settings: dict) -> int:
     """How many players fit on the roster, not counting injured-reserve spots."""
     from espn_api.basketball.constant import POSITION_MAP
@@ -152,10 +214,10 @@ def _bench_size(settings: dict) -> int:
     return sum(n for k, n in counts.items() if POSITION_MAP.get(int(k)) != "IR")
 
 
-def _first_weekday(schedule: dict, first: int) -> int | None:
-    """Weekday (Monday = 0) of scoring period `first`, found by dating it from the NBA schedule. Days are Eastern time, which is how
-    ESPN cuts them. None if the schedule has no dates."""
-    from datetime import datetime, timedelta
+def _anchor(schedule: dict, first: int):
+    """(a scoring period near `first` that has a game, that game's date): the scoring period's calendar date, to count days from. Days are
+    Eastern time, which is how ESPN cuts them. None if the schedule has no dates."""
+    from datetime import datetime
     from zoneinfo import ZoneInfo
 
     dated = {}
@@ -165,8 +227,27 @@ def _first_weekday(schedule: dict, first: int) -> int | None:
                 dated.setdefault(int(d), games[0]["date"])
     if not dated:
         return None
-    near = min(dated, key=lambda d: (abs(d - first), d))  # a period with games, close to today (an off-day has no game to date it)
-    return (datetime.fromtimestamp(dated[near] / 1000, ZoneInfo("America/New_York")).date() + timedelta(days=first - near)).weekday()
+    near = min(dated, key=lambda d: (abs(d - first), d))  # an off-day has no game to date it, so use the closest day that does
+    return near, datetime.fromtimestamp(dated[near] / 1000, ZoneInfo("America/New_York")).date()
+
+
+def _first_weekday(schedule: dict, first: int) -> int | None:
+    """Weekday (Monday = 0) of scoring period `first`, found by dating it from the NBA schedule. None if the schedule has no dates."""
+    from datetime import timedelta
+
+    anchor = _anchor(schedule, first)
+    return None if anchor is None else (anchor[1] + timedelta(days=first - anchor[0])).weekday()
+
+
+def _period_of(schedule: dict, first: int, day: str) -> int | None:
+    """The scoring period on a calendar date ("2026-11-18"), or None if it can't be worked out."""
+    from datetime import date
+
+    anchor = _anchor(schedule, first)
+    try:
+        return None if anchor is None else anchor[0] + (date.fromisoformat(day) - anchor[1]).days
+    except ValueError:
+        return None
 
 
 def _days_to_sunday(schedule: dict, first: int) -> list[int] | None:
@@ -229,7 +310,9 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         rows += [_parse(r, season) for r in _fetch_players(league_obj, season, limit=len(missing), extra=extra, ids=missing)]
     for team in _settle(rows, games, first):  # today's games that are over are already in the score: don't count them again
         games[team] = games[team] - {first}
-    everyone = _players(rows)
+    injuries = _injury_feed()
+    _apply_returns(rows, injuries or {}, schedule, first)
+    everyone = _players(rows, first)
     on_ir = {e["playerId"] for e in roster if e.get("lineupSlotId") == 13}
     mine = [e["playerId"] for e in roster if e["playerId"] in everyone and e["playerId"] not in on_ir]
     by_row = {r["id"]: r for r in rows}
@@ -244,7 +327,7 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         hit = match(name, [everyone[pid] for pid in mine], lambda p: p.name)
         if hit:
             protected[hit[0].id] = "on your undroppable list"
-        else:
+        elif not match(name, [everyone[pid] for pid in on_ir if pid in everyone], lambda p: p.name):  # one on injured reserve is on the roster, just not droppable anyway
             unmatched.append(name)
     for pid in mine:
         if not by_row[pid]["droppable"]:
@@ -255,6 +338,8 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     slots = _slot_counts(data)
     limit = data["settings"].get("acquisitionSettings", {}).get("matchupAcquisitionLimit")
     notes = [week_note] if week_note else []
+    if injuries is None:
+        notes.append("Couldn't load ESPN's injury return dates, so injured players are judged on their status alone")
     if not limit or limit < 1:
         limit = DEFAULT_MOVES
         notes.append(f"ESPN didn't give the weekly acquisition limit; assuming {DEFAULT_MOVES}")
@@ -268,7 +353,8 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     moves_left = max(0, limit - used)
 
     # An injured player on an active spot can go to an open injured-reserve spot: free, and it opens a roster spot.
-    hurt = sorted((pid for pid in mine if by_row[pid]["status"] in IR_STATUSES), key=lambda pid: -everyone[pid].ppg)
+    hurt = sorted((pid for pid in mine if by_row[pid]["status"] in IR_STATUSES and (by_row[pid].get("back") is None or by_row[pid]["back"] - first >= 7)),
+                  key=lambda pid: -everyone[pid].ppg)  # someone back within a week isn't worth a trip to injured reserve
     to_ir = hurt[:max(0, _ir_slots(data) - len(on_ir))]
     roster_players = [everyone[pid] for pid in mine if pid not in to_ir]
     open_spots = max(0, _bench_size(data) - (len(roster) - len(on_ir) - len(to_ir)))
@@ -301,8 +387,18 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
             note = (f"You're a strong favourite this week ({win_now:.0%} to win), so extra points this week count for {this_weight:.0%} of what they would "
                     "in a toss-up: these moves lean toward next week")
             notes.append(note + (", and can wait until Sunday" if this_weight < 0.15 else ""))
-    for m in result["moves"]:
-        m["when"] = "today" if m["day"] == first else "later"
+    to_ir_names = [everyone[pid].name for pid in to_ir]
+    real_open = max(0, _bench_size(data) - (len(roster) - len(on_ir)))  # roster spots that are open without moving anyone
+    _tag_moves(result["moves"], first, real_open, to_ir_names)
+    without_ir = None
+    if any(m.get("via_ir") for m in result["moves"]):  # the plan leans on a spot that only exists once someone is on IR: say what to do if he can't go
+        every = [everyone[pid] for pid in mine]
+        other = plan_moves(every, free, days, games, slots, moves_left, set(protected), open_spots=real_open, next_days=next_days, lookahead=lookahead,
+                           reserve=reserve, reserve_gain=RESERVE_GAIN, this_weight=this_weight)
+        _tag_moves(other["moves"], first, real_open, [])
+        without_ir = {"moves": other["moves"], "after": other["after"]}
+        notes.append("The plan needs a roster spot that only exists once %s is on injured reserve: do that first (it's free, not an acquisition). "
+                     "If ESPN won't let you, see the plan without it" % ", ".join(to_ir_names))
     held = min(reserve, moves_left - len(result["moves"]))
     if held > 0:
         notes.append(f"Holding {held} acquisition{'s' if held != 1 else ''} in reserve for an injury: no other move gains {RESERVE_GAIN:.0f}+ points yet (it opens up on Thursday)")
@@ -312,7 +408,7 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     waiver_hours = data["settings"].get("acquisitionSettings", {}).get("waiverHours")
     if waiver_hours and any(m["drop"] for m in result["moves"]):
         notes.append(f"Anyone you drop goes on waivers for {waiver_hours} hours, so you can't get him back this week")
-    remaining = lambda p: sum(1 for d in days if d in games.get(p.team, ()))
+    remaining = lambda p: sum(1 for d in days if d in games.get(p.team, ()) and d >= p.back_day)
     names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     return {
         "league": lg.name, "team": lg.my_team, "week": period, "days_left": len(days), "first_day": days[0] if days else None,
@@ -320,14 +416,21 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         "acquisitions": {"limit": limit, "used": used, "left": moves_left},
         "before": result["before"], "after": result["after"], "moves": result["moves"],
         "roster": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1),
-                    "protected": protected.get(p.id), "notes": list(p.reasons)} for p in sorted(roster_players, key=lambda p: -p.value)],
+                    "protected": protected.get(p.id), "notes": list(p.reasons) + (["move to injured reserve first"] if p.id in to_ir else [])}
+                   for p in sorted((everyone[pid] for pid in mine), key=lambda p: -p.value)],
         "best_free_agents": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1), "notes": list(p.reasons)}
                              for p in sorted((p for p in free if remaining(p)), key=lambda p: -p.value * remaining(p))[:10]],
         "on_waivers": [{"name": p.name, "value": round(p.value, 1)} for p in on_waivers],
         "reserve": {"held": max(held, 0), "min_gain": RESERVE_GAIN}, "lookahead": lookahead, "matchup": versus,
-        "ir_moves": [{"name": everyone[pid].name, "status": by_row[pid]["status"]} for pid in to_ir],
+        "ir_moves": [{"name": everyone[pid].name, "status": by_row[pid]["status"]} for pid in to_ir], "without_ir": without_ir,
         "undroppable_not_found": unmatched, "notes": notes,
     }
+
+
+def _dropped(move: dict) -> str:
+    if move["drop"]:
+        return move["drop"]
+    return ("nobody, once %s is on injured reserve (that frees a spot)" % ", ".join(move["via_ir"])) if move.get("via_ir") else "nobody (open spot)"
 
 
 def format_plan(plan: dict) -> str:
@@ -351,8 +454,13 @@ def format_plan(plan: dict) -> str:
         for m in moves:
             why = f" ({'; '.join(m['reasons'])})" if m["reasons"] else ""
             day = plan["day_labels"].get(str(m["day"]))
-            lines.append(f"  {day + ' (day ' + str(m['day']) + ')' if day else 'Day ' + str(m['day'])}: add {m['add']}{why}, drop {m['drop'] or 'nobody (open spot)'}: "
+            lines.append(f"  {day + ' (day ' + str(m['day']) + ')' if day else 'Day ' + str(m['day'])}: add {m['add']}{why}, drop {_dropped(m)}: "
                          f"{m['points']:+} pts this week, {m['next_week_points']:+} next week, {m['games']:+d} games")
+    if plan.get("without_ir"):
+        lines.append("If ESPN won't let you use injured reserve (or you'd rather not), the plan without it:")
+        for m in plan["without_ir"]["moves"]:
+            day = plan["day_labels"].get(str(m["day"]))
+            lines.append(f"  {day or 'Day ' + str(m['day'])}: add {m['add']}, drop {_dropped(m)}: {m['points']:+} pts this week, {m['next_week_points']:+} next week")
     lines.append("Best free agents this week: " + ", ".join(f"{p['name']} ({p['games_left']}g, {p['value']})" for p in plan["best_free_agents"]))
     if plan["on_waivers"]:
         lines.append("On waivers (can't be added yet): " + ", ".join(f"{p['name']} ({p['value']})" for p in plan["on_waivers"]))

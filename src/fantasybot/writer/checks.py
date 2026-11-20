@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import re
 
 # Decimal numbers (scores, averages, odds like 123.4 or 45.25). Whole numbers are left alone:
@@ -75,8 +76,24 @@ def _norm(text: str) -> str:
     return text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
 
 
+# A piece that ends like this is not the end of a sentence: "St.", "Jr.", "vs.", or an initial ("A." in "A.B Lucas", "J." in "D.J.").
+ABBREVIATION_END = re.compile(r"(?:^|[\s(\"'])(?:St|Jr|Sr|Mr|Mrs|Ms|Dr|Mt|Ft|vs|[A-Z])\.$|[A-Z]\.[A-Z]\.$")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split text (one line or one paragraph) into sentences at . ! ? followed by whitespace, but not after an abbreviation or
+    initial, so "St. Brown Town" and "Deebo Samuel Sr." stay in one piece."""
+    out: list[str] = []
+    for piece in re.split(r"(?<=[.!?])\s+", text):
+        if out and ABBREVIATION_END.search(out[-1]):
+            out[-1] += " " + piece
+        else:
+            out.append(piece)
+    return out
+
+
 def _sentences(text: str) -> list[str]:
-    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", prose(text)) if s.strip()]
+    return [s for line in re.split(r"\n+", prose(text)) for s in split_sentences(line) if s.strip()]
 
 
 # Specifics the data never contains. If the post uses one and the data doesn't mention it at all, it was made up.
@@ -312,3 +329,61 @@ def humanize_fields(text: str, facts: dict | None = None) -> str:
         part = BACKTICKED.sub(lambda m: m.group(1), part)
         out.append(re.sub(r"[A-Za-z][A-Za-z0-9_\-]{6,}", plain, part))
     return "".join(out)
+
+
+# --- repeating earlier posts (see analysis/variety.py) ---------------------------------------------------------
+
+REPEAT_FILLER = {"t", "n", "the", "a", "an", "of", "to", "and", "in", "on", "at", "for", "is", "are", "was", "were", "has", "have", "it", "its", "that", "this", "with", "by", "as", "from", "but", "vs", "their", "they"}
+
+
+def _tokens(text: str, names: list[str]) -> list[str]:
+    """Words with team names and numbers blanked out, so "Team A beat Team B 120.5 to 100.0" and the same line next week match."""
+    t = _norm(text)
+    for n in sorted(names, key=len, reverse=True):
+        t = t.replace(_norm(n), " T ")
+    return re.sub(r"\d+(?:[.,]\d+)?%?", "N", re.sub(r"[^\w%.' ]+", " ", t)).replace(".", " ").split()
+
+
+def _body(text: str) -> str:
+    """The prose without tables, placeholders, headings and the reminders section (which repeats on purpose)."""
+    t = re.sub(r"(?ms)^##[^\n]*Reminder.*?(?=^##|\Z)", "", prose(text))
+    return "\n".join(x for x in t.splitlines() if x.strip() and not x.lstrip().startswith("#"))
+
+
+def repetition_problems(text: str, facts: dict, min_run: int = 7) -> list[str]:
+    """Where this draft repeats the league's earlier posts: the same opening, or the same long phrases. Needs the history the writer was
+    given; without it (or for a report with no variety plan) there is nothing to compare."""
+    hist = facts.get("history") or {}
+    variety = hist.get("variety") or {}
+    if not variety:
+        return []
+    from ..analysis.variety import opening_of
+
+    names = sorted({r["team"].strip() for r in facts.get("standings") or [] if r.get("team")} |
+                   {r["owner"].strip() for r in facts.get("standings") or [] if len(r.get("owner") or "") >= 5}, key=len, reverse=True)
+    out = []
+    mine = _tokens(opening_of(text), names)
+    for o in variety.get("recent_openings") or []:
+        theirs = _tokens(o.get("opening") or "", names)
+        if len(mine) >= 5 and len(theirs) >= 5 and (mine[:5] == theirs[:5] or difflib.SequenceMatcher(None, mine, theirs).ratio() >= 0.7):
+            out.append(f"the opening line is the same kind of sentence as the {o['post']} opening (\"{o['opening'][:80]}\"): open a different way")
+            break
+    mine = _tokens(_body(text), names)
+    earlier = [_tokens(_body(p.get("text") or ""), names) for p in hist.get("previous_posts") or []]
+    seen = {tuple(t[i:i + min_run]) for t in earlier for i in range(len(t) - min_run + 1)}
+    runs, run = [], []
+    for i in range(len(mine) - min_run + 1):
+        if tuple(mine[i:i + min_run]) in seen:
+            run = run + [i] if run and run[-1] == i - 1 else [i]
+            if len(run) == 1:
+                runs.append(run)
+            else:
+                runs[-1] = run
+        else:
+            run = []
+    # shared structure like "playoff odds jumped from N to N" is not a copy: count only stretches with enough real words in them
+    real = [r for r in runs if sum(w not in REPEAT_FILLER for w in mine[r[0]:r[-1] + min_run]) >= 7]
+    if len(real) >= 2 or any(len(r) + min_run - 1 >= 14 for r in real):  # two shared phrases, or one long stretch copied whole
+        shown = [" ".join(mine[r[0]:r[-1] + min_run]) for r in real[:2]]
+        out.append("it repeats whole phrases from an earlier post (" + "; ".join(f'"{x}"' for x in shown) + "): say them a new way")
+    return out

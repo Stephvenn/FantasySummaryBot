@@ -7,6 +7,7 @@ and `SWID` cookies from a logged-in browser session.
 from __future__ import annotations
 
 import importlib
+import json
 import sys
 from functools import cached_property
 from pathlib import Path
@@ -287,6 +288,49 @@ class EspnProvider(CachingMixin):
                 tx.team_ids += [tid for tid in (to_id, from_id) if tid and tid not in tx.team_ids]
             if tx.adds or tx.drops:
                 out.append(tx)
+        return out + self._pending_trades(week)
+
+    def _pending_trades(self, scoring_period: int) -> list[Transaction]:
+        """Trades the other side has accepted that the league hasn't yet upheld or vetoed (the review period).
+
+        ESPN shows these as a status-less TRADE_ACCEPT with no items, beside the original TRADE_PROPOSAL (which holds the
+        players). A finished trade also has an EXECUTED accept and a TRADE_UPHOLD; a plain open offer has no accept at all;
+        old accepts whose proposal is gone are stale. So: an accept + its still-listed proposal and nothing that closes it."""
+        types = ["TRADE_PROPOSAL", "TRADE_ACCEPT", "TRADE_UPHOLD", "TRADE_VETO"]
+        try:
+            data = self.league.espn_request.league_get(
+                params={"view": "mTransactions2", "scoringPeriodId": scoring_period},
+                headers={"x-fantasy-filter": json.dumps({"transactions": {"filterType": {"value": types}}})},
+            )
+        except Exception as e:  # losing the pending trades must never break the report
+            print(redact(f"[espn] pending trades unavailable: {type(e).__name__}: {e}"), file=sys.stderr)
+            return []
+        rows = data.get("transactions", []) if isinstance(data, dict) else []
+        proposals = {r["id"]: r for r in rows if r.get("type") == "TRADE_PROPOSAL" and r.get("id")}
+        by_trade: dict[str, list[dict]] = {}
+        for r in rows:
+            if r.get("relatedTransactionId"):
+                by_trade.setdefault(r["relatedTransactionId"], []).append(r)
+        out = []
+        for pid, related in by_trade.items():
+            accepts = [r for r in related if r.get("type") == "TRADE_ACCEPT"]
+            closed = any(r.get("type") in ("TRADE_UPHOLD", "TRADE_VETO") or r.get("status") == "EXECUTED" for r in related)
+            if pid not in proposals or not accepts or closed:
+                continue
+            tx = Transaction(kind="trade", team_ids=[], timestamp=max(r.get("proposedDate") or 0 for r in accepts), pending=True)
+            for item in proposals[pid].get("items") or []:
+                if item.get("type") != "TRADE" or not item.get("playerId"):
+                    continue  # draft picks and other items can't be placed on a lineup
+                pname = self._player_names.get(item["playerId"]) or f"player {item['playerId']}"
+                to_id, from_id = _team_id(item.get("toTeamId")), _team_id(item.get("fromTeamId"))
+                if to_id:
+                    tx.adds.append((pname, to_id))
+                if from_id:
+                    tx.drops.append((pname, from_id))
+                tx.team_ids += [tid for tid in (to_id, from_id) if tid and tid not in tx.team_ids]
+            if tx.adds:
+                out.append(tx)
+                self.fetch_failed = True  # don't cache this week: the trade will be upheld or vetoed
         return out
 
     @cached_property
