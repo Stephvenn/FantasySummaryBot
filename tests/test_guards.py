@@ -305,6 +305,25 @@ def test_long_paragraphs_are_split_for_phones_but_bullets_and_tables_are_not():
     assert split_long_paragraphs("A short paragraph. Another one.") == "A short paragraph. Another one."
 
 
+def test_abbreviations_and_initials_do_not_end_a_sentence():
+    from fantasybot.writer.guards import prose_sentences, split_long_paragraphs
+
+    text = "Trevor won it all. St. Brown Town faces Deebo Samuel Sr. and A.B Lucas next, led by D.J. Moore. Final line here."
+    assert prose_sentences(text) == ["Trevor won it all.", "St. Brown Town faces Deebo Samuel Sr. and A.B Lucas next, led by D.J. Moore.", "Final line here."]
+    long = " ".join(f"Sentence number {i} says a few words about the week." for i in range(5)) + " St. Brown Town faces Marvin Harrison Jr. next. " + \
+        " ".join(f"Sentence number {i} says a few words about the week." for i in range(5, 10))
+    out = split_long_paragraphs(long)
+    assert "\n\n" in out and "St. Brown Town" in out and "St.\n\n" not in out and "Jr.\n\n" not in out
+
+
+def test_cutting_a_first_sentence_leaves_no_leading_space():
+    from fantasybot.writer.guards import cut_sentences
+
+    text = "Intro line.\n\nBad sentence. Patriots 2 sat Aaron Jones. Third one.\n\nMiddle bad one here. Keep this."
+    out = cut_sentences(text, ["Bad sentence.", "Middle bad one here."])
+    assert out == "Intro line.\n\nPatriots 2 sat Aaron Jones. Third one.\n\nKeep this."
+
+
 # ---------------------------------------------------------------- story angles for the weekly posts
 
 def _row(rank, team, record, power, odds, **kw):

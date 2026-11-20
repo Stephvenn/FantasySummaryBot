@@ -67,3 +67,66 @@ def test_moves_land_in_the_game_week_they_happened(tmp_path):
     assert [t.kind for t in p.transactions(2)] == ["free_agent"]
     week3 = [t for t in p.transactions(3) if t.kind == "trade"]
     assert len(week3) == 1 and week3[0].picks == [("2027 round 1 pick (originally Team 1)", "2")]
+
+
+def _projection_routes():
+    """Week 1 projections as Sleeper serves them (std points + receptions; the league scores half a point per reception)."""
+    from conftest import fake_routes
+
+    routes = fake_routes()
+    routes["/projections/nfl/regular/2026/1"] = {
+        "p10": {"pts_std": 28.0, "rec": 4.0}, "p11": {"pts_std": 20.0, "rec": None}, "p12": {"pts_std": 5.0},
+        "p20": {"pts_std": 90.0, "rec": 0.0}, "p21": {"pts_std": 40.0}, "KC": {"pts_std": 8.0}, "p99": {"adp_dd_ppr": 1000.0},
+    }
+    return routes
+
+
+def test_projections_fill_players_and_sides_scored_with_the_leagues_ppr(tmp_path):
+    from fantasybot.providers.sleeper import SleeperProvider
+
+    routes, calls = _projection_routes(), []
+    p = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: calls.append(path) or routes[path])
+    p.schedule()
+    assert not any(c.startswith("/projections") for c in calls)  # the schedule has no lineups, so it never asks for projections
+    m = p.matchups(1)[0]
+    home = m.home if m.home.team_id == "1" else m.away
+    away = m.away if home is m.home else m.home
+    assert [(x.name, x.projected) for x in home.lineup] == [("Player 10", 30.0), ("Player 11", 20.0), ("Player 12", 5.0)]  # 28 + 0.5 * 4 receptions
+    assert home.projected == 50.0 and away.projected == 130.0  # the bench player doesn't count
+    assert calls.count("/projections/nfl/regular/2026/1") == 1
+
+
+def test_projections_are_cached_across_runs(tmp_path):
+    from fantasybot.providers.sleeper import SleeperProvider
+
+    routes, calls = _projection_routes(), []
+    get = lambda path: calls.append(path) or routes[path]  # noqa: E731
+    SleeperProvider("111", cache_dir=tmp_path, get=get).matchups(1)
+    SleeperProvider("111", cache_dir=tmp_path, get=get).matchups(1)
+    assert calls.count("/projections/nfl/regular/2026/1") == 1  # week 1 is finished: kept for good
+
+
+def test_missing_or_empty_projections_leave_the_lineup_as_before(sleeper, tmp_path):
+    from conftest import fake_routes
+    from fantasybot.providers.sleeper import SleeperProvider
+
+    m = sleeper.matchups(1)[0]  # the fake league has no projections route at all
+    assert all(x.projected is None for x in m.home.lineup) and m.home.projected is None
+    routes = fake_routes()
+    routes["/projections/nfl/regular/2026/1"] = {"p99": {"adp_dd_ppr": 1000.0}}  # Sleeper has nothing for the week yet
+    p = SleeperProvider("111", cache_dir=tmp_path / "empty", get=lambda path: routes[path])
+    assert p.matchups(1)[0].home.projected is None
+
+
+def test_weekly_awards_use_sleeper_projections(tmp_path):
+    from fantasybot.analysis.weekly import awards, swing_factors
+    from fantasybot.providers.sleeper import SleeperProvider
+
+    routes = _projection_routes()
+    p = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: routes[path])
+    teams = {t.id: t for t in p.teams()}
+    games = p.matchups(1)
+    a = awards(games, teams, {})
+    assert a["biggest_bust"] == {"player": "Player 20", "points": 60.0, "projected": 90.0, "team": "Team 2"}
+    assert a["biggest_upset"]["based_on"] == "projection" and a["biggest_upset"]["underdog_by"] == 80.0
+    assert any("scored 60.0 vs 90.0 projected" in g.get("loser_sunk_by", "") for g in swing_factors(games, teams))

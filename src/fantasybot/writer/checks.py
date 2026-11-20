@@ -75,8 +75,24 @@ def _norm(text: str) -> str:
     return text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
 
 
+# A piece that ends like this is not the end of a sentence: "St.", "Jr.", "vs.", or an initial ("A." in "A.B Lucas", "J." in "D.J.").
+ABBREVIATION_END = re.compile(r"(?:^|[\s(\"'])(?:St|Jr|Sr|Mr|Mrs|Ms|Dr|Mt|Ft|vs|[A-Z])\.$|[A-Z]\.[A-Z]\.$")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split text (one line or one paragraph) into sentences at . ! ? followed by whitespace, but not after an abbreviation or
+    initial, so "St. Brown Town" and "Deebo Samuel Sr." stay in one piece."""
+    out: list[str] = []
+    for piece in re.split(r"(?<=[.!?])\s+", text):
+        if out and ABBREVIATION_END.search(out[-1]):
+            out[-1] += " " + piece
+        else:
+            out.append(piece)
+    return out
+
+
 def _sentences(text: str) -> list[str]:
-    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", prose(text)) if s.strip()]
+    return [s for line in re.split(r"\n+", prose(text)) for s in split_sentences(line) if s.strip()]
 
 
 # Specifics the data never contains. If the post uses one and the data doesn't mention it at all, it was made up.
