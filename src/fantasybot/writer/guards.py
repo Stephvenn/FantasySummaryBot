@@ -37,6 +37,17 @@ SOURCE_TALK = (
     r"\bin the (?:data|json)\b",
     r"\bthe fields?\b",
 )
+# The writer talking about its own instructions or settings instead of the league ("Not quite throwback since historical flag isn't set").
+# Worded narrowly: "his lineup isn't set" and "a flag on the play" are real fantasy and football talk.
+META_TALK = (
+    r"\b(?:historical|throwback|reminders?) (?:flag|field|setting)\b",
+    r"\bflag (?:is|isn't|is not|was|wasn't) (?:set|true|false)\b",
+    r"\bstandard header\b",
+    r"\b(?:per|following|according to|as per) (?:the|my) (?:instructions?|prompt|system prompt|format instructions?)\b",
+    r"\b(?:as instructed|my instructions|the prompt|the system prompt)\b",
+    r"^(?:note|skipping|skip)\b\s*[:\-]",
+    r"^(?:i'll|i will|i'm going to|let me) (?:skip|write|use|leave|start|add|open|go with|keep|stick)\b",
+)
 DYNASTY_WORDS = (r"re-?build\w*", r"tank(?:s|ed|ing)?", r"windows?", r"prospects?", r"stash\w*", r"keepers?", r"draft capital", r"dynasty",
                  r"long game", r"long-term", r"building for the future", r"future picks?", r"years ahead", r"years to come", r"next (?:year|season)(?:'s)?")
 FOOTBALL_WORDS = (r"QB", r"RB", r"WR", r"TE", r"NFL", r"quarterbacks?", r"running backs?", r"wide receivers?", r"tight ends?", r"FLEX", r"touchdowns?",
@@ -71,6 +82,8 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
     report, sport, dynasty = facts.get("report"), league.get("sport"), league.get("dynasty")
     s = _without_names(sentence, names)
     out = []
+    if _any(META_TALK, s.strip()):
+        out.append("talks about the writer's own instructions or settings")
     if report == "personal":  # your private briefing is addressed to you and may talk about values: only the universal rules apply
         if re.search(HOME_AWAY, s, re.I):
             out.append("invents a home field (there is none)")

@@ -371,3 +371,18 @@ def test_every_weekly_prompt_tells_the_writer_to_analyse_not_list():
         assert "Tell the story, don't list the week" in text and "story_hooks" in text, f
         if f.name == "recap.md":
             assert "The Big Story" in text, f
+
+
+def test_the_writers_own_notes_are_cut_but_football_talk_is_not():
+    from fantasybot.writer.guards import guard_problems, last_resort
+
+    facts = {"report": "recap", "league": {"sport": "nfl", "dynasty": True}, "standings": [{"team": "Team A"}]}
+    leaks = ["Not quite throwback since historical flag isn't set, so just standard header.", "Per the instructions, I'll skip the injury section.",
+             "Let me write this up.", "Note: no transactions this week."]
+    for s in leaks:
+        assert guard_problems(s, facts), s
+    fine = ["Team A's lineup isn't set and the flag on the play cost them nothing.", "Team A drew a flag, then won by 3.", "Note that Team A scored 140."]
+    for s in fine:
+        assert not guard_problems(s, facts), s
+    text = "# 🏈 Week 5 Recap\nNot quite throwback since historical flag isn't set, so just standard header.\n\nTeam A won."
+    assert "throwback" not in last_resort(text, facts) and "Team A won." in last_resort(text, facts)

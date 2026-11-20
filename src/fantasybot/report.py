@@ -142,6 +142,20 @@ def _describe(tx: Transaction, teams: dict[str, Team]) -> str:
     return "; ".join(out)
 
 
+def _earlier_meetings(m: Matchup, teams: dict[str, Team], results) -> list[dict]:
+    """The games these two teams already played this season, oldest first, as plain sentences ("A beat B 120.5 to 100.0")."""
+    home, away = m.home.team_id, m.away.team_id
+    out = []
+    for r in results.get(home, []):
+        if r.opp_id != away:
+            continue
+        a, b = teams[home].name, teams[away].name
+        hi, lo = max(r.score, r.opp_score), min(r.score, r.opp_score)
+        out.append({"week": r.week, "result": f"{a} and {b} tied at {hi:.1f}" if r.outcome == "T" else
+                    f"{a if r.outcome == 'W' else b} beat {b if r.outcome == 'W' else a} {hi:.1f} to {lo:.1f}"})
+    return out
+
+
 def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standings: dict[str, dict]) -> list[dict]:
     rows = []
     for m in matchups:
@@ -163,6 +177,9 @@ def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standing
             if side.projected:
                 g[key]["projected"] = round(side.projected, 1)
         g["playoff"] = m.is_playoff
+        meetings = _earlier_meetings(m, teams, results)
+        if meetings:
+            g["earlier_meetings"] = meetings
         h, a = g["home"], g["away"]
         g["summary"] = " vs ".join(
             f'{x["team"]} ({x["record"]}' + (f", {_streak_plain(x['streak'])}" if x["streak"] and not _streak_plain(x["streak"]).endswith("(not a streak)") else "") + ")"

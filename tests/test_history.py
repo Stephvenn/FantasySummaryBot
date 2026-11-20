@@ -158,3 +158,13 @@ def test_write_only_and_post_only_conflict(run):
     main, _, _ = run
     with pytest.raises(SystemExit):
         main("--report", "recap", "--write-only", "--post-only")
+
+
+def test_every_weekly_post_gets_a_variety_plan_even_the_first_and_it_is_saved(run, tmp_path):
+    main, ai_calls, _ = run
+    main("--backfill")
+    first = ai_calls[1]["history"]["variety"]  # week 1 recap: no earlier posts, still a phase and a feature
+    assert first["phase"] in ("opening", "stretch_run") and first["feature"]["name"] and "recent_openings" not in first  # the fake season is only 5 weeks
+    saved = HistoryStore(tmp_path / "history").load("Test League", 2026, "week01-recap")
+    assert saved["variety"]["feature"]["name"] == first["feature"]["name"]
+    assert "variety" not in ai_calls[0].get("history", {})  # the draft has none

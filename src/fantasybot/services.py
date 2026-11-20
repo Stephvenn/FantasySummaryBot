@@ -10,7 +10,7 @@ import requests
 
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
-from .writer.checks import humanize_fields, strip_em_dashes, strip_filler, style_tells, unsupported_claims, unsupported_numbers
+from .writer.checks import humanize_fields, repetition_problems, strip_em_dashes, strip_filler, style_tells, unsupported_claims, unsupported_numbers
 from .writer.guards import guard_problems, last_resort, sanitize, split_long_paragraphs
 from .writer.verify import build_review_request, parse_review
 from .writer.common import build_request
@@ -90,7 +90,8 @@ def _safely(fn, *args) -> list:
 
 def post_problems(text: str, facts: dict) -> dict[str, list[str]]:
     return {"numbers": _safely(unsupported_numbers, text, facts), "claims": _safely(unsupported_claims, text, facts),
-            "style": _safely(style_tells, text, facts), "rules": _safely(guard_problems, text, facts)}
+            "style": _safely(style_tells, text, facts), "rules": _safely(guard_problems, text, facts),
+            "repeats": _safely(repetition_problems, text, facts)}
 
 
 def feedback_for(found: dict[str, list[str]]) -> str:
@@ -100,6 +101,8 @@ def feedback_for(found: dict[str, list[str]]) -> str:
                  "for this sport and league format, no home field, no talk about the data). Remove or rewrite each:\n- " + "\n- ".join(found["rules"])
     if found["style"]:
         notes += "\n\nYour previous draft has patterns that read as AI-written or leak the data's names. Fix them without changing the facts: " + "; ".join(found["style"]) + "."
+    if found.get("repeats"):
+        notes += "\n\nYour previous draft repeats the league's earlier posts. Keep the facts but change the writing: " + "; ".join(found["repeats"]) + "."
     if found["numbers"]:
         notes += f"\n\nYour previous draft used these numbers, which are not in the data: {', '.join(found['numbers'])}. Use only numbers from the data."
     if found["claims"]:
