@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .checks import _norm, prose
+from .checks import _norm, prose, split_sentences
 
 # --- the rules ---------------------------------------------------------------------------------------------
 
@@ -36,6 +36,17 @@ SOURCE_TALK = (
     r"\bthe (?:data|json|facts|fields?) (?:says?|shows?|has|lists?|gives?|indicates?|suggests?)\b",
     r"\bin the (?:data|json)\b",
     r"\bthe fields?\b",
+)
+# The writer talking about its own instructions or settings instead of the league ("Not quite throwback since historical flag isn't set").
+# Worded narrowly: "his lineup isn't set" and "a flag on the play" are real fantasy and football talk.
+META_TALK = (
+    r"\b(?:historical|throwback|reminders?) (?:flag|field|setting)\b",
+    r"\bflag (?:is|isn't|is not|was|wasn't) (?:set|true|false)\b",
+    r"\bstandard header\b",
+    r"\b(?:per|following|according to|as per) (?:the|my) (?:instructions?|prompt|system prompt|format instructions?)\b",
+    r"\b(?:as instructed|my instructions|the prompt|the system prompt)\b",
+    r"^(?:note|skipping|skip)\b\s*[:\-]",
+    r"^(?:i'll|i will|i'm going to|let me) (?:skip|write|use|leave|start|add|open|go with|keep|stick)\b",
 )
 DYNASTY_WORDS = (r"re-?build\w*", r"tank(?:s|ed|ing)?", r"windows?", r"prospects?", r"stash\w*", r"keepers?", r"draft capital", r"dynasty",
                  r"long game", r"long-term", r"building for the future", r"future picks?", r"years ahead", r"years to come", r"next (?:year|season)(?:'s)?")
@@ -71,6 +82,8 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
     report, sport, dynasty = facts.get("report"), league.get("sport"), league.get("dynasty")
     s = _without_names(sentence, names)
     out = []
+    if _any(META_TALK, s.strip()):
+        out.append("talks about the writer's own instructions or settings")
     if report == "personal":  # your private briefing is addressed to you and may talk about values: only the universal rules apply
         if re.search(HOME_AWAY, s, re.I):
             out.append("invents a home field (there is none)")
@@ -100,7 +113,7 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
 
 
 def prose_sentences(text: str) -> list[str]:
-    return [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", prose(text)) if x.strip()]
+    return [x.strip() for line in re.split(r"\n+", prose(text)) for x in split_sentences(line) if x.strip()]
 
 
 def guard_problems(text: str, facts: dict) -> list[str]:
@@ -177,7 +190,8 @@ def sanitize(text: str, max_bold: int = 6) -> str:
 def cut_sentences(text: str, sentences: list[str]) -> str:
     """Remove the given sentences from the prose (a bullet that empties out goes with them)."""
     for s in sentences:
-        text = re.sub(r"[ \t]*" + re.escape(s) + r"[ \t]*", " ", text, count=1)
+        # a cut at the start of a line leaves nothing behind (not a stray leading space)
+        text = re.sub(r"[ \t]*" + re.escape(s) + r"[ \t]*", lambda m: "" if m.start() == 0 or m.string[m.start() - 1] == "\n" else " ", text, count=1)
     text = re.sub(r"(?m)^[ \t]*(?:[-*]|\d+\.)[ \t]*$\n?", "", text)
     return re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", text))
 
@@ -198,7 +212,7 @@ def split_long_paragraphs(text: str, limit: int = 380) -> str:
             if len(para) <= limit or "\n" in para.strip("\n") or re.match(r"\s*(?:[-*#>]|\d+\.)", para):
                 out.append(para)
                 continue
-            sentences = re.split(r"(?<=[.!?])\s+", para.strip())
+            sentences = split_sentences(para.strip())
             chunk, chunks = "", []
             for sent in sentences:
                 if chunk and len(chunk) + len(sent) > limit * 0.62:

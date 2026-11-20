@@ -19,6 +19,7 @@ from .base import CachingMixin
 BASE = "https://api.sleeper.app/v1"
 BENCH_SLOTS = {"BN", "IR", "TAXI"}
 PLAYERS_MAX_AGE = 20 * 3600  # Sleeper asks that the players dump be fetched at most once a day
+PROJECTIONS_MAX_AGE = 6 * 3600  # projections for the current/next week move with injuries and news; finished weeks are kept for good
 
 
 def _http_get(path: str) -> Any:
@@ -40,6 +41,7 @@ class SleeperProvider(CachingMixin):
         self._get = get
         self._init_cache(cache_dir)
         self._matchup_memo: dict[int, list[dict]] = {}
+        self._projection_memo: dict[int, dict[str, float]] = {}
 
     # --- raw data -----------------------------------------------------------------
 
@@ -88,6 +90,30 @@ class SleeperProvider(CachingMixin):
 
     def _player(self, pid: str) -> dict:
         return self._players.get(pid) or {"name": pid, "position": "", "team": "", "injury_status": None}
+
+    def _projections(self, week: int) -> dict[str, float]:
+        """Projected fantasy points for the week by Sleeper player id (team defenses by team code), scored with this league's PPR.
+        NFL-wide data with nothing about any league in it, so it is cached the same way the players dump is. Any failure (or a week
+        Sleeper has no projections for yet) gives {}: the recap then falls back to season averages, as it did before this existed."""
+        if week not in self._projection_memo:
+            info = self.info()
+
+            def fetch() -> dict:
+                raw = self._get(f"/projections/{self._sport}/regular/{info.season}/{week}") or {}
+                slim = {pid: [float(s["pts_std"]), float(s.get("rec") or 0)] for pid, s in raw.items() if isinstance(s, dict) and s.get("pts_std") is not None}
+                if not slim:
+                    raise ValueError("no projections published for this week yet")  # raised so an empty answer is never cached
+                return slim
+
+            slim: dict = {}
+            if self._sport == "nfl":
+                try:
+                    max_age = None if week < info.current_week else PROJECTIONS_MAX_AGE
+                    slim = self.cache.get_or_fetch(f"sleeper-projections-{self._sport}-{info.season}-w{week}", fetch, max_age=max_age, service="sleeper")
+                except Exception as e:  # the recap is fine without projections
+                    print(f"[sleeper projections] week {week} unavailable: {type(e).__name__}: {e}")
+            self._projection_memo[week] = {pid: std + info.ppr * rec for pid, (std, rec) in slim.items()}
+        return self._projection_memo[week]
 
     def _matchups_raw(self, week: int) -> list[dict]:
         if week not in self._matchup_memo:
@@ -166,7 +192,7 @@ class SleeperProvider(CachingMixin):
             groups.setdefault(entry["matchup_id"], []).append(entry)
         matchups = []
         for _, entries in sorted(groups.items()):
-            sides = [self._side(e, with_lineups) for e in entries]
+            sides = [self._side(e, with_lineups, week) for e in entries]
             matchups.append(
                 Matchup(
                     week=week,
@@ -177,10 +203,11 @@ class SleeperProvider(CachingMixin):
             )
         return matchups
 
-    def _side(self, entry: dict, with_lineups: bool) -> Side:
+    def _side(self, entry: dict, with_lineups: bool, week: int = 0) -> Side:
         side = Side(team_id=str(entry["roster_id"]), score=float(entry.get("points") or 0))
         if not with_lineups:
             return side
+        projections = self._projections(week) if week else {}
         raw_starters = entry.get("starters") or []
         slot_of = dict(zip(raw_starters, self.info().lineup)) if len(raw_starters) == len(self.info().lineup) else {}
         starters = [p for p in raw_starters if p and p != "0"]
@@ -193,11 +220,14 @@ class SleeperProvider(CachingMixin):
                     position=meta["position"],
                     pro_team=meta["team"],
                     points=float(points.get(pid, 0) or 0),
+                    projected=round(projections[pid], 2) if pid in projections else None,
                     injury_status=meta.get("injury_status"),
                     starter=pid in starters,
                     slot=slot_of.get(pid, "") if pid in starters else "",
                 )
             )
+        if projections:  # a starter Sleeper has no projection for (out, on a bye) is projected at 0
+            side.projected = round(sum(p.projected or 0 for p in side.lineup if p.starter), 1)
         return side
 
     def schedule(self) -> list[Matchup]:

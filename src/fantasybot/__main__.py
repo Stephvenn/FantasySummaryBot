@@ -92,6 +92,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
             "facts": facts, "facts_hash": digest, "message": message, "writer": used,
             "model": cfg.model_for(used) if used in WRITERS else None, "written_at": now(),
             "posted_at": (record or {}).get("posted_at"),
+            "variety": (context or {}).get("variety"),
         }
         store.save(record)
 

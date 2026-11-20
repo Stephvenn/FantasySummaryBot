@@ -44,6 +44,14 @@ A preview that restates matchups and records has failed. Tell the reader what to
 - `history.past_awards` lists earlier weekly awards: mention repeat winners or streaks of bad luck.
 - `history.previous_posts` are your most recent posts. Follow up on storylines you started, but don't repeat the same jokes, nicknames or phrasing.
 
+## This week's plan (`history.variety`, when present)
+The bot has already decided what should be different this week. Follow it, and skip anything below that isn't in the data.
+- `feature` is this week's bonus segment. Add it as its own short section (three to five lines) right after All Matchups. Use the suggested `heading` or one of your own in the same spirit, follow `how`, and use `evidence` when it is there. It replaces the weakest part of the post instead of making the post longer.
+- `sections.injuries`: lead the Injury Report with `new` injuries; give `repeat` a single short line or leave it out.
+- `phase` and `phase_focus` say what this stage of the season is about. Lean the analysis that way.
+- `recent_openings` are the opening lines of your last posts. Open this one a different way. Don't open with a count of teams or a range of playoff odds ("Three teams sit at...", "Five teams sit between 23% and 81%..."); start with the one game, team or number that makes this week different.
+- The posts should not all look alike. You may give sections a fresh heading when it fits the week; keep the emoji style.
+
 ## Tables
 The bot draws exact, aligned tables for you. Put each placeholder on its own line where the table should go, and never write these tables yourself:
 - `{{MATCHUPS_TABLE}}`: every matchup with records.

@@ -229,7 +229,7 @@ def raw_player(pid, name, team, rate, mins=30, owner=0, status=None, entry=None,
                        "stats": [split("01", 4), split("02", 10), split("00", 30), split("10", 70), *logs]}}
 
 
-def make_league(droppable=True, scores=(250.0, 80.0), ir_slots=1, hurt_bench=False, matchup=True):
+def make_league(droppable=True, scores=(250.0, 80.0), ir_slots=1, hurt_bench=False, matchup=True, bench=0, dated=False, injured=None):
     me = 5
     players = [
         raw_player(1, "Real Star", 1, 1.8, owner=me),
@@ -242,6 +242,9 @@ def make_league(droppable=True, scores=(250.0, 80.0), ir_slots=1, hurt_bench=Fal
     ] + [raw_player(100 + i, f"Filler {i}", 3, 0.7 - i * 0.003, owner=9) for i in range(30)]
     if hurt_bench:
         players.append(raw_player(8, "Hurt Bench", 1, 1.0, owner=me, status="OUT"))
+    for raw in players:
+        if (injured or {}).get(raw["player"]["fullName"]):
+            raw["player"]["injuryStatus"] = injured[raw["player"]["fullName"]]
     entries = [{"playerId": 1, "lineupSlotId": 0}, {"playerId": 2, "lineupSlotId": 12}, {"playerId": 3, "lineupSlotId": 1}]
     entries += [{"playerId": 8, "lineupSlotId": 12}] if hurt_bench else []
     rival = [{"playerId": 100 + i, "lineupSlotId": 0 if i < 3 else 12} for i in range(8)]
@@ -250,7 +253,7 @@ def make_league(droppable=True, scores=(250.0, 80.0), ir_slots=1, hurt_bench=Fal
         "schedule": [{"matchupPeriodId": 1, "home": {"teamId": me, "totalPoints": scores[0]}, "away": {"teamId": 9, "totalPoints": scores[1]}}] if matchup else [],
         "settings": {"scheduleSettings": {"matchupPeriods": {"1": [1, 2, 3, 4, 5, 6, 7]}},
                                      "acquisitionSettings": {"matchupAcquisitionLimit": 4, "waiverHours": 24},
-                                     "rosterSettings": {"lineupSlotCounts": {"0": 1, "1": 1, "11": 1, "12": 0, "13": ir_slots}}},
+                                     "rosterSettings": {"lineupSlotCounts": {"0": 1, "1": 1, "11": 1, "12": bench, "13": ir_slots}}},
         "teams": [{"id": me, "name": "Cade n em", "roster": {"entries": entries}, "transactionCounter": {"matchupAcquisitionTotals": {"1": 1}}},
                   {"id": 9, "name": "Rival", "roster": {"entries": rival}}],
     }
@@ -258,8 +261,13 @@ def make_league(droppable=True, scores=(250.0, 80.0), ir_slots=1, hurt_bench=Fal
     def league_get(params, headers=None):
         return {"players": players} if params["view"] == "kona_player_info" else data
 
+    # Scoring period d is the calendar day Nov 1 + d (period 1 = Monday Nov 2), when `dated`.
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    game = lambda d: {"date": int(datetime(2026, 11, 1 + d, 19, 30, tzinfo=ZoneInfo("America/New_York")).timestamp() * 1000)} if dated else {}  # noqa: E731
     return NS(espn_request=NS(league_get=league_get), teams=[NS(team_id=me, team_name="Cade n em")],
-              pro_schedule={1: {str(d): [{}] for d in (2, 3)}, 2: {str(d): [{}] for d in (4, 5, 6, 7)}, 3: {str(d): [{}] for d in range(1, 8)}})
+              pro_schedule={1: {str(d): [game(d)] for d in (2, 3)}, 2: {str(d): [game(d)] for d in (4, 5, 6, 7)}, 3: {str(d): [game(d)] for d in range(1, 8)}})
 
 
 @pytest.fixture
@@ -338,14 +346,104 @@ def test_an_injured_player_is_moved_to_an_open_injured_reserve_spot(monkeypatch,
     monkeypatch.setattr("fantasybot.stream._connect", lambda lg: make_league(hurt_bench=True))
     plan = streaming_plan(cfg, "Hoops")
     assert [m["name"] for m in plan["ir_moves"]] == ["Hurt Bench"] and "injured reserve" in format_plan(plan)
-    assert all(m["drop"] != "Hurt Bench" for m in plan["moves"]) and all(p["name"] != "Hurt Bench" for p in plan["roster"])  # he's off the active roster
+    assert all(m["drop"] != "Hurt Bench" for m in plan["moves"])  # he's moved, not dropped
+    hurt = next(p for p in plan["roster"] if p["name"] == "Hurt Bench")
+    assert "move to injured reserve first" in hurt["notes"]  # and he stays on the roster list, flagged
     monkeypatch.setattr("fantasybot.stream._connect", lambda lg: make_league(hurt_bench=True, ir_slots=0))
     assert streaming_plan(cfg, "Hoops")["ir_moves"] == []  # no open spot to move him to
+
+
+def test_an_add_that_needs_the_spot_an_ir_move_frees_says_so_and_has_a_fallback(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: make_league(hurt_bench=True, bench=1))  # roster full until he goes to IR
+    plan = streaming_plan(cfg, "Hoops")
+    (spot,) = [m for m in plan["moves"] if m["drop"] is None]
+    assert spot["via_ir"] == ["Hurt Bench"]  # "drop nobody" only because he's on IR first
+    assert all("via_ir" not in m for m in plan["moves"] if m["drop"])  # a move that drops someone doesn't depend on it
+    text = format_plan(plan)
+    assert "nobody, once Hurt Bench is on injured reserve" in text and "plan without it" in text
+    assert any("injured reserve" in n and "do that first" in n for n in plan["notes"])
+    fallback = plan["without_ir"]["moves"]
+    assert fallback and all(m["drop"] is not None for m in fallback)  # without the IR spot, someone has to be dropped
+
+
+def test_an_add_into_a_really_open_spot_needs_no_ir_move(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: make_league(bench=1))  # an open bench spot, nobody hurt
+    plan = streaming_plan(cfg, "Hoops")
+    (spot,) = [m for m in plan["moves"] if m["drop"] is None]
+    assert "via_ir" not in spot and plan["without_ir"] is None  # it's really open, so nothing depends on injured reserve
+    assert "nobody (open spot)" in format_plan(plan)
 
 
 def test_dropped_players_go_on_waivers_and_moves_lock_at_the_first_game(cfg):
     plan = streaming_plan(cfg, "Hoops")
     assert plan["moves"] and any("24 hours" in n for n in plan["notes"]) and any("first game" in n for n in plan["notes"])
+
+
+FEED = {"injuries": [{"displayName": "Team", "injuries": [
+    {"status": "Day-To-Day", "athlete": {"displayName": "Wing Guy"}, "details": {"returnDate": "2026-11-03", "type": "Illness"}},
+    {"status": "Out", "athlete": {"displayName": "Real Star"}, "details": {"returnDate": "2026-12-13", "type": "Hand"}},
+    {"status": "Out", "athlete": {"displayName": "No Date Guy"}, "details": {"type": "Knee"}},
+    {"status": "Out", "athlete": {}, "details": {"returnDate": "2026-12-01"}},
+]}]}
+
+
+def test_the_injuries_feed_is_read_into_return_dates():
+    from fantasybot.stream import _parse_injuries
+
+    got = _parse_injuries(FEED)
+    assert got["wingguy"] == {"return": "2026-11-03", "kind": "illness", "status": "Day-To-Day"}
+    assert got["realstar"]["return"] == "2026-12-13"
+    assert "nodateguy" not in got and len(got) == 2  # no date, or no player: nothing to use
+    assert _parse_injuries({}) == {}
+
+
+def test_a_calendar_date_becomes_a_scoring_period():
+    from fantasybot.stream import _period_of
+
+    schedule = make_league(dated=True).pro_schedule  # period 3 is Wednesday Nov 4
+    assert _period_of(schedule, 2, "2026-11-04") == 3 and _period_of(schedule, 2, "2026-11-02") == 1 and _period_of(schedule, 2, "2026-12-13") == 42
+    assert _period_of(make_league(dated=False).pro_schedule, 2, "2026-11-04") is None  # no dates in the schedule: can't say
+    assert _period_of(schedule, 2, "soon") is None
+
+
+def test_a_player_is_only_counted_from_his_return_day():
+    games = {A: set(range(1, 8))}
+    out = Player(1, "Out", A, ALL, 30, 30, back_day=4)
+    assert week_total([Stint(out, 1, 7)], DAYS, games, {"UT": 1}) == (4 * 30, 4)  # days 4 to 7 only
+    free = [Player(10, "Back-late", A, ALL, 40, 40, back_day=6), pl(11, "Steady", A, 20)]
+    plan = plan_moves([pl(1, "Bench", A, 5)], free, DAYS, games, {"UT": 1}, 1, set())
+    assert plan["moves"][0]["add"] == "Steady"  # 40 a game would win, but he's only back for two of the seven days (80 against 140)
+
+
+def test_a_return_date_replaces_the_blanket_injury_discount(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: make_league(dated=True, injured={"Wing Guy": "DAY_TO_DAY"}))
+    plain = {p["name"]: p for p in streaming_plan(cfg, "Hoops")["roster"]}["Wing Guy"]
+    assert plain["value"] == pytest.approx(0.6 * plain["form"], rel=0.01)  # no dates: 60% for every game
+    monkeypatch.setattr("fantasybot.stream._injury_feed", lambda: _parse_feed())
+    dated = {p["name"]: p for p in streaming_plan(cfg, "Hoops")["roster"]}["Wing Guy"]
+    assert dated["value"] == pytest.approx(0.85 * dated["form"], rel=0.01) and dated["games_left"] == 2  # back Tue, so both games count
+    assert any(n.startswith("expected back Tue Nov 3") and "(illness)" in n for n in dated["notes"])
+
+
+def test_a_player_out_for_weeks_has_no_games_left_this_week(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: make_league(dated=True, injured={"Real Star": "OUT"}))
+    monkeypatch.setattr("fantasybot.stream._injury_feed", lambda: _parse_feed())
+    star = {p["name"]: p for p in streaming_plan(cfg, "Hoops")["roster"]}["Real Star"]
+    assert star["games_left"] == 0 and any(n.startswith("out until Sun Dec 13 (hand)") for n in star["notes"])
+
+
+def test_a_feed_that_cannot_be_loaded_falls_back_on_the_status(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: make_league(dated=True, injured={"Wing Guy": "DAY_TO_DAY"}))
+    monkeypatch.setattr("fantasybot.stream._injury_feed", lambda: None)
+    plan = streaming_plan(cfg, "Hoops")
+    assert any("injury return dates" in n for n in plan["notes"])
+    assert {p["name"]: p for p in plan["roster"]}["Wing Guy"]["value"] == pytest.approx(0.6 * 24, rel=0.05)
+
+
+def _parse_feed():
+    from fantasybot.stream import _parse_injuries
+
+    return _parse_injuries(FEED)
 
 
 def test_a_player_on_waivers_cannot_be_added(cfg):
@@ -401,3 +499,11 @@ def test_the_week_ends_on_sunday():
     assert _days_to_sunday(schedule, 27) == [27]  # Sunday: just today
     assert _days_to_sunday(schedule, 28) == list(range(28, 35))  # next Monday: a new week, found from a game dated days earlier
     assert _days_to_sunday({1: {"21": [{}]}}, 21) is None  # no dates: falls back to the last week's length
+
+
+def test_an_undroppable_player_on_injured_reserve_is_not_reported_as_missing(monkeypatch, cfg):
+    cfg.leagues[0].undroppable = ["wing guy", "hurt bench", "nobody here"]
+    league = make_league(hurt_bench=True)
+    league.espn_request.league_get({"view": ["mRoster"]})["teams"][0]["roster"]["entries"][-1]["lineupSlotId"] = 13  # he's already on IR
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: league)
+    assert streaming_plan(cfg, "Hoops")["undroppable_not_found"] == ["nobody here"]

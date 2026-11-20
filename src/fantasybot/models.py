@@ -140,6 +140,7 @@ class Transaction:
     bid: int | None = None
     picks: list[tuple[str, str]] = field(default_factory=list)  # (draft pick description, receiving team id)
     timestamp: float | None = None  # epoch ms when it went through
+    pending: bool = False  # an accepted trade still in its review/processing window: counts as done, but may yet be vetoed
 
     @classmethod
     def from_dict(cls, d: dict) -> "Transaction":

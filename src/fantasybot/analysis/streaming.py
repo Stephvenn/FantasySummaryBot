@@ -18,7 +18,8 @@ BIG_MINUTES = 24  # a teammate averaging this many minutes leaves a real hole wh
 MAX_MINUTES = 38  # nobody plays much more than this, however many teammates are out
 SPILL = 0.8  # share of an absent player's minutes his position-mates absorb (the rest goes to the rest of the rotation)
 PRIOR_MINUTES = 150  # about five games of ESPN's projection, mixed into a player's recent rate so a small sample can't swing it
-OUT_NEXT_WEEK = 0.5  # odds an injured player is back next week: ESPN gives no return dates
+OUT_NEXT_WEEK = 0.5  # odds an injured player is back next week when ESPN gives no return date
+RETURN_CONFIDENCE = 0.85  # odds an injured player plays once his expected return date arrives (the estimates slip)
 FALLBACK_SPREAD = 0.3  # without enough games to measure, a player's game-to-game spread is about this share of his average
 DECIDED = 0.97  # a week you're this likely to win counts as decided
 ESTIMATE_ERROR = 0.11  # a team's expected points can be off by about this share: the model's weekly totals ran 13% high against history, +-13%
@@ -38,6 +39,7 @@ class Player:
     reasons: tuple = ()
     next_value: float | None = None  # the same for next week (None: same as `value`)
     spread: float = 0.0  # standard deviation of his points from game to game
+    back_day: int = 0  # the first scoring period he's expected to play (ESPN's return date); 0 = no restriction
 
 
 @dataclass(frozen=True)
@@ -168,7 +170,7 @@ def week_total(stints: list[Stint], days: list[int], games: dict[int, set[int]],
     """Expected points that count over the days, and how many starter-games that is."""
     points, count = 0.0, 0
     for d in days:
-        playing = [s.player for s in stints if s.start <= d <= s.end and d in games.get(s.player.team, ())]
+        playing = [s.player for s in stints if s.start <= d <= s.end and d in games.get(s.player.team, ()) and d >= s.player.back_day]
         pts, started = day_lineup(playing, slots, nxt)
         points, count = points + pts, count + len(started)
     return points, count
@@ -178,7 +180,7 @@ def week_spread(stints: list[Stint], days: list[int], games: dict[int, set[int]]
     """How far a week's points can swing: every game a lineup starts adds its player's game-to-game variance."""
     variance = 0.0
     for d in days:
-        playing = [s.player for s in stints if s.start <= d <= s.end and d in games.get(s.player.team, ())]
+        playing = [s.player for s in stints if s.start <= d <= s.end and d in games.get(s.player.team, ()) and d >= s.player.back_day]
         variance += sum(p.spread ** 2 for p in day_lineup(playing, slots)[1])
     return math.sqrt(variance)
 
@@ -225,7 +227,8 @@ def plan_moves(roster: list[Player], free_agents: list[Player], days: list[int],
         return lineups[key]
 
     def on(stints: list[Stint], d: int) -> tuple[float, int]:
-        ids = tuple(sorted(s.player.id for s in stints if s.start <= d <= s.end and s.player.slots and d in games.get(s.player.team, ())))
+        ids = tuple(sorted(s.player.id for s in stints if s.start <= d <= s.end and s.player.slots and d in games.get(s.player.team, ())
+                           and d >= s.player.back_day))
         return lineup(ids, False)
 
     next_cache: dict[frozenset, float] = {}
@@ -233,15 +236,16 @@ def plan_moves(roster: list[Player], free_agents: list[Player], days: list[int],
     def following(stints: list[Stint]) -> float:
         held = frozenset(s.player.id for s in stints if s.start <= last <= s.end and s.player.slots)
         if held not in next_cache:
-            next_cache[held] = sum(lineup(tuple(sorted(i for i in held if d in games.get(by_id[i].team, ()))), True)[0] for d in next_days)
+            next_cache[held] = sum(lineup(tuple(sorted(i for i in held if d in games.get(by_id[i].team, ()) and d >= by_id[i].back_day)), True)[0]
+                                    for d in next_days)
         return next_cache[held]
 
     def state(stints: list[Stint], this: dict[int, tuple[float, int]], nxt: float) -> _State:
         return _State(stints, this, nxt, this_weight * sum(v[0] for v in this.values()) + lookahead * nxt)
 
     start = state(stints0, {d: on(stints0, d) for d in days}, following(stints0) if lookahead else 0.0)
-    left_this = lambda p: sum(1 for d in days if d in games.get(p.team, ()))  # noqa: E731
-    left_next = lambda p: sum(1 for d in next_days if d in games.get(p.team, ()))  # noqa: E731
+    left_this = lambda p: sum(1 for d in days if d in games.get(p.team, ()) and d >= p.back_day)  # noqa: E731
+    left_next = lambda p: sum(1 for d in next_days if d in games.get(p.team, ()) and d >= p.back_day)  # noqa: E731
     # Someone with no games left this week can still be worth adding (on the last day) for next week's.
     candidates = sorted((p for p in free_agents if p.value > 0 and (left_this(p) or (lookahead and left_next(p)))),
                         key=lambda p: -p.value * (this_weight * left_this(p) + lookahead * left_next(p)))[:pool]
@@ -256,7 +260,7 @@ def plan_moves(roster: list[Player], free_agents: list[Player], days: list[int],
             for a in candidates:
                 if a.id in taken:
                     continue
-                a_days = [d for d in days if d in games.get(a.team, ())]
+                a_days = [d for d in days if d in games.get(a.team, ()) and d >= a.back_day]
                 a_next = lookahead * (a.value if a.next_value is None else a.next_value) * left_next(a)
                 for t in a_days + ([last] if lookahead and left_next(a) and last not in a_days else []):
                     for s in parent.stints:

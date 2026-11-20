@@ -17,6 +17,12 @@ def isolated(tmp_path, monkeypatch):
     for var in ("GEMINI_API_KEY", "DISCORD_WEBHOOK_URL"):
         monkeypatch.delenv(var, raising=False)
 
+@pytest.fixture(autouse=True)
+def no_real_injury_feed(monkeypatch):
+    """The streaming plan reads ESPN's public injuries feed: tests never reach it (they say what it returns when they need it)."""
+    monkeypatch.setattr("fantasybot.stream._injury_feed", lambda: {})
+
+
 PAIRS = {1: [(1, 2), (3, 4)], 2: [(1, 3), (2, 4)], 3: [(1, 4), (2, 3)], 4: [(1, 2), (3, 4)], 5: [(1, 3), (2, 4)]}
 SCORES = {  # week -> roster_id -> points
     1: {1: 120.5, 2: 100.0, 3: 90.0, 4: 130.0},
