@@ -37,6 +37,7 @@ jobs:
           ref: history
           path: history
           persist-credentials: false
+          fetch-depth: 30  # enough recent commits to see whether the write run saved anything (the post job may have pushed since)
       - name: Start history branch
         if: steps.hist.outcome == 'failure'
         env:
@@ -59,11 +60,16 @@ jobs:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           EVENT: ${{ github.event_name }}
           RUN_CREATED: ${{ github.event.workflow_run.created_at }}
+          WRITE_RUN: ${{ github.event.workflow_run.run_number }}
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
         run: |
           args=(--review-only)
           if [ "$EVENT" = "workflow_run" ]; then
+            # A backup write that found everything already written saves nothing: no new review copy either (you already have it).
+            if ! git -C history log --format=%s 2>/dev/null | grep -qxF "Written posts from run $WRITE_RUN"; then
+              echo "Write run $WRITE_RUN saved nothing new; no review copy"; exit 0
+            fi
             # Which write was it? Recap on Tuesday, preview on Thursday, dynasty outlook on the first Wednesday.
             case "$(date -u -d "$RUN_CREATED" +%u)" in
               4) args+=(--report preview) ;;

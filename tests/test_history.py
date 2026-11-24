@@ -146,6 +146,17 @@ def test_write_only_needs_no_webhook(cli_main, monkeypatch, tmp_path):
     assert saved and saved["message"] == "written text" and not saved.get("posted_at")
 
 
+def test_if_missing_skips_a_written_post_even_when_the_data_changed(run, monkeypatch):
+    main, ai_calls, posts = run
+    main("--report", "recap", "--write-only", "--if-missing")
+    assert len(ai_calls) == 1  # nothing saved yet: the backup writes it
+    monkeypatch.setattr(cli, "facts_hash", lambda facts: "changed")  # e.g. new projections since the first write
+    main("--report", "recap", "--write-only", "--if-missing")
+    assert len(ai_calls) == 1 and posts == []  # already written: no second AI call
+    main("--report", "recap", "--write-only")
+    assert len(ai_calls) == 2  # without the flag, changed data is rewritten as before
+
+
 def test_post_only_fails_loudly_when_nothing_was_written(run, capsys):
     main, ai_calls, posts = run
     with pytest.raises(SystemExit):
