@@ -58,6 +58,9 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if (sending or args.write_only) and record and record.get("posted_at") and not args.repost and not args.test:
         print(f"[{lg.name}] {label} already posted {record['posted_at']}; skipping (use --repost to send again)")
         return
+    if args.if_missing and record and record.get("message"):  # a backup run: the first run already wrote this one
+        print(f"[{lg.name}] {label} is already written ({record.get('written_at')}); skipping")
+        return
 
     if args.review_only:  # sent to your private server ahead of the real post; no data fetch, no AI
         if not record or not record.get("message"):
@@ -214,6 +217,7 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--history-dir", help="where reports are saved (default: history, or history.dir in config)")
     h.add_argument("--repost", action="store_true", help="post again even if this report was already posted")
     h.add_argument("--regenerate", action="store_true", help="write new text even if the data hasn't changed")
+    h.add_argument("--if-missing", action="store_true", help="skip any league whose post is already written, even if the data changed since (the backup write runs)")
     args = p.parse_args(argv)
     if sum(map(bool, (args.write_only, args.post_only, args.review_only))) > 1:
         p.error("choose one of --write-only, --post-only and --review-only")
