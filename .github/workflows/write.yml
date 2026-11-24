@@ -7,6 +7,10 @@ on:
     # already 11am EST (16:00 UTC) or later; otherwise the post workflow's own 16:00 UTC run picks it up.
     # An odd minute also dodges GitHub's busy top of the hour.
     - cron: "17 7 * * 2"   # Tuesday 07:17 UTC: last week's recap. Not earlier: Monday Night Football ends about 05:30 UTC, and a recap waits for the week to finish
+    # Backup for the recap, because GitHub sometimes skips a scheduled run entirely (it dropped the 07:17 run on 2026-11-24). If the first
+    # run worked, this one costs nothing: a posted recap is skipped, and an unposted one with unchanged data reuses the saved text (no AI call).
+    # It falls through to the recap in the Run step's case below, like the line above.
+    - cron: "17 11 * * 2"  # Tuesday 11:17 UTC = 6:17am EST: backup recap write
     - cron: "3 5 * * 4"   # Thursday 05:03 UTC = 12:03am EST: the preview
     - cron: "3 5 * * 3"   # Wednesday 05:03 UTC = 12:03am EST: monthly dynasty outlook (first Wednesday only; posted that evening)
   workflow_dispatch:
