@@ -43,8 +43,9 @@ Writing and posting are two separate GitHub workflows, so the AI work happens ov
 
 | Workflow | When (UTC) | What it does |
 |---|---|---|
-| [write.yml](.github/workflows/write.yml) | Tue 07:17 UTC (recap), Thu 05:03 UTC (preview) and the first Wed 05:03 UTC (dynasty outlook), both just after midnight EST | Writes the recap, dynasty outlook or preview with the AI and saves it on the `history` branch. It holds the AI token and no Discord secrets. About 3 to 5 minutes per post. |
-| [post.yml](.github/workflows/post.yml) | Tue 16:00, Thu 16:00 UTC (11am EST), first Wed 22:00; also right after a late write finishes | Sends the saved text to Discord. No AI, no Node, about a minute of runner time. It holds the Discord webhooks and no AI token. |
+| [write.yml](.github/workflows/write.yml) | Tue 07:17 UTC (recap) and the first Wed 05:03 UTC (dynasty outlook), both just after midnight EST | Writes the recap, dynasty outlook or preview with the AI and saves it on the `history` branch. It holds the AI token and no Discord secrets. About 3 to 5 minutes per post. |
+| [post.yml](.github/workflows/post.yml) | Tue 16:00 UTC (11am EST), first Wed 22:00; also right after a late write finishes | Sends the saved text to Discord. No AI, no Node, about a minute of runner time. It holds the Discord webhooks and no AI token. |
+| [preview.yml](.github/workflows/preview.yml) | Every 3 hours Tue–Thu, and hourly on Wed–Fri afternoons and evenings (UTC) | Times the football preview to the week's first kickoff (see below): checks whether it's time, then calls the write, review and post workflows. A check that finds nothing to do is about a minute of runner time. |
 | [manual.yml](.github/workflows/manual.yml) | When you click Run | Writes and posts in one go: backfills, a one-off post, or a dry run printed in the log. |
 
 Why two: the AI calls count against your Claude plan's usage limits (they reset on a rolling window), so running them overnight keeps them out of your daytime limit. A third workflow, [review.yml](.github/workflows/review.yml), sends each saved post to your private server the moment the write finishes. The post workflow posts at 16:00 UTC (11am EST), or as soon as the write finishes if that was later. GitHub often starts scheduled jobs hours late, so the writing starts early enough to survive that. It also keeps the GitHub Actions minutes small and means the Discord secrets and the AI token never sit in the same job.
@@ -52,14 +53,16 @@ Why two: the AI calls count against your Claude plan's usage limits (they reset 
 | Post | Written | Posted |
 |---|---|---|
 | `recap`: scoreboard, awards, Hall of Shame, storylines, luck and schedule chart, moves, standings & playoff odds, next week | Tue 07:17 UTC | Tue 16:00 UTC (11am EST, fixed) |
-| `preview`: matchups, game of the week, injured starters, playoff stakes, reminders | Thu 05:03 UTC | Thu 16:00 UTC (11am EST, fixed) |
+| `preview`: matchups, game of the week, injured starters, playoff stakes, reminders | About 20 hours before the week's first kickoff | 1 hour before the week's first kickoff |
 | `dynasty`: Dynasty Outlook (dynasty leagues only, see below) | First Wed 05:03 UTC | First Wed 22:00 |
 | `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) | With the championship recap | With the championship recap |
 
 - **A post saved but not yet sent:** the post workflow sends exactly what was saved. If nothing was saved (the write job failed, or the AI hit its limit), the post job fails loudly and sends nothing. It never writes live or falls back to a plain list. To retry: run `write.yml` manually with the same report, then `post.yml`.
 - **If the AI is unavailable:** nothing is posted by default (`writer.fallback: skip` in `config.yaml`). Set `fallback: template` to allow the plain list of results instead.
 - **Locally:** `--write-only` saves a post without sending it (no webhook needed) and `--post-only` sends the saved text.
-- To change the times, edit the `cron` lines. Leagues that are out of season are skipped automatically.
+- **The preview follows the first kickoff.** Most weeks open with Thursday Night Football, so the preview is written early Thursday and posted about 7:15pm EST. When a week opens earlier (a Wednesday game, Thanksgiving afternoon), both move with it. Kickoff times come from the nflverse schedule; if it can't be read, the preview posts Thursday 16:00 UTC as before. Writing starts no earlier than the Tuesday after Monday night, so in a week with a Wednesday game the preview can come before that week's waivers have run. A write that fails is retried at the next check, until 12 hours after the first kickoff. The times are set in [kickoff.py](src/fantasybot/kickoff.py) (`POST_LEAD`, `WRITE_LEAD`), and this covers football leagues only.
+- **GitHub can start scheduled runs late.** The preview checks run hourly near the post time, and the one that lands in the last hour waits for the minute, so a preview is usually on time. If GitHub delays or drops those runs, it goes out at the next check that runs.
+- To change the other times, edit the `cron` lines. Leagues that are out of season are skipped automatically.
 
 ## What goes in a post
 

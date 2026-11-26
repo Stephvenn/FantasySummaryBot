@@ -3,8 +3,8 @@ name: Post saved posts
 on:
   schedule:
     - cron: "0 16 * * 2"   # Tuesday 16:00 UTC = 11am EST (fixed: GitHub cron is UTC and ignores daylight saving, so 12pm during Eastern Daylight Time): last week's recap
-    - cron: "0 16 * * 4"   # Thursday 16:00 UTC = 11am EST: the preview, ahead of the Thursday game
     - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
+    # The football preview isn't here: preview.yml posts it an hour before each week's first kickoff.
   # If the write finished after the times above (GitHub starts scheduled jobs hours late), post right then, but never before 11am EST.
   workflow_run:
     workflows: ["Write posts (overnight)"]
@@ -26,18 +26,25 @@ on:
         description: Post again even if this report was already posted
         type: boolean
         default: false
+  # The preview workflow calls this one to post the preview an hour before kickoff.
+  workflow_call:
+    inputs:
+      report: { type: string, required: true }
+      league: { type: string, default: all }
+      week: { type: string, default: "" }
+      repost: { type: boolean, default: false }
 
 # Write access is only so the final step can save to the `history` branch. The token is
 # never stored on disk (persist-credentials: false) and only that step receives it.
 permissions:
   contents: write
 
-concurrency:
-  group: fantasybot-history  # shared with the write workflow: only one pushes to the history branch at a time
-  cancel-in-progress: false
-
 jobs:
   post:
+    # On the job, not the workflow, so it also holds when the preview workflow calls this one.
+    concurrency:
+      group: fantasybot-history  # shared with the write workflow: only one pushes to the history branch at a time
+      cancel-in-progress: false
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule')
     runs-on: ubuntu-latest
     # The posts were written overnight by the write workflow, so this job only reads them and sends them: no AI, no Node,
@@ -99,10 +106,14 @@ jobs:
           IN_REPOST: ${{ inputs.repost }}
         run: |
           args=(--post-only)
-          if [ "$EVENT" = "workflow_run" ]; then
+          if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
+            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
+            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
+          elif [ "$EVENT" = "workflow_run" ]; then
             # The write just finished. Post now if it is already past the usual time; otherwise the scheduled run will do it.
             case "$(date -u -d "$RUN_CREATED" +%u)" in
-              4) args+=(--report preview); earliest=16 ;;
+              4) echo "The preview workflow posts previews"; exit 0 ;;
               3)
                 if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
                 args+=(--report dynasty); earliest=22 ;;
@@ -111,17 +122,12 @@ jobs:
             if [ "$(date -u +%-H)" -lt "$earliest" ]; then echo "Written early; it will post at ${earliest}:00 UTC"; exit 0; fi
           elif [ "$EVENT" = "schedule" ]; then
             case "$SCHEDULE" in
-              "0 16 * * 4") args+=(--report preview) ;;
               "0 22 * * 3")
                 # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
                 if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
                 args+=(--report dynasty) ;;
               *) args+=(--report recap) ;;
             esac
-          else
-            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
-            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
-            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
           fi
           python -m fantasybot --history-dir history "${args[@]}"
       - name: Save history

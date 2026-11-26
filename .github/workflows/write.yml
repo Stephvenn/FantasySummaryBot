@@ -7,13 +7,12 @@ on:
     # already 11am EST (16:00 UTC) or later; otherwise the post workflow's own 16:00 UTC run picks it up.
     # An odd minute also dodges GitHub's busy top of the hour.
     - cron: "17 7 * * 2"   # Tuesday 07:17 UTC: last week's recap. Not earlier: Monday Night Football ends about 05:30 UTC, and a recap waits for the week to finish
-    - cron: "3 5 * * 4"   # Thursday 05:03 UTC = 12:03am EST: the preview
     - cron: "3 5 * * 3"   # Wednesday 05:03 UTC = 12:03am EST: monthly dynasty outlook (first Wednesday only; posted that evening)
+    # The football preview isn't here: preview.yml writes it ahead of each week's first kickoff (some weeks open on a Wednesday).
     # Backups, four hours after each write above, because GitHub sometimes skips a scheduled run entirely (it dropped the Tuesday
     # 07:17 run on 2026-11-24). They run with --if-missing (see Run below): any league whose post the first run already wrote is
     # skipped, so a backup only costs AI usage when the first run failed or never started.
     - cron: "17 11 * * 2"  # Tuesday 11:17 UTC = 6:17am EST: backup recap
-    - cron: "3 9 * * 4"   # Thursday 09:03 UTC = 4:03am EST: backup preview
     - cron: "3 9 * * 3"   # Wednesday 09:03 UTC = 4:03am EST: backup dynasty outlook (first Wednesday only)
   workflow_dispatch:
     inputs:
@@ -32,18 +31,26 @@ on:
         description: Write new text even if the data hasn't changed (uses AI calls)
         type: boolean
         default: false
+  # The preview workflow calls this one to write the preview when its kickoff timing says so.
+  workflow_call:
+    inputs:
+      report: { type: string, required: true }
+      league: { type: string, default: all }
+      week: { type: string, default: "" }
+      regenerate: { type: boolean, default: false }
+      if_missing: { type: boolean, default: false }
 
 # Write access is only so the final step can save to the `history` branch. The token is
 # never stored on disk (persist-credentials: false) and only that step receives it.
 permissions:
   contents: write
 
-concurrency:
-  group: fantasybot-history  # shared with the post workflow: only one pushes to the history branch at a time
-  cancel-in-progress: false
-
 jobs:
   write:
+    # On the job, not the workflow, so it also holds when the preview workflow calls this one.
+    concurrency:
+      group: fantasybot-history  # shared with the post workflow: only one pushes to the history branch at a time
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -110,11 +117,16 @@ jobs:
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
           IN_REGENERATE: ${{ inputs.regenerate }}
+          IN_IF_MISSING: ${{ inputs.if_missing }}
         run: |
           args=(--write-only)
-          if [ "$EVENT" = "schedule" ]; then
+          if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
+            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
+            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+            if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
+            if [ "$IN_IF_MISSING" = "true" ]; then args+=(--if-missing); fi
+          elif [ "$EVENT" = "schedule" ]; then
             case "$SCHEDULE" in
-              "3 5 * * 4"|"3 9 * * 4") args+=(--report preview) ;;
               "3 5 * * 3"|"3 9 * * 3")
                 # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
                 if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
@@ -122,11 +134,7 @@ jobs:
               *) args+=(--report recap) ;;
             esac
             # The backup runs: only write what the first run didn't.
-            case "$SCHEDULE" in "17 11 * * 2"|"3 9 * * 4"|"3 9 * * 3") args+=(--if-missing) ;; esac
-          else
-            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
-            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
-            if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
+            case "$SCHEDULE" in "17 11 * * 2"|"3 9 * * 3") args+=(--if-missing) ;; esac
           fi
           python -m fantasybot --history-dir history "${args[@]}"
       - name: Save history
@@ -135,12 +143,13 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           RUN: ${{ github.run_number }}
+          WORKFLOW: ${{ github.workflow }}
         run: |
           cd history
           git add -A
           if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
           safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
-          git "${safe[@]}" commit -q -m "Written posts from run $RUN"
+          git "${safe[@]}" commit -q -m "Written posts from $WORKFLOW run $RUN"  # the review workflow looks for this line
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
           for attempt in 1 2 3; do
             git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true

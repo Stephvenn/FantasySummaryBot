@@ -99,14 +99,14 @@ def week1_rosters(season: int, cache: DiskCache) -> dict[str, dict]:
 
 
 def games(cache: DiskCache) -> list[dict]:
-    """Every game: teams, date and Vegas spread and total."""
+    """Every game: teams, date and kickoff time (US Eastern), and Vegas spread and total."""
     def fetch() -> list[dict]:
-        keep = ("season", "game_type", "week", "gameday", "away_team", "home_team", "spread_line", "total_line")
+        keep = ("season", "game_type", "week", "gameday", "gametime", "away_team", "home_team", "spread_line", "total_line")
         rows = [{k: r[k] for k in keep} for r in _rows("schedules/games.csv")]
         for r in rows:
             r["home_team"], r["away_team"] = team_code(r["home_team"]), team_code(r["away_team"])
         return rows
-    return cache.get_or_fetch("nflverse-games-v4", fetch, max_age=CURRENT_MAX_AGE, service="nflverse")
+    return cache.get_or_fetch("nflverse-games-v5", fetch, max_age=CURRENT_MAX_AGE, service="nflverse")
 
 
 def depth_chart(season: int, kickoff: str, cache: DiskCache) -> dict[str, int]:

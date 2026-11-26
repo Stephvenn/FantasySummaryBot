@@ -1,0 +1,92 @@
+name: Preview (timed to kickoff)
+
+# The football preview is posted an hour before the week's first kickoff and written about 20 hours before it
+# (src/fantasybot/kickoff.py works out when, from the NFL schedule). Most weeks open on Thursday night, but some
+# open on a Wednesday or on Thanksgiving afternoon, so fixed cron times can't hold it. These runs check the time
+# and do nothing until it has come; a check is about a minute of runner time. The writing and posting themselves
+# are the write, review and post workflows, called from here.
+on:
+  schedule:
+    - cron: "41 */3 * * 2-4"    # every 3 hours, Tuesday to Thursday UTC: time to write?
+    - cron: "11 14-23 * * 3-5"  # hourly, Wednesday to Friday afternoons and evenings UTC: time to post? A check in the last hour waits for it.
+    - cron: "11 0-1 * * 4-6"    # and just after midnight UTC, when Thursday night games kick off
+  workflow_dispatch:  # check now (it still only writes or posts when it's time)
+
+permissions:
+  contents: write  # for the write and post workflows' save to the `history` branch
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      write: ${{ steps.check.outputs.write }}
+      post: ${{ steps.check.outputs.post }}
+      week: ${{ steps.check.outputs.week }}
+      post_at: ${{ steps.check.outputs.post_at }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        continue-on-error: true  # no history yet: every preview is still to write
+        with:
+          ref: history
+          path: history
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Only what the check needs (config, history, the schedule download), so it stays quick. Exact pins, wheels only.
+      - run: |
+          grep -E '^(PyYAML|requests|urllib3|idna|certifi|charset-normalizer)==' requirements.txt > check-requirements.txt
+          pip install --only-binary=:all: -r check-requirements.txt
+      - id: check
+        env:
+          PYTHONPATH: src
+        run: python -m fantasybot.kickoff --history-dir history
+
+  write:
+    needs: timing
+    if: needs.timing.outputs.write == 'true'
+    uses: ./.github/workflows/write.yml
+    with:
+      report: preview
+      week: ${{ needs.timing.outputs.week }}
+      if_missing: true  # a league whose preview is already written is left alone
+    secrets: inherit
+
+  review:
+    needs: write
+    uses: ./.github/workflows/review.yml
+    permissions:
+      contents: read
+    with:
+      report: preview
+    secrets: inherit
+
+  # Waits here, outside the history lock the write and post jobs share, so a wait never holds up or cancels another run.
+  wait:
+    needs: [timing, write]
+    if: always() && needs.timing.outputs.post == 'true' && (needs.write.result == 'success' || needs.write.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions: {}
+    steps:
+      - env:
+          POST_AT: ${{ needs.timing.outputs.post_at }}  # a couple of minutes before the post time, for the post job's setup
+        run: |
+          wait=$(( POST_AT - $(date +%s) ))
+          if [ "$wait" -gt 0 ]; then echo "Posting at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
+
+  post:
+    needs: [timing, wait]
+    if: always() && needs.wait.result == 'success'  # a skipped write upstream would otherwise skip this too
+    uses: ./.github/workflows/post.yml
+    with:
+      report: preview
+      week: ${{ needs.timing.outputs.week }}
+    secrets: inherit
