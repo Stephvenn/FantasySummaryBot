@@ -14,6 +14,7 @@ import requests
 
 from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
 from ..net import client
+from ..weeks import nfl_games_over
 from .base import CachingMixin
 
 BASE = "https://api.sleeper.app/v1"
@@ -199,6 +200,7 @@ class SleeperProvider(CachingMixin):
                     home=sides[0],
                     away=sides[1] if len(sides) > 1 else None,
                     is_playoff=week > info.reg_season_weeks,
+                    final=self._sport != "nfl" or nfl_games_over(info.season, week),  # an early-week game doesn't finish the week
                 )
             )
         return matchups

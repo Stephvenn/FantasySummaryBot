@@ -31,7 +31,7 @@ from .config import LeagueConfig
 from .personal import personal_facts
 from .report_common import league_facts
 from .wrapped import wrapped_facts
-from .season import as_of, ordered, resolve_week, started_weeks
+from .season import as_of, ordered, resolve_week, finished_weeks
 
 
 def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup], through: int, results, strength: dict | None = None) -> list[dict]:
@@ -225,7 +225,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
     schedule = provider.schedule()
     through = week if report == "recap" else week - 1
     results = results_by_team(schedule, through)
-    historical = through < max(started_weeks(schedule, info.current_week), default=0)
+    historical = through < max(finished_weeks(schedule, info.current_week), default=0)
 
     raw_teams = provider.teams()
     teams = {t.id: t for t in as_of(raw_teams, schedule, min(through, info.reg_season_weeks), info.median_wins)}

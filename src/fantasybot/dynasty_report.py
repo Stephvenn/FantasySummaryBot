@@ -8,7 +8,7 @@ from .analysis.dynasty import TeamAssets, build_assets, league_notes, outlook
 from .models import LeagueInfo, Team
 from .providers.base import Provider
 from .report_common import league_facts
-from .season import as_of, ordered, started_weeks
+from .season import as_of, ordered, finished_weeks
 from .analysis.names import player_key
 from .model.project import projections
 from .model.value import roster_counts
@@ -24,7 +24,7 @@ def dynasty_assets(
     info = provider.info()
     dynasty = info.dynasty if dynasty is None else dynasty
     schedule = provider.schedule()
-    through = max(started_weeks(schedule, info.current_week), default=0)
+    through = max(finished_weeks(schedule, info.current_week), default=0)
     teams = {t.id: t for t in as_of(provider.teams(), schedule, min(through, info.reg_season_weeks), info.median_wins)}
     # Next year's pick lands early for a bad team; before any games, every team is unknown.
     rank = {t.id: i for i, t in enumerate(ordered(list(teams.values())), 1)} if through else {}

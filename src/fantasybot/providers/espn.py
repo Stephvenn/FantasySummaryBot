@@ -9,12 +9,14 @@ from __future__ import annotations
 import importlib
 import json
 import sys
+from dataclasses import replace
 from functools import cached_property
 from pathlib import Path
 from types import SimpleNamespace
 
 from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
 from ..net import client, redact
+from ..weeks import nfl_games_over
 from .base import CachingMixin
 
 ESPN_SPORT_MODULES = {
@@ -169,8 +171,8 @@ class EspnProvider(CachingMixin):
                     home=Side(team_id=str(home.get("teamId")), score=self._score(home)),
                     away=Side(team_id=str(away.get("teamId")), score=self._score(away)) if away else None,
                     is_playoff=m.get("playoffTierType", "NONE") != "NONE",
-                    # football weeks are judged by the calendar; a basketball week is final only once ESPN has named a winner
-                    final=self._is_football or (m.get("winner") or "UNDECIDED") != "UNDECIDED",
+                    # a football week is final once the calendar says its games are over; a basketball week once ESPN has named a winner
+                    final=self._games_over(m["matchupPeriodId"]) if self._is_football else (m.get("winner") or "UNDECIDED") != "UNDECIDED",
                 )
             )
         return out
@@ -178,10 +180,17 @@ class EspnProvider(CachingMixin):
     def _scores_only(self, week: int) -> list[Matchup]:
         return [m for m in self.schedule() if m.week == week]
 
+    def _games_over(self, week: int) -> bool:
+        return nfl_games_over(self.league.year, week)
+
     def matchups(self, week: int) -> list[Matchup]:
         if self._categories:
             return self._scores_only(week)
-        return self.cached_matchups(week, lambda: self._fetch_matchups(week))
+        games = self.cached_matchups(week, lambda: self._fetch_matchups(week))
+        if self._is_football:  # judged now, not when the week was cached
+            over = self._games_over(week)
+            games = [replace(m, final=over) for m in games]
+        return games
 
     def _fetch_matchups(self, week: int) -> list[Matchup]:
         try:
@@ -189,7 +198,7 @@ class EspnProvider(CachingMixin):
         except Exception:
             # Box scores fail for old seasons / some private settings; fall back to scores only.
             return self._scores_only(week)
-        week_final = all(m.final for m in self._scores_only(week)) if not self._is_football else True
+        week_final = all(m.final for m in self._scores_only(week)) if not self._is_football else self._games_over(week)
         out = []
         for b in boxes:
             home = self._box_side(b.home_team, b.home_score, getattr(b, "home_projected", None), b.home_lineup)

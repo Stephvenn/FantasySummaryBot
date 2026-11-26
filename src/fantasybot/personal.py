@@ -11,7 +11,7 @@ from .config import LeagueConfig
 from .dynasty_report import dynasty_assets
 from .providers.base import Provider
 from .report_common import league_facts
-from .season import as_of, resolve_week, started_weeks
+from .season import as_of, resolve_week, finished_weeks
 from .model.value import model_vs_market, roster_counts
 from .values import load_values
 
@@ -42,7 +42,7 @@ class Personal:
         if self.dynasty:
             return {tid for tid, t in self.assets.items() for r in self.rows if r["team"] == t.name and r["window"] in SELLER_WINDOWS}
         schedule = self.provider.schedule()
-        through = max(started_weeks(schedule, self.info.current_week), default=0)
+        through = max(finished_weeks(schedule, self.info.current_week), default=0)
         if not through:
             return set()
         teams = as_of(self.provider.teams(), schedule, min(through, self.info.reg_season_weeks), self.info.median_wins)
