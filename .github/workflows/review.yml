@@ -15,6 +15,11 @@ on:
       league:
         description: League name from config.yaml, or "all"
         default: all
+  # The preview workflow calls this one right after it writes the preview.
+  workflow_call:
+    inputs:
+      report: { type: string, required: true }
+      league: { type: string, default: all }
 
 # Read-only: this job only sends saved posts to your private server and saves nothing.
 permissions:
@@ -22,8 +27,8 @@ permissions:
 
 jobs:
   review:
-    # Only after a scheduled write that succeeded (a manually started write sends its own copy with "Run workflow" here).
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule')
+    # By hand, when the preview workflow calls it, or after a scheduled write that succeeded (a manually started write sends its own copy with "Run workflow" here).
+    if: inputs.report != '' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -65,20 +70,20 @@ jobs:
           IN_LEAGUE: ${{ inputs.league }}
         run: |
           args=(--review-only)
-          if [ "$EVENT" = "workflow_run" ]; then
+          if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
+            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
+          elif [ "$EVENT" = "workflow_run" ]; then
             # A backup write that found everything already written saves nothing: no new review copy either (you already have it).
-            if ! git -C history log --format=%s 2>/dev/null | grep -qxF "Written posts from run $WRITE_RUN"; then
+            if ! git -C history log --format=%s 2>/dev/null | grep -qxF "Written posts from Write posts (overnight) run $WRITE_RUN"; then
               echo "Write run $WRITE_RUN saved nothing new; no review copy"; exit 0
             fi
-            # Which write was it? Recap on Tuesday, preview on Thursday, dynasty outlook on the first Wednesday.
+            # Which write was it? Recap on Tuesday, dynasty outlook on the first Wednesday (previews come from the preview workflow).
             case "$(date -u -d "$RUN_CREATED" +%u)" in
-              4) args+=(--report preview) ;;
+              4) echo "The preview workflow sends preview review copies"; exit 0 ;;
               3)
                 if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; nothing to review"; exit 0; fi
                 args+=(--report dynasty) ;;
               *) args+=(--report recap) ;;
             esac
-          else
-            args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
           fi
           python -m fantasybot --history-dir history "${args[@]}"
