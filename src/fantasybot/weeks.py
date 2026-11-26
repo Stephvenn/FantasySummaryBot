@@ -29,6 +29,16 @@ def nfl_week_end_ms(season: int, week: int) -> float:
     return end.timestamp() * 1000
 
 
+def nfl_games_over(season: int, week: int, now: datetime | None = None) -> bool:
+    """True once every game of NFL week `week` is over: the Tuesday 06:00 UTC after it, which is after Monday night's
+    game and before the Tuesday recap run. Until then a week with a few scores (a Wednesday or Thursday game) is
+    still being played, so its partial scores must not count as results."""
+    if season < 1 or week < 1:
+        return True  # no real calendar (mock leagues, calibration)
+    over = nfl_kickoff(season) + timedelta(days=5 + 7 * (week - 1), hours=6)
+    return (now or datetime.now(timezone.utc)) >= over
+
+
 def in_nfl_week(timestamp_ms: float | None, season: int, week: int) -> bool:
     """True if a move made at `timestamp_ms` belongs to `week` (after the previous week ended, before this one did)."""
     if timestamp_ms is None:

@@ -386,3 +386,30 @@ def test_the_writers_own_notes_are_cut_but_football_talk_is_not():
         assert not guard_problems(s, facts), s
     text = "# 🏈 Week 5 Recap\nNot quite throwback since historical flag isn't set, so just standard header.\n\nTeam A won."
     assert "throwback" not in last_resort(text, facts) and "Team A won." in last_resort(text, facts)
+
+
+def test_a_football_week_with_an_early_game_is_still_this_weeks_preview():
+    """Week 12 of 2026 had a Wednesday game: its scores must not finish the week, move the preview to week 13,
+    or count toward records and head-to-head history."""
+    from datetime import datetime, timezone
+
+    from fantasybot.analysis.weekly import played
+    from fantasybot.models import LeagueInfo, Matchup, Side
+    from fantasybot.season import default_week, finished_weeks
+    from fantasybot.weeks import nfl_games_over
+
+    wednesday = datetime(2026, 11, 25, 23, 0, tzinfo=timezone.utc)
+    assert not nfl_games_over(2026, 12, now=wednesday)
+    assert not nfl_games_over(2026, 12, now=datetime(2026, 12, 1, 5, 0, tzinfo=timezone.utc))  # Monday night may still be on
+    assert nfl_games_over(2026, 12, now=datetime(2026, 12, 1, 7, 17, tzinfo=timezone.utc))  # the Tuesday recap run
+    assert nfl_games_over(2026, 11, now=wednesday)
+
+    info = LeagueInfo(name="L", platform="sleeper", sport="nfl", season=2026, current_week=12, reg_season_weeks=14, playoff_teams=6)
+    done = [Matchup(week=11, home=Side(team_id="1", score=120.0), away=Side(team_id="2", score=100.0))]
+    early = [Matchup(week=12, home=Side(team_id="1", score=14.2), away=Side(team_id="2", score=0.0), final=False)]
+    assert default_week("preview", info, done + early) == 12
+    assert default_week("recap", info, done + early) == 11
+    assert finished_weeks(done + early, 12) == [11]
+    assert played(done + early, 12) == done
+    over = [Matchup(week=12, home=Side(team_id="1", score=114.2), away=Side(team_id="2", score=90.0))]
+    assert default_week("preview", info, done + over) == 13  # once the week is over (platform not flipped yet), preview the next one

@@ -26,7 +26,7 @@ from .models import LeagueInfo, Team
 from .net import budget
 from .analysis.playoffs import playoff_odds
 from .dynasty_report import dynasty_assets
-from .season import as_of, started_weeks
+from .season import as_of, finished_weeks
 
 
 @dataclass
@@ -94,7 +94,7 @@ def playoff_odds_change(data: LeagueData, strength: dict[str, float]) -> dict:
     lineup strength. Only during the regular season, once games have been played."""
     info, provider = data.info, data.provider
     schedule = provider.schedule()
-    through = max(started_weeks(schedule, info.current_week), default=0)
+    through = max(finished_weeks(schedule, info.current_week), default=0)
     if not 1 <= through < info.reg_season_weeks:
         return {}
     teams = as_of(provider.teams(), schedule, through, info.median_wins)

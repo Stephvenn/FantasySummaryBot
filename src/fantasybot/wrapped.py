@@ -19,7 +19,7 @@ from .analysis.weekly import results_by_team
 from .models import Matchup
 from .providers.base import Provider
 from .report_common import league_facts
-from .season import as_of, ordered, started_weeks
+from .season import as_of, ordered, finished_weeks
 
 
 def season_over(provider: Provider, week: int) -> bool:
@@ -36,7 +36,7 @@ def wrapped_facts(provider: Provider) -> dict:
     games: list[Matchup] = [m for w in weeks for m in provider.matchups(w) if m.started]
     if not games:
         raise LookupError("no games played yet; nothing to wrap up")
-    played_through = max(started_weeks(schedule, reg), default=0)
+    played_through = max(finished_weeks(schedule, reg), default=0)
     raw_teams = provider.teams()
     teams = {t.id: t for t in as_of(raw_teams, schedule, played_through, info.median_wins)}
     final_rank = {t.id: i for i, t in enumerate(ordered(list(teams.values())), 1)}

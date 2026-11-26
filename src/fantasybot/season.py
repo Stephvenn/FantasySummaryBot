@@ -15,13 +15,22 @@ def started_weeks(schedule: list[Matchup], up_to: int) -> list[int]:
     return sorted({m.week for m in schedule if m.started and m.week <= up_to})
 
 
+def finished_weeks(schedule: list[Matchup], up_to: int) -> list[int]:
+    """Weeks <= `up_to` that have scores and are over. A football week with a Wednesday or Thursday game already
+    played has scores but isn't over, so it doesn't count yet (its games aren't `final` until the calendar says so)."""
+    weeks = started_weeks(schedule, up_to)
+    return [w for w in weeks if all(m.final for m in schedule if m.week == w)]
+
+
 def default_week(report: str, info: LeagueInfo, schedule: list[Matchup]) -> int:
-    """Recap the most recent week with scores; preview the next unplayed week."""
+    """Recap the most recent finished week; preview the next unplayed week."""
     cur = info.current_week
     started = cur in started_weeks(schedule, cur)
+    finished = cur in finished_weeks(schedule, cur)  # a basketball week spans days: don't recap one still in play
     if report == "recap":
-        finished = started and all(m.final for m in schedule if m.week == cur)  # a basketball week spans days: don't recap one still in play
         return cur if finished else max(cur - 1, 1)
+    if info.sport == "nfl":  # an early game (Wednesday, Thursday) doesn't make this week's preview next week's
+        return cur + 1 if finished else cur
     return cur + 1 if started else cur
 
 
