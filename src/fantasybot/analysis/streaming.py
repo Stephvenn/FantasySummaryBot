@@ -197,6 +197,22 @@ def tier(ppg: float, replacement: float) -> str:
     return "core" if ppg - replacement >= CORE_MARGIN else "bubble" if ppg > replacement else "stream"
 
 
+def roles(ppgs: dict[int, float], replacement: float, bar: float, spots: int, protected: set[int] = frozenset()) -> dict[int, str]:
+    """Each rostered player's role. Core and bubble are judged per game against replacement level (`tier`): what you'd hold in his place
+    if you couldn't stream it. A streamed spot does better than that (`bar`: replacement level in the busy schedules streamers are
+    picked for), but only as many spots can be streamed as there are acquisitions a week (`spots`), so the weakest players under that
+    bar who can be dropped fill those, lowest first, and the rest stay bubble."""
+    out = {pid: tier(ppg, replacement) for pid, ppg in ppgs.items()}
+    for pid in [pid for pid, role in out.items() if role == "stream" and pid in protected]:
+        out[pid] = "bubble"  # never dropped, so his spot can't be churned
+    streamed = sum(1 for role in out.values() if role == "stream")
+    for pid in sorted((pid for pid, role in out.items() if role == "bubble" and pid not in protected and ppgs[pid] < bar), key=ppgs.get):
+        if streamed >= spots:
+            break
+        out[pid], streamed = "stream", streamed + 1
+    return out
+
+
 def _val(p: Player, nxt: bool) -> float:
     return p.next_value if nxt and p.next_value is not None else p.value
 

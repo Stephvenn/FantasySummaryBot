@@ -16,7 +16,7 @@ import json
 from .analysis.names import match, player_key
 from .analysis.streaming import (BIG_MINUTES, DECIDED, MAX_MINUTES, OUT, OUT_NEXT_WEEK, RETURN_CONFIDENCE, SHORT_GAME, Player, Stint, back_from_injury, expected_minutes,
                                  acquisition_cost, future_week_weights, game_spread, keeper_value, minutes_gained, plan_moves, play_prob, points_per_minute,
-                                 replacement_level, side_spread, stream_games, this_week_weight, tier, week_spread, week_total, win_chance)
+                                 replacement_level, side_spread, stream_games, this_week_weight, tier, roles, week_spread, week_total, win_chance)
 from .config import Config, LeagueConfig, load_config
 from .net import DiskCache, client
 from .nba import _fetch_players
@@ -132,26 +132,36 @@ def _apply_returns(rows: list[dict], injuries: dict[str, dict], schedule: dict, 
         r["return_note"] = "%s %s %d%s" % ("out until" if back - first >= 7 else "expected back", when.strftime("%a %b"), when.day, f" ({info['kind']})" if info["kind"] else "")
 
 
-def _players(rows: list[dict], first: int | None = None) -> dict[int, Player]:
-    """Everyone's expected points per game: rate x minutes (more when teammates are out) x the odds he plays; and the same for next week."""
+def _players(rows: list[dict], first: int | None = None, next_mid: int | None = None) -> dict[int, Player]:
+    """Everyone's expected points per game: rate x minutes (more when teammates are out) x the odds he plays; and the same for next week,
+    when the minutes of a teammate still out then (back after `next_mid`, the middle of next week, or out with no date: at the odds he's
+    still out) carry over."""
     out_by_team: dict[int, list[tuple[int, str, float, frozenset]]] = {}
+    still_out: dict[int, float] = {}  # absent player's id -> the odds he's still out next week
     mates_by_team: dict[int, list[tuple[int, float, frozenset]]] = {}
     for r in rows:
         if r["status"] in OUT:
             back = r.get("back")
             if r["mins"] >= BIG_MINUTES and (back is None or first is None or back - first >= 3):  # one back in a day or two isn't a hole to fill
                 out_by_team.setdefault(r["team"], []).append((r["id"], r["name"], r["mins"], r["slots"]))
+                if next_mid is not None:
+                    still_out[r["id"]] = (1 - OUT_NEXT_WEEK) if back is None else float(back > next_mid)
         else:
             mates_by_team.setdefault(r["team"], []).append((r["id"], r["mins"], r["slots"]))
     players = {}
     for r in rows:
-        gains = [] if r["status"] in OUT else minutes_gained(r["id"], out_by_team.get(r["team"], []), mates_by_team.get(r["team"], []))
+        absent = out_by_team.get(r["team"], [])
+        gains = [] if r["status"] in OUT else minutes_gained(r["id"], absent, mates_by_team.get(r["team"], []))
         extra = sum(g for _, g in gains)
+        odds = {name: still_out.get(oid, 0.0) for oid, name, _, _ in absent}
+        extra_next = sum(g * odds.get(name, 0.0) for name, g in gains)
         reasons = []
         if r["mins"] - r["season_mpg"] >= 3 and r["season_mpg"]:
             reasons.append("minutes up: %.0f lately vs %.0f this season" % (r["mins"], r["season_mpg"]))
             extra /= 2  # his recent games already show part of the change
+            extra_next /= 2
         mins = max(r["mins"], min(MAX_MINUTES, r["mins"] + extra))
+        mins_next = max(r["mins"], min(MAX_MINUTES, r["mins"] + extra_next))
         if mins - r["mins"] >= 1:
             reasons.append("teammate out: %s (+%.0f min)" % (", ".join(n for n, _ in gains), mins - r["mins"]))
         if r["injury_note"] and r["status"] not in OUT:
@@ -166,7 +176,7 @@ def _players(rows: list[dict], first: int | None = None) -> dict[int, Player]:
         # one, his status alone sets the odds he plays any given game.
         prob = RETURN_CONFIDENCE if back is not None else play_prob(r["status"])
         next_odds = RETURN_CONFIDENCE if back is not None else (OUT_NEXT_WEEK if r["status"] in OUT else 1.0)
-        players[r["id"]] = Player(r["id"], r["name"], r["team"], r["slots"], r["rate"] * mins * prob, usual, tuple(reasons), usual * next_odds,
+        players[r["id"]] = Player(r["id"], r["name"], r["team"], r["slots"], r["rate"] * mins * prob, usual, tuple(reasons), r["rate"] * mins_next * next_odds,
                                   game_spread(r["points_logs"], usual), back_day=back or 0)
     return players
 
@@ -257,42 +267,60 @@ def _days_to_sunday(schedule: dict, first: int) -> list[int] | None:
     return None if weekday is None else list(range(first, first + 7 - weekday))
 
 
+def _week_number(schedule: dict, first: int) -> int | None:
+    """The fantasy week (Monday to Sunday) scoring period `first` falls in: week 1 runs from day 1, the season's first day, to the
+    first Sunday. None if the schedule has no dates."""
+    weekday = _first_weekday(schedule, first)
+    if weekday is None:
+        return None
+    day_one = (weekday - (first - 1)) % 7
+    return 1 + (first - 1 + day_one) // 7
+
+
+def _matchup_weeks(data: dict, period: int, week: int | None) -> tuple[int, int]:
+    """(this week's number, the last week of this matchup). ESPN lists each matchup's fantasy weeks (a basketball scoring period is a
+    day, so these are week numbers, not scoring periods): one each in the regular season, often two in a playoff round ("19": [19, 20])."""
+    listed = sorted((data["settings"]["scheduleSettings"].get("matchupPeriods") or {}).get(str(period)) or [])
+    if len(listed) == 1:
+        return listed[0], listed[0]
+    if not listed:
+        return week or period, week or period
+    now = week if week is not None and listed[0] <= week <= listed[-1] else listed[0]
+    return now, listed[-1]
+
+
 def _week_days(data: dict, period: int) -> tuple[list[int], str | None]:
-    """The scoring periods (days) of a matchup week, and a note when the end is a guess. A league that sets its weeks up properly lists
-    them in its settings; ESPN often doesn't (one day each), and then the schedule only lists the days already played, so the week
-    is taken to run as long as the last one."""
+    """The scoring periods (days) of a matchup, and a note, since without dates its end is a guess: ESPN only lists the matchup's
+    weeks, and the schedule only the days already played, so a one-week matchup is taken to run as long as the last one did and a
+    longer one 7 days a week."""
     configured = data["settings"]["scheduleSettings"]["matchupPeriods"].get(str(period)) or []
-    if len(configured) > 1:
-        return sorted(configured), None
     played: dict[int, set[int]] = {}
     for m in data.get("schedule", []):
         days = (m.get("home") or {}).get("pointsByScoringPeriod") or {}
         played.setdefault(m.get("matchupPeriodId"), set()).update(int(d) for d in days)
     before = played.get(period - 1) or set()
     start = min(played.get(period) or {max(before, default=0) + 1})
+    if len(configured) > 1:
+        length = 7 * len(configured)
+        return list(range(start, start + length)), f"ESPN doesn't date matchup {period}; assuming its {len(configured)} weeks run {length} days"
     length = len(before) or 7
     return list(range(start, start + length)), f"ESPN doesn't list the days of week {period}; assuming it runs {length} days like the last one"
 
 
-def _season_weeks(data: dict, period: int, next_days: list[int]) -> tuple[list[list[int]], int | None]:
+def _season_weeks(data: dict, week: int, next_days: list[int]) -> tuple[list[list[int]], int | None]:
     """The weeks after next until the fantasy season ends (playoffs included), as lists of scoring periods, and the index of the first
-    playoff week among them (None if the playoffs have started or can't be told). A league whose settings list each matchup's days is
-    read exactly; otherwise every matchup after this one is taken to be a week long."""
+    playoff week among them (0 once the playoffs have started; None if the league has none). `week` is the last fantasy week of the
+    current matchup and `next_days` the week after it. ESPN lists each matchup's weeks, so the season ends with the last one listed."""
     if not next_days:
         return [], None
     sched = data["settings"]["scheduleSettings"]
     periods = {int(k): v for k, v in (sched.get("matchupPeriods") or {}).items()}
-    final = max(periods, default=period)
-    regular = sched.get("matchupPeriodCount") or final
+    last = max((w for v in periods.values() for w in v), default=week)
+    regular = sched.get("matchupPeriodCount") or max(periods, default=0)
     after = next_days[-1] + 1
-    if any(len(v) > 1 for v in periods.values()):
-        end = max(max(v) for v in periods.values())
-        playoff_day = min(periods.get(regular + 1) or [0]) or None
-    else:
-        end = after - 1 + 7 * (final - period - 1)
-        playoff_day = after + 7 * (regular - period - 1) if regular < final else None
-    weeks = [list(range(d, min(d + 7, end + 1))) for d in range(after, end + 1, 7)]
-    playoff_from = next((i for i, w in enumerate(weeks) if playoff_day is not None and w[0] >= playoff_day), None)
+    weeks = [list(range(after + 7 * i, after + 7 * i + 7)) for i in range(max(0, last - week - 1))]
+    playoff_week = min(periods.get(regular + 1) or [0]) or None
+    playoff_from = None if playoff_week is None or not weeks else max(0, playoff_week - (week + 2))
     return weeks, playoff_from
 
 
@@ -327,9 +355,12 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     schedule = getattr(league_obj, "pro_schedule", {})
     days = _days_to_sunday(schedule, first)
     week_note = None
+    this_week, last_week = _matchup_weeks(data, period, _week_number(schedule, first))
     if days is None:
         week_days, week_note = _week_days(data, period)
         days = [d for d in week_days if d >= first]
+    elif last_week > this_week:  # a playoff round that runs two weeks: its acquisition limit covers both
+        days += list(range(days[-1] + 1, days[-1] + 1 + 7 * (last_week - this_week)))
 
     games = {team: {int(d) for d in sched} for team, sched in schedule.items()}
     extra = (f"01{season}", f"02{season}")
@@ -345,7 +376,7 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         games[team] = games[team] - {first}
     injuries = _injury_feed()
     _apply_returns(rows, injuries or {}, schedule, first)
-    everyone = _players(rows, first)
+    everyone = _players(rows, first, days[-1] + 4 if days else None)  # next Thursday
     on_ir = {e["playerId"] for e in roster if e.get("lineupSlotId") == 13}
     mine = [e["playerId"] for e in roster if e["playerId"] in everyone and e["playerId"] not in on_ir]
     by_row = {r["id"]: r for r in rows}
@@ -403,7 +434,7 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     # The rest of the season. Nobody else streams, so the free-agent pool is deep every week: a roster spot is always worth at least
     # what the `limit`-th best healthy free agent scores (you can stream that level with the week's acquisitions). A player is worth
     # keeping for what he scores above that, over his remaining games.
-    weeks, playoff_from = _season_weeks(data, period, next_days)
+    weeks, playoff_from = _season_weeks(data, last_week, next_days)
     replacement = replacement_level([p.ppg for p in free if not by_row[p.id]["status"]], limit)
     weights = future_week_weights(len(weeks), lg.lookahead, playoff_from, lg.long_term)
     # A streamed spot plays more than the average team (streamers are picked for their schedule), so that's the bar to clear.
@@ -468,20 +499,21 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         notes.append(f"Anyone you drop goes on waivers for {waiver_hours} hours, so you can't get him back this week")
     remaining = lambda p: sum(1 for d in days if d in games.get(p.team, ()) and d >= p.back_day)
     names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    role = roles({pid: everyone[pid].ppg for pid in mine}, replacement, bar, limit, set(protected))
     return {
         "league": lg.name, "team": lg.my_team, "week": period, "days_left": len(days), "first_day": days[0] if days else None,
         "day_labels": {} if weekday is None else {str(d): names[(weekday + d - first) % 7] for d in days},
         "acquisitions": {"limit": limit, "used": used, "left": moves_left},
         "before": result["before"], "after": result["after"], "moves": result["moves"],
         "roster": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1),
-                    "tier": tier(p.ppg, bar), "keeper": round(keeper.get(p.id, 0.0), 1),
+                    "tier": role[p.id], "keeper": round(keeper.get(p.id, 0.0), 1),
                     "protected": protected.get(p.id), "notes": list(p.reasons) + (["move to injured reserve first"] if p.id in to_ir else [])}
                    for p in sorted((everyone[pid] for pid in mine), key=lambda p: -p.value)],
         "best_free_agents": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1),
-                              "tier": tier(p.ppg, bar), "keeper": round(keeper.get(p.id, 0.0), 1), "notes": list(p.reasons)}
+                              "tier": tier(p.ppg, replacement), "keeper": round(keeper.get(p.id, 0.0), 1), "notes": list(p.reasons)}
                              for p in sorted((p for p in free if remaining(p)), key=lambda p: -p.value * remaining(p))[:10]],
         "keepers_available": [{"name": p.name, "form": round(p.ppg, 1), "keeper": round(keeper.get(p.id, 0.0), 1), "notes": list(p.reasons)}
-                              for p in sorted((p for p in free if tier(p.ppg, bar) == "core"), key=lambda p: -p.ppg)[:5]],
+                              for p in sorted((p for p in free if tier(p.ppg, replacement) == "core"), key=lambda p: -p.ppg)[:5]],
         "long_term": {"replacement": round(replacement, 1), "bar": round(bar, 1), "weeks_after_next": len(weeks),
                       "playoff_weeks": 0 if playoff_from is None else len(weeks) - playoff_from, "weight": lg.long_term,
                       "season_acquisitions_left": season_left, "acquisition_cost": round(move_cost, 1)},
@@ -535,7 +567,9 @@ def format_plan(plan: dict) -> str:
             if who:
                 lines.append(f"  {title}: " + ", ".join(who))
         if plan.get("keepers_available"):
-            lines.append("Free agents worth keeping, not just streaming: " + ", ".join(f"{p['name']} ({p['form']:g} a game)" for p in plan["keepers_available"]))
+            lines.append("Free agents worth keeping, not just streaming: " + ", ".join(
+                f"{p['name']} ({p['form']:g} a game" + "".join(f", {n}" for n in p["notes"] if n.startswith(("out until", "expected back"))) + ")"
+                for p in plan["keepers_available"]))
     lines.append("Best free agents this week: " + ", ".join(f"{p['name']} ({p['games_left']}g, {p['value']})" for p in plan["best_free_agents"]))
     if plan["on_waivers"]:
         lines.append("On waivers (can't be added yet): " + ", ".join(f"{p['name']} ({p['value']})" for p in plan["on_waivers"]))
