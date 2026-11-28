@@ -1,7 +1,8 @@
 """The weekly streaming plan for an ESPN basketball league: who to add and drop with this week's acquisitions.
 
 Reads ESPN's own last-7 and last-15 day points and minutes (already scored with the league's rules), its projection, the NBA
-schedule, injuries and your roster, then picks the moves that earn the most points that count this week and next (see
+schedule, injuries and your roster, then picks the moves that earn the most points that count this week and next, plus each
+player's keeper value for the rest of the season: what he scores above the level the free-agent pool always offers (see
 analysis/streaming.py). It only recommends: you make the moves in the ESPN app. No AI is used.
 
     .venv/bin/fantasy-stream --league "ESPN Basketball"          (add --json for the raw data)
@@ -14,8 +15,8 @@ import json
 
 from .analysis.names import match, player_key
 from .analysis.streaming import (BIG_MINUTES, DECIDED, MAX_MINUTES, OUT, OUT_NEXT_WEEK, RETURN_CONFIDENCE, SHORT_GAME, Player, Stint, back_from_injury, expected_minutes,
-                                 game_spread, minutes_gained, plan_moves, play_prob, points_per_minute, side_spread, this_week_weight, week_spread,
-                                 week_total, win_chance)
+                                 acquisition_cost, future_week_weights, game_spread, keeper_value, minutes_gained, plan_moves, play_prob, points_per_minute,
+                                 replacement_level, side_spread, stream_games, this_week_weight, tier, week_spread, week_total, win_chance)
 from .config import Config, LeagueConfig, load_config
 from .net import DiskCache, client
 from .nba import _fetch_players
@@ -273,6 +274,38 @@ def _week_days(data: dict, period: int) -> tuple[list[int], str | None]:
     return list(range(start, start + length)), f"ESPN doesn't list the days of week {period}; assuming it runs {length} days like the last one"
 
 
+def _season_weeks(data: dict, period: int, next_days: list[int]) -> tuple[list[list[int]], int | None]:
+    """The weeks after next until the fantasy season ends (playoffs included), as lists of scoring periods, and the index of the first
+    playoff week among them (None if the playoffs have started or can't be told). A league whose settings list each matchup's days is
+    read exactly; otherwise every matchup after this one is taken to be a week long."""
+    if not next_days:
+        return [], None
+    sched = data["settings"]["scheduleSettings"]
+    periods = {int(k): v for k, v in (sched.get("matchupPeriods") or {}).items()}
+    final = max(periods, default=period)
+    regular = sched.get("matchupPeriodCount") or final
+    after = next_days[-1] + 1
+    if any(len(v) > 1 for v in periods.values()):
+        end = max(max(v) for v in periods.values())
+        playoff_day = min(periods.get(regular + 1) or [0]) or None
+    else:
+        end = after - 1 + 7 * (final - period - 1)
+        playoff_day = after + 7 * (regular - period - 1) if regular < final else None
+    weeks = [list(range(d, min(d + 7, end + 1))) for d in range(after, end + 1, 7)]
+    playoff_from = next((i for i, w in enumerate(weeks) if playoff_day is not None and w[0] >= playoff_day), None)
+    return weeks, playoff_from
+
+
+def _future_games(p: Player, status: str | None, has_date: bool, weeks: list[list[int]], games: dict[int, set[int]]) -> list[float]:
+    """His expected games in each week after next: his team's games from his return day on, and for a player out with no return date,
+    the first of those weeks at the odds he's back by then."""
+    out = []
+    for i, week in enumerate(weeks):
+        n = sum(1 for d in week if d in games.get(p.team, ()) and d >= p.back_day)
+        out.append(n * (OUT_NEXT_WEEK if i == 0 and status in OUT and not has_date else 1.0))
+    return out
+
+
 def streaming_plan(cfg: Config, league: str | None = None, today: int | None = None) -> dict:
     lg = pick_league(cfg, league)
     if lg.platform != "espn" or lg.sport != "nba":
@@ -351,6 +384,11 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         used = 0
         notes.append("couldn't read how many acquisitions you've used this week; assuming none")
     moves_left = max(0, limit - used)
+    acq = data["settings"].get("acquisitionSettings", {})
+    season_limit, season_left = acq.get("acquisitionLimit"), None
+    if isinstance(season_limit, int) and season_limit > 0:  # -1: no limit for the season
+        season_left = max(0, season_limit - int((me.get("transactionCounter") or {}).get("acquisitions") or 0))
+        moves_left = min(moves_left, season_left)
 
     # An injured player on an active spot can go to an open injured-reserve spot: free, and it opens a roster spot.
     hurt = sorted((pid for pid in mine if by_row[pid]["status"] in IR_STATUSES and (by_row[pid].get("back") is None or by_row[pid]["back"] - first >= 7)),
@@ -361,6 +399,26 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     weekday = _first_weekday(schedule, first)
     reserve = min(lg.reserve_moves, moves_left) if weekday is not None and weekday < 3 else 0  # held back until Thursday
     next_days = list(range(days[-1] + 1, days[-1] + 8)) if days else []  # the next Monday to Sunday
+
+    # The rest of the season. Nobody else streams, so the free-agent pool is deep every week: a roster spot is always worth at least
+    # what the `limit`-th best healthy free agent scores (you can stream that level with the week's acquisitions). A player is worth
+    # keeping for what he scores above that, over his remaining games.
+    weeks, playoff_from = _season_weeks(data, period, next_days)
+    replacement = replacement_level([p.ppg for p in free if not by_row[p.id]["status"]], limit)
+    weights = future_week_weights(len(weeks), lg.lookahead, playoff_from, lg.long_term)
+    # A streamed spot plays more than the average team (streamers are picked for their schedule), so that's the bar to clear.
+    team_games = [[sum(1 for d in week if d in g) for g in games.values()] for week in weeks]
+    streamed = [stream_games(t) for t in team_games]
+    keeper = {p.id: keeper_value(p.ppg, replacement, _future_games(p, by_row[p.id]["status"], by_row[p.id].get("back") is not None, weeks, games),
+                                 weights, streamed)
+              for p in [everyone[pid] for pid in mine] + free}
+    typical = sum(sum(t) / len(t) for t in team_games if t)
+    bar = replacement * sum(streamed) / typical if typical else replacement  # replacement level per game, as a held player has to beat it
+    # A season-long cap that can bind makes an acquisition worth something later, so each move must also beat that.
+    move_cost = acquisition_cost(replacement, season_left, 2 + len(weeks), limit)
+    if move_cost >= 1:
+        notes.append(f"{season_left} acquisitions left for the season, fewer than the weekly limit allows: each move has to gain "
+                     f"{move_cost:.0f}+ points (what an acquisition is worth in a later week)")
     # Head-to-head: only winning the week counts. Against this week's opponent, say how likely that is. The more lopsided it is, the less a
     # point this week can change the result, so this week's points count for less and the moves lean toward next week.
     lookahead, this_weight, versus = lg.lookahead, 1.0, None
@@ -376,7 +434,7 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         win_now = win_chance(mine_final, their_final, my_sd, their_sd)
         this_weight = this_week_weight(mine_final, their_final, my_sd, their_sd)
     result = plan_moves(roster_players, free, days, games, slots, moves_left, set(protected), open_spots=open_spots,
-                        next_days=next_days, lookahead=lookahead, reserve=reserve, reserve_gain=RESERVE_GAIN, this_weight=this_weight)
+                        next_days=next_days, lookahead=lookahead, reserve=reserve, reserve_gain=RESERVE_GAIN, this_weight=this_weight, keeper=keeper, move_cost=move_cost)
     if matchup and days:
         win_plan = win_chance(my_score + result["after"]["points"], their_final, side_spread(my_noise, result["after"]["points"]), their_sd)
         versus = {"opponent": opp.get("name") or f"{opp.get('location', '')} {opp.get('nickname', '')}".strip(), "score": {"you": my_score, "them": their_score},
@@ -394,7 +452,7 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     if any(m.get("via_ir") for m in result["moves"]):  # the plan leans on a spot that only exists once someone is on IR: say what to do if he can't go
         every = [everyone[pid] for pid in mine]
         other = plan_moves(every, free, days, games, slots, moves_left, set(protected), open_spots=real_open, next_days=next_days, lookahead=lookahead,
-                           reserve=reserve, reserve_gain=RESERVE_GAIN, this_weight=this_weight)
+                           reserve=reserve, reserve_gain=RESERVE_GAIN, this_weight=this_weight, keeper=keeper, move_cost=move_cost)
         _tag_moves(other["moves"], first, real_open, [])
         without_ir = {"moves": other["moves"], "after": other["after"]}
         notes.append("The plan needs a roster spot that only exists once %s is on injured reserve: do that first (it's free, not an acquisition). "
@@ -416,10 +474,17 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         "acquisitions": {"limit": limit, "used": used, "left": moves_left},
         "before": result["before"], "after": result["after"], "moves": result["moves"],
         "roster": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1),
+                    "tier": tier(p.ppg, bar), "keeper": round(keeper.get(p.id, 0.0), 1),
                     "protected": protected.get(p.id), "notes": list(p.reasons) + (["move to injured reserve first"] if p.id in to_ir else [])}
                    for p in sorted((everyone[pid] for pid in mine), key=lambda p: -p.value)],
-        "best_free_agents": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1), "notes": list(p.reasons)}
+        "best_free_agents": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1),
+                              "tier": tier(p.ppg, bar), "keeper": round(keeper.get(p.id, 0.0), 1), "notes": list(p.reasons)}
                              for p in sorted((p for p in free if remaining(p)), key=lambda p: -p.value * remaining(p))[:10]],
+        "keepers_available": [{"name": p.name, "form": round(p.ppg, 1), "keeper": round(keeper[p.id], 1), "notes": list(p.reasons)}
+                              for p in sorted((p for p in free if tier(p.ppg, bar) == "core" and keeper.get(p.id, 0) > 0), key=lambda p: -keeper[p.id])[:5]],
+        "long_term": {"replacement": round(replacement, 1), "bar": round(bar, 1), "weeks_after_next": len(weeks),
+                      "playoff_weeks": 0 if playoff_from is None else len(weeks) - playoff_from, "weight": lg.long_term,
+                      "season_acquisitions_left": season_left, "acquisition_cost": round(move_cost, 1)},
         "on_waivers": [{"name": p.name, "value": round(p.value, 1)} for p in on_waivers],
         "reserve": {"held": max(held, 0), "min_gain": RESERVE_GAIN}, "lookahead": lookahead, "matchup": versus,
         "ir_moves": [{"name": everyone[pid].name, "status": by_row[pid]["status"]} for pid in to_ir], "without_ir": without_ir,
@@ -454,13 +519,23 @@ def format_plan(plan: dict) -> str:
         for m in moves:
             why = f" ({'; '.join(m['reasons'])})" if m["reasons"] else ""
             day = plan["day_labels"].get(str(m["day"]))
+            long_term = f", {m['long_term_points']:+} long term" if m.get("long_term_points") else ""
             lines.append(f"  {day + ' (day ' + str(m['day']) + ')' if day else 'Day ' + str(m['day'])}: add {m['add']}{why}, drop {_dropped(m)}: "
-                         f"{m['points']:+} pts this week, {m['next_week_points']:+} next week, {m['games']:+d} games")
+                         f"{m['points']:+} pts this week, {m['next_week_points']:+} next week{long_term}, {m['games']:+d} games")
     if plan.get("without_ir"):
         lines.append("If ESPN won't let you use injured reserve (or you'd rather not), the plan without it:")
         for m in plan["without_ir"]["moves"]:
             day = plan["day_labels"].get(str(m["day"]))
             lines.append(f"  {day or 'Day ' + str(m['day'])}: add {m['add']}, drop {_dropped(m)}: {m['points']:+} pts this week, {m['next_week_points']:+} next week")
+    lt = plan.get("long_term")
+    if lt:
+        lines.append(f"Replacement level: {lt['replacement']:g} pts a game (what the free-agent pool always has). Against that:")
+        for name, title in (("core", "Core, keep"), ("bubble", "Bubble, keep unless a move clearly pays"), ("stream", "Stream spots, churn these every week")):
+            who = [r["name"] + (f" ({r['keeper']:g} long term)" if r["keeper"] else "") for r in plan["roster"] if r.get("tier") == name]
+            if who:
+                lines.append(f"  {title}: " + ", ".join(who))
+        if plan.get("keepers_available"):
+            lines.append("Free agents worth keeping, not just streaming: " + ", ".join(f"{p['name']} ({p['form']:g} a game)" for p in plan["keepers_available"]))
     lines.append("Best free agents this week: " + ", ".join(f"{p['name']} ({p['games_left']}g, {p['value']})" for p in plan["best_free_agents"]))
     if plan["on_waivers"]:
         lines.append("On waivers (can't be added yet): " + ", ".join(f"{p['name']} ({p['value']})" for p in plan["on_waivers"]))
