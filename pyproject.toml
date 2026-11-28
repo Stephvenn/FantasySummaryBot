@@ -14,6 +14,7 @@ fantasy-chat = "fantasybot.chat.server:main"
 fantasy-trade = "fantasybot.trade:main"
 fantasy-draft = "fantasybot.draftplan:main"
 fantasy-stream = "fantasybot.stream:main"
+fantasy-daily = "fantasybot.daily:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
