@@ -480,8 +480,8 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         "best_free_agents": [{"name": p.name, "games_left": remaining(p), "value": round(p.value, 1), "form": round(p.ppg, 1),
                               "tier": tier(p.ppg, bar), "keeper": round(keeper.get(p.id, 0.0), 1), "notes": list(p.reasons)}
                              for p in sorted((p for p in free if remaining(p)), key=lambda p: -p.value * remaining(p))[:10]],
-        "keepers_available": [{"name": p.name, "form": round(p.ppg, 1), "keeper": round(keeper[p.id], 1), "notes": list(p.reasons)}
-                              for p in sorted((p for p in free if tier(p.ppg, bar) == "core" and keeper.get(p.id, 0) > 0), key=lambda p: -keeper[p.id])[:5]],
+        "keepers_available": [{"name": p.name, "form": round(p.ppg, 1), "keeper": round(keeper.get(p.id, 0.0), 1), "notes": list(p.reasons)}
+                              for p in sorted((p for p in free if tier(p.ppg, bar) == "core"), key=lambda p: -p.ppg)[:5]],
         "long_term": {"replacement": round(replacement, 1), "bar": round(bar, 1), "weeks_after_next": len(weeks),
                       "playoff_weeks": 0 if playoff_from is None else len(weeks) - playoff_from, "weight": lg.long_term,
                       "season_acquisitions_left": season_left, "acquisition_cost": round(move_cost, 1)},
@@ -529,7 +529,7 @@ def format_plan(plan: dict) -> str:
             lines.append(f"  {day or 'Day ' + str(m['day'])}: add {m['add']}, drop {_dropped(m)}: {m['points']:+} pts this week, {m['next_week_points']:+} next week")
     lt = plan.get("long_term")
     if lt:
-        lines.append(f"Replacement level: {lt['replacement']:g} pts a game (what the free-agent pool always has). Against that:")
+        lines.append(f"Replacement level: {lt['replacement']:g} pts a game from the free-agent pool, {lt['bar']:g} once a streamed spot's extra games count. Against that:")
         for name, title in (("core", "Core, keep"), ("bubble", "Bubble, keep unless a move clearly pays"), ("stream", "Stream spots, churn these every week")):
             who = [r["name"] + (f" ({r['keeper']:g} long term)" if r["keeper"] else "") for r in plan["roster"] if r.get("tier") == name]
             if who:

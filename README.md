@@ -192,6 +192,47 @@ How it decides:
   every day.
 - **Never dropped:** players in `undroppable`, anyone in the league's top `keep_top` (default 30) by normal output, players ESPN won't
   let you drop, and your injured-reserve players.
+- **Roles: core, bubble, stream spot.** Each player on your roster (and each free agent) is compared with what a streamed roster
+  spot gives: replacement level (the free agent ranked at your weekly acquisition limit, say the 4th best healthy one, since you can
+  always get that) times the extra games a streamer is picked for (the busiest 20% of teams' schedules, not the average team's).
+  **Core** players clearly beat it (3+ points a game): keep them. **Bubble** players beat it a little. **Stream spots** don't: churn
+  those every week. Free agents who'd be core on your team are listed as worth keeping, not just streaming.
+- **A season-long acquisition cap**, if your league has one, is respected. When it can bind (fewer left than the weekly limit would
+  use), every move must also beat what an acquisition is worth in a later week, so a scarce one isn't spent on a two-day +15.
+- **The rest of the season (`long_term`, off by default):** set it above 0 and the plan also credits the roster you end the week with
+  for each player's points above a streamed spot over the season's remaining weeks (each week 15% less than the last, playoff
+  weeks 1.5x). Dropping a core player then costs his rest of season and a breakout add earns his. It's off because it lost
+  points in simulation (below); turn it on if the others in your league start picking up the players you drop.
+
+### The streaming strategy, and why
+
+With a weekly acquisition limit, acquisitions don't carry over: one you don't use is gone. Nobody else in the league streams, so
+the free-agent pool is deep every week and a player you drop is almost always still there later. That points to:
+
+1. **Use every acquisition, every week,** on the stream spots: the bottom of your roster, the players no better than the wire.
+   Pick streamers for the games they have left that make your lineup, not for their name. Swap midweek (a Mon–Wed team, then a
+   Thu–Sun team) when it adds games.
+2. **Never churn the core.** Your top players beat anything on the wire by a wide margin. `undroppable` and `keep_top` guard
+   them, and the plan rarely wants to drop them anyway.
+3. **Lean toward next week when this one is decided.** A blowout either way makes this week's points nearly worthless, so the plan
+   counts them for less and shifts moves (often a Sunday add) toward next week.
+4. **Keep a move in reserve until Thursday** for an injury, unless a move is clearly worth it now.
+
+`scripts/simulate_streaming.py` tests this. It simulates 20-week seasons: 10 teams, 13-man rosters, players whose form drifts,
+breakouts, injuries, and nine rivals who never make a move. It then runs the real planner on noisy estimates. Over 10 seasons:
+
+| Strategy | Season points | All-play win rate | Playoff points | Top-10 ppg at the end |
+|---|---|---|---|---|
+| Never stream | 19,776 | 47% | 3,127 | 291 |
+| **The plan (this week + 50% of next)** | **26,461** | **89%** | **4,627** | **313** |
+| + rest of season vs a streamed spot, half weight | 26,247 (−215 ± 82) | 88% | 4,619 | 313 |
+| + rest of season vs a streamed spot, full weight | 26,047 (−414 ± 115) | 87% | 4,618 | 315 |
+| + rest of season vs his own games, full weight | 25,831 (−631 ± 149) | 85% | 4,601 | 309 |
+
+Streaming takes an average team to one that beats almost everyone most weeks, and it ends the season with as strong a core as
+holding does. Weighting the rest of the season only cost points. When dropped players stay on the wire, holding a decent
+player for later is worth little: you can add him back when his schedule is good. The simulation leaves out rivals who pick up
+the players you drop. If yours start doing that, holding matters more, and `long_term` is there for it.
 
 ```yaml
 - name: ESPN Basketball
@@ -200,6 +241,7 @@ How it decides:
   # keep_top: 30
   # lookahead: 0.5       # next week's weight (0 = this week only)
   # reserve_moves: 1     # acquisitions held back until Thursday
+  # long_term: 0         # weight of the rest of the season (0 = off; try 0.5 if rivals start grabbing your drops)
 ```
 
 ## Dashboard and chat

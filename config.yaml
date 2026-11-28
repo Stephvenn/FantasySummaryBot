@@ -62,3 +62,4 @@ leagues:
     undroppable: [Tyrese Maxey, Yaxel Lendeborg, Evan Mobley, Darius Acuff Jr., Pascal Siakam, Cade Cunningham, Caleb Wilson, Cameron Boozer, Duncan Robinson, Jarrett Allen]   # the weekly streaming plan never suggests dropping these (plus anyone in the league's top keep_top by recent form, default 30)
     # lookahead: 0.5       # how much next week's points count next to this week's when choosing moves (0 = this week only)
     # reserve_moves: 1     # acquisitions held back until Thursday for an injury, unless a move is clearly worth one
+    # long_term: 0         # how much the rest of the season counts (0 = off: it lost points in simulation while nobody else streams; see README)

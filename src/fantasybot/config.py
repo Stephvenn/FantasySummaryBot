@@ -30,7 +30,7 @@ class LeagueConfig:
     keep_top: int = 30  # ...and neither anyone ranked this high in the league by recent form
     lookahead: float = 0.5  # how much next week's points count next to this week's when choosing moves (0 = only this week)
     reserve_moves: int = 1  # acquisitions held back until Thursday, for an injury, unless a move is clearly worth one
-    long_term: float = 1.0  # how much the rest of the season (keeper value above the free-agent pool) counts in the plan (0 = off)
+    long_term: float = 0.0  # how much the rest of the season (keeper value above a streamed spot) counts in the plan; off by default, see README
     values: str = "fantasycalc"  # player values for trades, drafts, waivers and the outlook: fantasycalc (market) or model (ours)
     shared_webhook_ok: bool = True  # load_config turns this off when there are several leagues: they never share a channel
 
