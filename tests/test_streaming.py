@@ -596,6 +596,7 @@ def _long_season(league, weeks=10, regular=8, season_limit=None, season_used=0):
 
 def test_the_plan_sorts_the_roster_into_core_and_stream_spots(monkeypatch, cfg):
     monkeypatch.setattr("fantasybot.stream._connect", lambda lg: _long_season(make_league()))
+    cfg.leagues[0].long_term = 1.0  # off by default
     plan = streaming_plan(cfg, "Hoops")
     lt = plan["long_term"]
     assert lt["weeks_after_next"] == 8 and lt["playoff_weeks"] == 2 and lt["season_acquisitions_left"] is None
@@ -608,11 +609,12 @@ def test_the_plan_sorts_the_roster_into_core_and_stream_spots(monkeypatch, cfg):
     assert "Replacement level" in text and "Stream spots, churn these every week: Benchwarmer" in text
 
 
-def test_turning_the_long_term_off_leaves_keeper_values_at_zero(monkeypatch, cfg):
+def test_the_long_term_is_off_by_default_but_the_roles_still_show(monkeypatch, cfg):
     monkeypatch.setattr("fantasybot.stream._connect", lambda lg: _long_season(make_league()))
-    cfg.leagues[0].long_term = 0
     plan = streaming_plan(cfg, "Hoops")
     assert all(r["keeper"] == 0 for r in plan["roster"]) and plan["long_term"]["weight"] == 0
+    assert {r["name"]: r["tier"] for r in plan["roster"]}["Benchwarmer"] == "stream"
+    assert [p["name"] for p in plan["keepers_available"]] == ["Hot Pickup"]
 
 
 def test_a_season_acquisition_cap_is_respected_and_paced(monkeypatch, cfg):
