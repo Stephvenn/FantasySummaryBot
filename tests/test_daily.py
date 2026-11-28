@@ -148,3 +148,15 @@ def test_the_briefing_has_the_plan_the_odds_and_what_to_watch(hoops):
 def test_the_trade_search_can_be_skipped(hoops):
     b = briefing(hoops, "Hoops", trades=False, sims=500)
     assert "trades" not in b and b["odds"]
+
+
+def test_how_likely_the_other_side_is_to_say_yes():
+    from fantasybot.daily import _acceptance
+
+    def deal(get, give, title, points, perceived=1.2):
+        return {"their_side": {"espn_avg_get": get, "espn_avg_give": give, "perceived": perceived, "title": title, "points": points}}
+
+    assert _acceptance(deal(40, [30, 29, 30], [0.004, 0.006], 300)).startswith("likely")
+    assert _acceptance(deal(51, [30, 28, 25], [0.20, 0.18], -120)).startswith("possible")
+    assert _acceptance(deal(50, [32, 30], [0.05, 0.06], 50)).startswith("a hard sell")
+    assert _acceptance(deal(50, [32, 30], [0.20, 0.17], -200, perceived=0.9)).startswith("unlikely")

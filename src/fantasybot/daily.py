@@ -30,7 +30,8 @@ from .trade import pick_league
 STREAMER = 2.0  # acquisitions a week that make a team a streamer (its scores then run above its roster's)
 NO_DATE_OUT = 7  # days a player out with no return date is assumed to miss
 TRADE_EVALS = 150  # offers whose rosters are worked out in full
-TRADE_SIMS = 8  # of those, the best for you are played out in the title race
+TRADE_SIMS = 10  # of those, the best for you are played out in the title race
+MIN_GAMES = 8  # games before ESPN's season average stands in for a player's value
 SHOW_TRADES = 5
 
 
@@ -60,16 +61,35 @@ def _world(lg: LeagueConfig) -> dict:
     schedule = getattr(league_obj, "pro_schedule", {})
     games = {team: {int(d) for d in sched} for team, sched in schedule.items()}
     extra = (f"01{season}", f"02{season}")
-    rows = [_parse(r, season) for r in _fetch_players(league_obj, season, limit=700, extra=extra)]
-    have = {r["id"] for r in rows}
+    raw = _fetch_players(league_obj, season, limit=700, extra=extra)
+    have = {r["player"]["id"] for r in raw}
     missing = [e["playerId"] for t in data["teams"] for e in t["roster"]["entries"] if e["playerId"] not in have]
     if missing:
-        rows += [_parse(r, season) for r in _fetch_players(league_obj, season, limit=len(missing), extra=extra, ids=missing)]
+        raw += _fetch_players(league_obj, season, limit=len(missing), extra=extra, ids=missing)
+    rows = [_parse(r, season) for r in raw]
+    espn = {}  # what other managers see: ESPN's season average and games played
+    for r in raw:
+        cur = next((x for x in r["player"].get("stats", []) if x.get("id") == f"00{season}"), None) or {}
+        if cur.get("appliedAverage"):
+            espn[r["player"]["id"]] = {"avg": cur["appliedAverage"], "games": round(cur["appliedTotal"] / cur["appliedAverage"])}
     _settle(rows, games, first)
     _apply_returns(rows, _stream._injury_feed() or {}, schedule, first)
     weekday = _first_weekday(schedule, first)
     return {"data": data, "rows": {r["id"]: r for r in rows}, "players": _players(rows, first, first + 7), "games": games, "first": first,
-            "day_one": 0 if weekday is None else (weekday - (first - 1)) % 7, "slots": _slot_counts(data)}
+            "day_one": 0 if weekday is None else (weekday - (first - 1)) % 7, "slots": _slot_counts(data), "espn": espn}
+
+
+def _by_season_average(w: dict) -> dict:
+    """The same league with each player valued at ESPN's season average instead of his recent form (for players with MIN_GAMES+
+    games): a trade that only works on one reading of a hot or cold streak isn't one to make."""
+    players = {}
+    for pid, p in w["players"].items():
+        e = w["espn"].get(pid)
+        if e and e["games"] >= MIN_GAMES and p.ppg > 0:
+            f = e["avg"] / p.ppg
+            p = dataclasses.replace(p, ppg=e["avg"], value=p.value * f, next_value=(p.next_value if p.next_value is not None else p.value) * f)
+        players[pid] = p
+    return dict(w, players=players)
 
 
 def _future(p: Player, row: dict, first: int) -> Player:
@@ -156,77 +176,113 @@ def _season(w: dict, lg: LeagueConfig, my_gain_now: float = 0.0) -> dict:
             "days_of": days_of, "reg_periods": reg_periods}
 
 
-def _trades(w: dict, s: dict, replacement: float, odds0: dict, sims: int) -> list[dict]:
-    """The consolidation deals that raise your title odds the most, among those the other manager would plausibly take."""
-    rows, players, games, first = w["rows"], w["players"], w["games"], w["first"]
+def _trades(w: dict, s: dict, alt: dict, replacement: float, odds0: dict, sims: int) -> tuple[list[dict], list[str], list[str]]:
+    """Consolidation deals that raise your title odds, judged twice: on the model's read of each player (recent form) and on ESPN's
+    season averages (`alt`, the same league re-valued). Only a deal that pays on both is suggested; its worth is the lower of the two,
+    over what letting the same players go for the wire would do. Returns (deals, deals that only work on recent form, inactive managers)."""
+    rows, players, games, first, data = w["rows"], w["players"], w["games"], w["first"], w["data"]
     me, rosters, season = s["me"], s["rosters"], s["season"]
-    data = w["data"]
-    active = {t["id"] for t in data["teams"] if ((t.get("transactionCounter") or {}).get("acquisitions") or 0) + ((t.get("transactionCounter") or {}).get("trades") or 0) > 0}
+    counter = {t["id"]: t.get("transactionCounter") or {} for t in data["teams"]}
+    active = {t for t, c in counter.items() if (c.get("acquisitions") or 0) + (c.get("trades") or 0) > 0}
     out_days = lambda pid: max(0, players[pid].back_day - first) if players[pid].back_day else 0  # noqa: E731
     owned = {pid for pids in rosters.values() for pid in pids}
-    wire = sorted((p for pid, p in players.items() if pid not in owned and rows[pid]["owner"] == 0 and rows[pid]["entry"] == "FREEAGENT" and not rows[pid]["status"]),
-                  key=lambda p: -p.ppg)
-    mine = {pid: (players[pid].ppg, out_days(pid)) for pid in rosters[me] if players[pid].ppg >= replacement - 1}
-    theirs = {tid: {pid: (players[pid].ppg, out_days(pid)) for pid in pids} for tid, pids in rosters.items() if tid != me and tid in active}
+
+    def wire_of(ps):
+        return sorted((p.id for pid, p in ps.items() if pid not in owned and rows[pid]["owner"] == 0 and rows[pid]["entry"] == "FREEAGENT"
+                       and not rows[pid]["status"]), key=lambda pid: -ps[pid].ppg)
+
     reg_days = [d for m in s["reg_periods"] for d in s["days_of"][m]]
+    po_days = [d for m in s["po_periods"] for d in s["days_of"][m]]
     round_days = [set(s["days_of"][m]) for m in s["po_periods"]]
     round_games = lambda pid: [sum(1 for d in r if d in games.get(players[pid].team, ()) and d >= players[pid].back_day) for r in round_days]  # noqa: E731
-    po_days = [d for m in s["po_periods"] for d in s["days_of"][m]]
 
-    def worth(p: Player) -> float:  # a rough season value for ranking offers: playoff games count most
-        back = p.back_day
-        g = lambda days: sum(1 for d in days if d in games.get(p.team, ()) and d >= back)  # noqa: E731
-        return p.ppg * (0.3 * g(reg_days) + g(po_days))
+    def quick_for(ps, wire):  # a rough season value for ranking offers before the full workout: playoff games count most
+        def worth(pid):
+            p = ps[pid]
+            g = lambda days: sum(1 for d in days if d in games.get(p.team, ()) and d >= p.back_day)  # noqa: E731
+            return p.ppg * (0.3 * g(reg_days) + g(po_days))
+        fill = statistics.mean(worth(pid) for pid in wire[:4]) if wire else 0.0
+        return lambda o: worth(o.get) + (len(o.give) - 1) * fill - sum(worth(pid) for pid in o.give)
 
-    fill_worth = statistics.mean(worth(p) for p in wire[:4]) if wire else 0.0
-    quick = lambda o: worth(players[o.get]) + (len(o.give) - 1) * fill_worth - sum(worth(players[p]) for p in o.give)  # noqa: E731
-    found = tr.offers(mine, theirs, replacement + 10, quick=quick)
-    found = sorted(found, key=quick, reverse=True)[:TRADE_EVALS]
-    total = lambda st: s["ratio"] * (sum(st[0].values()) + sum(st[1]))  # noqa: E731
-    scored = []
-    for o in found:
-        fills = [p.id for p in wire[:len(o.give) - 1]]
-        new_me = [p for p in rosters[me] if p not in o.give] + [o.get] + fills
-        new_them = sorted([p for p in rosters[o.partner] if p != o.get] + list(o.give), key=lambda p: -players[p].ppg)[:len(rosters[o.partner])]
-        sm, st = s["strength"](new_me), s["strength"](new_them)
-        their_change = total(st) - total(s["base"][o.partner])
-        if their_change < tr.THEIR_LOSS_LIMIT:
-            continue
-        mine_po = s["ratio"] * (sum(sm[1]) - sum(s["base"][me][1]))
-        mine_reg = s["ratio"] * (sum(sm[0].values()) - sum(s["base"][me][0].values()))
-        scored.append((mine_po + 0.3 * mine_reg, o, new_me, new_them, sm, st, their_change, mine_reg, mine_po, fills))
-    scored.sort(key=lambda x: -x[0])
+    views = [(s, w["players"]), (alt, alt.get("_players", w["players"]))]
+    wires = [wire_of(ps) for _, ps in views]
+    quicks = [quick_for(ps, wr) for (_, ps), wr in zip(views, wires)]
+    mine = {pid: (players[pid].ppg, out_days(pid)) for pid in rosters[me] if players[pid].ppg >= replacement - 1}
+    theirs = {tid: {pid: (players[pid].ppg, out_days(pid)) for pid in pids} for tid, pids in rosters.items() if tid != me and tid in active}
+    found = tr.offers(mine, theirs, replacement + 10, quick=lambda o: min(q(o) for q in quicks))
+    found = sorted(found, key=lambda o: min(q(o) for q in quicks), reverse=True)[:TRADE_EVALS]
+
+    def rosters_after(o, ps, wire):
+        new_me = [p for p in rosters[me] if p not in o.give] + [o.get] + wire[:len(o.give) - 1]
+        new_them = sorted([p for p in rosters[o.partner] if p != o.get] + list(o.give), key=lambda p: -ps[p].ppg)[:len(rosters[o.partner])]
+        return new_me, new_them, [p for p in rosters[me] if p not in o.give] + wire[:len(o.give)]
+
+    def season_points(sx, o, ps, wire):  # points the trade adds over the better of standing pat and letting the players go for the wire
+        new_me, _, alone = rosters_after(o, ps, wire)
+        score = lambda st: sum(st[1]) + 0.3 * sum(st[0].values())  # noqa: E731  playoff points count most
+        return sx["ratio"] * (score(sx["strength"](new_me)) - max(score(sx["base"][me]), score(sx["strength"](alone))))
+
+    ranked = sorted(found, key=lambda o: -min(season_points(sx, o, ps, wr) for (sx, ps), wr in zip(views, wires)))
+    base_alt = tr.simulate(alt["season"], n=sims)
     results = []
-    for _, o, new_me, new_them, sm, st, their_change, mine_reg, mine_po, fills in scored[:TRADE_SIMS]:
-        teams = dict(season.teams)
-        teams[me] = s["team"](me, sm, new_me)
-        teams[o.partner] = s["team"](o.partner, st, new_them)
-        odds = tr.simulate(dataclasses.replace(season, teams=teams), n=sims)
-        # Without the trade you could still let the same players go for the wire: the trade is only worth what it adds over that.
-        no_trade = [p for p in rosters[me] if p not in o.give] + [q.id for q in wire[:len(o.give)]]
-        alone = tr.simulate(dataclasses.replace(season, teams={**season.teams, me: s["team"](me, s["strength"](no_trade), no_trade)}), n=sims)
-        bar = max(odds0[me].title, alone[me].title)
+    for o in ranked[:TRADE_SIMS]:
+        values, detail = [], None
+        for (sx, ps), wr, base in zip(views, wires, (odds0, base_alt)):
+            new_me, new_them, alone = rosters_after(o, ps, wr)
+            sm, st = sx["strength"](new_me), sx["strength"](new_them)
+            teams = {**sx["season"].teams, me: sx["team"](me, sm, new_me), o.partner: sx["team"](o.partner, st, new_them)}
+            odds = tr.simulate(dataclasses.replace(sx["season"], teams=teams), n=sims)
+            solo = tr.simulate(dataclasses.replace(sx["season"], teams={**sx["season"].teams, me: sx["team"](me, sx["strength"](alone), alone)}), n=sims)
+            values.append(odds[me].title - max(base[me].title, solo[me].title))
+            if detail is None:
+                their_points = sx["ratio"] * (sum(st[0].values()) + sum(st[1]) - sum(sx["base"][o.partner][0].values()) - sum(sx["base"][o.partner][1]))
+                detail = (odds, solo, new_me, new_them, their_points)
+        odds, solo, new_me, new_them, their_points = detail
         star = players[o.get]
+        rec = next(t for t in data["teams"] if t["id"] == o.partner).get("record", {}).get("overall", {})
+        drops = [players[p].name for p in sorted(set(rosters[o.partner]) | set(o.give), key=lambda p: players[p].ppg) if p not in new_them and p not in o.give and p != o.get]
+        espn = lambda pid: w["espn"].get(pid, {})  # noqa: E731
         results.append({
-            "trade_value": round(odds[me].title - bar, 3), "wire_instead": round(alone[me].title, 3),
             "partner": season.teams[o.partner].name, "get": star.name, "get_ppg": round(star.ppg, 1),
             "get_note": next((r for r in star.reasons if r.startswith(("out until", "expected back"))), None),
-            "playoff_games": {"his": round_games(o.get), "yours_average": [round(sum(x) / len(o.give), 1) for x in zip(*(round_games(p) for p in o.give))]},
             "give": [players[p].name for p in o.give], "give_ppg": [round(players[p].ppg, 1) for p in o.give],
-            "fill_from_wire": [players[p].name for p in fills],
-            "title": round(odds[me].title, 3), "title_change": round(odds[me].title - odds0[me].title, 3), "bye": round(odds[me].bye, 3),
-            "their_title": [round(odds0[o.partner].title, 3), round(odds[o.partner].title, 3)],
-            "points": {"regular_season": round(mine_reg), "playoffs": round(mine_po), "theirs": round(their_change)},
+            "fill_from_wire": [players[p].name for p in new_me if p not in rosters[me] and p != o.get],
+            "value": round(min(values), 3), "value_recent_form": round(values[0], 3), "value_season_average": round(values[1], 3),
+            "title": round(odds[me].title, 3), "bye": round(odds[me].bye, 3),
+            "playoff_games": {"his": round_games(o.get), "yours_average": [round(sum(x) / len(o.give), 1) for x in zip(*(round_games(p) for p in o.give))]},
+            "their_side": {  # what the other manager sees, and what it does for him
+                "record": f"{rec.get('wins', 0)}-{rec.get('losses', 0)}", "out_now": sum(1 for p in rosters[o.partner] if rows[p]["status"] in IR_STATUSES),
+                "espn_avg_get": round(espn(o.get).get("avg", 0), 1), "espn_games_get": espn(o.get).get("games", 0),
+                "espn_avg_give": [round(espn(p).get("avg", 0), 1) for p in o.give],
+                "perceived": round(sum(tr.perceived(*mine[p]) for p in o.give) / max(1.0, tr.perceived(star.ppg, out_days(o.get))), 2),
+                "title": [round(odds0[o.partner].title, 3), round(odds[o.partner].title, 3)],
+                "playoffs": [round(odds0[o.partner].playoffs, 3), round(odds[o.partner].playoffs, 3)],
+                "points": round(their_points), "must_drop": drops,
+            },
         })
-    results.sort(key=lambda r: -r["trade_value"])
-    seen, shown = set(), []
-    for r in results:
-        if (r["partner"], r["get"]) in seen or r["trade_value"] <= 0.01:
-            continue
-        seen.add((r["partner"], r["get"]))
-        shown.append(r)
+    good = sorted((r for r in results if r["value"] > 0.01), key=lambda r: -r["value"])
+    fragile = [f"{r['get']} for {', '.join(r['give'])}" for r in results if r["value"] <= 0.01 < r["value_recent_form"]]
+    shown, seen = [], set()
+    for r in good:
+        if (r["partner"], r["get"]) not in seen:
+            seen.add((r["partner"], r["get"]))
+            shown.append(r)
     inactive = [season.teams[t].name for t in rosters if t != me and t not in active]
-    return shown[:SHOW_TRADES], inactive
+    return shown[:SHOW_TRADES], fragile, inactive
+
+
+def _acceptance(t: dict) -> str:
+    """How likely the other manager is to say yes, from what he sees and what the deal does for him."""
+    side = t["their_side"]
+    seen_fair = sum(side["espn_avg_give"]) >= 1.3 * side["espn_avg_get"] and side["perceived"] >= tr.FAIR_LOW
+    helps = side["title"][1] >= side["title"][0] - 0.005 and side["points"] >= 0
+    if seen_fair and helps:
+        return "likely: it looks fair on ESPN's numbers and it helps his team"
+    if seen_fair:
+        return "possible: it looks fair on ESPN's numbers, though it doesn't help his title odds"
+    if helps:
+        return "a hard sell: it helps his team, but ESPN's numbers make it look light"
+    return "unlikely as offered: open with it, but expect a counter"
 
 
 def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: int = 4000) -> dict:
@@ -247,7 +303,10 @@ def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: 
         out["odds"] = [{"team": season.teams[t].name, "you": t == me, "playoffs": round(o.playoffs, 3), "bye": round(o.bye, 3), "title": round(o.title, 3),
                         "seed": round(o.seed, 1), "record_wins": season.teams[t].wins} for t, o in sorted(odds.items(), key=lambda x: -x[1].title)]
         if trades:
-            out["trades"], out["inactive_managers"] = _trades(w, s, replacement, odds, sims)
+            w_alt = _by_season_average(w)
+            alt = _season(w_alt, lg, gain_now)
+            alt["_players"] = w_alt["players"]
+            out["trades"], out["fragile_trades"], out["inactive_managers"] = _trades(w, s, alt, replacement, odds, sims)
     else:
         out["odds"] = None
 
@@ -309,21 +368,30 @@ def format_briefing(b: dict) -> str:
                      f"(seed {me['seed']:.1f} on average)")
         lines.append("  Favourites: " + ", ".join(f"{o['team']} {_pct(o['title'])}" for o in b["odds"][:4] if not o["you"]))
     if b.get("trades"):
-        lines.append("Trade ideas, best first: what each adds to your title odds over just letting the same players go for the wire "
-                     "(the other team comes out no worse by its own measure):")
+        lines.append("Trade ideas, best first. Each is judged on recent form and on ESPN's season averages, and is worth the lower of the two, "
+                     "over just letting the same players go for the wire:")
         for t in b["trades"]:
             gives = ", ".join(f"{n} ({p:g})" for n, p in zip(t["give"], t["give_ppg"]))
             note = f", {t['get_note']}" if t["get_note"] else ""
-            fill = f"; refill from the wire: {', '.join(t['fill_from_wire'])}" if t["fill_from_wire"] else ""
             pg = t["playoff_games"]
+            lines.append(f"  {t['partner']}: get {t['get']} ({t['get_ppg']:g} a game{note}) for {gives}. Adds {t['value']:+.1%} to your title odds "
+                         f"({t['value_recent_form']:+.1%} on recent form, {t['value_season_average']:+.1%} on season averages): title {_pct(t['title'])}, bye {_pct(t['bye'])}")
+            extra = [f"refill from the wire: {', '.join(t['fill_from_wire'])}"] if t["fill_from_wire"] else []
             if pg["his"]:
-                fill += f"; playoff games a round: his {'/'.join(map(str, pg['his']))}, yours {'/'.join(f'{x:g}' for x in pg['yours_average'])} on average"
-            them = t["their_title"]
-            lines.append(f"  {t['partner']}: get {t['get']} ({t['get_ppg']:g} a game{note}) for {gives}{fill}. "
-                         f"Adds {t['trade_value']:+.1%}: title {_pct(t['title'])}, bye {_pct(t['bye'])}; their title odds {_pct(them[0])} -> {_pct(them[1])}"
-                         + (f". Dropping them for the wire alone gets you {_pct(t['wire_instead'])}" if t["wire_instead"] > t["title"] - t["trade_value"] + 0.005 else ""))
+                extra.append(f"playoff games a round: his {'/'.join(map(str, pg['his']))}, yours {'/'.join(f'{x:g}' for x in pg['yours_average'])} on average")
+            if extra:
+                lines.append("    " + "; ".join(extra))
+            side = t["their_side"]
+            gp = f" in {side['espn_games_get']} games" if side["espn_games_get"] < 10 else ""
+            lines.append(f"    Their side ({side['record']}, {side['out_now']} out now): on ESPN he averages {side['espn_avg_get']:g}{gp}, yours "
+                         f"{' + '.join(f'{x:g}' for x in side['espn_avg_give'])}; their title odds {_pct(side['title'][0])} -> {_pct(side['title'][1])}, "
+                         f"playoffs {_pct(side['playoffs'][0])} -> {_pct(side['playoffs'][1])}"
+                         + (f"; they'd have to drop {', '.join(side['must_drop'])} (offering to take one back eases that)" if side["must_drop"] else ""))
+            lines.append(f"    Would they accept? {_acceptance(t)}")
     elif b.get("trades") == []:
-        lines.append("No trade raises your title odds by enough right now.")
+        lines.append("No trade raises your title odds on both recent form and season averages right now.")
+    if b.get("fragile_trades"):
+        lines.append("  Skipped, since they only pay if recent form is real (they lose on season averages): " + "; ".join(b["fragile_trades"][:4]))
     if b.get("inactive_managers"):
         lines.append("  Not asked about trades (no moves all season, likely inactive): " + ", ".join(b["inactive_managers"]))
     st = b.get("stash") or {}
