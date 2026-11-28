@@ -192,11 +192,13 @@ How it decides:
   every day.
 - **Never dropped:** players in `undroppable`, anyone in the league's top `keep_top` (default 30) by normal output, players ESPN won't
   let you drop, and your injured-reserve players.
-- **Roles: core, bubble, stream spot.** Each player on your roster (and each free agent) is compared with what a streamed roster
-  spot gives: replacement level (the free agent ranked at your weekly acquisition limit, say the 4th best healthy one, since you can
-  always get that) times the extra games a streamer is picked for (the busiest 20% of teams' schedules, not the average team's).
-  **Core** players clearly beat it (3+ points a game): keep them. **Bubble** players beat it a little. **Stream spots** don't: churn
-  those every week. Free agents who'd be core on your team are listed as worth keeping, not just streaming.
+- **Roles: core, bubble, stream spot.** Each player on your roster (and each free agent) is compared with replacement level: the
+  free agent ranked at your weekly acquisition limit (say the 4th best healthy one, since you can always get that). **Core**
+  players clearly beat it (3+ points a game): keep them. **Bubble** players beat it a little. **Stream spots** are the ones a
+  streamed spot beats: replacement level in the extra games a streamer is picked for (the busiest 20% of teams' schedules, not the
+  average team's). Only as many spots can be streamed as you have acquisitions a week, so the weakest droppable players under that
+  bar fill them, lowest first. Free agents who'd be core on your team are listed as worth keeping, not just streaming, with their
+  return date if they're hurt.
 - **A season-long acquisition cap**, if your league has one, is respected. When it can bind (fewer left than the weekly limit would
   use), every move must also beat what an acquisition is worth in a later week, so a scarce one isn't spent on a two-day +15.
 - **The rest of the season (`long_term`, off by default):** set it above 0 and the plan also credits the roster you end the week with

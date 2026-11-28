@@ -251,7 +251,7 @@ def make_league(droppable=True, scores=(250.0, 80.0), ir_slots=1, hurt_bench=Fal
     data = {
         "scoringPeriodId": 2, "status": {"currentMatchupPeriod": 1},
         "schedule": [{"matchupPeriodId": 1, "home": {"teamId": me, "totalPoints": scores[0]}, "away": {"teamId": 9, "totalPoints": scores[1]}}] if matchup else [],
-        "settings": {"scheduleSettings": {"matchupPeriods": {"1": [1, 2, 3, 4, 5, 6, 7]}},
+        "settings": {"scheduleSettings": {"matchupPeriods": {"1": [1]}},
                                      "acquisitionSettings": {"matchupAcquisitionLimit": 4, "waiverHours": 24},
                                      "rosterSettings": {"lineupSlotCounts": {"0": 1, "1": 1, "11": 1, "12": bench, "13": ir_slots}}},
         "teams": [{"id": me, "name": "Cade n em", "roster": {"entries": entries}, "transactionCounter": {"matchupAcquisitionTotals": {"1": 1}}},
@@ -482,8 +482,10 @@ def test_a_week_ESPN_does_not_spell_out_runs_as_long_as_the_last_one():
     assert days == list(range(21, 28)) and "7 days" in note
     data["schedule"] = [played(3, range(14, 21)), {"matchupPeriodId": 4, "home": {}}]  # nothing played yet this week
     assert _week_days(data, 4)[0] == list(range(21, 28))
-    listed = {"settings": {"scheduleSettings": {"matchupPeriods": {"4": [21, 22, 23]}}}}
-    assert _week_days(listed, 4) == ([21, 22, 23], None)
+    # A two-week playoff matchup lists its weeks (not days): two weeks of days from where it starts.
+    data["settings"]["scheduleSettings"]["matchupPeriods"]["4"] = [4, 5]
+    days, note = _week_days(data, 4)
+    assert days == list(range(21, 35)) and "2 weeks" in note
 
 
 def test_the_week_ends_on_sunday():
@@ -563,10 +565,13 @@ def test_the_season_runs_week_by_week_to_the_last_matchup():
     weeks, playoff = _season_weeks(data, 5, list(range(36, 43)))  # week 5, next week is days 36-42
     assert len(weeks) == 14 and weeks[0] == list(range(43, 50))  # weeks 7 to 20
     assert playoff == 11  # weeks 18-20 are the playoffs
-    # A league that lists each matchup's days, with a two-week final: read as is.
-    exact = {str(i): list(range(7 * i - 6, 7 * i + 1)) for i in range(1, 4)} | {"4": list(range(22, 36))}
-    weeks, playoff = _season_weeks({"settings": {"scheduleSettings": {"matchupPeriods": exact, "matchupPeriodCount": 3}}}, 1, list(range(8, 15)))
-    assert [w[0] for w in weeks] == [15, 22, 29] and weeks[-1][-1] == 35 and playoff == 1
+    # ESPN's real layout (this is a live league's): 18 weekly matchups, then three playoff rounds of two weeks each (weeks 19-24).
+    live = {str(i): [i] for i in range(1, 19)} | {"19": [19, 20], "20": [21, 22], "21": [23, 24]}
+    weeks, playoff = _season_weeks({"settings": {"scheduleSettings": {"matchupPeriods": live, "matchupPeriodCount": 18}}}, 6, list(range(42, 49)))
+    assert len(weeks) == 17 and weeks[0] == list(range(49, 56)) and weeks[-1][-1] == 167  # weeks 8 to 24
+    assert playoff == 11  # week 19 is the 12th of them
+    weeks, playoff = _season_weeks({"settings": {"scheduleSettings": {"matchupPeriods": live, "matchupPeriodCount": 18}}}, 20, list(range(140, 147)))
+    assert len(weeks) == 3 and playoff == 0  # in the playoffs: every week left is a playoff week
     assert _season_weeks(data, 20, list(range(141, 148))) == ([], None)  # the last week: nothing after it
 
 
@@ -646,3 +651,50 @@ def test_a_held_player_has_to_beat_what_a_streamed_spot_plays():
     assert keeper_value(22, 20, [3, 3], [1, 1]) > 0
     assert keeper_value(22, 20, [3, 3], [1, 1], streamed=[4, 4]) == 0
     assert keeper_value(30, 20, [3, 4], [1, 1], streamed=[4, 4]) == pytest.approx((90 - 80) + (120 - 80))
+
+
+def test_a_two_week_playoff_matchup_is_read_by_its_weeks():
+    from fantasybot.stream import _matchup_weeks
+
+    data = {"settings": {"scheduleSettings": {"matchupPeriods": {"6": [6], "19": [19, 20]}}}}
+    assert _matchup_weeks(data, 6, 6) == (6, 6)
+    assert _matchup_weeks(data, 19, 19) == (19, 20)  # the plan runs to the end of week 20
+    assert _matchup_weeks(data, 19, 20) == (20, 20)
+    assert _matchup_weeks(data, 19, None) == (19, 20)
+
+
+def test_the_fantasy_week_is_counted_from_the_seasons_first_day():
+    from datetime import datetime, timezone
+
+    from fantasybot.stream import _week_number
+
+    # The live league: day 1 is Tue Oct 20 2026, so week 1 is six days long and Sat Nov 28 (day 40) is in week 6.
+    tuesday = int(datetime(2026, 10, 20, 19, tzinfo=timezone.utc).timestamp() * 1000)
+    schedule = {1: {"1": [{"date": tuesday}]}}
+    assert [_week_number(schedule, d) for d in (1, 6, 7, 40, 41, 42)] == [1, 1, 2, 6, 6, 7]
+
+
+def test_a_teammate_still_out_next_week_keeps_his_minutes_going_to_the_others():
+    from fantasybot.stream import _players
+
+    def row(pid, name, status=None, back=None, mins=30.0):
+        return {"id": pid, "name": name, "team": 1, "slots": frozenset({"G", "UT"}), "status": status, "back": back, "mins": mins,
+                "season_mpg": mins, "rate": 1.0, "injury_note": None, "return_note": None, "points_logs": []}
+
+    long_out = [row(1, "Star", "OUT", back=60), row(2, "Mate", mins=20.0)]
+    short_out = [row(1, "Star", "OUT", back=45), row(2, "Mate", mins=20.0)]
+    # Today is day 40; next week's Thursday is day 45. Out until day 60, his minutes still go to the mate next week; back by 45, they don't.
+    assert _players(long_out, 40, 45)[2].next_value > 20.0
+    assert _players(short_out, 40, 45)[2].next_value == 20.0
+    assert _players(short_out, 40, 45)[2].value > 20.0  # this week he's out either way
+
+
+def test_only_as_many_stream_spots_as_acquisitions_a_week():
+    from fantasybot.analysis.streaming import roles
+
+    # The live roster's normal output against a 29.6 wire (34.7 for a streamed spot), with four acquisitions a week.
+    ppg = {1: 46.1, 2: 38.8, 3: 34.6, 4: 33.9, 5: 33.0, 6: 32.3, 7: 31.9, 8: 31.4, 9: 31.1, 10: 29.8, 11: 24.1, 12: 28.0}
+    out = roles(ppg, 29.6, 34.7, 4, protected={6, 12})
+    assert [pid for pid, r in out.items() if r == "core"] == [1, 2, 3, 4, 5]  # 3+ a game better than anyone you could hold instead
+    assert sorted(pid for pid, r in out.items() if r == "stream") == [8, 9, 10, 11]  # the four weakest who can be dropped
+    assert out[6] == out[7] == "bubble" and out[12] == "bubble"  # an undroppable player is never a stream spot
