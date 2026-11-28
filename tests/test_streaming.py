@@ -507,3 +507,140 @@ def test_an_undroppable_player_on_injured_reserve_is_not_reported_as_missing(mon
     league.espn_request.league_get({"view": ["mRoster"]})["teams"][0]["roster"]["entries"][-1]["lineupSlotId"] = 13  # he's already on IR
     monkeypatch.setattr("fantasybot.stream._connect", lambda lg: league)
     assert streaming_plan(cfg, "Hoops")["undroppable_not_found"] == ["nobody here"]
+
+
+# --- the long term: keeper value above the free-agent pool ---------------------------------------------
+
+def test_replacement_level_is_what_the_wire_always_has():
+    from fantasybot.analysis.streaming import replacement_level
+
+    assert replacement_level([30, 25, 22, 20, 18, 5], 4) == 20  # four acquisitions a week: you can always get the fourth best
+    assert replacement_level([30, 25], 4) == 25 and replacement_level([], 4) == 0  # a thin pool: the worst one there is
+    assert replacement_level([0, -1, 12], 1) == 12
+
+
+def test_future_weeks_count_less_the_further_out_and_playoff_weeks_more():
+    from fantasybot.analysis.streaming import LONG_TERM_DECAY, PLAYOFF_WEIGHT, future_week_weights
+
+    w = future_week_weights(4, 0.5)
+    assert w[0] == pytest.approx(0.5 * LONG_TERM_DECAY) and w == sorted(w, reverse=True)  # always less than next week's 0.5
+    po = future_week_weights(4, 0.5, playoff_from=2)
+    assert po[:2] == w[:2] and po[2] == pytest.approx(w[2] * PLAYOFF_WEIGHT)
+    assert future_week_weights(4, 0.5, long_term=0) == [0] * 4 and future_week_weights(0, 0.5) == []
+
+
+def test_keeper_value_is_only_the_surplus_over_replacement():
+    from fantasybot.analysis.streaming import keeper_value, tier
+
+    assert keeper_value(30, 22, [3, 4], [0.5, 0.25]) == pytest.approx(8 * (1.5 + 1.0))
+    assert keeper_value(20, 22, [4, 4], [1, 1]) == 0  # no better than the wire: nothing to keep
+    assert (tier(30, 22), tier(23, 22), tier(22, 22), tier(15, 22)) == ("core", "bubble", "stream", "stream")
+
+
+def test_a_core_player_with_a_light_week_is_kept_for_the_rest_of_the_season():
+    games = {A: {1}, B: {2, 3, 4, 5, 6, 7}}  # Core plays once this week, the streamer six times
+    args = ([pl(1, "Core", A, 30)], [pl(10, "Streamer", B, 22)], DAYS, games, {"UT": 1}, 1, set())
+    week_only = plan_moves(*args)
+    assert week_only["moves"][0]["drop"] == "Core"  # this week alone: +102
+    assert plan_moves(*args, keeper={1: 200})["moves"] == []  # but he's worth 200 more than the wire over the season
+    cheap = plan_moves(*args, keeper={1: 50})["moves"][0]  # a small surplus doesn't outweigh 102 now
+    assert cheap["drop"] == "Core" and cheap["long_term_points"] == -50
+    assert plan_moves(*args, keeper={1: 50})["after"]["long_term"] == 0
+
+
+def test_a_breakout_free_agent_beats_an_equal_streamer():
+    free = [pl(10, "Streamer", B, 20), pl(11, "Breakout", B, 20)]
+    out = plan_moves([pl(1, "Scrub", A, 5)], free, DAYS, GAMES, {"UT": 1}, 1, set(), keeper={11: 40})
+    assert out["moves"][0]["add"] == "Breakout" and out["moves"][0]["long_term_points"] == 40
+    assert out["after"]["long_term"] == 40 and out["before"]["long_term"] == 0
+
+
+def test_the_season_runs_week_by_week_to_the_last_matchup():
+    from fantasybot.stream import _season_weeks
+
+    # Twenty matchups, seventeen in the regular season, listed one day each (no real dates): weekly from here.
+    data = {"settings": {"scheduleSettings": {"matchupPeriods": {str(i): [i] for i in range(1, 21)}, "matchupPeriodCount": 17}}}
+    weeks, playoff = _season_weeks(data, 5, list(range(36, 43)))  # week 5, next week is days 36-42
+    assert len(weeks) == 14 and weeks[0] == list(range(43, 50))  # weeks 7 to 20
+    assert playoff == 11  # weeks 18-20 are the playoffs
+    # A league that lists each matchup's days, with a two-week final: read as is.
+    exact = {str(i): list(range(7 * i - 6, 7 * i + 1)) for i in range(1, 4)} | {"4": list(range(22, 36))}
+    weeks, playoff = _season_weeks({"settings": {"scheduleSettings": {"matchupPeriods": exact, "matchupPeriodCount": 3}}}, 1, list(range(8, 15)))
+    assert [w[0] for w in weeks] == [15, 22, 29] and weeks[-1][-1] == 35 and playoff == 1
+    assert _season_weeks(data, 20, list(range(141, 148))) == ([], None)  # the last week: nothing after it
+
+
+def test_an_injured_players_future_games_start_when_he_is_back():
+    from fantasybot.stream import _future_games
+
+    weeks = [[8, 9, 10], [11, 12, 13]]
+    games = {1: set(range(1, 20))}
+    assert _future_games(Player(1, "Fine", 1, ALL, 20), None, False, weeks, games) == [3, 3]
+    assert _future_games(Player(1, "Back day 12", 1, ALL, 0, back_day=12), "OUT", True, weeks, games) == [0, 2]
+    assert _future_games(Player(1, "Out, no date", 1, ALL, 0), "OUT", False, weeks, games) == [1.5, 3]
+
+
+def _long_season(league, weeks=10, regular=8, season_limit=None, season_used=0):
+    """The stand-in league with a season that runs `weeks` matchups (weekly), and games every day all season."""
+    data = league.espn_request.league_get({"view": "mSettings"})
+    # A real wire is deep: four 15-a-game free agents playing every day.
+    league.espn_request.league_get({"view": "kona_player_info"})["players"].extend(raw_player(200 + i, f"Wire {i}", 3, 0.5) for i in range(4))
+    data["settings"]["scheduleSettings"] = {"matchupPeriods": {str(i): [i] for i in range(1, weeks + 1)}, "matchupPeriodCount": regular}
+    if season_limit is not None:
+        data["settings"]["acquisitionSettings"]["acquisitionLimit"] = season_limit
+        data["teams"][0]["transactionCounter"]["acquisitions"] = season_used
+    for team in league.pro_schedule.values():
+        team.update({str(d): [{}] for d in range(8, 7 * weeks + 1)})
+    return league
+
+
+def test_the_plan_sorts_the_roster_into_core_and_stream_spots(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: _long_season(make_league()))
+    plan = streaming_plan(cfg, "Hoops")
+    lt = plan["long_term"]
+    assert lt["weeks_after_next"] == 8 and lt["playoff_weeks"] == 2 and lt["season_acquisitions_left"] is None
+    roles = {r["name"]: (r["tier"], r["keeper"]) for r in plan["roster"]}
+    assert roles["Real Star"][0] == "core" and roles["Real Star"][1] > 0
+    assert roles["Benchwarmer"] == ("stream", 0)  # 7.5 a game is well under the wire
+    assert roles["Wing Guy"][0] == "core"  # 24 a game against a 15-a-game wire
+    assert lt["replacement"] == 15 and [p["name"] for p in plan["keepers_available"]] == ["Hot Pickup"]
+    text = format_plan(plan)
+    assert "Replacement level" in text and "Stream spots, churn these every week: Benchwarmer" in text
+
+
+def test_turning_the_long_term_off_leaves_keeper_values_at_zero(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: _long_season(make_league()))
+    cfg.leagues[0].long_term = 0
+    plan = streaming_plan(cfg, "Hoops")
+    assert all(r["keeper"] == 0 for r in plan["roster"]) and plan["long_term"]["weight"] == 0
+
+
+def test_a_season_acquisition_cap_is_respected_and_paced(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: _long_season(make_league(), season_limit=12, season_used=10))
+    plan = streaming_plan(cfg, "Hoops")
+    assert plan["long_term"]["season_acquisitions_left"] == 2
+    cost = plan["long_term"]["acquisition_cost"]
+    assert cost == pytest.approx(2 * 15 * (1 - 2 / 40))  # two left for ten weeks of four: nearly every one is scarce
+    assert [m["add"] for m in plan["moves"]] == ["Hot Pickup"]  # not a +15 two-day stream of a wire player first
+    assert any("acquisitions left for the season" in n for n in plan["notes"])
+
+
+def test_a_move_must_beat_what_an_acquisition_is_worth_later():
+    from fantasybot.analysis.streaming import acquisition_cost
+
+    assert acquisition_cost(15, None, 10, 4) == 0 and acquisition_cost(15, 40, 10, 4) == 0  # no cap, or one that can't bind
+    assert acquisition_cost(15, 20, 10, 4) == pytest.approx(15)
+    args = ([pl(1, "Scrub", A, 10)], [pl(10, "Streamer", B, 14)], DAYS, GAMES, {"UT": 1}, 1, set())  # Thursday swap: 4 games x 14 = +56
+    assert plan_moves(*args)["moves"][0]["points"] == 56
+    assert plan_moves(*args, move_cost=50)["moves"] and plan_moves(*args, move_cost=60)["moves"] == []
+
+
+def test_a_held_player_has_to_beat_what_a_streamed_spot_plays():
+    from fantasybot.analysis.streaming import keeper_value, stream_games
+
+    assert stream_games([2, 3, 3, 3, 4, 4, 4, 4, 4, 5, 3]) == 4  # streamers come from the busy teams, not the average one
+    assert stream_games([]) == 0
+    # 22 a game against a 20-a-game wire looks like a keeper per game, but not when a streamed spot plays 4 games to his 3.
+    assert keeper_value(22, 20, [3, 3], [1, 1]) > 0
+    assert keeper_value(22, 20, [3, 3], [1, 1], streamed=[4, 4]) == 0
+    assert keeper_value(30, 20, [3, 4], [1, 1], streamed=[4, 4]) == pytest.approx((90 - 80) + (120 - 80))
