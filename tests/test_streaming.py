@@ -698,3 +698,38 @@ def test_only_as_many_stream_spots_as_acquisitions_a_week():
     assert [pid for pid, r in out.items() if r == "core"] == [1, 2, 3, 4, 5]  # 3+ a game better than anyone you could hold instead
     assert sorted(pid for pid, r in out.items() if r == "stream") == [8, 9, 10, 11]  # the four weakest who can be dropped
     assert out[6] == out[7] == "bubble" and out[12] == "bubble"  # an undroppable player is never a stream spot
+
+
+def _ir_return_league(also_out=True):
+    """Wing Guy on injured reserve, due back Thu Nov 5 (day 4); Real Star (on an active spot) out until Dec 13 if `also_out`."""
+    league = make_league(dated=True, injured={"Wing Guy": "OUT", **({"Real Star": "OUT"} if also_out else {})})
+    data = league.espn_request.league_get({"view": "mSettings"})
+    for e in data["teams"][0]["roster"]["entries"]:
+        if e["playerId"] == 3:
+            e["lineupSlotId"] = 13
+    return league
+
+
+def _ir_feed():
+    from fantasybot.stream import _parse_injuries
+
+    return _parse_injuries({"injuries": [{"injuries": [
+        {"status": "Out", "athlete": {"displayName": "Wing Guy"}, "details": {"returnDate": "2026-11-05", "type": "Ankle"}},
+        {"status": "Out", "athlete": {"displayName": "Real Star"}, "details": {"returnDate": "2026-12-13", "type": "Hand"}}]}]})
+
+
+def test_a_player_back_from_injured_reserve_this_week_swaps_with_one_out_all_week(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: _ir_return_league())
+    monkeypatch.setattr("fantasybot.stream._injury_feed", _ir_feed)
+    plan = streaming_plan(cfg, "Hoops")
+    assert plan["ir_swaps"] == [{"activate": "Wing Guy", "to_ir": "Real Star", "day": 4}]
+    assert plan["ir_returning_needs_spot"] == []
+    assert "On Thu, when Wing Guy is back: activate him and move Real Star" in format_plan(plan)
+
+
+def test_a_player_back_from_injured_reserve_with_nobody_to_swap_needs_a_drop(monkeypatch, cfg):
+    monkeypatch.setattr("fantasybot.stream._connect", lambda lg: _ir_return_league(also_out=False))
+    monkeypatch.setattr("fantasybot.stream._injury_feed", _ir_feed)
+    plan = streaming_plan(cfg, "Hoops")
+    assert plan["ir_swaps"] == [] and plan["ir_returning_needs_spot"] == [{"name": "Wing Guy", "day": 4}]
+    assert "activating him will take a drop" in format_plan(plan)
