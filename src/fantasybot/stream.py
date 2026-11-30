@@ -425,7 +425,15 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
     hurt = sorted((pid for pid in mine if by_row[pid]["status"] in IR_STATUSES and (by_row[pid].get("back") is None or by_row[pid]["back"] - first >= 7)),
                   key=lambda pid: -everyone[pid].ppg)  # someone back within a week isn't worth a trip to injured reserve
     to_ir = hurt[:max(0, _ir_slots(data) - len(on_ir))]
-    roster_players = [everyone[pid] for pid in mine if pid not in to_ir]
+    # Someone on injured reserve due back this week comes off it on his return day. If a player on an active spot is out all week,
+    # they trade places (both free): no drop needed, and the returning player's games count.
+    last_day = days[-1] if days else first
+    returning = sorted((pid for pid in on_ir if pid in everyone and by_row[pid].get("back") and first < by_row[pid]["back"] <= last_day),
+                       key=lambda pid: by_row[pid]["back"])
+    out_all_week = [pid for pid in hurt if pid not in to_ir and (by_row[pid].get("back") is None or by_row[pid]["back"] > last_day)]
+    swaps = list(zip(returning, sorted(out_all_week, key=lambda pid: everyone[pid].ppg)))
+    roster_players = [everyone[pid] for pid in mine if pid not in to_ir and pid not in {b for _, b in swaps}] + [everyone[a] for a, _ in swaps]
+    unswapped = [pid for pid in returning if pid not in {a for a, _ in swaps}]
     open_spots = max(0, _bench_size(data) - (len(roster) - len(on_ir) - len(to_ir)))
     weekday = _first_weekday(schedule, first)
     reserve = min(lg.reserve_moves, moves_left) if weekday is not None and weekday < 3 else 0  # held back until Thursday
@@ -520,6 +528,8 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         "on_waivers": [{"name": p.name, "value": round(p.value, 1)} for p in on_waivers],
         "reserve": {"held": max(held, 0), "min_gain": RESERVE_GAIN}, "lookahead": lookahead, "matchup": versus,
         "ir_moves": [{"name": everyone[pid].name, "status": by_row[pid]["status"]} for pid in to_ir], "without_ir": without_ir,
+        "ir_swaps": [{"activate": everyone[a].name, "to_ir": everyone[b].name, "day": by_row[a]["back"]} for a, b in swaps],
+        "ir_returning_needs_spot": [{"name": everyone[pid].name, "day": by_row[pid]["back"]} for pid in unswapped],
         "undroppable_not_found": unmatched, "notes": notes,
     }
 
@@ -542,6 +552,14 @@ def format_plan(plan: dict) -> str:
             *(">99" if c >= 0.995 else "<1" if c <= 0.005 else "%.0f" % (100 * c) for c in (mu["win_chance"]["now"], mu["win_chance"]["with_plan"]))))
     if plan.get("ir_moves"):
         lines.append("First, move to injured reserve (free, not an acquisition; it opens a roster spot): " + ", ".join(m["name"] for m in plan["ir_moves"]))
+    for sw in plan.get("ir_swaps", []):
+        day = plan["day_labels"].get(str(sw["day"])) or f"day {sw['day']}"
+        lines.append(f"On {day}, when {sw['activate']} is back: activate him and move {sw['to_ir']} (out all week) to his injured-reserve spot. "
+                     "Free, and the plan counts his games")
+    for r in plan.get("ir_returning_needs_spot", []):
+        day = plan["day_labels"].get(str(r["day"])) or f"day {r['day']}"
+        lines.append(f"{r['name']} is due off injured reserve on {day} and nobody on your roster is out all week to swap with: "
+                     "activating him will take a drop (not counted here)")
     if not plan["moves"]:
         lines.append("No move beats your current roster by enough to be worth an acquisition.")
     for when, title in (("today", "Do today"), ("later", "Later this week (check again that day)")):
