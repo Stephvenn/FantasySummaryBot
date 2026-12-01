@@ -13,13 +13,12 @@ from typing import Any, Callable
 import requests
 
 from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
-from ..net import client
+from ..net import DAILY, client
 from ..weeks import nfl_games_over
 from .base import CachingMixin
 
 BASE = "https://api.sleeper.app/v1"
 BENCH_SLOTS = {"BN", "IR", "TAXI"}
-PLAYERS_MAX_AGE = 20 * 3600  # Sleeper asks that the players dump be fetched at most once a day
 PROJECTIONS_MAX_AGE = 6 * 3600  # projections for the current/next week move with injuries and news; finished weeks are kept for good
 
 
@@ -87,7 +86,7 @@ class SleeperProvider(CachingMixin):
                 for pid, p in self._get(f"/players/{self._sport}").items()
             }
 
-        return self.cache.get_or_fetch(f"sleeper-players-{self._sport}", fetch, max_age=PLAYERS_MAX_AGE, service="sleeper")
+        return self.cache.get_or_fetch(f"sleeper-players-{self._sport}", fetch, max_age=DAILY, service="sleeper")
 
     def _player(self, pid: str) -> dict:
         return self._players.get(pid) or {"name": pid, "position": "", "team": "", "injury_status": None}

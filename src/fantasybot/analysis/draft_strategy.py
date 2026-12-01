@@ -17,9 +17,8 @@ from dataclasses import dataclass, field
 
 from ..values import ValueBook
 from .names import match
-from .positions import SLOT_ELIGIBLE
+from .positions import CORE_POSITIONS, SLOT_ELIGIBLE
 
-CORE = ("QB", "RB", "WR", "TE")
 LATE_ONLY = {"K", "DEF"}  # no consensus values; take them with your last picks
 DEFAULT_LINEUP = ("QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF")
 NOISE = 0.15  # how far other managers stray from consensus
@@ -92,7 +91,7 @@ def build_pool(book: ValueBook, rookie_year: int | None = None) -> list[Prospect
     pool = [
         Prospect(id=pid, name=v.name, position=v.position, value=v.value, age=v.age)
         for pid, v in book.players.items()
-        if v.position in CORE and v.value > 0 and (rookie_year is None or v.rookie_year == rookie_year)
+        if v.position in CORE_POSITIONS and v.value > 0 and (rookie_year is None or v.rookie_year == rookie_year)
     ]
     return sorted(pool, key=lambda p: -p.value)
 
@@ -134,7 +133,7 @@ def replacement_levels(pool: list[Prospect], setup: DraftSetup) -> dict[str, int
             open_slots.remove(slot)
         else:
             bench.setdefault(p.position, p.value)
-    return {pos: bench.get(pos, 0) for pos in CORE}
+    return {pos: bench.get(pos, 0) for pos in CORE_POSITIONS}
 
 
 def tiers(pool: list[Prospect], pos: str, n: int = 3) -> list[list[Prospect]]:
@@ -154,14 +153,14 @@ class _Sim:
         self.pool, self.setup, self.repl, self.rng, self.caps = pool, setup, repl, rng, _caps(setup)
 
     def _allowed(self, roster: _Roster, picks_left: int) -> set[str]:
-        allowed = {pos for pos in CORE if roster.count(pos) < self.caps[pos]}
-        must = {s for s in _open_slots(self.setup.lineup, roster.players) if s in CORE}
+        allowed = {pos for pos in CORE_POSITIONS if roster.count(pos) < self.caps[pos]}
+        must = {s for s in _open_slots(self.setup.lineup, roster.players) if s in CORE_POSITIONS}
         return must if must and picks_left <= len(must) else allowed  # last chance to fill a starting spot
 
     def mine(self, avail: list[Prospect], roster: _Roster, picks_left: int) -> Prospect | None:
         allowed = self._allowed(roster, picks_left)
         open_slots = _open_slots(self.setup.lineup, roster.players)
-        starts = {pos for pos in CORE if any(pos in SLOT_ELIGIBLE[s] for s in open_slots)}
+        starts = {pos for pos in CORE_POSITIONS if any(pos in SLOT_ELIGIBLE[s] for s in open_slots)}
         best, best_score = None, None
         for p in avail[:40]:
             if p.position not in allowed:
@@ -268,7 +267,7 @@ def draft_plan(
 
     next_picks = [o for _, o in my_picks(setup) if o >= start]
     position_tiers = {}
-    for pos in CORE:
+    for pos in CORE_POSITIONS:
         rows = []
         for i, tier in enumerate(tiers(left, pos), 1):
             gone_by = max((avg_pick.get(p.id, setup.rounds * setup.teams) for p in tier), default=0)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .checks import _norm, prose, split_sentences
+from .checks import PLACEHOLDER, _norm, prose, split_sentences
 
 # --- the rules ---------------------------------------------------------------------------------------------
 
@@ -173,7 +173,7 @@ def sanitize(text: str, max_bold: int = 6) -> str:
         part = re.sub(r"<@[!&]?\d+>|<#\d+>", "", part)
         part = re.sub(r"@(everyone|here)\b", r"\1", part, flags=re.I)
         part = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "", part)
-        part = re.sub(r"\{\{[A-Z_]+\}\}", lambda m: m.group(0) if m.group(0) in PLACEHOLDERS else "", part)
+        part = PLACEHOLDER.sub(lambda m: m.group(0) if m.group(0) in PLACEHOLDERS else "", part)
         return part
 
     t = _outside_fences(t, clean)

@@ -11,7 +11,7 @@ from ..model.data import games, team_code
 from ..models import LeagueInfo, PlayerLine, Side
 from ..net import DiskCache
 from .names import player_key
-from .positions import SLOT_ELIGIBLE, can_fill
+from .positions import CORE_POSITIONS, SLOT_ELIGIBLE, can_fill
 
 # Chance a player plays when his status reads this way this week.
 PLAY_CHANCE = {"OUT": 0.0, "IR": 0.0, "SUS": 0.0, "PUP": 0.0, "NFI": 0.0, "DOUBTFUL": 0.15, "D": 0.15, "QUESTIONABLE": 0.8, "Q": 0.8,
@@ -72,7 +72,7 @@ def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
     left = max(ctx["last_week"] - now_week + 1, 1)
     players = []
     for p in side.lineup:
-        if p.position not in MODEL_SLOTS and p.position not in ("QB", "RB", "WR", "TE"):
+        if p.position not in MODEL_SLOTS and p.position not in CORE_POSITIONS:
             continue
         ppg, entry = player_ppg(p, ctx["idx"], ctx["backup"], ctx.get("ppg_key", "ppg"))
         team = nfl_code(p.pro_team) if p.pro_team else (entry or {}).get("team", "")

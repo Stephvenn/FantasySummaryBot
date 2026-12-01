@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from ..net import DiskCache
+from ..net import DAILY, DiskCache
+from ..weeks import nfl_season
 from .data import depth_chart, games, latest_status, week1_rosters, weekly_stats
 from .features import ACTIVE, Row, SeasonData, attach_outcomes, build_rows, season_games
 from .fit import POSITIONS as POSITIONS_, Projector
@@ -24,12 +25,9 @@ NOW_INACTIVE_SHARE = 0.3  # on IR, suspended, released or practice squad right n
 # predicted best when this season's games count as much as the preseason projection after about
 # 10 games (backtest, 2016-22, cut after weeks 4/6/9: error 2.73 vs 2.84 with the 3 used above).
 FUTURE_PRIOR_GAMES = 10
-MAX_AGE = 20 * 3600
 
 
-def current_season(today: date | None = None) -> int:
-    today = today or date.today()
-    return today.year if today.month >= 3 else today.year - 1
+current_season = nfl_season  # used across model/
 
 
 def _kickoff(sched: list[dict], season: int) -> str:
@@ -129,4 +127,4 @@ def _age_now(birth: str) -> float | None:
 def projections(rec: float, cache: DiskCache, season: int | None = None) -> list[dict]:
     """Cached for a day: training takes a few seconds and the data changes weekly."""
     season = season or current_season()
-    return cache.get_or_fetch(f"model-projections-v7-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)
+    return cache.get_or_fetch(f"model-projections-v7-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=DAILY)

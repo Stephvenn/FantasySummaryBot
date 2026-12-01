@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from .weeks import nfl_kickoff, nfl_week_end_ms
+from .weeks import nfl_kickoff, nfl_season, nfl_week_end_ms
 
 EASTERN = ZoneInfo("America/New_York")  # nflverse kickoff times are US Eastern
 POST_LEAD = timedelta(hours=1)
@@ -61,10 +61,6 @@ class Plan:
 
 def _utc(ms: float) -> datetime:
     return datetime.fromtimestamp(ms / 1000, timezone.utc)
-
-
-def nfl_season(now: datetime) -> int:
-    return now.year if now.month >= 3 else now.year - 1
 
 
 def game_week(season: int, now: datetime) -> int | None:

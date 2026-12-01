@@ -11,6 +11,7 @@ from statistics import mean
 
 from ..models import FuturePick, RosterPlayer, Team
 from ..values import PlayerValue, ValueBook, ordinal
+from .positions import CORE_POSITIONS
 
 # Age where a position's value typically starts falling off.
 AGE_CLIFF = {"QB": 34, "RB": 27, "WR": 30, "TE": 30}
@@ -21,7 +22,6 @@ DECLINE = {"QB": 0.10, "RB": 0.25, "WR": 0.15, "TE": 0.15}
 GROWTH = 0.05
 HORIZON = 3
 DEPTH = 5  # beyond the starting lineup, how many bench players count toward a team's future
-CORE_POSITIONS = ("QB", "RB", "WR", "TE")
 
 
 @dataclass

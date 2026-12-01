@@ -131,6 +131,6 @@ def test_repeated_long_phrases_are_flagged_but_reminders_and_tables_are_not():
     new = f"# 🔮 W6\nA new hook.\n\n## 🔥 G\nTeam B: {phrase1}.\n\n## 🎯 Stakes\n{phrase2}.\n\n## ⏰ Reminders\nSet your lineups before the first game of the week starts."
     found = repetition_problems(new, facts)
     assert len(found) == 1 and "phrases" in found[0]
-    only_reminders = f"# 🔮 W6\nA new hook.\n\n## 🔥 G\nFresh words entirely here.\n\n## ⏰ Reminders\nSet your lineups before the first game of the week starts."
+    only_reminders = "# 🔮 W6\nA new hook.\n\n## 🔥 G\nFresh words entirely here.\n\n## ⏰ Reminders\nSet your lineups before the first game of the week starts."
     assert not repetition_problems(only_reminders, facts)
     assert not repetition_problems(new, {"standings": []})  # no history, nothing to compare

@@ -6,6 +6,7 @@ from __future__ import annotations
 from .analysis.dynasty import outlook
 from .analysis.personal import buy_low, lineup_check, scouting, waiver_targets, watchlist
 from .analysis.playoffs import playoff_odds
+from .analysis.positions import CORE_POSITIONS
 from .analysis.trade import find_team
 from .config import LeagueConfig
 from .dynasty_report import dynasty_assets
@@ -72,7 +73,7 @@ class Personal:
     def starter_values(self) -> dict[str, int]:
         """Value of your weakest starter at each position (the player a pickup would replace)."""
         out = {}
-        for pos in ("QB", "RB", "WR", "TE"):
+        for pos in CORE_POSITIONS:
             mine = sorted((a.value for a in self.me.assets if a.position == pos), reverse=True)
             n = max(1, self.info.lineup.count(pos))
             out[pos] = mine[n - 1] if len(mine) >= n else 0

@@ -289,7 +289,7 @@ def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: 
     lg = pick_league(cfg, league)
     plan = streaming_plan(cfg, lg.name)
     w = _world(lg)
-    rows, players, games, first = w["rows"], w["players"], w["games"], w["first"]
+    rows, players, games = w["rows"], w["players"], w["games"]
     gain_now = (plan["after"]["points"] - plan["before"]["points"]) if plan.get("after") else 0.0
     s = _season(w, lg, gain_now)
     season, me = s["season"], s["me"]

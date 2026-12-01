@@ -156,6 +156,9 @@ def write_json_atomic(path: Path, obj: Any, **dump_kwargs) -> None:
     tmp.replace(path)
 
 
+DAILY = 20 * 3600  # max_age for data refetched about once a day (Sleeper asks that its players list be fetched at most daily)
+
+
 class DiskCache:
     """JSON file cache. Entries remember when they were saved; `max_age=None` means forever."""
 

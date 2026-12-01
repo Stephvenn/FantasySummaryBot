@@ -8,11 +8,10 @@ from collections import defaultdict
 from statistics import mean
 
 from ..models import Matchup, Side, Team
-from .positions import ALIASES, SLOT_ELIGIBLE, can_fill
+from .positions import ALIASES, CORE_POSITIONS, SLOT_ELIGIBLE, can_fill
 from .season_review import luck
 from .weekly import results_by_team, scores_by_team
 
-CORE = ("QB", "RB", "WR", "TE")
 
 
 def optimal_points(side: Side) -> float | None:
@@ -106,9 +105,9 @@ def position_edges(m: Matchup, teams: dict[str, Team]) -> dict | None:
         starters = [p for p in side.lineup if p.starter and p.projected is not None]
         if len(starters) < max(4, sum(p.starter for p in side.lineup) // 2):
             return None
-        sums[side.team_id] = {pos: sum(p.projected for p in starters if p.position == pos) for pos in CORE}
+        sums[side.team_id] = {pos: sum(p.projected for p in starters if p.position == pos) for pos in CORE_POSITIONS}
     a, b = m.home.team_id, m.away.team_id
-    edges = [(pos, sums[a][pos] - sums[b][pos]) for pos in CORE if sums[a][pos] or sums[b][pos]]
+    edges = [(pos, sums[a][pos] - sums[b][pos]) for pos in CORE_POSITIONS if sums[a][pos] or sums[b][pos]]
     edges = [e for e in edges if abs(e[1]) >= 1.0]
     if not edges:
         return None
