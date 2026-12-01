@@ -12,7 +12,13 @@ Monday of September); week N ends the Tuesday after its Monday night game. A
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+
+
+def nfl_season(today: date | None = None) -> int:
+    """The NFL season a date belongs to: a season runs into the next January and February."""
+    today = today or date.today()
+    return today.year if today.month >= 3 else today.year - 1
 
 
 def nfl_kickoff(season: int) -> datetime:

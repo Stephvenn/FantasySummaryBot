@@ -10,9 +10,8 @@ from ..model.data import week1_rosters, weekly_stats
 from ..model.features import points
 from ..models import Matchup, Team
 from ..net import DiskCache
-from .positions import can_fill
+from .positions import CORE_POSITIONS, can_fill
 
-SKILL = ("QB", "RB", "WR", "TE")
 UNHEARD_OF_POINTS = 40.0  # fewer fantasy points than this before the week
 LATE_PICK = 100  # drafted at or after this pick, or not drafted at all
 
@@ -28,7 +27,7 @@ def free_agent_heroes(games: list[Matchup], teams: dict[str, Team], week: int, s
     for r in stats:
         if r["week"] < week:
             before[r["id"]] = before.get(r["id"], 0.0) + points(r, ppr)
-        elif r["pos"] in SKILL:
+        elif r["pos"] in CORE_POSITIONS:
             this_week.append(r)
     pool = []
     for r in this_week:

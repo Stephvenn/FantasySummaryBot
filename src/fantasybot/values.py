@@ -13,10 +13,9 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .models import FuturePick, LeagueInfo, RosterPlayer
-from .net import DiskCache, client
+from .net import DAILY, DiskCache, client
 
 URL = "https://api.fantasycalc.com/values/current"
-MAX_AGE = 20 * 3600
 ID_FIELDS = {"sleeper": "sleeperId", "espn": "espnId"}
 
 
@@ -85,7 +84,7 @@ def load_values(
     fetch = fetch or _http_values
     params = _query(info, teams, dynasty)
     key = "fantasycalc-" + "-".join(f"{k}{v}" for k, v in sorted(params.items()))
-    rows = cache.get_or_fetch(key, lambda: fetch(params), max_age=MAX_AGE, service="fantasycalc")
+    rows = cache.get_or_fetch(key, lambda: fetch(params), max_age=DAILY, service="fantasycalc")
     id_field = ID_FIELDS.get(info.platform, "sleeperId")
     book = ValueBook()
     for row in rows:

@@ -7,11 +7,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from statistics import mean, pstdev
 
+from ..analysis.positions import CORE_POSITIONS
 from .features import AVAILABILITY_FEATURES, ROOKIE_FEATURES, VETERAN_FEATURES, Row, season_games
 
 MIN_GAMES = 4  # seasons shorter than this say little about per-game scoring
 MIN_ROWS = 5  # fewer training rows than this and a model isn't fitted (ridge copes with few rows)
-POSITIONS = ("QB", "RB", "WR", "TE")
+POSITIONS = CORE_POSITIONS
 
 
 def _solve(a: list[list[float]], b: list[float]) -> list[float]:

@@ -23,7 +23,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
-from ..analysis.positions import SLOT_ELIGIBLE
+from ..analysis.positions import CORE_POSITIONS, SLOT_ELIGIBLE
 from ..models import LeagueInfo
 from ..net import DiskCache
 from ..values import PlayerValue, ValueBook, ordinal
@@ -97,7 +97,7 @@ def fitted_age_curves(rec: float, cache: DiskCache, last: int) -> dict[str, dict
         for pid, ln in data[s].lines.items():
             info = rosters[s].get(pid) or {}
             birth = info.get("birth") or ""
-            if ln.games < 6 or ln.pos not in ("QB", "RB", "WR", "TE") or len(birth) < 4:
+            if ln.games < 6 or ln.pos not in CORE_POSITIONS or len(birth) < 4:
                 continue
             age = s - int(birth[:4])
             nxt = data[s + 1].lines.get(pid)
@@ -153,7 +153,7 @@ def replacement(players: list[dict], key: str, info: LeagueInfo, teams: int, ros
     supplies, and benches are assumed to hold players in the same proportion."""
     lineup = [s for s in (info.lineup or DEFAULT_LINEUP) if s in SLOT_ELIGIBLE and s not in ("K", "DEF")] or list(DEFAULT_LINEUP)
     depth = max(1.0, (info.roster_size or len(lineup) * 1.6) / max(info.starter_slots or len(lineup), 1))
-    by_pos = {pos: sorted((p[key] for p in players if p["pos"] == pos and p[key] > 0), reverse=True) for pos in ("QB", "RB", "WR", "TE")}
+    by_pos = {pos: sorted((p[key] for p in players if p["pos"] == pos and p[key] > 0), reverse=True) for pos in CORE_POSITIONS}
     slots = sorted(lineup * teams, key=lambda s: len(SLOT_ELIGIBLE[s]))
     starters = dict.fromkeys(by_pos, 0)
     for _, pos in sorted(((v, pos) for pos, vals in by_pos.items() for v in vals), reverse=True):
@@ -384,7 +384,7 @@ def wins_above_replacement(points_above: float, games: float, sd: float) -> floa
     return games * (0.5 * (1 + math.erf(per_game / sd / math.sqrt(2))) - 0.5)
 
 
-def model_vs_market(model: ValueBook, market: ValueBook, positions=("QB", "RB", "WR", "TE"), top: int = 250) -> list[dict]:
+def model_vs_market(model: ValueBook, market: ValueBook, positions=CORE_POSITIONS, top: int = 250) -> list[dict]:
     """Players the model and the market (FantasyCalc) rank most differently, within each position.
     Positive gap = the model likes him more (a buy), negative = less (a sell)."""
     shared = [pid for pid in model.players if pid in market.players and model.players[pid].position in positions]

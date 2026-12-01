@@ -8,6 +8,8 @@ from pathlib import Path
 
 import yaml
 
+from .weeks import nfl_season
+
 
 PRIVATE_REPORTS = {"personal"}  # for you only (lineup check, waiver targets, ...); run on your computer, never on GitHub
 
@@ -44,7 +46,7 @@ class LeagueConfig:
             return self.season
         today = today or date.today()
         if self.sport == "nfl":
-            return today.year if today.month >= 3 else today.year - 1
+            return nfl_season(today)
         if self.sport in ("nba", "nhl"):
             return today.year + 1 if today.month >= 9 else today.year
         return today.year

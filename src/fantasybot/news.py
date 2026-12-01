@@ -9,10 +9,9 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from .net import DiskCache, client
+from .net import DAILY, DiskCache, client
 
 URL = "https://api.sleeper.app/v1/players/nfl"
-MAX_AGE = 20 * 3600  # Sleeper asks that the players list be fetched at most once a day
 NOTE_CHARS = 400
 MAX_PLAYERS = 8
 
@@ -33,7 +32,7 @@ def _fetch() -> dict[str, dict]:
 
 
 def injured_players(cache: DiskCache, fetch: Callable[[], dict] = _fetch) -> dict[str, dict]:
-    return cache.get_or_fetch("sleeper-injury-notes-nfl", fetch, max_age=MAX_AGE, service="sleeper")
+    return cache.get_or_fetch("sleeper-injury-notes-nfl", fetch, max_age=DAILY, service="sleeper")
 
 
 def injury_news(names: list[str], cache: DiskCache, fetch: Callable[[], dict] = _fetch) -> dict[str, Any]:

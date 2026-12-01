@@ -9,7 +9,8 @@ from __future__ import annotations
 import json
 import re
 
-PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
+from .checks import PLACEHOLDER
+
 SEPARATOR = "===POST==="
 
 REVIEWER_SYSTEM = f"""You are a strict fact-checking editor for a fantasy sports league's Discord post. You get the league data as JSON and a draft post.

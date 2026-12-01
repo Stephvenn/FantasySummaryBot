@@ -13,6 +13,7 @@ from itertools import combinations
 
 from .dynasty import Asset, TeamAssets, outlook
 from .names import match, norm, player_key
+from .positions import CORE_POSITIONS
 
 PACKAGE_WEIGHTS = (1.0, 0.8, 0.65)
 EXTRA_WEIGHT = 0.5
@@ -169,8 +170,8 @@ def suggest_trades(
     ideas = []
     for them in partners:
         their_row = rows[them.name]
-        want_pos = set(my_row["needs"]) or {"QB", "RB", "WR", "TE"}
-        give_pos = set(their_row["needs"]) | set(my_row["strengths"]) or {"QB", "RB", "WR", "TE", "PICK"}
+        want_pos = set(my_row["needs"]) or set(CORE_POSITIONS)
+        give_pos = set(their_row["needs"]) | set(my_row["strengths"]) or {*CORE_POSITIONS, "PICK"}
         targets = [a for a in them.assets if a.position in want_pos and key(a) > 0][:8]
         offers = [a for a in mine.assets if (a.position in give_pos or a.is_pick) and key(a) > 0][:10]
         for t in targets:

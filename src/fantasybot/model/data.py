@@ -7,13 +7,13 @@ from __future__ import annotations
 import csv
 import gzip
 import io
-from datetime import date
 
-from ..net import DiskCache, client
+from ..analysis.positions import CORE_POSITIONS
+from ..net import DAILY, DiskCache, client
+from ..weeks import nfl_season
 
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
-POSITIONS = {"QB", "RB", "WR", "TE"}
-CURRENT_MAX_AGE = 20 * 3600  # this season's files change weekly
+POSITIONS = set(CORE_POSITIONS)
 STAT_FIELDS = ("receptions", "fantasy_points")  # all the model uses
 # One code per franchise across every file and era: older roster files use their own codes
 # (ARZ, BLT, ...), and relocated teams keep their identity (a move isn't a "team change").
@@ -50,7 +50,7 @@ def _num(x: str) -> float:
 
 
 def _max_age(season: int) -> float | None:
-    return CURRENT_MAX_AGE if season >= date.today().year - (0 if date.today().month >= 3 else 1) else None
+    return DAILY if season >= nfl_season() else None
 
 
 def weekly_stats(season: int, cache: DiskCache) -> list[dict]:
@@ -106,7 +106,7 @@ def games(cache: DiskCache) -> list[dict]:
         for r in rows:
             r["home_team"], r["away_team"] = team_code(r["home_team"]), team_code(r["away_team"])
         return rows
-    return cache.get_or_fetch("nflverse-games-v5", fetch, max_age=CURRENT_MAX_AGE, service="nflverse")
+    return cache.get_or_fetch("nflverse-games-v5", fetch, max_age=DAILY, service="nflverse")
 
 
 def depth_chart(season: int, kickoff: str, cache: DiskCache) -> dict[str, int]:
