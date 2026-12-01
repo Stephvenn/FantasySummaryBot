@@ -1,0 +1,32 @@
+name: Save history
+description: >
+  Commit what the run wrote or posted to the `history` branch and push it, rebasing on whatever another run pushed
+  meanwhile. The token is used for this push only and never stored on disk. Use with `if: always()`, so anything that
+  was posted is remembered even when a league failed (no double posts).
+inputs:
+  message:
+    description: Commit message (the review workflow looks for "Written posts from Write posts (overnight) run N")
+    required: true
+  token:
+    description: github.token, with contents write
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: history
+      env:
+        TOKEN: ${{ inputs.token }}
+        MESSAGE: ${{ inputs.message }}
+      run: |
+        git add -A
+        if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
+        safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
+        git "${safe[@]}" commit -q -m "$MESSAGE"
+        auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+        for attempt in 1 2 3; do
+          git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
+          if git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD:history; then exit 0; fi
+          sleep 5
+        done
+        echo "Could not save history" >&2; exit 1

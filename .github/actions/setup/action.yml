@@ -1,0 +1,68 @@
+name: Set up the bot
+description: >
+  The saved reports (the `history` branch, in ./history), Python with the pinned packages, and optionally Claude Code and
+  the day's data cache. The workflow checks out the code first (that is where this action lives). No step here gets a
+  secret: secrets go only to the workflow's own Run step.
+inputs:
+  requirements:
+    description: Pinned requirements file to install
+    default: requirements.txt
+  history-depth:
+    description: Commits of the history branch to fetch
+    default: "1"
+  claude:
+    description: Install Claude Code (only when the CLAUDE_CODE_OAUTH_TOKEN secret exists, i.e. writer.provider claude)
+    default: "false"
+  data-cache:
+    description: Restore and save the day's downloads (Sleeper players list and the like) in .cache
+    default: "true"
+runs:
+  using: composite
+  steps:
+    # Saved reports live on their own branch, separate from the code.
+    - id: hist
+      uses: actions/checkout@v7
+      continue-on-error: true  # the branch doesn't exist until the first save
+      with:
+        ref: history
+        path: history
+        persist-credentials: false
+        fetch-depth: ${{ inputs.history-depth }}
+    - name: Start history branch
+      if: steps.hist.outcome == 'failure'
+      shell: bash
+      env:
+        REPO: ${{ github.repository }}
+      run: |
+        rm -rf history
+        git init -q -b history history
+        git -C history remote add origin "https://github.com/$REPO.git"
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+        cache: pip
+    # Exact pins + wheels only: no package build scripts run, and no secrets exist in this step.
+    - shell: bash
+      env:
+        REQUIREMENTS: ${{ inputs.requirements }}
+      run: 'pip install --only-binary=:all: -r "$REQUIREMENTS"'
+    # npm's download cache, so the install below doesn't re-download Claude Code every run. Exact version pinned.
+    - if: inputs.claude == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/.npm
+        key: npm-claude-code-2.1.280
+    - name: Install Claude Code
+      if: inputs.claude == 'true'
+      shell: bash
+      run: npm install -g --prefer-offline --no-audit --no-fund @anthropic-ai/claude-code@2.1.280
+    - id: day
+      if: inputs.data-cache == 'true'
+      shell: bash
+      run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+    - if: inputs.data-cache == 'true'
+      uses: actions/cache@v6
+      with:
+        path: .cache
+        key: sleeper-players-${{ steps.day.outputs.day }}
+        restore-keys: sleeper-players-

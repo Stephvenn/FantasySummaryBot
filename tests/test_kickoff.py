@@ -88,34 +88,39 @@ def test_which_leagues_still_need_this_weeks_preview(tmp_path):
     assert "writing for Missing" in d.reason and "posting for Written, Missing" in d.reason
 
 
-def test_a_missed_recap_is_caught_up_by_the_next_check():
+def test_the_recap_is_written_once_the_games_are_over_and_posted_at_16_utc():
     from fantasybot.kickoff import decide_recap, recap_plan
 
-    r = recap_plan(plan(2026, 13, []))  # week 12's recap; week 13 opens Thursday Dec 3 (fallback 17:00 UTC)
-    assert r.week == 12 and r.write_at == utc(2026, 12, 1, 12, 0) and r.post_at == utc(2026, 12, 1, 16, 0)
+    p13 = plan(2026, 13, [])  # week 13 opens Thursday Dec 3 (fallback 17:00 UTC)
+    r = recap_plan(p13, utc(2026, 12, 1, 16, 38), [])
+    assert r.week == 12 and r.write_at == utc(2026, 12, 1, 6, 0) and r.post_at == utc(2026, 12, 1, 16, 0)
     assert r.until == utc(2026, 12, 3, 17, 0)
+    # Tuesday 06:41, before the noon week boundary: the week being played is still 12, and its games are over
+    early = recap_plan(plan(2026, 12, GAMES), utc(2026, 12, 1, 6, 41), [])
+    assert early.week == 12 and early.until == r.until
+    assert recap_plan(plan(2026, 12, GAMES), utc(2026, 11, 30, 23), []).week == 11  # Monday night: week 12 isn't over
     missing = {"A": "missing", "B": "missing"}
-    # 2026-12-01: GitHub dropped the 07:17 write, the 11:17 backup and the 16:00 post; the 16:38 check got through
-    d = decide_recap(r, utc(2026, 12, 1, 16, 38), missing)
-    assert d.write and d.post and "catching up the write for A, B" in d.reason
-    early = decide_recap(r, utc(2026, 12, 1, 12, 41), missing)
-    assert early.write and not early.post  # written right away, posted at 16:00
+    first = decide_recap(r, utc(2026, 12, 1, 6, 41), missing)
+    assert first.write and not first.post  # written right away, posted at 16:00
+    assert not decide_recap(r, utc(2026, 12, 1, 5, 41), missing).write  # Monday night's game may still be on
     assert decide_recap(r, utc(2026, 12, 1, 15, 41), {"A": "written"}).post  # waits the last 19 minutes, then posts
     assert not decide_recap(r, utc(2026, 12, 1, 14, 41), {"A": "written"}).post
+    # 2026-12-01: GitHub dropped every run until 16:38; that one check writes and posts
+    late = decide_recap(r, utc(2026, 12, 1, 16, 38), missing)
+    assert late.write and late.post and "writing for A, B" in late.reason
     one_left = decide_recap(r, utc(2026, 12, 2, 3, 41), {"A": "posted", "B": "missing"})
     assert one_left.write and one_left.post  # only B is written (the write is --if-missing) and posted
     done = decide_recap(r, utc(2026, 12, 1, 18, 41), {"A": "posted", "B": "posted"})
     assert not done.write and not done.post and "already posted" in done.reason
 
 
-def test_the_recap_catch_up_leaves_the_usual_tuesday_runs_alone_and_stops_at_the_next_kickoff():
+def test_the_recap_stops_at_the_next_kickoff():
     from fantasybot.kickoff import decide_recap, recap_plan
 
-    r = recap_plan(plan(2026, 13, []))
-    assert not decide_recap(r, utc(2026, 12, 1, 9, 41), {"A": "missing"}).write  # the 07:17 write and 11:17 backup come first
+    r = recap_plan(plan(2026, 13, []), utc(2026, 12, 1, 16), [])
     late = decide_recap(r, r.until, {"A": "missing", "B": "written"})
     assert not late.write and not late.post and "gave up" in late.reason
-    assert recap_plan(plan(2026, 1, GAMES)) is None  # nothing to recap before week 1
+    assert recap_plan(plan(2026, 1, GAMES), utc(2026, 9, 8), GAMES) is None  # nothing to recap before week 1
     assert not decide_recap(r, utc(2026, 12, 1, 16), {}).write
 
 
@@ -134,7 +139,7 @@ def test_which_leagues_still_need_last_weeks_recap(tmp_path):
     store.save({"league": "Over", "season": 2026, "report": "wrapped", "label": "season-wrapped", "message": "gg"})
     now = utc(2026, 12, 1, 16, 38)
     p, _ = check(cfg, store, now=now, games=[])
-    r, d = check_recap(cfg, store, p, now=now)
+    r, d = check_recap(cfg, store, p, [], now=now)
     assert r.week == 12 and d.write and d.post
-    assert "catching up the write for Missing" in d.reason and "posting for Written, Missing" in d.reason
-    assert check_recap(cfg, store, None, now=now)[0] is None  # out of season
+    assert "writing for Missing" in d.reason and "posting for Written, Missing" in d.reason
+    assert check_recap(cfg, store, None, [], now=now)[0] is None  # out of season

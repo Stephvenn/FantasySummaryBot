@@ -12,12 +12,11 @@ The preview workflow (.github/workflows/preview.yml) runs `python -m fantasybot.
 or posts when it says so. Kickoff times come from the nflverse schedule; if that can't be read, the old timing
 is used (posted Thursday 16:00 UTC). Only football leagues with `preview` in their reports are covered.
 
-The same checks also catch up last week's recap. The write workflow's Tuesday cron runs are the usual path, but
-GitHub sometimes drops scheduled runs altogether (on 2026-11-24 the 07:17 write; on 2026-12-01 the 07:17 write,
-its 11:17 backup and the 16:00 post). So any check after the week is over (Tuesday 12:00 UTC) writes a recap
-that is still missing, and from RECAP_POST (Tuesday 16:00 UTC, the post workflow's usual time) posts one that
-is written but not posted, until the next week's first kickoff. Whichever run gets through first does it; the
-written and posted marks in history keep it from happening twice.
+The same checks time last week's recap: written once the week's games are over (Tuesday 06:00 UTC) and posted
+at RECAP_POST (Tuesday 16:00 UTC, 11am EST), each retried at every later check until the next week's first
+kickoff. Fixed cron times used to do this, but GitHub sometimes drops scheduled runs altogether (on 2026-12-01
+the recap write, its backup and the post); with a check every few hours, whichever gets through does the job,
+and the written and posted marks in history keep it from happening twice.
 """
 
 from __future__ import annotations
@@ -25,10 +24,11 @@ from __future__ import annotations
 import argparse
 import os
 from dataclasses import dataclass
+from functools import cache
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from .weeks import nfl_kickoff, nfl_season, nfl_week_end_ms
+from .weeks import nfl_games_over_at, nfl_kickoff, nfl_season, nfl_week_end_ms
 
 EASTERN = ZoneInfo("America/New_York")  # nflverse kickoff times are US Eastern
 POST_LEAD = timedelta(hours=1)
@@ -38,7 +38,7 @@ SETUP_TIME = timedelta(minutes=2)  # the post job's checkout and install, so the
 WRITE_UNTIL = timedelta(hours=12)  # keep retrying a missing write until this long after the first kickoff
 FALLBACK = time(17, 0)  # no schedule: kick off Thursday 17:00 UTC, so the post goes at the old 16:00 UTC
 LAST_WEEK = 18
-RECAP_POST = timedelta(hours=4)  # after the week ends at Tuesday 12:00 UTC: 16:00 UTC, as in post.yml
+RECAP_POST = timedelta(hours=10)  # after the games are over at Tuesday 06:00 UTC: 16:00 UTC, 11am EST
 
 
 @dataclass
@@ -134,16 +134,19 @@ def decide(p: Plan, now: datetime, states: dict[str, str]) -> Decision:
 class RecapPlan:
     season: int
     week: int  # the week being recapped: the one that just finished
-    write_at: datetime  # when that week is over
+    write_at: datetime  # when that week's games are over
     post_at: datetime
     until: datetime  # the next week's first kickoff: past it, a late recap is no longer caught up
 
 
-def recap_plan(p: Plan) -> RecapPlan | None:
-    """The catch-up window for the recap of the week before `p`'s week; None in week 1 (nothing to recap)."""
-    if p.week <= 1:
+def recap_plan(p: Plan, now: datetime, games: list[dict] | None) -> RecapPlan | None:
+    """The recap window for the latest week whose games are over: `p`'s week from Tuesday 06:00 UTC (before the
+    Tuesday-noon week boundary), otherwise the week before it. None when no week has finished yet."""
+    week = p.week if now >= nfl_games_over_at(p.season, p.week) else p.week - 1
+    if week < 1:
         return None
-    return RecapPlan(p.season, p.week - 1, p.week_start, p.week_start + RECAP_POST, p.kickoff)
+    over = nfl_games_over_at(p.season, week)
+    return RecapPlan(p.season, week, over, over + RECAP_POST, first_kickoff(p.season, week + 1, games)[0])
 
 
 def decide_recap(r: RecapPlan, now: datetime, states: dict[str, str]) -> Decision:
@@ -158,7 +161,7 @@ def decide_recap(r: RecapPlan, now: datetime, states: dict[str, str]) -> Decisio
     post = bool(pending) and r.post_at - WAIT_MAX <= now < r.until
     parts = [when]
     if write:
-        parts.append(f"catching up the write for {', '.join(missing)}")
+        parts.append(f"writing for {', '.join(missing)}")
     elif missing and now >= r.until:
         parts.append(f"gave up on ({', '.join(missing)}): the next week has kicked off")
     if post:
@@ -204,15 +207,16 @@ def check(cfg, store, now: datetime | None = None, games: list[dict] | None = No
     return p, decide(p, now, league_states(cfg, store, season, week))
 
 
-def check_recap(cfg, store, p: Plan | None, now: datetime | None = None) -> tuple[RecapPlan | None, Decision]:
-    """Should a missing or unposted recap of last week be caught up now? `p` is this week's plan from check()."""
+def check_recap(cfg, store, p: Plan | None, games: list[dict] | None, now: datetime | None = None) -> tuple[RecapPlan | None, Decision]:
+    """Is it time to write or post the latest finished week's recap? `p` is this week's plan from check()."""
     now = now or datetime.now(timezone.utc)
-    r = recap_plan(p) if p else None
+    r = recap_plan(p, now, load_games() if games is None else games) if p else None
     if r is None:
         return None, Decision(False, False, "no finished week to recap")
     return r, decide_recap(r, now, recap_states(cfg, store, r.season, r.week))
 
 
+@cache  # read once per run: the preview and the recap checks both need it
 def load_games() -> list[dict]:
     try:
         from .model.data import games as nflverse_games
@@ -235,7 +239,7 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config(args.config)
     store = HistoryStore(args.history_dir or cfg.history_dir)
     p, d = check(cfg, store)
-    r, rd = check_recap(cfg, store, p)
+    r, rd = check_recap(cfg, store, p, None)
     print(d.reason)
     print(rd.reason)
     out = {"write": str(d.write).lower(), "post": str(d.post).lower(),
