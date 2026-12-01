@@ -51,46 +51,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Saved reports live on their own branch, separate from the code.
-      - id: hist
-        uses: actions/checkout@v7
-        continue-on-error: true  # the branch doesn't exist until the first save
+      - uses: ./.github/actions/setup
         with:
-          ref: history
-          path: history
-          persist-credentials: false
-      - name: Start history branch
-        if: steps.hist.outcome == 'failure'
-        env:
-          REPO: ${{ github.repository }}
-        run: |
-          rm -rf history
-          git init -q -b history history
-          git -C history remote add origin "https://github.com/$REPO.git"
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-      # Exact pins + wheels only: no package build scripts run, and no secrets exist in this step.
-      - run: "pip install --only-binary=:all: -r requirements.txt"
-      # Only when the CLAUDE_CODE_OAUTH_TOKEN secret exists (writer.provider: claude). Exact
-      # version pinned; like the pip step, this step has no secrets.
-      # npm's download cache, so the install below doesn't re-download Claude Code every run.
-      - uses: actions/cache@v6
-        if: env.USE_CLAUDE == 'true'
-        with:
-          path: ~/.npm
-          key: npm-claude-code-2.1.280
-      - name: Install Claude Code
-        if: env.USE_CLAUDE == 'true'
-        run: npm install -g --prefer-offline --no-audit --no-fund @anthropic-ai/claude-code@2.1.280
-      - id: day
-        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: .cache
-          key: sleeper-players-${{ steps.day.outputs.day }}
-          restore-keys: sleeper-players-
+          claude: ${{ env.USE_CLAUDE }}
       - name: Run
         # Secrets are exposed to this step only, never to the install step above.
         env:
@@ -107,8 +70,6 @@ jobs:
           # An ESPN league on a different ESPN account would add, e.g.:
           # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
           # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
-          EVENT: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
@@ -117,37 +78,21 @@ jobs:
           IN_REPOST: ${{ inputs.repost }}
           IN_REGENERATE: ${{ inputs.regenerate }}
         run: |
-          args=()
-          if true; then
-            args+=(--league "$IN_LEAGUE")
-            if [ "$IN_BACKFILL" = "true" ]; then
-              args+=(--backfill)
-              if [ "$IN_REPORT" != "draft" ]; then args+=(--report "$IN_REPORT"); fi
-            else
-              args+=(--report "$IN_REPORT")
-            fi
-            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
-            if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
-            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
-            if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
+          args=(--league "$IN_LEAGUE")
+          if [ "$IN_BACKFILL" = "true" ]; then
+            args+=(--backfill)
+            if [ "$IN_REPORT" != "draft" ]; then args+=(--report "$IN_REPORT"); fi
+          else
+            args+=(--report "$IN_REPORT")
           fi
+          if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+          if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
+          if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
           python -m fantasybot --history-dir history "${args[@]}"
       - name: Save history
-        # Runs even if a league failed, so anything that was posted is remembered (no double posts).
         if: always()
-        env:
-          TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_number }}
-        run: |
-          cd history
-          git add -A
-          if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
-          safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
-          git "${safe[@]}" commit -q -m "Reports from run $RUN"
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          for attempt in 1 2 3; do
-            git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
-            if git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD:history; then exit 0; fi
-            sleep 5
-          done
-          echo "Could not save history" >&2; exit 1
+        uses: ./.github/actions/save-history
+        with:
+          message: Reports from run ${{ github.run_number }}
+          token: ${{ github.token }}

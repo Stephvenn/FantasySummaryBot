@@ -1,11 +1,10 @@
 name: Post saved posts
 
 on:
+  # The weekly football recap and preview aren't scheduled here: preview.yml calls this workflow when one is due.
   schedule:
-    - cron: "0 16 * * 2"   # Tuesday 16:00 UTC = 11am EST (fixed: GitHub cron is UTC and ignores daylight saving, so 12pm during Eastern Daylight Time): last week's recap
     - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
-    # The football preview isn't here: preview.yml posts it an hour before each week's first kickoff.
-  # If the write finished after the times above (GitHub starts scheduled jobs hours late), post right then, but never before 11am EST.
+  # If the dynasty write finished after 22:00 UTC (GitHub starts scheduled jobs hours late), post right then.
   workflow_run:
     workflows: ["Write posts (overnight)"]
     types: [completed]
@@ -26,13 +25,14 @@ on:
         description: Post again even if this report was already posted
         type: boolean
         default: false
-  # The preview workflow calls this one to post the preview an hour before kickoff.
+  # The preview workflow calls this one to post the preview or recap at its time.
   workflow_call:
     inputs:
       report: { type: string, required: true }
       league: { type: string, default: all }
       week: { type: string, default: "" }
       repost: { type: boolean, default: false }
+      not_before: { type: string, default: "0" }  # epoch seconds: wait until then before posting
 
 # Write access is only so the final step can save to the `history` branch. The token is
 # never stored on disk (persist-credentials: false) and only that step receives it.
@@ -40,12 +40,29 @@ permissions:
   contents: write
 
 jobs:
+  # Waits here, outside the history lock the write and post jobs share, so a wait never holds up or cancels another run.
+  wait:
+    if: inputs.not_before != '' && inputs.not_before != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions: {}
+    steps:
+      - env:
+          POST_AT: ${{ inputs.not_before }}
+        run: |
+          wait=$(( POST_AT - $(date +%s) ))
+          if [ "$wait" -gt 0 ]; then echo "Posting at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
+
   post:
+    needs: wait
     # On the job, not the workflow, so it also holds when the preview workflow calls this one.
     concurrency:
       group: fantasybot-history  # shared with the write workflow: only one pushes to the history branch at a time
       cancel-in-progress: false
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule')
+    # A skipped wait (nothing to wait for) still posts; a failed or cancelled one doesn't.
+    if: >-
+      !cancelled() && needs.wait.result != 'failure' &&
+      (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule'))
     runs-on: ubuntu-latest
     # The posts were written overnight by the write workflow, so this job only reads them and sends them: no AI, no Node,
     # a minute or two of runner time.
@@ -54,35 +71,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # The written posts live on their own branch, separate from the code.
-      - id: hist
-        uses: actions/checkout@v7
-        continue-on-error: true  # the branch doesn't exist until the first save
-        with:
-          ref: history
-          path: history
-          persist-credentials: false
-      - name: Start history branch
-        if: steps.hist.outcome == 'failure'
-        env:
-          REPO: ${{ github.repository }}
-        run: |
-          rm -rf history
-          git init -q -b history history
-          git -C history remote add origin "https://github.com/$REPO.git"
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-      # Exact pins + wheels only: no package build scripts run, and no secrets exist in this step.
-      - run: "pip install --only-binary=:all: -r requirements.txt"
-      - id: day
-        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: .cache
-          key: sleeper-players-${{ steps.day.outputs.day }}
-          restore-keys: sleeper-players-
+      - uses: ./.github/actions/setup
       - name: Run
         # Secrets are exposed to this step only. No AI tokens here: this job never writes.
         env:
@@ -98,7 +87,6 @@ jobs:
           # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
           # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
           EVENT: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           RUN_CREATED: ${{ github.event.workflow_run.created_at }}
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
@@ -110,42 +98,15 @@ jobs:
             args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
             if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
-          elif [ "$EVENT" = "workflow_run" ]; then
-            # The write just finished. Post now if it is already past the usual time; otherwise the scheduled run will do it.
-            case "$(date -u -d "$RUN_CREATED" +%u)" in
-              4) echo "The preview workflow posts previews"; exit 0 ;;
-              3)
-                if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
-                args+=(--report dynasty); earliest=22 ;;
-              *) args+=(--report recap); earliest=16 ;;
-            esac
-            if [ "$(date -u +%-H)" -lt "$earliest" ]; then echo "Written early; it will post at ${earliest}:00 UTC"; exit 0; fi
-          elif [ "$EVENT" = "schedule" ]; then
-            case "$SCHEDULE" in
-              "0 22 * * 3")
-                # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
-                if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
-                args+=(--report dynasty) ;;
-              *) args+=(--report recap) ;;
-            esac
+          else  # the dynasty outlook: its Wednesday run, or right after its write finished
+            if ! bash .github/scripts/first-wednesday.sh "${RUN_CREATED:-now}"; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
+            if [ "$EVENT" = "workflow_run" ] && [ "$(date -u +%-H)" -lt 22 ]; then echo "Written early; it will post at 22:00 UTC"; exit 0; fi
+            args+=(--report dynasty)
           fi
           python -m fantasybot --history-dir history "${args[@]}"
       - name: Save history
-        # Runs even if a league failed, so anything that was posted is remembered (no double posts).
         if: always()
-        env:
-          TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_number }}
-        run: |
-          cd history
-          git add -A
-          if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
-          safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
-          git "${safe[@]}" commit -q -m "Posted from run $RUN"
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          for attempt in 1 2 3; do
-            git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
-            if git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD:history; then exit 0; fi
-            sleep 5
-          done
-          echo "Could not save history" >&2; exit 1
+        uses: ./.github/actions/save-history
+        with:
+          message: Posted from run ${{ github.run_number }}
+          token: ${{ github.token }}

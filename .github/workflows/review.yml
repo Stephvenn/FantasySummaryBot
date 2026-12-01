@@ -35,27 +35,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - id: hist
-        uses: actions/checkout@v7
-        continue-on-error: true
+      - uses: ./.github/actions/setup
         with:
-          ref: history
-          path: history
-          persist-credentials: false
-          fetch-depth: 30  # enough recent commits to see whether the write run saved anything (the post job may have pushed since)
-      - name: Start history branch
-        if: steps.hist.outcome == 'failure'
-        env:
-          REPO: ${{ github.repository }}
-        run: |
-          rm -rf history
-          git init -q -b history history
-          git -C history remote add origin "https://github.com/$REPO.git"
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: "pip install --only-binary=:all: -r requirements.txt"
+          history-depth: "30"  # enough recent commits to see whether the write run saved anything (the post job may have pushed since)
+          data-cache: "false"
       - name: Run
         # Only your private webhook (and the ESPN cookies for the league lookup) is exposed here, never a league's webhook.
         env:
@@ -77,13 +60,9 @@ jobs:
             if ! git -C history log --format=%s 2>/dev/null | grep -qxF "Written posts from Write posts (overnight) run $WRITE_RUN"; then
               echo "Write run $WRITE_RUN saved nothing new; no review copy"; exit 0
             fi
-            # Which write was it? Recap on Tuesday, dynasty outlook on the first Wednesday (previews come from the preview workflow).
-            case "$(date -u -d "$RUN_CREATED" +%u)" in
-              4) echo "The preview workflow sends preview review copies"; exit 0 ;;
-              3)
-                if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; nothing to review"; exit 0; fi
-                args+=(--report dynasty) ;;
-              *) args+=(--report recap) ;;
-            esac
+            # Only the dynasty outlook's writes are scheduled in the write workflow (the preview workflow sends the
+            # recap's and preview's review copies itself).
+            if ! bash .github/scripts/first-wednesday.sh "$RUN_CREATED"; then echo "Not the first Wednesday; nothing to review"; exit 0; fi
+            args+=(--report dynasty)
           fi
           python -m fantasybot --history-dir history "${args[@]}"

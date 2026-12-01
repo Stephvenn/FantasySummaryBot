@@ -1,19 +1,17 @@
 name: Write posts (overnight)
 
 on:
+  # The weekly football recap and preview aren't scheduled here: preview.yml checks every few hours and calls this
+  # workflow when one is due, so a run GitHub drops is made up at the next check. Only the monthly dynasty outlook,
+  # which also runs in the off-season, has fixed times.
   schedule:
-    # Early, so a late start doesn't matter: GitHub often runs scheduled jobs hours late (the last two weeks they started 7-8 hours
-    # behind). When a write finishes, the review workflow sends you the review copy at once, and the post workflow posts it if it's
-    # already 11am EST (16:00 UTC) or later; otherwise the post workflow's own 16:00 UTC run picks it up.
+    # Early, so a late start doesn't matter: GitHub often runs scheduled jobs hours late. When the write finishes, the
+    # review workflow sends you the review copy, and the post workflow posts it if it's already 22:00 UTC or later.
     # An odd minute also dodges GitHub's busy top of the hour.
-    - cron: "17 7 * * 2"   # Tuesday 07:17 UTC: last week's recap. Not earlier: Monday Night Football ends about 05:30 UTC, and a recap waits for the week to finish
     - cron: "3 5 * * 3"   # Wednesday 05:03 UTC = 12:03am EST: monthly dynasty outlook (first Wednesday only; posted that evening)
-    # The football preview isn't here: preview.yml writes it ahead of each week's first kickoff (some weeks open on a Wednesday).
-    # Backups, four hours after each write above, because GitHub sometimes skips a scheduled run entirely (it dropped the Tuesday
-    # 07:17 run on 2026-11-24). They run with --if-missing (see Run below): any league whose post the first run already wrote is
-    # skipped, so a backup only costs AI usage when the first run failed or never started.
-    - cron: "17 11 * * 2"  # Tuesday 11:17 UTC = 6:17am EST: backup recap
-    - cron: "3 9 * * 3"   # Wednesday 09:03 UTC = 4:03am EST: backup dynasty outlook (first Wednesday only)
+    # Backup, four hours later, because GitHub sometimes skips a scheduled run entirely. It runs with --if-missing (see
+    # Run below), so it only costs AI usage when the first run failed or never started.
+    - cron: "3 9 * * 3"   # Wednesday 09:03 UTC = 4:03am EST
   workflow_dispatch:
     inputs:
       report:
@@ -31,7 +29,7 @@ on:
         description: Write new text even if the data hasn't changed (uses AI calls)
         type: boolean
         default: false
-  # The preview workflow calls this one to write the preview when its kickoff timing says so.
+  # The preview workflow calls this one to write the preview or recap when its timing says so.
   workflow_call:
     inputs:
       report: { type: string, required: true }
@@ -60,46 +58,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Saved reports live on their own branch, separate from the code.
-      - id: hist
-        uses: actions/checkout@v7
-        continue-on-error: true  # the branch doesn't exist until the first save
+      - uses: ./.github/actions/setup
         with:
-          ref: history
-          path: history
-          persist-credentials: false
-      - name: Start history branch
-        if: steps.hist.outcome == 'failure'
-        env:
-          REPO: ${{ github.repository }}
-        run: |
-          rm -rf history
-          git init -q -b history history
-          git -C history remote add origin "https://github.com/$REPO.git"
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-      # Exact pins + wheels only: no package build scripts run, and no secrets exist in this step.
-      - run: "pip install --only-binary=:all: -r requirements.txt"
-      # Only when the CLAUDE_CODE_OAUTH_TOKEN secret exists (writer.provider: claude). Exact
-      # version pinned; like the pip step, this step has no secrets.
-      # npm's download cache, so the install below doesn't re-download Claude Code every run.
-      - uses: actions/cache@v6
-        if: env.USE_CLAUDE == 'true'
-        with:
-          path: ~/.npm
-          key: npm-claude-code-2.1.280
-      - name: Install Claude Code
-        if: env.USE_CLAUDE == 'true'
-        run: npm install -g --prefer-offline --no-audit --no-fund @anthropic-ai/claude-code@2.1.280
-      - id: day
-        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: .cache
-          key: sleeper-players-${{ steps.day.outputs.day }}
-          restore-keys: sleeper-players-
+          claude: ${{ env.USE_CLAUDE }}
       - name: Run
         # Secrets are exposed to this step only, never to the install step above.
         env:
@@ -125,35 +86,15 @@ jobs:
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
             if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
             if [ "$IN_IF_MISSING" = "true" ]; then args+=(--if-missing); fi
-          elif [ "$EVENT" = "schedule" ]; then
-            case "$SCHEDULE" in
-              "3 5 * * 3"|"3 9 * * 3")
-                # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
-                if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
-                args+=(--report dynasty) ;;
-              *) args+=(--report recap) ;;
-            esac
-            # The backup runs: only write what the first run didn't.
-            case "$SCHEDULE" in "17 11 * * 2"|"3 9 * * 3") args+=(--if-missing) ;; esac
+          elif [ "$EVENT" = "schedule" ]; then  # the dynasty outlook's Wednesday runs
+            if ! bash .github/scripts/first-wednesday.sh; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
+            args+=(--report dynasty)
+            if [ "$SCHEDULE" = "3 9 * * 3" ]; then args+=(--if-missing); fi  # the backup: only write what the first run didn't
           fi
           python -m fantasybot --history-dir history "${args[@]}"
       - name: Save history
-        # Runs even if a league failed, so anything that was posted is remembered (no double posts).
         if: always()
-        env:
-          TOKEN: ${{ github.token }}
-          RUN: ${{ github.run_number }}
-          WORKFLOW: ${{ github.workflow }}
-        run: |
-          cd history
-          git add -A
-          if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
-          safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
-          git "${safe[@]}" commit -q -m "Written posts from $WORKFLOW run $RUN"  # the review workflow looks for this line
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          for attempt in 1 2 3; do
-            git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
-            if git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD:history; then exit 0; fi
-            sleep 5
-          done
-          echo "Could not save history" >&2; exit 1
+        uses: ./.github/actions/save-history
+        with:
+          message: Written posts from ${{ github.workflow }} run ${{ github.run_number }}  # the review workflow looks for this line
+          token: ${{ github.token }}

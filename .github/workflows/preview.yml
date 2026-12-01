@@ -1,20 +1,20 @@
-name: Preview (timed to kickoff)
+name: Preview and recap (timed)
 
-# The football preview is posted an hour before the week's first kickoff and written about 20 hours before it
-# (src/fantasybot/kickoff.py works out when, from the NFL schedule). Most weeks open on Thursday night, but some
-# open on a Wednesday or on Thanksgiving afternoon, so fixed cron times can't hold it. These runs check the time
-# and do nothing until it has come; a check is about a minute of runner time. The writing and posting themselves
-# are the write, review and post workflows, called from here.
-#
-# The same checks also catch up last week's recap when GitHub drops the write or post workflow's Tuesday cron
-# runs (it dropped all three on 2026-12-01): from Tuesday 12:00 UTC a missing recap is written, and from 16:00
-# UTC a written one is posted, until the next week's first kickoff. Already written or posted ones are left alone.
+# The weekly football posts, timed by src/fantasybot/kickoff.py rather than by fixed cron times:
+# - the recap is written once last week's games are over (Tuesday 06:00 UTC) and posted Tuesday 16:00 UTC (11am EST);
+# - the preview is posted an hour before the week's first kickoff and written about 20 hours before it. Most weeks
+#   open on Thursday night, but some open on a Wednesday or on Thanksgiving afternoon, so fixed times can't hold it.
+# These checks run every few hours and do nothing until a post is due; a check is about a minute of runner time.
+# GitHub sometimes drops scheduled runs (on 2026-12-01 every recap run but one check), so a write or post that is due
+# is simply done by the next check that gets through, until the next week's first kickoff. The written and posted
+# marks on the history branch keep anything from happening twice. The writing and posting themselves are the write,
+# review and post workflows, called from here.
 on:
   schedule:
-    - cron: "41 */3 * * 2-4"    # every 3 hours, Tuesday to Thursday UTC: time to write?
+    - cron: "41 */3 * * 2-4"    # every 3 hours, Tuesday to Thursday UTC: time to write (recap from 06:41 Tuesday)?
     - cron: "11 14-23 * * 3-5"  # hourly, Wednesday to Friday afternoons and evenings UTC: time to post? A check in the last hour waits for it.
     - cron: "11 0-1 * * 4-6"    # and just after midnight UTC, when Thursday night games kick off
-  workflow_dispatch:  # check now (it still only writes or posts when it's time)
+  workflow_dispatch:  # check now (it still only writes or posts when it's due)
 
 permissions:
   contents: write  # for the write and post workflows' save to the `history` branch
@@ -38,27 +38,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v7
-        continue-on-error: true  # no history yet: every preview is still to write
+      # Only what the check needs (config, history, the schedule download), so it stays quick.
+      - run: grep -E '^(PyYAML|requests|urllib3|idna|certifi|charset-normalizer)==' requirements.txt > check-requirements.txt
+      - uses: ./.github/actions/setup
         with:
-          ref: history
-          path: history
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-      # Only what the check needs (config, history, the schedule download), so it stays quick. Exact pins, wheels only.
-      - run: |
-          grep -E '^(PyYAML|requests|urllib3|idna|certifi|charset-normalizer)==' requirements.txt > check-requirements.txt
-          pip install --only-binary=:all: -r check-requirements.txt
+          requirements: check-requirements.txt
+          data-cache: "false"
       - id: check
         env:
           PYTHONPATH: src
         run: python -m fantasybot.kickoff --history-dir history
 
-  # Last week's recap, when the Tuesday cron runs didn't write or post it. These run before the preview's jobs:
-  # the write and post workflows share one history lock, and GitHub cancels a second run waiting on it.
+  # Last week's recap first: the write and post workflows share one history lock, and GitHub cancels a second run
+  # waiting on it, so the preview's jobs wait for these instead of queueing beside them.
   recap-write:
     needs: timing
     if: needs.timing.outputs.recap_write == 'true'
@@ -78,30 +70,18 @@ jobs:
       report: recap
     secrets: inherit
 
-  recap-wait:
+  recap-post:
     needs: [timing, recap-write]
     if: always() && needs.timing.outputs.recap_post == 'true' && (needs.recap-write.result == 'success' || needs.recap-write.result == 'skipped')
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    permissions: {}
-    steps:
-      - env:
-          POST_AT: ${{ needs.timing.outputs.recap_post_at }}
-        run: |
-          wait=$(( POST_AT - $(date +%s) ))
-          if [ "$wait" -gt 0 ]; then echo "Posting the recap at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
-
-  recap-post:
-    needs: [timing, recap-wait]
-    if: always() && needs.recap-wait.result == 'success'
     uses: ./.github/workflows/post.yml
     with:
       report: recap
       week: ${{ needs.timing.outputs.recap_week }}
+      not_before: ${{ needs.timing.outputs.recap_post_at }}
     secrets: inherit
 
   write:
-    needs: [timing, recap-write]  # after a recap catch-up, never alongside it (see above)
+    needs: [timing, recap-write]
     if: always() && !cancelled() && needs.timing.outputs.write == 'true'
     uses: ./.github/workflows/write.yml
     with:
@@ -119,25 +99,12 @@ jobs:
       report: preview
     secrets: inherit
 
-  # Waits here, outside the history lock the write and post jobs share, so a wait never holds up or cancels another run.
-  wait:
-    needs: [timing, write]
-    if: always() && needs.timing.outputs.post == 'true' && (needs.write.result == 'success' || needs.write.result == 'skipped')
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    permissions: {}
-    steps:
-      - env:
-          POST_AT: ${{ needs.timing.outputs.post_at }}  # a couple of minutes before the post time, for the post job's setup
-        run: |
-          wait=$(( POST_AT - $(date +%s) ))
-          if [ "$wait" -gt 0 ]; then echo "Posting at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
-
   post:
-    needs: [timing, wait, recap-post]  # after a recap catch-up's post, never alongside it
-    if: always() && needs.wait.result == 'success'  # a skipped write upstream would otherwise skip this too
+    needs: [timing, write, recap-post]
+    if: always() && needs.timing.outputs.post == 'true' && (needs.write.result == 'success' || needs.write.result == 'skipped')
     uses: ./.github/workflows/post.yml
     with:
       report: preview
       week: ${{ needs.timing.outputs.week }}
+      not_before: ${{ needs.timing.outputs.post_at }}
     secrets: inherit
