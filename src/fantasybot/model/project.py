@@ -41,13 +41,18 @@ def season_data(seasons: range, rec: float, cache: DiskCache) -> tuple[dict[int,
     return data, rosters
 
 
+def rows_by_season(data: dict[int, SeasonData], rosters: dict[int, dict], last: int, first: int = TRAIN_FROM) -> dict[int, list[Row]]:
+    """Each season's player rows (features from the three seasons before it), with what actually happened attached."""
+    out = {}
+    for s in range(first, last + 1):
+        rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
+        attach_outcomes(rows, data[s])
+        out[s] = rows
+    return out
+
+
 def training_rows(data: dict[int, SeasonData], rosters: dict[int, dict], last: int) -> list[Row]:
-    rows = []
-    for s in range(TRAIN_FROM, last + 1):
-        season_rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
-        attach_outcomes(season_rows, data[s])
-        rows += season_rows
-    return rows
+    return [r for rows in rows_by_season(data, rosters, last).values() for r in rows]
 
 
 def blend_ppg(preseason: float, points: float, games: int, prior_games: float = PRIOR_GAMES) -> float:

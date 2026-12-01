@@ -108,6 +108,8 @@ def test_league_lookup_is_forgiving(tmp_path):
 def test_env_file(tmp_path, monkeypatch):
     (tmp_path / ".env").write_text('# comment\nESPN_S2="abc"\nexport ESPN_SWID={x}\nlower=no\nGEMINI_API_KEY=keep\n')
     monkeypatch.setenv("GEMINI_API_KEY", "already-set")
+    for name in ("ESPN_S2", "ESPN_SWID", "lower"):  # unset here even on a machine with real ones (restored afterwards)
+        monkeypatch.delenv(name, raising=False)
     load_env_file(tmp_path / ".env")
     import os
 

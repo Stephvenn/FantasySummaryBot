@@ -193,6 +193,22 @@ class ChatHandler(BaseHTTPRequestHandler):
     def _json(self, value, status: int = HTTPStatus.OK) -> None:
         self._send(status, json.dumps(value).encode(), "application/json")
 
+    def _error(self, e: Exception, plain: bool = False) -> None:
+        """A failed request: the error's own message when it was meant for the user, a plain explanation otherwise."""
+        from ..services import friendly_error
+
+        self._json({"error": str(e).strip("'") if plain else friendly_error(e)}, HTTPStatus.BAD_REQUEST)
+
+    def _answer(self, fn, plain: tuple[type[Exception], ...] = ()) -> None:
+        """Run one tool request (its own API budget, as in the chat) and send its result or its error as JSON."""
+        budget.new_run()
+        try:
+            self._json(fn())
+        except plain as e:
+            self._error(e, plain=True)
+        except Exception as e:
+            self._error(e)
+
     def do_GET(self) -> None:
         path, _, query = self.path.partition("?")
         params = {k: v[0] for k, v in parse_qs(query).items()}
@@ -218,34 +234,19 @@ class ChatHandler(BaseHTTPRequestHandler):
         if not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
         from ..nba import nba_board
-        from ..services import friendly_error
 
-        budget.new_run()
-        try:
-            self._json(nba_board(self.cfg, league))
-        except Exception as e:
-            self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
+        self._answer(lambda: nba_board(self.cfg, league))
 
     def _stream(self, league: str | None, refresh: bool) -> None:
         """This week's add/drop plan for one basketball league (stream.py); cached like the chat's data."""
         if not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
-        from ..services import friendly_error
-
-        budget.new_run()
-        try:
-            self._json(self.tools.streaming_plan(league, refresh=refresh))
-        except (LookupError, ValueError) as e:
-            self._json({"error": str(e).strip("'")}, HTTPStatus.BAD_REQUEST)
-        except Exception as e:
-            self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
+        self._answer(lambda: self.tools.streaming_plan(league, refresh=refresh), plain=(LookupError, ValueError))
 
     def _dashboard(self, name: str, params: dict) -> None:
         """The dashboard's data (dashboard.py), one league at a time; boards are cached like the chat's data."""
         if not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
-        from ..services import friendly_error
-
         league = params.pop("league", None) or None
         team = params.pop("team", None) or None
         handlers = {
@@ -268,17 +269,11 @@ class ChatHandler(BaseHTTPRequestHandler):
 
             lg = pick_league(self.cfg, league)
         except LookupError as e:
-            return self._json({"error": str(e).strip("'")}, HTTPStatus.BAD_REQUEST)
+            return self._error(e, plain=True)
         if lg.sport != "nfl":
             return self._json({"error": f"{lg.name} is a {lg.sport.upper()} league, and the dashboard is for football leagues. Use its Weekly Plan or Draft board page."},
                               HTTPStatus.BAD_REQUEST)
-        budget.new_run()
-        try:
-            self._json(handlers[name](self.tools.board(league)))
-        except (LookupError, KeyError, TypeError) as e:
-            self._json({"error": str(e).strip("'")}, HTTPStatus.BAD_REQUEST)
-        except Exception as e:
-            self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
+        self._answer(lambda: handlers[name](self.tools.board(league)), plain=(LookupError, KeyError, TypeError))
 
     def _league_data(self, name: str) -> None:
         """Rosters for the trade builder: every team's players and picks with values."""
@@ -287,9 +282,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         try:
             data = self.tools._league(name or None)
         except Exception as e:
-            from ..services import friendly_error
-
-            return self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
+            return self._error(e)
         self._json({
             "league": data.lg.name,
             "your_team": data.lg.my_team,
