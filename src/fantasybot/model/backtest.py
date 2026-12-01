@@ -30,15 +30,14 @@ from collections import defaultdict
 from statistics import mean
 
 from ..net import DiskCache, budget
-from .data import depth_chart, games, week1_rosters, weekly_stats
-from .features import Row, SeasonData, attach_outcomes, build_rows, points, season_games
+from .data import weekly_stats
+from .features import Row, points, season_games
 from .fit import MIN_GAMES, MIN_ROWS, POSITIONS, Projector, Ridge
+from .project import HISTORY_FROM, rows_by_season, season_data
 
 TOP_N = {"QB": 12, "RB": 24, "WR": 30, "TE": 12}
 DRAFTABLE = {"QB": 32, "RB": 64, "WR": 80, "TE": 32}  # veterans, by last season's points
 DRAFTABLE_ROOKIE_PICK = 64
-FIRST_DATA = 2010
-FIRST_TRAIN = 2013  # needs three seasons of history behind it
 
 
 def _ranks(xs: list[float]) -> list[float]:
@@ -129,14 +128,6 @@ def evaluate(rows: list[Row], predict: dict[str, callable]) -> dict[str, dict[st
     return out
 
 
-def load(seasons: range, rec: float, cache: DiskCache) -> tuple[dict[int, SeasonData], dict[int, dict]]:
-    sched = games(cache)
-    rosters = {s: week1_rosters(s, cache) for s in seasons}
-    kickoff = {s: min((g["gameday"] for g in sched if int(g["season"]) == s and g["gameday"]), default=f"{s}-09-05") for s in seasons}
-    data = {s: SeasonData(s, weekly_stats(s, cache), sched, rec, depth_chart(s, kickoff[s], cache)) for s in seasons}
-    return data, rosters
-
-
 TUNING_LAST = 2022  # features were chosen on 2016-2022; later seasons are the holdout
 # A plainly regressed model (last-season and 3-year ppg, games, age, draft pick, roster status): no depth chart, no curve term,
 # no team change. The full model's gain over THIS is what the extra features really buy; the "fair baseline" has no regression at all.
@@ -154,22 +145,16 @@ FEATURE_GROUPS = {
 
 
 def run(first: int, last: int, rec: float, cache: DiskCache, drop: tuple[str, ...] = ()) -> dict:
-    data, rosters = load(range(FIRST_DATA, last + 1), rec, cache)
-    rows_by_season = {}
-    for s in range(FIRST_TRAIN, last + 1):
-        history = {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}
-        rows = build_rows(s, history, rosters[s], data[s])
-        attach_outcomes(rows, data[s])
-        rows_by_season[s] = rows
+    by_season = rows_by_season(*season_data(range(HISTORY_FROM, last + 1), rec, cache), last)
 
     results, model = {}, None
     for s in range(first, last + 1):
-        train = [r for y, rows in rows_by_season.items() if y < s for r in rows]
+        train = [r for y, rows in by_season.items() if y < s for r in rows]
         model = Projector(drop=drop).fit(train)
         lean = Projector(drop=drop + tuple(f for f in LEAN_DROP if f not in drop)).fit(train)
         methods = {"model": model.project, "lean regression": lean.project, **baselines(train)}
-        results[s] = evaluate(rows_by_season[s], methods)
-    return {"results": results, "model": model, "rows": rows_by_season}
+        results[s] = evaluate(by_season[s], methods)
+    return {"results": results, "model": model, "rows": by_season}
 
 
 def inseason(first: int, last: int, rec: float, cache: DiskCache, cut_weeks=(4, 6, 9), priors=(0, 1, 2, 3, 4, 6, 1000),
@@ -184,21 +169,16 @@ def inseason(first: int, last: int, rec: float, cache: DiskCache, cut_weeks=(4, 
     1000 = preseason only."""
     from .project import blend_ppg, blend_share
 
-    data, rosters = load(range(FIRST_DATA, last + 1), rec, cache)
-    rows_by_season = {}
-    for s in range(FIRST_TRAIN, last + 1):
-        rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
-        attach_outcomes(rows, data[s])
-        rows_by_season[s] = rows
+    by_season = rows_by_season(*season_data(range(HISTORY_FROM, last + 1), rec, cache), last)
     scores: dict[tuple[int, float], list[float]] = defaultdict(list)
     for s in range(first, last + 1):
-        model = Projector().fit([r for y, rows in rows_by_season.items() if y < s for r in rows])
+        model = Projector().fit([r for y, rows in by_season.items() if y < s for r in rows])
         weekly: dict[str, dict[int, float]] = defaultdict(dict)
         for r in weekly_stats(s, cache):
             weekly[r["id"]][r["week"]] = points(r, rec)
         for w in cut_weeks:
             for pos in POSITIONS:
-                pool = draftable(rows_by_season[s], pos)
+                pool = draftable(by_season[s], pos)
                 actual = [sum(v for wk, v in weekly[r.id].items() if wk > w) for r in pool]
                 for k in priors:
                     for g in share_priors:

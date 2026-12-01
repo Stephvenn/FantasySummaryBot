@@ -207,18 +207,14 @@ def calibration_cells(rec: float, cache: DiskCache, last: int, weeks_in: int = 0
     number of weeks (`weeks_in`) with those games blended in, so a player's hot start isn't
     credited twice (once in his projection, again in the calibration)."""
     from .data import weekly_stats
-    from .features import Row, attach_outcomes, build_rows, points
+    from .features import Row, points
     from .fit import Projector
-    from .project import FUTURE_PRIOR_GAMES, TRAIN_FROM, blend_ppg
+    from .project import FUTURE_PRIOR_GAMES, TRAIN_FROM, blend_ppg, rows_by_season
 
     data, rosters = season_data(range(HISTORY_FROM, last + 1), rec, cache)
     info = LeagueInfo(name="calibration", platform="sleeper", sport="nfl", season=0, current_week=0, reg_season_weeks=14,
                       playoff_teams=6, lineup=DEFAULT_LINEUP, roster_size=16, starter_slots=len(DEFAULT_LINEUP))
-    rows_by = {}
-    for s in range(TRAIN_FROM, last + 1):
-        rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
-        attach_outcomes(rows, data[s])
-        rows_by[s] = rows
+    rows_by = rows_by_season(data, rosters, last)
     cells = []
     for start in range(TRAIN_FROM + 1, last - YEARS + 1):
         model = Projector().fit([r for y, rows in rows_by.items() if y < start for r in rows])

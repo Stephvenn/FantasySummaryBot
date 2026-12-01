@@ -82,22 +82,19 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
     report, sport, dynasty = facts.get("report"), league.get("sport"), league.get("dynasty")
     s = _without_names(sentence, names)
     out = []
+    # The universal rules, for every post.
     if _any(META_TALK, s.strip()):
         out.append("talks about the writer's own instructions or settings")
+    if re.search(HOME_AWAY, s, re.I):
+        out.append("invents a home field (there is none)")
+    if _any(SOURCE_TALK, s):
+        out.append("talks about the data itself")
     if report == "personal":  # your private briefing is addressed to you and may talk about values: only the universal rules apply
-        if re.search(HOME_AWAY, s, re.I):
-            out.append("invents a home field (there is none)")
-        if _any(SOURCE_TALK, s):
-            out.append("talks about the data itself")
         return out
     if _any(VALUE_PATTERNS, s):
         out.append("states a player or trade value")
     if _any(IDENTITY_PATTERNS, s):
         out.append("hints at whose team is whose, or who built the bot")
-    if re.search(HOME_AWAY, s, re.I):
-        out.append("invents a home field (there is none)")
-    if _any(SOURCE_TALK, s):
-        out.append("talks about the data itself")
     if dynasty is False:
         words = DYNASTY_WORDS[:-1] if report == "wrapped" else DYNASTY_WORDS  # the wrapped sign-off may say "next season's draft"
         if _any([r"\b" + w + r"\b" for w in words], s):
