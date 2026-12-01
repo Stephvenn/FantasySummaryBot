@@ -5,6 +5,10 @@ name: Preview (timed to kickoff)
 # open on a Wednesday or on Thanksgiving afternoon, so fixed cron times can't hold it. These runs check the time
 # and do nothing until it has come; a check is about a minute of runner time. The writing and posting themselves
 # are the write, review and post workflows, called from here.
+#
+# The same checks also catch up last week's recap when GitHub drops the write or post workflow's Tuesday cron
+# runs (it dropped all three on 2026-12-01): from Tuesday 12:00 UTC a missing recap is written, and from 16:00
+# UTC a written one is posted, until the next week's first kickoff. Already written or posted ones are left alone.
 on:
   schedule:
     - cron: "41 */3 * * 2-4"    # every 3 hours, Tuesday to Thursday UTC: time to write?
@@ -26,6 +30,10 @@ jobs:
       post: ${{ steps.check.outputs.post }}
       week: ${{ steps.check.outputs.week }}
       post_at: ${{ steps.check.outputs.post_at }}
+      recap_write: ${{ steps.check.outputs.recap_write }}
+      recap_post: ${{ steps.check.outputs.recap_post }}
+      recap_week: ${{ steps.check.outputs.recap_week }}
+      recap_post_at: ${{ steps.check.outputs.recap_post_at }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,9 +57,52 @@ jobs:
           PYTHONPATH: src
         run: python -m fantasybot.kickoff --history-dir history
 
-  write:
+  # Last week's recap, when the Tuesday cron runs didn't write or post it. These run before the preview's jobs:
+  # the write and post workflows share one history lock, and GitHub cancels a second run waiting on it.
+  recap-write:
     needs: timing
-    if: needs.timing.outputs.write == 'true'
+    if: needs.timing.outputs.recap_write == 'true'
+    uses: ./.github/workflows/write.yml
+    with:
+      report: recap
+      week: ${{ needs.timing.outputs.recap_week }}
+      if_missing: true  # a league whose recap is already written is left alone
+    secrets: inherit
+
+  recap-review:
+    needs: recap-write
+    uses: ./.github/workflows/review.yml
+    permissions:
+      contents: read
+    with:
+      report: recap
+    secrets: inherit
+
+  recap-wait:
+    needs: [timing, recap-write]
+    if: always() && needs.timing.outputs.recap_post == 'true' && (needs.recap-write.result == 'success' || needs.recap-write.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions: {}
+    steps:
+      - env:
+          POST_AT: ${{ needs.timing.outputs.recap_post_at }}
+        run: |
+          wait=$(( POST_AT - $(date +%s) ))
+          if [ "$wait" -gt 0 ]; then echo "Posting the recap at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
+
+  recap-post:
+    needs: [timing, recap-wait]
+    if: always() && needs.recap-wait.result == 'success'
+    uses: ./.github/workflows/post.yml
+    with:
+      report: recap
+      week: ${{ needs.timing.outputs.recap_week }}
+    secrets: inherit
+
+  write:
+    needs: [timing, recap-write]  # after a recap catch-up, never alongside it (see above)
+    if: always() && !cancelled() && needs.timing.outputs.write == 'true'
     uses: ./.github/workflows/write.yml
     with:
       report: preview
@@ -83,7 +134,7 @@ jobs:
           if [ "$wait" -gt 0 ]; then echo "Posting at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
 
   post:
-    needs: [timing, wait]
+    needs: [timing, wait, recap-post]  # after a recap catch-up's post, never alongside it
     if: always() && needs.wait.result == 'success'  # a skipped write upstream would otherwise skip this too
     uses: ./.github/workflows/post.yml
     with:
