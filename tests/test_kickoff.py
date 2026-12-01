@@ -86,3 +86,55 @@ def test_which_leagues_still_need_this_weeks_preview(tmp_path):
     p, d = check(cfg, store, now=utc(2026, 11, 25, 23, 11), games=GAMES)
     assert p.week == 12 and d.write and d.post
     assert "writing for Missing" in d.reason and "posting for Written, Missing" in d.reason
+
+
+def test_a_missed_recap_is_caught_up_by_the_next_check():
+    from fantasybot.kickoff import decide_recap, recap_plan
+
+    r = recap_plan(plan(2026, 13, []))  # week 12's recap; week 13 opens Thursday Dec 3 (fallback 17:00 UTC)
+    assert r.week == 12 and r.write_at == utc(2026, 12, 1, 12, 0) and r.post_at == utc(2026, 12, 1, 16, 0)
+    assert r.until == utc(2026, 12, 3, 17, 0)
+    missing = {"A": "missing", "B": "missing"}
+    # 2026-12-01: GitHub dropped the 07:17 write, the 11:17 backup and the 16:00 post; the 16:38 check got through
+    d = decide_recap(r, utc(2026, 12, 1, 16, 38), missing)
+    assert d.write and d.post and "catching up the write for A, B" in d.reason
+    early = decide_recap(r, utc(2026, 12, 1, 12, 41), missing)
+    assert early.write and not early.post  # written right away, posted at 16:00
+    assert decide_recap(r, utc(2026, 12, 1, 15, 41), {"A": "written"}).post  # waits the last 19 minutes, then posts
+    assert not decide_recap(r, utc(2026, 12, 1, 14, 41), {"A": "written"}).post
+    one_left = decide_recap(r, utc(2026, 12, 2, 3, 41), {"A": "posted", "B": "missing"})
+    assert one_left.write and one_left.post  # only B is written (the write is --if-missing) and posted
+    done = decide_recap(r, utc(2026, 12, 1, 18, 41), {"A": "posted", "B": "posted"})
+    assert not done.write and not done.post and "already posted" in done.reason
+
+
+def test_the_recap_catch_up_leaves_the_usual_tuesday_runs_alone_and_stops_at_the_next_kickoff():
+    from fantasybot.kickoff import decide_recap, recap_plan
+
+    r = recap_plan(plan(2026, 13, []))
+    assert not decide_recap(r, utc(2026, 12, 1, 9, 41), {"A": "missing"}).write  # the 07:17 write and 11:17 backup come first
+    late = decide_recap(r, r.until, {"A": "missing", "B": "written"})
+    assert not late.write and not late.post and "gave up" in late.reason
+    assert recap_plan(plan(2026, 1, GAMES)) is None  # nothing to recap before week 1
+    assert not decide_recap(r, utc(2026, 12, 1, 16), {}).write
+
+
+def test_which_leagues_still_need_last_weeks_recap(tmp_path):
+    from types import SimpleNamespace
+
+    from fantasybot.history import HistoryStore
+    from fantasybot.kickoff import check, check_recap
+
+    lg = lambda name, sport="nfl", reports=("recap", "preview"): SimpleNamespace(name=name, sport=sport, reports=list(reports))
+    cfg = SimpleNamespace(leagues=[lg("Written"), lg("Posted"), lg("Missing"), lg("Over"), lg("Hoops", "nba"), lg("Previews only", reports=("preview",))])
+    store = HistoryStore(tmp_path)
+    base = {"season": 2026, "report": "recap", "week": 12, "label": "week12-recap"}
+    store.save({**base, "league": "Written", "message": "hi"})
+    store.save({**base, "league": "Posted", "message": "hi", "posted_at": "2026-12-01T16:00:00+00:00"})
+    store.save({"league": "Over", "season": 2026, "report": "wrapped", "label": "season-wrapped", "message": "gg"})
+    now = utc(2026, 12, 1, 16, 38)
+    p, _ = check(cfg, store, now=now, games=[])
+    r, d = check_recap(cfg, store, p, now=now)
+    assert r.week == 12 and d.write and d.post
+    assert "catching up the write for Missing" in d.reason and "posting for Written, Missing" in d.reason
+    assert check_recap(cfg, store, None, now=now)[0] is None  # out of season
