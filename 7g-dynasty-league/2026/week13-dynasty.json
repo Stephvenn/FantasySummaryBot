@@ -1,0 +1,471 @@
+{
+ "league": "7G Dynasty League",
+ "league_id": "1401004659988004864",
+ "platform": "sleeper",
+ "season": 2026,
+ "report": "dynasty",
+ "week": 13,
+ "label": "week13-dynasty",
+ "facts": {
+  "report": "dynasty",
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "sleeper",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "week": 13,
+   "teams": 10,
+   "superflex": true,
+   "ppr": 1.0,
+   "dynasty": true
+  },
+  "values_note": "Player values are deliberately not included: never quote a player's value or trade value. Talk about ranks, 0-100 scores, ages and whether players or rosters are trending up or down. future_score/win_now_score are 0-100 vs the league's best team.",
+  "outlook": [
+   {
+    "team": "Ethical Ball",
+    "owner": "BigSthaPlugg",
+    "avg_age": 25.1,
+    "top_assets": [
+     "Caleb Williams (QB)",
+     "Puka Nacua (WR)",
+     "2027 1st (Early) (PICK)",
+     "Jonah Coleman (RB)"
+    ],
+    "best_young_player": "KC Concepcion Jr. (WR, age 22)",
+    "picks": [
+     "2027 1st (Early)",
+     "2027 1st (Late) (from BiggieJHutter)",
+     "2028 1st (from BiggieJHutter)",
+     "2028 1st",
+     "2027 2nd (Early) (from BearsFan27)",
+     "2027 2nd (Early)",
+     "2029 1st",
+     "2028 2nd",
+     "2028 2nd (from ThugJug)",
+     "2027 3rd (Early)",
+     "2029 2nd",
+     "2028 3rd",
+     "2029 3rd",
+     "2028 4th",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": 0,
+    "future_rank": 1,
+    "win_now_rank": 10,
+    "rank_in_3_years": 1,
+    "future_score": 100,
+    "win_now_score": 48,
+    "aging_share_pct": 3,
+    "window": "📈 Rising",
+    "strengths": [],
+    "needs": [],
+    "roster_trend_30d": "trending down",
+    "pick_count": 15
+   },
+   {
+    "team": "A.B Lucas Vikings",
+    "owner": "dougaccino",
+    "avg_age": 26.0,
+    "top_assets": [
+     "Jahmyr Gibbs (RB)",
+     "Malik Nabers (WR)",
+     "Jordan Love (QB)",
+     "C.J. Stroud (QB)"
+    ],
+    "best_young_player": null,
+    "picks": [
+     "2028 1st",
+     "2029 1st",
+     "2027 2nd (Late)",
+     "2028 2nd",
+     "2029 2nd",
+     "2027 3rd (Late)",
+     "2028 3rd",
+     "2029 3rd",
+     "2028 4th",
+     "2027 4th (Late)",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -13,
+    "future_rank": 2,
+    "win_now_rank": 2,
+    "rank_in_3_years": 5,
+    "future_score": 94,
+    "win_now_score": 94,
+    "aging_share_pct": 18,
+    "window": "🏆 Juggernaut",
+    "strengths": [
+     "RB"
+    ],
+    "needs": [],
+    "roster_trend_30d": "trending up",
+    "pick_count": 11
+   },
+   {
+    "team": "BearsFan27",
+    "owner": "TruckLover27",
+    "avg_age": 24.9,
+    "top_assets": [
+     "Bijan Robinson (RB)",
+     "2027 1st (Early) (PICK)",
+     "Jeremiyah Love (RB)",
+     "Fernando Mendoza (QB)"
+    ],
+    "best_young_player": "Jeremiyah Love (RB, age 22)",
+    "picks": [
+     "2027 1st (Early)",
+     "2027 1st (Late) (from A.B Lucas Vikings)",
+     "2028 1st",
+     "2029 1st",
+     "2028 2nd",
+     "2027 3rd (Early)",
+     "2029 2nd",
+     "2028 3rd",
+     "2029 3rd",
+     "2027 4th (Early)",
+     "2027 4th (Early) (from VENGEANCE)",
+     "2028 4th",
+     "2028 4th (from VENGEANCE)",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -5,
+    "future_rank": 3,
+    "win_now_rank": 9,
+    "rank_in_3_years": 2,
+    "future_score": 94,
+    "win_now_score": 53,
+    "aging_share_pct": 13,
+    "window": "📈 Rising",
+    "strengths": [
+     "RB"
+    ],
+    "needs": [
+     "QB"
+    ],
+    "roster_trend_30d": "trending down",
+    "pick_count": 14
+   },
+   {
+    "team": "ThugJug",
+    "owner": "ThugJug",
+    "avg_age": 27.7,
+    "top_assets": [
+     "Josh Allen (QB)",
+     "Trevor Lawrence (QB)",
+     "Bucky Irving (RB)",
+     "Drake London (WR)"
+    ],
+    "best_young_player": null,
+    "picks": [
+     "2028 1st",
+     "2029 1st",
+     "2027 2nd (Late)",
+     "2029 2nd",
+     "2027 3rd (Late)",
+     "2028 3rd",
+     "2029 3rd",
+     "2028 4th",
+     "2027 4th (Late)",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -11,
+    "future_rank": 4,
+    "win_now_rank": 1,
+    "rank_in_3_years": 6,
+    "future_score": 91,
+    "win_now_score": 100,
+    "aging_share_pct": 18,
+    "window": "💪 Contender",
+    "strengths": [
+     "QB"
+    ],
+    "needs": [],
+    "roster_trend_30d": "trending up",
+    "pick_count": 10
+   },
+   {
+    "team": "Gibby (iCarly)",
+    "owner": "owengray3",
+    "avg_age": 25.8,
+    "top_assets": [
+     "Trey McBride (TE)",
+     "Jayden Daniels (QB)",
+     "Ashton Jeanty (RB)",
+     "Dak Prescott (QB)"
+    ],
+    "best_young_player": "Ashton Jeanty (RB, age 23)",
+    "picks": [
+     "2027 1st (Mid)",
+     "2028 1st",
+     "2029 1st",
+     "2027 2nd (Mid)",
+     "2028 2nd",
+     "2029 2nd",
+     "2027 3rd (Mid)",
+     "2028 3rd",
+     "2029 3rd",
+     "2027 4th (Mid)",
+     "2028 4th",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -5,
+    "future_rank": 5,
+    "win_now_rank": 5,
+    "rank_in_3_years": 3,
+    "future_score": 88,
+    "win_now_score": 65,
+    "aging_share_pct": 8,
+    "window": "💪 Contender",
+    "strengths": [
+     "TE"
+    ],
+    "needs": [
+     "QB"
+    ],
+    "roster_trend_30d": "trending up",
+    "pick_count": 12
+   },
+   {
+    "team": "VENGEANCE",
+    "owner": "KDM247",
+    "avg_age": 27.8,
+    "top_assets": [
+     "Justin Jefferson (WR)",
+     "Patrick Mahomes (QB)",
+     "James Cook III (RB)",
+     "2027 1st (Early) (PICK)"
+    ],
+    "best_young_player": "Drew Allar (QB, age 23)",
+    "picks": [
+     "2027 1st (Early)",
+     "2028 1st",
+     "2027 2nd (Early)",
+     "2029 1st",
+     "2028 2nd",
+     "2027 3rd (Early)",
+     "2029 2nd",
+     "2028 3rd",
+     "2029 3rd",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -17,
+    "future_rank": 6,
+    "win_now_rank": 3,
+    "rank_in_3_years": 10,
+    "future_score": 87,
+    "win_now_score": 74,
+    "aging_share_pct": 23,
+    "window": "💪 Contender",
+    "strengths": [],
+    "needs": [],
+    "roster_trend_30d": "trending up",
+    "pick_count": 10
+   },
+   {
+    "team": "Big D Fan Club",
+    "owner": "BennsBigCommunity",
+    "avg_age": 26.8,
+    "top_assets": [
+     "Joe Burrow (QB)",
+     "2027 1st (Early) (PICK)",
+     "Tetairoa McMillan (WR)",
+     "Nico Collins (WR)"
+    ],
+    "best_young_player": "Harold Fannin Jr. (TE, age 22)",
+    "picks": [
+     "2027 1st (Early)",
+     "2028 1st",
+     "2027 2nd (Early)",
+     "2029 1st",
+     "2028 2nd",
+     "2027 3rd (Early)",
+     "2029 2nd",
+     "2028 3rd",
+     "2029 3rd",
+     "2027 4th (Early)",
+     "2028 4th",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -6,
+    "future_rank": 7,
+    "win_now_rank": 7,
+    "rank_in_3_years": 4,
+    "future_score": 87,
+    "win_now_score": 61,
+    "aging_share_pct": 16,
+    "window": "🔨 Rebuild",
+    "strengths": [
+     "TE"
+    ],
+    "needs": [],
+    "roster_trend_30d": "trending up",
+    "pick_count": 12
+   },
+   {
+    "team": "BiggieJHutter",
+    "owner": "BiggieJHutter",
+    "avg_age": 26.5,
+    "top_assets": [
+     "Jaxon Smith-Njigba (WR)",
+     "Ja'Marr Chase (WR)",
+     "Brock Bowers (TE)",
+     "Jaxson Dart (QB)"
+    ],
+    "best_young_player": "Ja'Kobi Lane (WR, age 23)",
+    "picks": [
+     "2029 1st",
+     "2028 2nd",
+     "2029 2nd",
+     "2027 3rd (Late)",
+     "2028 3rd",
+     "2029 3rd",
+     "2027 4th (Early) (from Ethical Ball)",
+     "2028 4th",
+     "2027 4th (Late)",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -11,
+    "future_rank": 8,
+    "win_now_rank": 4,
+    "rank_in_3_years": 8,
+    "future_score": 85,
+    "win_now_score": 74,
+    "aging_share_pct": 12,
+    "window": "⏳ Window closing",
+    "strengths": [
+     "WR",
+     "TE"
+    ],
+    "needs": [],
+    "roster_trend_30d": "trending down",
+    "pick_count": 10
+   },
+   {
+    "team": "Huncho’s Henchmen",
+    "owner": "Hunch0JC",
+    "avg_age": 27.6,
+    "top_assets": [
+     "Amon-Ra St. Brown (WR)",
+     "Kenneth Walker III (RB)",
+     "George Pickens (WR)",
+     "Cam Ward (QB)"
+    ],
+    "best_young_player": "Braelon Allen (RB, age 23)",
+    "picks": [
+     "2027 1st (Mid)",
+     "2027 1st (Late) (from ThugJug)",
+     "2028 1st",
+     "2029 1st",
+     "2027 2nd (Mid)",
+     "2027 2nd (Late) (from BiggieJHutter)",
+     "2028 2nd",
+     "2029 2nd",
+     "2027 3rd (Mid)",
+     "2028 3rd",
+     "2029 3rd",
+     "2027 4th (Mid)",
+     "2028 4th",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -13,
+    "future_rank": 9,
+    "win_now_rank": 6,
+    "rank_in_3_years": 9,
+    "future_score": 83,
+    "win_now_score": 62,
+    "aging_share_pct": 18,
+    "window": "😐 Stuck in the middle",
+    "strengths": [],
+    "needs": [
+     "QB",
+     "TE"
+    ],
+    "roster_trend_30d": "trending down",
+    "pick_count": 14
+   },
+   {
+    "team": "JDrizzy27",
+    "owner": "JDrizzy27",
+    "avg_age": 26.3,
+    "top_assets": [
+     "CeeDee Lamb (WR)",
+     "Brock Purdy (QB)",
+     "Drake Maye (QB)",
+     "De'Von Achane (RB)"
+    ],
+    "best_young_player": "Ollie Gordon II (RB, age 23)",
+    "picks": [
+     "2027 1st (Mid)",
+     "2028 1st",
+     "2029 1st",
+     "2027 2nd (Mid)",
+     "2028 2nd",
+     "2029 2nd",
+     "2027 3rd (Mid)",
+     "2028 3rd",
+     "2029 3rd",
+     "2027 4th (Mid)",
+     "2028 4th",
+     "2029 4th"
+    ],
+    "change_in_3_years_pct": -7,
+    "future_rank": 10,
+    "win_now_rank": 8,
+    "rank_in_3_years": 7,
+    "future_score": 82,
+    "win_now_score": 54,
+    "aging_share_pct": 9,
+    "window": "🔨 Rebuild",
+    "strengths": [
+     "QB"
+    ],
+    "needs": [
+     "RB",
+     "TE"
+    ],
+    "roster_trend_30d": "trending down",
+    "pick_count": 12
+   }
+  ],
+  "league_notes": {
+   "top_young_players": [
+    "Ashton Jeanty (RB, 23) - Gibby (iCarly)",
+    "Jeremiyah Love (RB, 22) - BearsFan27",
+    "Luther Burden III (WR, 23) - Gibby (iCarly)",
+    "Carnell Tate (WR, 22) - BearsFan27",
+    "Colston Loveland (TE, 23) - BearsFan27",
+    "Harold Fannin Jr. (TE, 22) - Big D Fan Club"
+   ],
+   "risers_30d": [
+    "Jonah Coleman (RB, 23) - Ethical Ball, trending up",
+    "Cam Ward (QB, 24) - Huncho’s Henchmen, trending up",
+    "Joe Burrow (QB, 30) - Big D Fan Club, trending up",
+    "Bucky Irving (RB, 24) - ThugJug, trending up",
+    "Mason Rudolph (QB, 31) - BiggieJHutter, trending up",
+    "Blake Corum (RB, 26) - BearsFan27, trending up"
+   ],
+   "fallers_30d": [
+    "Puka Nacua (WR, 26) - Ethical Ball, trending down",
+    "Drake Maye (QB, 24) - JDrizzy27, trending down",
+    "Jonathan Taylor (RB, 28) - A.B Lucas Vikings, trending down",
+    "Kyler Murray (QB, 29) - BearsFan27, trending down",
+    "Kyren Williams (RB, 26) - BiggieJHutter, trending down",
+    "Tyler Shough (QB, 27) - BiggieJHutter, trending down"
+   ],
+   "most_draft_capital": [
+    "Ethical Ball",
+    "BearsFan27",
+    "Huncho’s Henchmen"
+   ]
+  }
+ },
+ "facts_hash": "ae096d774114b9ae",
+ "message": "# 🔮 Dynasty Outlook\n\nEthical Ball owns the best future outlook and the most picks in the league, and also the worst win-now rank in the league. Two former Contenders just got demoted on the same report card.\n\n## 📋 Power Structure\n\n```\n # Team        Fut Now  Age Pk\n 1 Ethical Ba… 100 #10 25.1 15 📈\n 2 A.B Lucas …  94 #2  26.0 11 🏆\n 3 BearsFan27   94 #9  24.9 14 📈\n 4 ThugJug      91 #1  27.7 10 💪\n 5 Gibby (iCa…  88 #5  25.8 12 💪\n 6 VENGEANCE    87 #3  27.8 10 💪\n 7 Big D Fan …  87 #7  26.8 12 🔨\n 8 BiggieJHut…  85 #4  26.5 10 ⏳\n 9 Huncho’s H…  83 #6  27.6 14 😐\n10 JDrizzy27    82 #8  26.3 12 🔨\n```\n\n🏆 Juggernaut · 💪 Contender · ⏳ Window closing · 📈 Rising · 🔨 Rebuild · 😐 Stuck in the middle\n\n## 🏆 Built to Last\n\nEthical Ball sits at future rank 1 with the lowest aging share in the league and the most owned picks in the league, 15 and counting.\n\nCaleb Williams, Puka Nacua, Jonah Coleman and a stack of early firsts is a nice foundation, and KC Concepcion Jr. is the best young piece on top of it.\n\nThe problem is right now: dead last win-now rank, roster trending down this month, and Nacua himself sliding. This is a year-two team pretending it's year-zero.\n\nA.B Lucas Vikings are **the only roster built to win now and later at the same time**, future rank 2 and win-now rank 2.\n\nJahmyr Gibbs, Malik Nabers and two young starting-caliber quarterbacks in Love and Stroud make this the league's best all-around roster.\n\nEven they're not bulletproof: Jonathan Taylor is trending down and the three-year projection drops them to rank 5, so the clock is ticking even on the champs.\n\nBearsFan27 is future rank 3 running the youngest core in the league, and it shows: Jeremiyah Love, Carnell Tate and Colston Loveland all made the league's top young player list. That's three blue-chip youngsters on one roster. But the win-now rank is 9th, the roster is trending down, and there's no answer at quarterback. Patience is the plan, but it's getting tested.\n\n## ⏳ Windows Closing\n\nBiggieJHutter was a Contender at future rank 6 last check. Now it's Window closing at future rank 8. Chase, JSN and Bowers are still a legit WR/TE core, but Kyren Williams is trending down, the whole roster is trending down, and the win-now rank of 4 has them boxed in behind three teams ahead of them on the current table.\n\nVENGEANCE has the oldest average roster in the league and the highest aging share in the league. That combination produces **the steepest three-year decline of any team**, dropping them to dead last in that projection despite sitting at win-now rank 3 today with Jefferson and Mahomes still humming. If this roster hasn't cashed in by next season, it's cashing out.\n\nThugJug is the current win-now rank 1 team, but it got bumped from Juggernaut to Contender as the future rank slipped to 4. Enjoy the trophy case. This core isn't built to run it back for three more years.\n\n## 📈 Rising & Rebuilding\n\nBig D Fan Club climbed from future rank 8 to 7 and win-now rank 9 to 7 since the last check. Joe Burrow trending up at 30 years old is a strange riser for a Rebuild team, but Harold Fannin Jr. gives them a real young anchor at tight end to build around.\n\nJDrizzy27 sits at future rank 10 today, but the three-year projection bumps them up to rank 7, better than where they currently stand. Ollie Gordon II is the long-term piece. Drake Maye trending down is the one crack in the young-quarterback plan.\n\n## 😐 Stuck in the Middle\n\nHuncho's Henchmen took **the biggest slide in the league** this cycle, from Contender at future rank 7 down to Stuck in the middle at future rank 9. They need both a quarterback and a tight end, carry one of the oldest rosters in the league, and the roster is trending down. With holes at two premium spots and an aging core, this team should be selling, not patching.\n\n## 💎 Prospects & Movers\n\nAshton Jeanty is the league's top-ranked young player, giving Gibby (iCarly) a contend-now piece that also doubles as the future.\n\nJeremiyah Love headlines BearsFan27's three entries on the league's top young player list, the clearest case for staying patient through a bad win-now rank.\n\nJonathan Taylor trending down is the one soft spot on A.B Lucas Vikings, the closest thing to a crack in the league's best-built roster.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-12-03T04:44:52+00:00",
+ "posted_at": null,
+ "variety": null
+}
