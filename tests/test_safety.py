@@ -134,6 +134,7 @@ def test_number_check():
     facts = {"games": [{"score": 123.44, "note": "won by 12.5"}], "pct": 45.25}
     assert unsupported_numbers("Scored 123.4 (123.44), won by 12.5, 45.3% and {{STANDINGS_TABLE}} week 3", facts) == []
     assert unsupported_numbers("Scored 132.4 and 99.9", facts) == ["132.4", "99.9"]
+    assert unsupported_numbers("Their odds fell 13.9 points, and 14.0 is wrong", {"playoff_pct_change": -13.9}) == ["14.0"]
 
 
 def _gemini_client(responses):
