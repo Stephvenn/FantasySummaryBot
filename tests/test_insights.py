@@ -184,28 +184,30 @@ def test_ungrounded_terms_flag_things_the_data_cannot_know():
     assert ungrounded_terms("Plain recap of the scores.", facts) == []
 
 
-def test_fact_check_applies_small_edits_and_rejects_big_ones():
+def test_editor_returns_exact_edits_and_bad_ones_are_rejected():
     from fantasybot.services import fact_check
     from fantasybot.writer.verify import SEPARATOR, parse_review
 
-    post = "# Recap\n\n## Scores\n{{SCOREBOARD_TABLE}}\n\nAces won 100-90. They rode a bye week boost. Bees lost to a team that scored 90.\n\n## Wrap\nBees are 0-1."
-    fixed = post.replace(" They rode a bye week boost.", "")
-    raw = f"CHANGES:\n- removed the invented bye week\n{SEPARATOR}\n{fixed}"
-    changes, edited = parse_review(raw, post)
-    assert changes == ["removed the invented bye week"] and edited == fixed
+    post = "# Recap\n\n## Scores\n{{SCOREBOARD_TABLE}}\n\nAces won 100-90 in the game of the week. They rode a bye week boost. Bees lost to a team that scored 90.\n\n## Wrap\nBees are 0-1 and need a win."
+    edit = lambda old, new="": f"<<<<\n{old}\n====\n{new + chr(10) if new else ''}>>>>"  # noqa: E731
+    raw = f"CHANGES:\n- removed the invented bye week\n- fixed the record\n{SEPARATOR}\n" + edit("They rode a bye week boost.") + "\n" + edit("Bees are 0-1", "Bees are 0-2")
+    fixed = post.replace("They rode a bye week boost. ", "").replace("0-1", "0-2")
+    assert parse_review(raw, post) == (["removed the invented bye week", "fixed the record"], fixed)
     assert parse_review("NO_CHANGES", post) == ([], None)
     assert parse_review("some chatter without a separator", post) == ([], None)
-    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + fixed.replace("{{SCOREBOARD_TABLE}}", ""), post) == ([], None)
-    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + fixed.replace("## Wrap\n", ""), post) == ([], None)
-    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n# Recap\n\n## Scores\n{{{{SCOREBOARD_TABLE}}}}\n## Wrap\nshort", post) == ([], None)
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + edit("text that is not in the post", "y"), post) == ([], None)
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + edit("{{SCOREBOARD_TABLE}}"), post) == ([], None)
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + edit("## Wrap\n"), post) == ([], None)
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + edit("Aces won 100-90 in the game of the week. They rode a bye week boost. Bees lost to a team that scored 90."), post) == ([], None)
+    assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + edit("0", "1"), post) == ([], None)
 
     seen = []
 
     def write(prompt, system=None):
-        seen.append(system is not None)
+        seen.append((system is not None, "Fix every one" in prompt))
         return raw
 
-    assert fact_check(write, "L", "claude", {"standings": []}, post) == fixed and seen == [True]
+    assert fact_check(write, "L", "claude", {"standings": []}, post, "\n\nThe draft uses these numbers") == fixed and seen == [(True, True)]
     assert fact_check(lambda p, system=None: "NO_CHANGES", "L", "claude", {}, post) == post
 
     def broken(prompt, system=None):
@@ -234,6 +236,31 @@ def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypat
     text, used = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
     assert used == "claude" and "Aces won 100.0 to 90.0, a close one." in text and "\n\n\n" not in text
     assert Fake.calls >= 2
+
+
+def test_a_flagged_draft_is_fixed_by_one_editor_pass_of_edits(cfg, monkeypatch):
+    from fantasybot import services
+    from fantasybot.writer.verify import SEPARATOR
+
+    draft = "# Recap\n\nAces won 100.0 to 90.0, a pivotal result for the whole league this week. Bees will want that one back."
+    asks = []
+
+    class Fake:
+        DEFAULT_MODEL = "fake"
+
+        @staticmethod
+        def write(system, user, model, temperature=None):
+            asks.append(user)
+            if "fact-checking editor" not in system:
+                return draft
+            return f"CHANGES:\n- dropped a banned word\n{SEPARATOR}\n<<<<\na pivotal result\n====\na big result\n>>>>"
+
+    monkeypatch.setitem(services.WRITERS, "claude", Fake)
+    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None: "PROMPT")
+    facts = {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}, {"rank": 2, "team": "Bees", "record": "0-1", "points_for": 90.0}], "league": {}}
+    text, used = services.write_message(cfg, cfg.leagues[0], "recap", facts, ["claude"])
+    assert "a big result" in text and "pivotal" not in text
+    assert len(asks) == 2 and 'the word "pivotal"' in asks[1]
 
 
 def test_move_analysis_gives_context_for_each_move(monkeypatch):
