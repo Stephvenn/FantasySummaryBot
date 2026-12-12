@@ -13,7 +13,7 @@ from .weeks import nfl_kickoff, nfl_week_end_ms
 EASTERN = ZoneInfo("America/New_York")  # nflverse kickoff times are US Eastern
 POST_LEAD = timedelta(hours=1)
 WRITE_LEAD = timedelta(hours=20)
-WAIT_MAX = timedelta(minutes=65)
+WAIT_MAX = timedelta(hours=5, minutes=30)
 SETUP_TIME = timedelta(minutes=2)
 WRITE_UNTIL = timedelta(hours=12)
 FALLBACK = time(17, 0)
@@ -96,7 +96,7 @@ def decide(p: Plan, now: datetime, states: dict[str, str]) -> Decision:
         return Decision(False, False, f"{when}; no league wants a preview")
     write = bool(missing) and p.write_at <= now < p.kickoff + WRITE_UNTIL
     pending = written + (missing if write else [])
-    post = bool(pending) and p.post_at - WAIT_MAX <= now < p.week_end
+    post = bool(pending) and p.post_at - WAIT_MAX <= now < p.kickoff
     parts = [when, f"write from {p.write_at:%a %H:%M}, post at {p.post_at:%a %H:%M} UTC"]
     if write:
         parts.append(f"writing for {', '.join(missing)}")
@@ -106,6 +106,8 @@ def decide(p: Plan, now: datetime, states: dict[str, str]) -> Decision:
         parts.append(f"gave up writing ({', '.join(missing)}): the games are well under way")
     if post:
         parts.append(f"posting for {', '.join(pending)}" + (" (waiting for the time first)" if now < p.post_at - SETUP_TIME else ""))
+    elif pending and now >= p.kickoff:
+        parts.append(f"missed ({', '.join(pending)}): the first game has kicked off, so the preview isn't posted")
     elif pending:
         parts.append("not time to post yet")
     if not missing and not written:
@@ -159,7 +161,8 @@ def main(argv: list[str] | None = None) -> None:
     p, d = check(cfg, HistoryStore(args.history_dir or cfg.history_dir))
     print(d.reason)
     out = {"write": str(d.write).lower(), "post": str(d.post).lower(),
-           "week": str(p.week) if p else "", "post_at": str(int((p.post_at - SETUP_TIME).timestamp())) if p else "0"}
+           "week": str(p.week) if p else "", "post_at": str(int((p.post_at - SETUP_TIME).timestamp())) if p else "0",
+           "kickoff": str(int(p.kickoff.timestamp())) if p else "0"}
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.writelines(f"{k}={v}\n" for k, v in out.items())

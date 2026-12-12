@@ -1,14 +1,13 @@
 name: Preview (timed to kickoff)
 
 # The football preview is posted an hour before the week's first kickoff and written about 20 hours before it
-# (src/fantasybot/kickoff.py works out when, from the NFL schedule). Most weeks open on Thursday night, but some
-# open on a Wednesday or on Thanksgiving afternoon, so fixed cron times can't hold it. These runs check the time
-# and do nothing until it has come; a check is about a minute of runner time. The writing and posting themselves
-# are the write, review and post workflows, called from here.
+# (src/fantasybot/kickoff.py works out when, from the NFL schedule). GitHub drops or delays most scheduled runs,
+# so any check in the 5.5 hours before the post time waits on its runner for the minute, and none posts after the
+# first kickoff. The writing and posting themselves are the write, review and post workflows, called from here.
 on:
   schedule:
     - cron: "41 */3 * * 2-4"    # every 3 hours, Tuesday to Thursday UTC: time to write?
-    - cron: "11 14-23 * * 3-5"  # hourly, Wednesday to Friday afternoons and evenings UTC: time to post? A check in the last hour waits for it.
+    - cron: "11 14-23 * * 3-5"  # hourly, Wednesday to Friday afternoons and evenings UTC: time to post?
     - cron: "11 0-1 * * 4-6"    # and just after midnight UTC, when Thursday night games kick off
   workflow_dispatch:  # check now (it still only writes or posts when it's time)
 
@@ -26,6 +25,7 @@ jobs:
       post: ${{ steps.check.outputs.post }}
       week: ${{ steps.check.outputs.week }}
       post_at: ${{ steps.check.outputs.post_at }}
+      kickoff: ${{ steps.check.outputs.kickoff }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,14 +73,16 @@ jobs:
     needs: [timing, write]
     if: always() && needs.timing.outputs.post == 'true' && (needs.write.result == 'success' || needs.write.result == 'skipped')
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 345
     permissions: {}
     steps:
       - env:
           POST_AT: ${{ needs.timing.outputs.post_at }}  # a couple of minutes before the post time, for the post job's setup
+          KICKOFF: ${{ needs.timing.outputs.kickoff }}
         run: |
           wait=$(( POST_AT - $(date +%s) ))
           if [ "$wait" -gt 0 ]; then echo "Posting at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
+          if [ "$(date +%s)" -ge "$KICKOFF" ]; then echo "::error::The first game has kicked off; not posting a stale preview"; exit 1; fi
 
   post:
     needs: [timing, wait]

@@ -55,10 +55,11 @@ def test_when_to_write_and_post():
     assert not decide(p, utc(2026, 11, 25, 3, 41), both).write
     d = decide(p, utc(2026, 11, 25, 5, 41), both)
     assert d.write and not d.post
-    assert not decide(p, utc(2026, 11, 25, 22, 11), {"A": "written", "B": "written"}).post
-    assert decide(p, utc(2026, 11, 25, 23, 11), {"A": "written", "B": "written"}).post
-    late = decide(p, utc(2026, 11, 26, 3, 11), {"A": "written", "B": "posted"})
-    assert late.post and not late.write
+    assert not decide(p, utc(2026, 11, 25, 18, 11), {"A": "written", "B": "written"}).post
+    assert decide(p, utc(2026, 11, 25, 19, 11), {"A": "written", "B": "written"}).post
+    assert decide(p, p.kickoff - timedelta(minutes=1), {"A": "written"}).post
+    late = decide(p, p.kickoff, {"A": "written", "B": "posted"})
+    assert not late.post and not late.write and "kicked off" in late.reason
     retry = decide(p, utc(2026, 11, 25, 23, 11), {"A": "posted", "B": "missing"})
     assert retry.write and retry.post
     done = decide(p, utc(2026, 11, 26, 3, 11), {"A": "posted", "B": "posted"})
