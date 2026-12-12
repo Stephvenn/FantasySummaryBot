@@ -517,7 +517,7 @@ python -m fantasybot.chat [--port 8765] [--no-browser] [--no-sync]
 **The workflow**
 - **Token:** it has write access only so the last step can save to the `history` branch. The token is never stored on disk, and only that step receives it.
 - **Secrets:** they're visible only to the step that runs the bot, never to the steps that install dependencies.
-- **Dependencies:** Python packages are pinned to exact versions and installed as prebuilt wheels only. Claude Code is pinned to an exact version.
+- **Dependencies:** Python packages are pinned to exact versions and installed as prebuilt wheels only. Claude Code is the latest release on every run, so `sonnet` always means the newest Sonnet; the log shows the version and model used.
 - **Manual inputs:** they pass through environment variables, never pasted straight into shell code.
 
 **AI writers**
