@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -183,6 +184,21 @@ def run_league(cfg: Config, lg: LeagueConfig, args, store: HistoryStore) -> None
             print(f"[{lg.name}] skipping {report}: {e}")
 
 
+def in_parallel(argv: list[str], leagues: list[LeagueConfig]) -> int:
+    rest, skip = [], False
+    for a in argv:
+        if skip or a == "--parallel" or a.startswith("--league="):
+            skip = False
+            continue
+        if a == "--league":
+            skip = True
+            continue
+        rest.append(a)
+    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    children = [subprocess.Popen([sys.executable, "-m", "fantasybot", *rest, "--league", lg.name], env=env) for lg in leagues]
+    return 1 if any(c.wait() for c in children) else 0
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="fantasybot", description="Weekly fantasy league updates for Discord")
     p.add_argument("--config", default="config.yaml")
@@ -191,6 +207,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--week", type=int, help="override the week (default: auto-detect)")
     p.add_argument("--dry-run", action="store_true", help="print instead of posting")
     p.add_argument("--write-only", action="store_true", help="write the post and save it in the history, but don't post it (the overnight job: no Discord webhook needed)")
+    p.add_argument("--parallel", action="store_true", help="with --write-only and several leagues: write each league in its own process, all at once")
     p.add_argument("--review-only", action="store_true", help="send the saved post to your private server (DISCORD_WEBHOOK_PERSONAL) ahead of the real post; no AI, no league webhook")
     p.add_argument("--post-only", action="store_true", help="post the text the write job saved, with no AI call and no data fetch (fails if nothing was saved)")
     p.add_argument("--test", action="store_true", help="post to your test server (DISCORD_WEBHOOK_TEST, else DISCORD_WEBHOOK_PERSONAL, in .env) instead of the league's channel; not marked as posted")
@@ -225,10 +242,11 @@ def main(argv: list[str] | None = None) -> None:
         leagues = cfg.leagues if args.league == "all" else [cfg.league(args.league)]
     except LookupError as e:
         sys.exit(str(e))
+    leagues = [lg for lg in leagues if args.league != "all" or args.backfill or args.report in lg.reports]
+    if args.parallel and args.write_only and len(leagues) > 1:
+        sys.exit(in_parallel(sys.argv[1:] if argv is None else argv, leagues))
     failures = 0
     for lg in leagues:
-        if args.league == "all" and not args.backfill and args.report not in lg.reports:
-            continue
         try:
             run_league(cfg, lg, args, store)
         except SystemExit:

@@ -119,7 +119,7 @@ jobs:
           IN_REGENERATE: ${{ inputs.regenerate }}
           IN_IF_MISSING: ${{ inputs.if_missing }}
         run: |
-          args=(--write-only)
+          args=(--write-only --parallel)
           if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
             args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi

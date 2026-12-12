@@ -99,3 +99,29 @@ def test_each_league_posts_to_its_own_channel(tmp_path, monkeypatch):
         record = {"league": lg.name, "season": 2026, "label": "week01-recap", "message": f"hello {lg.name}", "report": "recap", "week": 1}
         cli.send_saved(cfg, lg, "recap", "week01-recap", record, args, store)
     assert sent == [("https://discord.com/api/webhooks/1/alpha", "hello Alpha League"), ("https://discord.com/api/webhooks/2/beta", "hello Beta League")]
+
+
+def test_parallel_writes_give_each_league_its_own_process(tmp_path, monkeypatch):
+    import subprocess
+
+    from fantasybot.__main__ import main
+
+    body = "leagues:\n" + "".join(f"  - name: {n}\n    platform: sleeper\n    league_id: '{i}'\n    reports: [recap]\n" for n, i in (("One", 1), ("Two", 2), ("Three", 3)))
+    body += "  - name: Hoops\n    platform: sleeper\n    league_id: '4'\n    reports: [preview]\n"
+    (tmp_path / "config.yaml").write_text(body)
+    started = []
+
+    class Child:
+        def __init__(self, cmd, env):
+            started.append(cmd)
+            self.code = 1 if "Two" in cmd else 0
+
+        def wait(self):
+            return self.code
+
+    monkeypatch.setattr(subprocess, "Popen", Child)
+    with pytest.raises(SystemExit) as done:
+        main(["--config", str(tmp_path / "config.yaml"), "--league", "all", "--report", "recap", "--write-only", "--parallel"])
+    assert done.value.code == 1
+    assert [cmd[cmd.index("--league") + 1] for cmd in started] == ["One", "Two", "Three"]
+    assert all(cmd.count("--league") == 1 and "--parallel" not in cmd and "--write-only" in cmd for cmd in started)
