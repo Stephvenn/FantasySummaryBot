@@ -59,6 +59,9 @@ def test_team_names_are_not_mistaken_for_vocabulary():
     f = facts(dynasty=False)
     f["standings"] = standings(("Tank for Jeremiah", "Tim", "1-5", "L5"), ("Window Shoppers", "Wendy", "3-3", "W1"))
     assert not guard_problems("Tank for Jeremiah lost again, and Window Shoppers moved up.", f)
+    f["injured_starters"] = [{"player": "Tank Dell", "status": "QUESTIONABLE"}]
+    assert not guard_problems("Tank Dell is questionable for Window Shoppers.", f)
+    assert guard_problems("Tank Dell's team should tank.", f)
 
 
 @pytest.mark.parametrize("text", [
@@ -256,6 +259,13 @@ def test_streaks_are_judged_per_clause_and_tables_are_ignored():
     assert unsupported_claims("Big D has lost two straight, BearsFan27 has lost five straight.", f)
     assert unsupported_claims("Hawk Tua (5-1, won 3 straight) faces Ethical Ball (1-5, lost 5 straight), a mismatch.", f) == []
     assert unsupported_claims("```\nHawk Tua   4-2  vs  5-1   ThugJug\n```\nAll good here.", f) == []
+
+
+def test_hyphenated_english_is_not_a_field_name():
+    f = {"standings": [{"all_play": "50-20", "free_agent": 1}]}
+    text = "Their all-play record is 50-20 after a free-agent pickup."
+    assert field_name_leaks(text, f) == [] and key_leaks(text, f) == [] and humanize_fields(text, f) == text
+    assert humanize_fields("Their all_play is 50-20.", f) == "Their all-play record is 50-20."
 
 
 def test_team_names_used_as_data_keys_are_not_field_names():

@@ -301,13 +301,18 @@ def field_name_leaks(text: str, facts: dict | None = None) -> list[str]:
     return list(dict.fromkeys(found))[:8]
 
 
+def english_compound(word: str) -> bool:
+    """`all-play` or `free-agent`: one hyphen, no underscore, camelCase or capitals is ordinary English, not a data key."""
+    return word.count("-") == 1 and "_" not in word and not re.search(r"[a-z][A-Z]", word) and not word.isupper()
+
+
 def humanize_fields(text: str, facts: dict | None = None) -> str:
     """Safety net: any data field name left in the prose, in any shape (snake_case, camelCase, SCREAMING_CASE, hyphenated), becomes plain words, and backticks are dropped (tables are untouched)."""
     squash = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())  # noqa: E731
     known = {squash(k): k for k in _known_keys(facts) if len(squash(k)) >= 7}
 
     def plain(m: re.Match) -> str:
-        key = known.get(squash(m.group(0)))
+        key = None if english_compound(m.group(0)) else known.get(squash(m.group(0)))
         return PLAIN_NAMES.get(key, key.replace("_", " ")) if key else m.group(0)
 
     out = []
