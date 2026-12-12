@@ -58,16 +58,16 @@ def usable_writers(cfg: Config, args) -> list[str]:
     return [] if args.no_llm else [w for w in cfg.writers if WRITERS[w].available()]
 
 
-def fact_check(write, league: str, writer: str, facts: dict, text: str) -> str:
-    """A second pass by the same model in a different role."""
-    system, ask = build_review_request(facts, text)
+def fact_check(write, league: str, writer: str, facts: dict, text: str, problems: str = "") -> str:
+    """A second pass by the same model in a different role: checks the facts, fixes the listed problems, and returns only the edits."""
+    system, ask = build_review_request(facts, text, problems)
     try:
         changes, edited = parse_review(write(ask, system=system), text)
     except Exception as e:
         print(redact(f"[{league}] {writer} fact-check unavailable: {e}"), file=sys.stderr)
         return text
     if edited:
-        print(f"[{league}] fact-check fixed {len(changes)}: " + " | ".join(c[:90] for c in changes), file=sys.stderr)
+        print(f"[{league}] editor fixed {len(changes)}: " + " | ".join(c[:90] for c in changes), file=sys.stderr)
         return edited
     return text
 
@@ -97,13 +97,13 @@ def feedback_for(found: dict[str, list[str]]) -> str:
         notes += "\n\nThese sentences break the league's hard rules (no player values, no hint of whose team is whose or who built the bot, the right vocabulary " \
                  "for this sport and league format, no home field, no talk about the data). Remove or rewrite each:\n- " + "\n- ".join(found["rules"])
     if found["style"]:
-        notes += "\n\nYour previous draft has patterns that read as AI-written or leak the data's names. Fix them without changing the facts: " + "; ".join(found["style"]) + "."
+        notes += "\n\nThe draft has patterns that read as AI-written or leak the data's names. Fix them without changing the facts: " + "; ".join(found["style"]) + "."
     if found.get("repeats"):
-        notes += "\n\nYour previous draft repeats the league's earlier posts. Keep the facts but change the writing: " + "; ".join(found["repeats"]) + "."
+        notes += "\n\nThe draft repeats the league's earlier posts. Keep the facts but change the writing: " + "; ".join(found["repeats"]) + "."
     if found["numbers"]:
-        notes += f"\n\nYour previous draft used these numbers, which are not in the data: {', '.join(found['numbers'])}. Use only numbers from the data."
+        notes += f"\n\nThe draft uses these numbers, which are not in the data: {', '.join(found['numbers'])}. Use only numbers from the data."
     if found["claims"]:
-        notes += "\n\nThese statements in your previous draft contradict the data:\n- " + "\n- ".join(found["claims"]) + "\nFix or remove them."
+        notes += "\n\nThese statements in the draft contradict the data:\n- " + "\n- ".join(found["claims"]) + "\nFix or remove them."
     return notes
 
 
@@ -123,17 +123,13 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
         try:
             write = lambda u, system=system: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
             text = write(user)
-            for _ in range(2):
+            for round in range(2):
                 found = post_problems(text, facts)
-                if not any(found.values()):
+                if round and not any(found.values()):
                     break
-                print(f"[{lg.name}] {name} draft problems: " + ", ".join(f"{len(v)} {k}" for k, v in found.items() if v) + "; asking it to fix them", file=sys.stderr)
-                try:
-                    text = write(user + feedback_for(found) + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
-                except Exception as e:
-                    print(redact(f"[{lg.name}] {name} retry failed, keeping the draft: {e}"), file=sys.stderr)
-                    break
-            text = fact_check(write, lg.name, name, facts, text)
+                if any(found.values()):
+                    print(f"[{lg.name}] {name} draft problems: " + ", ".join(f"{len(v)} {k}" for k, v in found.items() if v) + "; the editor will fix them", file=sys.stderr)
+                text = fact_check(write, lg.name, name, facts, text, feedback_for(found))
             return render_tables(finalize(text, facts), facts), name
         except Exception as e:
             last_error = redact(str(e))
