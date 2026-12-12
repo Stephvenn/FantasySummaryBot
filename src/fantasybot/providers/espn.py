@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
-from ..net import client, redact
+from ..net import DiskCache, client, redact
 from ..weeks import nfl_games_over
 from .base import CachingMixin
 
@@ -32,15 +32,33 @@ def _route_espn_through_budget() -> None:
 
     espn_requests.requests = SimpleNamespace(get=lambda *a, **kw: client("espn").get(*a, **kw))
     cls = espn_requests.EspnFantasyRequests
-    if not getattr(cls.get_pro_schedule, "once", False):
-        fetch = cls.get_pro_schedule
+    if getattr(cls, "_kept", False):
+        return
+    cache = DiskCache()
 
-        def get_pro_schedule(self):
-            if "_pro_schedule" not in self.__dict__:
-                self._pro_schedule = fetch(self)
-            return self._pro_schedule
-        get_pro_schedule.once = True
-        cls.get_pro_schedule = get_pro_schedule
+    def kept(name: str, fetch, max_age: float):
+        def get(self):
+            if name not in self.__dict__:
+                self.__dict__[name] = cache.get_or_fetch(f"espn-{name}-{self.ENDPOINT}-{self.league_id}", lambda: fetch(self), max_age=max_age, service="espn")
+            return self.__dict__[name]
+        return get
+
+    draft = cls.get_league_draft
+
+    def get_league_draft(self):
+        key = f"espn-draft-{self.LEAGUE_ENDPOINT}"
+        data = cache.get(key)
+        if data is None:
+            data = draft(self)
+            if data.get("draftDetail", {}).get("drafted"):
+                data = {"draftDetail": data["draftDetail"]}
+                cache.put(key, data)
+        return data
+
+    cls.get_pro_schedule = kept("pro-schedule", cls.get_pro_schedule, 6 * 3600)
+    cls.get_pro_players = kept("pro-players", cls.get_pro_players, 20 * 3600)
+    cls.get_league_draft = get_league_draft
+    cls._kept = True
 
 
 def _team_id(raw) -> str | None:

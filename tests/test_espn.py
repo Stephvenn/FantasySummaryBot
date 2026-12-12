@@ -118,3 +118,24 @@ def test_one_failing_period_does_not_hide_the_others(tmp_path):
 def test_free_agent_team_id_zero_is_not_a_team(provider):
     waiver = provider().transactions(1)[0]
     assert waiver.team_ids == ["1"]
+
+
+def test_espn_keeps_a_finished_draft_but_refetches_an_unfinished_one(tmp_path, monkeypatch):
+    import espn_api.requests.espn_requests as er
+
+    from fantasybot.providers.espn import _route_espn_through_budget
+
+    cls, fetched = er.EspnFantasyRequests, []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(er, "requests", er.requests)
+    monkeypatch.setattr(cls, "_kept", False, raising=False)
+    for name in ("get_pro_schedule", "get_pro_players"):
+        monkeypatch.setattr(cls, name, getattr(cls, name))
+    drafts = iter([{"draftDetail": {"drafted": False}}, {"draftDetail": {"drafted": True, "picks": [1]}, "teams": []}])
+    monkeypatch.setattr(cls, "get_league_draft", lambda self: fetched.append(1) or next(drafts))
+    _route_espn_through_budget()
+    request = lambda: NS(LEAGUE_ENDPOINT="espn/league/1")  # noqa: E731
+    assert cls.get_league_draft(request())["draftDetail"]["drafted"] is False
+    assert cls.get_league_draft(request()) == {"draftDetail": {"drafted": True, "picks": [1]}}
+    assert cls.get_league_draft(request()) == {"draftDetail": {"drafted": True, "picks": [1]}}
+    assert len(fetched) == 2
