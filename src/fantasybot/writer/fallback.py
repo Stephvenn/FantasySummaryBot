@@ -83,6 +83,6 @@ def write_fallback(facts: dict) -> str:
         lines += ["\n## Matchups", "{{MATCHUPS_TABLE}}"]
     _section(lines, "Transactions", facts.get("transactions") or facts.get("recent_transactions") or [])
     _section(lines, "Injured starters", (f"{i['player']} ({str(i['status']).replace('_', ' ').lower()}), {i['team']}" for i in facts.get("injured_starters") or []))
-    lines += ["\n## Standings", "{{STANDINGS_TABLE}}"]  # filled in by tables.render_tables
+    lines += ["\n## Standings", "{{STANDINGS_TABLE}}"]
     _section(lines, "Reminders", facts.get("reminders") or [])
     return "\n".join(lines)

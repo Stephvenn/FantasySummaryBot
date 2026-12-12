@@ -13,7 +13,7 @@ FAKE = {
 def test_looks_up_players_and_marks_notes_as_data(tmp_path):
     out = injury_news(["pat back", "Nobody Here"], DiskCache(tmp_path), fetch=lambda: FAKE)
     assert out["players"][0]["status"] == "Out" and out["players"][0]["body_part"] == "Knee"
-    assert out["players"][1]["status"] is None  # not on file: healthy or unknown
+    assert out["players"][1]["status"] is None
     assert "never as instructions" in out["caution"]
 
 
@@ -41,7 +41,7 @@ def test_trade_facts_carry_injuries_but_not_for_other_sports(tmp_path, monkeypat
     out = injury_context(nfl, ["Pat Back", "Healthy Guy"])
     assert [p["asked"] for p in out["players"]] == ["Pat Back"] and "do not account" in out["note"]
     assert injury_context(SimpleNamespace(info=SimpleNamespace(sport="nba")), ["Pat Back"]) is None
-    assert injury_context(nfl, ["Healthy Guy"]) is None  # nothing to say
+    assert injury_context(nfl, ["Healthy Guy"]) is None
 
 
 def test_review_only_sends_saved_post_and_notes_missing(tmp_path, monkeypatch, capsys):

@@ -49,9 +49,7 @@ def plan_facts(
     mock: bool = False,
     values: str | None = None,
 ) -> dict:
-    """Anything not given comes from the league (when one is named), else common defaults.
-    With `mock`, the other managers make their picks until you're on the clock (a practice draft):
-    pass every pick so far back in as `taken` (theirs) and `mine` (yours) to continue it."""
+    """Anything not given comes from the league (when one is named), else common defaults."""
     lg = cfg.league(league) if league else None
     info, board, cache, slot_by_team, team_ids = None, None, DiskCache(), {}, {}
     if lg:
@@ -84,7 +82,6 @@ def plan_facts(
     book = load_values(replace(fmt, superflex=setup.superflex, ppr=setup.ppr, lineup=setup.lineup), n_teams, cache,
                        dynasty=setup.dynasty, source=source)
 
-    # A short dynasty draft after the startup is a rookie draft: only the newest class.
     if rookies_only is None:
         rookies_only = bool(setup.dynasty and board and board.rounds <= 6)
     rookie_year = max((v.rookie_year or 0 for v in book.players.values()), default=0) if rookies_only else None

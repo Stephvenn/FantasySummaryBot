@@ -1,17 +1,4 @@
-"""When the football preview is written and posted: timed to the week's first kickoff, not to a fixed weekday.
-
-Most weeks open with Thursday Night Football, but some open earlier: a Wednesday game (2026 weeks 1 and 12) or
-Thanksgiving afternoon. A preview on a fixed Thursday schedule then lands after a game has been played. Instead:
-
-- posted POST_LEAD (1 hour) before the week's first kickoff;
-- written WRITE_LEAD before that kickoff, but never before the week starts (the Tuesday after Monday night,
-  so after the recap). The lead is long because GitHub often starts scheduled jobs hours late; it also leaves
-  time for the review copy and for retries.
-
-The preview workflow (.github/workflows/preview.yml) runs `python -m fantasybot.kickoff` often and only writes
-or posts when it says so. Kickoff times come from the nflverse schedule; if that can't be read, the old timing
-is used (posted Thursday 16:00 UTC). Only football leagues with `preview` in their reports are covered.
-"""
+"""When the football preview is written and posted: timed to the week's first kickoff, not to a fixed weekday."""
 
 from __future__ import annotations
 
@@ -26,10 +13,10 @@ from .weeks import nfl_kickoff, nfl_week_end_ms
 EASTERN = ZoneInfo("America/New_York")  # nflverse kickoff times are US Eastern
 POST_LEAD = timedelta(hours=1)
 WRITE_LEAD = timedelta(hours=20)
-WAIT_MAX = timedelta(minutes=65)  # a check this close to posting time waits for it (the checks run hourly)
-SETUP_TIME = timedelta(minutes=2)  # the post job's checkout and install, so the post lands on time
-WRITE_UNTIL = timedelta(hours=12)  # keep retrying a missing write until this long after the first kickoff
-FALLBACK = time(17, 0)  # no schedule: kick off Thursday 17:00 UTC, so the post goes at the old 16:00 UTC
+WAIT_MAX = timedelta(minutes=65)
+SETUP_TIME = timedelta(minutes=2)
+WRITE_UNTIL = timedelta(hours=12)
+FALLBACK = time(17, 0)
 LAST_WEEK = 18
 
 
@@ -37,8 +24,8 @@ LAST_WEEK = 18
 class Plan:
     season: int
     week: int
-    kickoff: datetime  # the week's first game, UTC
-    known: bool  # False when the schedule couldn't be read and the fallback time is used
+    kickoff: datetime
+    known: bool
     week_start: datetime
     week_end: datetime
 
@@ -77,7 +64,7 @@ def first_kickoff(season: int, week: int, games: list[dict] | None) -> tuple[dat
             continue
         try:
             day = date.fromisoformat(g["gameday"])
-            hh, mm = (int(x) for x in (g.get("gametime") or "13:00").split(":")[:2])  # no time listed: assume the earliest usual slot
+            hh, mm = (int(x) for x in (g.get("gametime") or "13:00").split(":")[:2])
         except ValueError:
             continue
         starts.append(datetime.combine(day, time(hh, mm), EASTERN).astimezone(timezone.utc))
@@ -134,7 +121,7 @@ def league_states(cfg, store, season: int, week: int) -> dict[str, str]:
     for lg in cfg.leagues:
         if lg.sport != "nfl" or "preview" not in lg.reports:
             continue
-        if store.load(lg.name, season, SEASON_REPORTS["wrapped"]):  # the season is over for this league
+        if store.load(lg.name, season, SEASON_REPORTS["wrapped"]):
             continue
         record = store.load(lg.name, season, label_for("preview", week)) or {}
         out[lg.name] = "posted" if record.get("posted_at") else "written" if record.get("message") else "missing"
@@ -152,7 +139,7 @@ def check(cfg, store, now: datetime | None = None, games: list[dict] | None = No
             from .model.data import games as nflverse_games
             from .net import DiskCache
             games = nflverse_games(DiskCache())
-        except Exception as e:  # fall back on the usual Thursday timing rather than skip the preview
+        except Exception as e:
             print(f"[kickoff] schedule unavailable: {type(e).__name__}: {e}")
             games = []
     p = plan(season, week, games)

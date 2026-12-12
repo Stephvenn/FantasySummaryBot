@@ -1,8 +1,4 @@
-"""Obscure free agents who would have won a team its game.
-
-For every team that lost, look for players nobody has heard of (undrafted or late picks with next to no points before
-that week) who are on no roster in the league and scored enough in that week to have flipped the result by replacing
-a starter. Football only: it uses nflverse weekly points, scored standard plus the league's points per reception."""
+"""Obscure free agents who would have won a team its game."""
 
 from __future__ import annotations
 
@@ -13,8 +9,8 @@ from ..net import DiskCache
 from .positions import can_fill
 
 SKILL = ("QB", "RB", "WR", "TE")
-UNHEARD_OF_POINTS = 40.0  # fewer fantasy points than this before the week
-LATE_PICK = 100  # drafted at or after this pick, or not drafted at all
+UNHEARD_OF_POINTS = 40.0
+LATE_PICK = 100
 
 
 def free_agent_heroes(games: list[Matchup], teams: dict[str, Team], week: int, season: int, ppr: float, platform: str,
@@ -35,14 +31,14 @@ def free_agent_heroes(games: list[Matchup], teams: dict[str, Team], week: int, s
         info = rosters.get(r["id"]) or {}
         pid = info.get(id_field)
         if not pid or str(pid) in rostered:
-            continue  # on someone's roster (or we can't tell): not a free agent
+            continue
         pick = info.get("draft_pick")
         if before.get(r["id"], 0.0) >= UNHEARD_OF_POINTS or (pick and pick < LATE_PICK):
-            continue  # somebody people had heard of
+            continue
         pool.append({"name": info.get("name", r["id"]), "pos": r["pos"], "nfl_team": r["team"], "points": points(r, ppr),
                      "obscurity": before.get(r["id"], 0.0)})
     out, used = [], set()
-    for m in sorted(games, key=lambda g: g.margin):  # closest losses pick first, and nobody is handed the same player twice
+    for m in sorted(games, key=lambda g: g.margin):
         loser, winner = m.loser_side(), m.winner_side()
         if not (m.away and m.started and loser and winner):
             continue

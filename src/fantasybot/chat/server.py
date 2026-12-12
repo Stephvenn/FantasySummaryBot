@@ -1,18 +1,4 @@
-"""Local chat UI: a web page on your Mac where you talk to Claude about your leagues.
-
-    python -m fantasybot.chat            (then open the printed link)
-
-Each message runs Claude Code (`claude -p`) on your own Claude login, so there's no
-API fee; it counts toward your plan's usage like any Claude Code session. Claude
-gets no shell, file or web access, only the read-only league tools in chat/tools.py,
-which this server hosts itself (at /mcp), so league data stays loaded between messages.
-Claude Code runs without any of your secrets (ESPN cookies, webhooks); only this
-server has them, to fetch league data.
-
-The server listens on 127.0.0.1 only, accepts requests only with the per-launch
-token baked into the page and only for its own address, so other websites and
-other computers can't use it.
-"""
+"""Local chat UI: a web page on your Mac where you talk to Claude about your leagues."""
 
 from __future__ import annotations
 
@@ -39,7 +25,7 @@ from ..net import budget, redact
 from ..writer.claude_code import _env
 from .tools import SYNCED_HISTORY, Scope, Tools, handle
 
-ROOT = Path(__file__).resolve().parents[3]  # the repo folder
+ROOT = Path(__file__).resolve().parents[3]
 PAGE = Path(__file__).with_name("page.html")
 DASHBOARD = Path(__file__).with_name("dashboard.html")
 BOARD = Path(__file__).with_name("board.html")
@@ -69,9 +55,7 @@ GIT_TIMEOUT = 60
 
 
 def system_prompt(cfg: Config, lg, dynasty: bool | None = None) -> str:
-    """The prompt for a chat about ONE league: the chat prompt for its sport and format (prompts/<sport>-<dynasty|redraft>/chat.md,
-    then prompts/<sport>/chat.md, then prompts/chat.md), the football trade and draft guides when it is a football league, and
-    that league alone. Nothing about any other league is ever in it."""
+    """The prompt for a chat about ONE league."""
     prompts = Path(cfg.prompt_dir)
     parts = [cfg.prompt_path(lg, "chat", dynasty).read_text()]
     if (lg.sport or "").lower() == "nfl":
@@ -90,16 +74,15 @@ def claude_command(cfg: Config, lg, dynasty: bool | None, session: str, resume: 
         "--output-format", "stream-json", "--verbose",
         "--model", cfg.model_for("claude"),
         "--system-prompt", system_prompt(cfg, lg, dynasty),
-        "--tools", "",  # no shell, files or web
+        "--tools", "",
         "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": tools}),
-        "--allowedTools", "mcp__fantasy",  # only the league tools, without asking
+        "--allowedTools", "mcp__fantasy",
         *(["--resume", session] if resume else ["--session-id", session]),
     ]
 
 
 class ChatSessions:
-    """Which league each conversation belongs to, kept on disk. A conversation can only be continued in the league it started in,
-    so what one league's chat has seen can never be carried into another's."""
+    """Which league each conversation belongs to, kept on disk."""
 
     def __init__(self, path: Path):
         self.path, self._lock = path, threading.Lock()
@@ -164,10 +147,10 @@ class ChatHandler(BaseHTTPRequestHandler):
     token: str
     port: int
     tools: Tools
-    scopes: dict  # per-message tool access: a random token -> the one league (Scope) that message may read
+    scopes: dict
     sessions: ChatSessions
 
-    def log_message(self, *args) -> None:  # keep the terminal quiet
+    def log_message(self, *args) -> None:
         pass
 
     def _host_ok(self) -> bool:
@@ -185,7 +168,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
-            pass  # the page navigated away or was closed before the answer was ready: nobody is waiting for it
+            pass
 
     def _authorized(self, header: str = "X-Chat-Token", prefix: str = "") -> bool:
         return self._host_ok() and secrets.compare_digest(self.headers.get(header, ""), prefix + self.token)
@@ -205,7 +188,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/"):
             return self._dashboard(path.removeprefix("/api/"), params)
         if path == "/mcp":
-            return self._send(HTTPStatus.METHOD_NOT_ALLOWED, b"", "text/plain")  # no server-to-client stream
+            return self._send(HTTPStatus.METHOD_NOT_ALLOWED, b"", "text/plain")
         pages = {"/": DASHBOARD, "/chat": PAGE, "/board": BOARD, "/stream": STREAM}
         if not self._host_ok() or path not in pages:
             return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
@@ -263,7 +246,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         if name not in handlers:
             return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
-        try:  # these tools run on football data (FantasyCalc, nflverse): for another sport they would only return football players
+        try:
             from ..trade import pick_league
 
             lg = pick_league(self.cfg, league)
@@ -311,7 +294,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         batch = msg if isinstance(msg, list) else [msg]
         replies = [r for r in (handle(self.tools, m, scope) for m in batch if isinstance(m, dict)) if r is not None]
         if not replies:
-            return self._send(HTTPStatus.ACCEPTED, b"", "text/plain")  # notifications only
+            return self._send(HTTPStatus.ACCEPTED, b"", "text/plain")
         self._json(replies if isinstance(msg, list) else replies[0])
 
     def do_POST(self) -> None:
@@ -325,7 +308,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             return self._dashboard(self.path.removeprefix("/api/"), body if isinstance(body, dict) else {})
         if self.path != "/api/chat" or not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
-        budget.new_run()  # API limits count per message in this long-running server
+        budget.new_run()
         try:
             body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64_000)))
             message = str(body.get("message") or "").strip()[:MAX_MESSAGE]
@@ -343,7 +326,6 @@ class ChatHandler(BaseHTTPRequestHandler):
             return self._send(HTTPStatus.BAD_REQUEST, b"choose a league for this chat", "text/plain")
         resume = bool(UUID.fullmatch(session))
         if resume and self.sessions.league_of(session) != lg.name:
-            # Unknown, or started in another league: never resumed here.
             return self._send(HTTPStatus.CONFLICT, b"this conversation belongs to a different league; start a new chat", "text/plain")
         session = session if resume else str(uuid.uuid4())
         self.sessions.record(session, lg.name)
@@ -381,9 +363,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                 err = redact(errors.read().strip()[-400:]) or "Claude Code stopped without answering (timed out?)"
                 self._emit({"type": "done", "text": err, "error": True})
         except (BrokenPipeError, ConnectionResetError):
-            pass  # the page was closed or the chat cleared; stop Claude
+            pass
         finally:
-            self.scopes.pop(scope_token, None)  # this message's tool access ends with it
+            self.scopes.pop(scope_token, None)
             timer.cancel()
             if proc.poll() is None:
                 proc.kill()
@@ -403,7 +385,7 @@ def main(argv: list[str] | None = None) -> None:
     args = p.parse_args(argv)
     if not shutil.which("claude"):
         sys.exit("Claude Code isn't installed: npm install -g @anthropic-ai/claude-code, then run `claude` once to log in.")
-    os.chdir(ROOT)  # config, prompts and .env are relative to the repo
+    os.chdir(ROOT)
     cfg = load_config("config.yaml")
     budget.configure(cfg.limits)
     if not args.no_sync:

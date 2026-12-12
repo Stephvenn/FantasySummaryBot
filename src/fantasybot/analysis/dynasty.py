@@ -1,8 +1,4 @@
-"""Dynasty outlook: how good each roster is now, how good it's set up to be, and why.
-
-Built on consensus values (values.py). Shared by the monthly Dynasty Outlook post,
-the dynasty note in recaps, and the trade evaluator (analysis/trade.py).
-"""
+"""Dynasty outlook: how good each roster is now, how good it's set up to be, and why."""
 
 from __future__ import annotations
 
@@ -12,15 +8,12 @@ from statistics import mean
 from ..models import FuturePick, RosterPlayer, Team
 from ..values import PlayerValue, ValueBook, ordinal
 
-# Age where a position's value typically starts falling off.
 AGE_CLIFF = {"QB": 34, "RB": 27, "WR": 30, "TE": 30}
 YOUNG = 24
-# Yearly value change once a player is past his position's prime (from AGE_CLIFF), and for
-# young players still developing. A rough, typical curve: real careers vary a lot.
 DECLINE = {"QB": 0.10, "RB": 0.25, "WR": 0.15, "TE": 0.15}
 GROWTH = 0.05
 HORIZON = 3
-DEPTH = 5  # beyond the starting lineup, how many bench players count toward a team's future
+DEPTH = 5
 CORE_POSITIONS = ("QB", "RB", "WR", "TE")
 
 
@@ -49,7 +42,7 @@ class TeamAssets:
 
 
 def pick_tier(original_rank: int | None, n_teams: int) -> str | None:
-    """Next year's pick: a bad team's pick lands early. Rank 1 = best record."""
+    """Next year's pick: a bad team's pick lands early."""
     if not original_rank:
         return None
     third = n_teams / 3

@@ -5,8 +5,6 @@ from __future__ import annotations
 import difflib
 import re
 
-# Decimal numbers (scores, averages, odds like 123.4 or 45.25). Whole numbers are left alone:
-# they include ranks, weeks, records and counts the model legitimately derives.
 DECIMAL = re.compile(r"(?<![\w.])(\d{1,4}\.\d{1,2})(?!\d)(?!\.\d)")
 PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
 
@@ -33,7 +31,7 @@ def unsupported_numbers(text: str, facts: dict) -> list[str]:
     wrong = []
     for raw in DECIMAL.findall(PLACEHOLDER.sub("", text)):
         x = float(raw)
-        half_unit = 0.5 * 10 ** -len(raw.split(".")[1]) + 1e-9  # 45.25 may be written 45.2 or 45.3
+        half_unit = 0.5 * 10 ** -len(raw.split(".")[1]) + 1e-9
         if not any(abs(k - x) <= half_unit for k in known) and raw not in wrong:
             wrong.append(raw)
     return wrong
@@ -42,7 +40,7 @@ def unsupported_numbers(text: str, facts: dict) -> list[str]:
 WORD_NUMBERS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen".split())}
 _N = r"(\d+|" + "|".join(w for w in WORD_NUMBERS if w != "zero") + r")"
 _WIN, _LOSS = r"(?:win(?:ning)?|heater|hot streak)", r"(?:los(?:ing|s)|skid|slide|slump|cold streak)"
-STREAK_PATTERNS = (  # (regex, direction group or fixed direction)
+STREAK_PATTERNS = (
     (re.compile(_N + r"[- ]game (?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r"))(?: streak)?", re.I), None),
     (re.compile(r"(?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r")) streak of " + _N, re.I), None),
     (re.compile(r"\b(?:(?P<w>won|winning|wins)|(?P<l>lost|dropped|losing|losses))\s+" + _N + r"\s+(?:straight|consecutive|in a row|games in a row)", re.I), None),
@@ -76,13 +74,11 @@ def _norm(text: str) -> str:
     return text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
 
 
-# A piece that ends like this is not the end of a sentence: "St.", "Jr.", "vs.", or an initial ("A." in "A.B Lucas", "J." in "D.J.").
 ABBREVIATION_END = re.compile(r"(?:^|[\s(\"'])(?:St|Jr|Sr|Mr|Mrs|Ms|Dr|Mt|Ft|vs|[A-Z])\.$|[A-Z]\.[A-Z]\.$")
 
 
 def split_sentences(text: str) -> list[str]:
-    """Split text (one line or one paragraph) into sentences at . ! ? followed by whitespace, but not after an abbreviation or
-    initial, so "St. Brown Town" and "Deebo Samuel Sr." stay in one piece."""
+    """Split text (one line or one paragraph) into sentences at . ! ? followed by whitespace, but not after an abbreviation or initial, so "St. Brown Town" and "Deebo Samuel Sr." stay in one piece."""
     out: list[str] = []
     for piece in re.split(r"(?<=[.!?])\s+", text):
         if out and ABBREVIATION_END.search(out[-1]):
@@ -96,7 +92,6 @@ def _sentences(text: str) -> list[str]:
     return [s for line in re.split(r"\n+", prose(text)) for s in split_sentences(line) if s.strip()]
 
 
-# Specifics the data never contains. If the post uses one and the data doesn't mention it at all, it was made up.
 UNGROUNDED = ("bye week", "bye weeks", "on a bye", "bye", "weather", "snow", "rain", "windy", "touchdown", "touchdowns", "fumble", "fumbled",
               "interception", "penalty", "penalties", "ejected", "suspended", "suspension", "rested", "resting", "load management",
               "locker room", "hamstring", "concussion", "acl", "trade deadline", "primetime", "prime time", "monday night", "sunday night",
@@ -134,10 +129,9 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
     standings_rows = [r for r in facts.get("standings", []) if r.get("team")]
     wrong = [f'"{w}" is not something the data says anything about; remove it' for w in ungrounded_terms(text, facts)]
     for sentence in _sentences(text):
-        # Streaks and records are judged one clause at a time, so "Big D lost two straight, BearsFan27 lost three" pins each to its own team.
         for clause in CLAUSE_SPLIT.split(sentence):
             named = _teams_in(clause, teams)
-            if len(named) != 1 or PRONOUN.search(clause):  # a pronoun points at a team named elsewhere: don't guess
+            if len(named) != 1 or PRONOUN.search(clause):
                 continue
             team, have = named[0], streaks.get(named[0]) or ""
             for n, direction in streak_mentions(clause):
@@ -153,7 +147,7 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
                         break
         named = _teams_in(sentence, teams)
         if len(named) != 1:
-            continue  # the rest is judged only for sentences about exactly one team
+            continue
         team = named[0]
         pronoun = PRONOUN.search(sentence) is not None
         rec = records.get(team, "")
@@ -189,8 +183,6 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
     return wrong
 
 
-# --- writing style: the tells that make a post read like AI (see prompts/_style.md) ---------------------------
-
 FENCE = re.compile(r"```.*?```", re.S)
 BANNED_WORDS = ("delve", "tapestry", "realm", "paradigm", "embark", "testament", "robust", "comprehensive", "seamless", "leverage",
                 "pivotal", "underscore", "meticulous", "cutting-edge", "game-changer", "vibrant", "bustling", "intricate", "holistic",
@@ -217,7 +209,7 @@ def style_tells(text: str, facts: dict | None = None) -> list[str]:
     if dashes:
         found.append(f"{dashes} dashes: use commas, colons, parentheses or separate sentences")
     bold = len(re.findall(r"\*\*[^*\n]+\*\*", p))
-    limit = 3 + len((facts or {}).get("playoff_alerts") or [])  # playoff alerts are the one place bold lines are asked for
+    limit = 3 + len((facts or {}).get("playoff_alerts") or [])
     if bold > limit:
         found.append(f"{bold} bold phrases: keep bold to at most {limit}")
     for m in BANNED.finditer(p):
@@ -234,8 +226,7 @@ def style_tells(text: str, facts: dict | None = None) -> list[str]:
 
 
 def strip_em_dashes(text: str) -> str:
-    """Safety net: dashes used as punctuation (em, en, horizontal bar, "--", &mdash;) become commas, or a space after existing punctuation;
-    number ranges get a plain hyphen; code blocks are left alone and lines are never merged."""
+    """Safety net: dashes used as punctuation (em, en, horizontal bar, "--", &mdash;) become commas, or a space after existing punctuation; number ranges get a plain hyphen; code blocks are left alone and lines are never merged."""
     def fix(part: str) -> str:
         part = part.replace("&mdash;", "\u2014").replace("&ndash;", "\u2013")
         part = re.sub(r"(?<=\d)[ \t]*[\u2013\u2212][ \t]*(?=\d)", "-", part)
@@ -254,13 +245,10 @@ def strip_filler(text: str) -> str:
         def drop(m: re.Match) -> str:
             return ""
         out = FILLER.sub(drop, part)
-        # "Quietly, they won" -> "they won": restore the sentence-initial capital
         return re.sub(r"(^|[.!?]\s+|\n)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out) if out != part else out
 
     return "".join(x if x.startswith("```") else fix(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
 
-
-# --- field names: the data's variable names are for the writer, never for the reader --------------------------
 
 FIELD_NAME = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
 BACKTICKED = re.compile(r"`([^`\n]+)`")
@@ -277,7 +265,7 @@ PLAIN_NAMES = {
 }
 
 
-NAME_KEYED = {"picks_by_team", "trends_by_team", "moves_by_team"}  # dicts whose keys are team names, not field names
+NAME_KEYED = {"picks_by_team", "trends_by_team", "moves_by_team"}
 
 
 def _known_keys(facts: dict | None) -> set[str]:
@@ -299,8 +287,7 @@ def _known_keys(facts: dict | None) -> set[str]:
 
 
 def field_name_leaks(text: str, facts: dict | None = None) -> list[str]:
-    """Data field names in the prose: the snake_case keys the facts use, other forms of them (camelCase, SCREAMING_CASE, hyphenated) and
-    anything in backticks. A snake_case word that is not one of the keys (a gamer tag like johnny_football) is not a leak."""
+    """Data field names in the prose."""
     from .guards import key_leaks
 
     p = prose(text)
@@ -312,8 +299,7 @@ def field_name_leaks(text: str, facts: dict | None = None) -> list[str]:
 
 
 def humanize_fields(text: str, facts: dict | None = None) -> str:
-    """Safety net: any data field name left in the prose, in any shape (snake_case, camelCase, SCREAMING_CASE, hyphenated), becomes plain
-    words, and backticks are dropped (tables are untouched)."""
+    """Safety net: any data field name left in the prose, in any shape (snake_case, camelCase, SCREAMING_CASE, hyphenated), becomes plain words, and backticks are dropped (tables are untouched)."""
     squash = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())  # noqa: E731
     known = {squash(k): k for k in _known_keys(facts) if len(squash(k)) >= 7}
 
@@ -330,8 +316,6 @@ def humanize_fields(text: str, facts: dict | None = None) -> str:
         out.append(re.sub(r"[A-Za-z][A-Za-z0-9_\-]{6,}", plain, part))
     return "".join(out)
 
-
-# --- repeating earlier posts (see analysis/variety.py) ---------------------------------------------------------
 
 REPEAT_FILLER = {"t", "n", "the", "a", "an", "of", "to", "and", "in", "on", "at", "for", "is", "are", "was", "were", "has", "have", "it", "its", "that", "this", "with", "by", "as", "from", "but", "vs", "their", "they"}
 
@@ -351,8 +335,7 @@ def _body(text: str) -> str:
 
 
 def repetition_problems(text: str, facts: dict, min_run: int = 7) -> list[str]:
-    """Where this draft repeats the league's earlier posts: the same opening, or the same long phrases. Needs the history the writer was
-    given; without it (or for a report with no variety plan) there is nothing to compare."""
+    """Where this draft repeats the league's earlier posts: the same opening, or the same long phrases."""
     hist = facts.get("history") or {}
     variety = hist.get("variety") or {}
     if not variety:
@@ -381,9 +364,8 @@ def repetition_problems(text: str, facts: dict, min_run: int = 7) -> list[str]:
                 runs[-1] = run
         else:
             run = []
-    # shared structure like "playoff odds jumped from N to N" is not a copy: count only stretches with enough real words in them
     real = [r for r in runs if sum(w not in REPEAT_FILLER for w in mine[r[0]:r[-1] + min_run]) >= 7]
-    if len(real) >= 2 or any(len(r) + min_run - 1 >= 14 for r in real):  # two shared phrases, or one long stretch copied whole
+    if len(real) >= 2 or any(len(r) + min_run - 1 >= 14 for r in real):
         shown = [" ".join(mine[r[0]:r[-1] + min_run]) for r in real[:2]]
         out.append("it repeats whole phrases from an earlier post (" + "; ".join(f'"{x}"' for x in shown) + "): say them a new way")
     return out

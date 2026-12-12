@@ -1,15 +1,4 @@
-"""Season simulation for the basketball streaming plan: compare streaming strategies in a league where nobody else streams.
-
-A pool of players whose true points per game drift week to week (form, role changes, breakouts, injuries). Nine rivals hold their
-drafted rosters all season and set their best lineup; we use the real planner (analysis/streaming.py) with 4 acquisitions a week.
-Strategies: none (never stream), week (this week only), next (the default: next week at 50%), long<w> (plus the rest of the
-season at weight w, judged against a player's own games), longS<w> (the same against a streamed spot's games, as stream.py does).
-
-    .venv/bin/python scripts/simulate_streaming.py 1 next     # one season (seed 1); prints JSON
-    .venv/bin/python scripts/simulate_streaming.py --compare 6 none next longS0.5   # mean over seeds 1-6 (slow: ~20 s a season)
-
-The planner sees only noisy estimates of each player's true rate; points are scored from the true rate plus game-to-game noise.
-"""
+"""Season simulation for the basketball streaming plan: compare streaming strategies in a league where nobody else streams."""
 
 import random
 from pathlib import Path
@@ -23,17 +12,16 @@ from fantasybot.analysis.streaming import (Player, day_lineup, future_week_weigh
 TEAMS, ROSTER, WEEKS, MOVES, POOL = 10, 13, 20, 4, 320
 SLOTS = {"G": 2, "F": 2, "C": 1, "UT": 5}
 POS = [frozenset({"G", "UT"}), frozenset({"F", "UT"}), frozenset({"C", "F", "UT"}), frozenset({"G", "F", "UT"})]
-REGULAR = 17  # weeks 18-20 are the playoffs
+REGULAR = 17
 
 
 def season(seed):
     rng = random.Random(seed)
     days = 7 * (WEEKS + 1)
-    games = {t: {d for d in range(1, days + 1) if rng.random() < 0.49} for t in range(30)}  # ~3.4 games a week, uneven by week
-    true = {i: max(4.0, 52 * (0.985 ** i) + rng.gauss(0, 3)) for i in range(POOL)}  # a star-heavy curve, like real fantasy points
+    games = {t: {d for d in range(1, days + 1) if rng.random() < 0.49} for t in range(30)}
+    true = {i: max(4.0, 52 * (0.985 ** i) + rng.gauss(0, 3)) for i in range(POOL)}
     team = {i: rng.randrange(30) for i in range(POOL)}
     slots = {i: POS[rng.randrange(4)] for i in range(POOL)}
-    # Each week: drift, breakouts, injuries (weeks out).
     path, out = [], []
     hurt = {i: 0 for i in range(POOL)}
     for w in range(WEEKS + 2):
@@ -45,7 +33,7 @@ def season(seed):
     return rng, games, team, slots, path, out
 
 
-def draft():  # snake draft over the top players; we pick 5th
+def draft():
     order = []
     for r in range(ROSTER):
         order += list(range(TEAMS)) if r % 2 == 0 else list(reversed(range(TEAMS)))
@@ -68,7 +56,7 @@ def run(seed, strategy):
         truth, hurt = path[w], out[w]
         owned = {p for r in rosters.values() for p in r}
 
-        def est(i, ww=w):  # what the planner sees: a noisy, lagged read of the true rate
+        def est(i, ww=w):
             return 0.0 if i in out[ww] else max(0.0, 0.5 * path[max(0, ww - 1)][i] + 0.5 * path[ww][i] + noise.gauss(0, 2.0))
 
         def P(i):
@@ -91,7 +79,6 @@ def run(seed, strategy):
                     keeper[p.id] = keeper_value(p.ppg, repl, [sum(1 for d in wk if d in games[p.team]) for wk in fut], weights, sg)
             plan = plan_moves(mine, free, days, games, SLOTS, MOVES, set(), next_days=nxt, lookahead=look, keeper=keeper, reserve=0)
             by = {}
-            # Replay the plan's moves onto real rosters: (day, add, drop) chains.
             for m in plan["moves"]:
                 by.setdefault(m["drop"], []).append(m)
             held = list(rosters[me])
@@ -114,7 +101,6 @@ def run(seed, strategy):
             for d in days:
                 playing = [Player(i, "", team[i], slots[i], truth[i] + noise.gauss(0, 0.25 * truth[i]))
                            for i, s, e in stint_list if s <= d <= e and d in games[team[i]] and i not in hurt]
-                # set the lineup on expected (true) values, score the realised ones
                 exp = sorted(playing, key=lambda p: -truth[p.id])
                 _, started = day_lineup([Player(p.id, "", p.team, p.slots, truth[p.id]) for p in exp], SLOTS)
                 ids = {p.id for p in started}
@@ -124,7 +110,7 @@ def run(seed, strategy):
         mine_w = score(st)
         rivals = [score([(i, days[0], days[-1]) for i in rosters[t]]) for t in range(TEAMS) if t != me]
         my_pts += mine_w
-        wins += sum(mine_w > r for r in rivals) / len(rivals)  # all-play win share this week
+        wins += sum(mine_w > r for r in rivals) / len(rivals)
         if w >= REGULAR:
             playoff_pts += mine_w
     core = sorted(rosters[me], key=lambda i: -path[WEEKS - 1][i])

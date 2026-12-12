@@ -1,5 +1,4 @@
-"""Pending trades, applied hypothetically: an accepted trade still in review is as good as done, so rosters,
-strength and the coming week's projections are worked out as if it had already gone through."""
+"""Pending trades, applied hypothetically."""
 
 from __future__ import annotations
 
@@ -27,9 +26,7 @@ def _best_starters(players: list[PlayerLine], slots: list[str]) -> list[PlayerLi
 
 
 def apply_pending_trades(sides: list[Side], txs: list[Transaction], reproject: bool = False) -> list[Side]:
-    """Copies of `sides` with every pending trade's players moved to their new team. With `reproject`, each team that got
-    someone also re-picks its starters by projected points (a traded player starts only if projected above the player he
-    replaces) and its team projection moves by the difference. Sides untouched by a trade come back as they were."""
+    """Copies of `sides` with every pending trade's players moved to their new team."""
     trades = pending_trades(txs)
     if not trades:
         return sides
@@ -39,7 +36,7 @@ def apply_pending_trades(sides: list[Side], txs: list[Transaction], reproject: b
         for name, new_team in t.adds:
             old = next((tid for tid, s in out.items() if tid != new_team and any(p.name == name for p in s.lineup)), None)
             if old is None or new_team not in out:
-                continue  # a player or team outside this week's sides (e.g. a bye): nothing to move
+                continue
             player = next(p for p in out[old].lineup if p.name == name)
             out[old].lineup.remove(player)
             player.starter, player.slot = False, ""
@@ -48,7 +45,7 @@ def apply_pending_trades(sides: list[Side], txs: list[Transaction], reproject: b
     if reproject:
         for tid in touched:
             side = out[tid]
-            original = next(s for s in sides if s.team_id == tid)  # the slots to fill are the ones the team started with
+            original = next(s for s in sides if s.team_id == tid)
             slots = [ALIASES.get(p.slot, p.slot) for p in original.lineup if p.starter]
             if not slots or any(s not in SLOT_ELIGIBLE for s in slots):
                 continue
@@ -64,11 +61,9 @@ def apply_pending_trades(sides: list[Side], txs: list[Transaction], reproject: b
 
 
 def apply_to_matchups(games: list[Matchup], txs: list[Transaction]) -> list[Matchup]:
-    """The same overlay for whole matchups. The caller decides which weeks to use it on: never a finished week,
-    whose scores are history, but the current week even if some games have started."""
+    """The same overlay for whole matchups."""
     if not pending_trades(txs):
         return games
-    # all the week's teams at once: the two sides of a trade are usually in different matchups
     moved = {s.team_id: s for s in apply_pending_trades([s for m in games for s in m.sides], txs, reproject=True)}
     return [Matchup(week=m.week, home=moved[m.home.team_id], away=moved[m.away.team_id] if m.away else None,
                     is_playoff=m.is_playoff, final=m.final) for m in games]

@@ -38,10 +38,9 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
     """One table per team: record, points, streak, power rank, playoff odds, and movement since last week."""
     reg = info.reg_season_weeks
     teams = as_of(raw_teams, schedule, min(through, reg), info.median_wins)
-    now = {tid: sum(r.values()) / len(r) for tid, r in strength["ratio"].items()} if strength else None  # all remaining weeks, so one bye or tag doesn't swing it
+    now = {tid: sum(r.values()) / len(r) for tid, r in strength["ratio"].items()} if strength else None
     power = {r["team"]: r for r in power_rankings(teams, schedule, through, now)}
     odds = {r["team"]: r for r in playoff_odds(info, teams, schedule, through, roster=strength["ratio"] if strength else None)} if 1 <= through < reg else {}
-    # What this week changed, compared on the same footing: playoff odds from scores alone, last week and now (the table's odds also count rosters)
     odds_before, odds_scores = {}, {}
     if 2 <= through < reg:
         odds_before = {r["team"]: r for r in playoff_odds(info, as_of(raw_teams, schedule, through - 1, info.median_wins), schedule, through - 1)}
@@ -74,7 +73,7 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
         if pw.get("roster_strength_pct"):
             row["roster_strength_pct"] = pw["roster_strength_pct"]
         if t.name in prev_rank:
-            row["rank_change"] = prev_rank[t.name] - i  # positive = moved up
+            row["rank_change"] = prev_rank[t.name] - i
             row["standing_move"] = _move(row["rank_change"], "standings")
         if t.name in prev_power and pw.get("rank"):
             row["power_change"] = prev_power[t.name] - pw["rank"]
@@ -99,7 +98,7 @@ def _roster_strength(provider: Provider, info: LeagueInfo, now_week: int, pendin
     try:
         sides = apply_pending_trades([s for m in provider.matchups(now_week) for s in m.sides], pending or [])
         return outlook(info, sides, now_week, projections(info.ppr, provider.cache), provider.cache)
-    except Exception as e:  # the posts work without it: just use the scoring history
+    except Exception as e:
         print(f"[strength] roster outlook unavailable: {type(e).__name__}: {e}")
         return None
 
@@ -215,7 +214,7 @@ def build_facts(
     if extra_context:
         facts["commissioner_notes"] = extra_context
     if isinstance(facts.get("league"), dict):
-        facts["league"]["dynasty"] = bool(dynasty)  # picks the prompt (dynasty and redraft leagues are written about differently)
+        facts["league"]["dynasty"] = bool(dynasty)
     return facts
 
 
@@ -229,7 +228,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
 
     raw_teams = provider.teams()
     teams = {t.id: t for t in as_of(raw_teams, schedule, min(through, info.reg_season_weeks), info.median_wins)}
-    pending = [] if historical else pending_trades(provider.transactions(week) + (provider.transactions(week + 1) if report == "recap" else []))  # accepted trades still in review count as done
+    pending = [] if historical else pending_trades(provider.transactions(week) + (provider.transactions(week + 1) if report == "recap" else []))
     strength = None if historical else _roster_strength(provider, info, week + 1 if report == "recap" else week, pending)
     standings = _standings(info, raw_teams, schedule, through, results, strength)
     by_name = {r["team"]: r for r in standings}
@@ -252,13 +251,13 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             "Only use facts up to that point."
         )
     txs = provider.transactions(week)
-    week_games = apply_to_matchups(provider.matchups(week), txs) if not historical and week >= info.current_week else provider.matchups(week)  # a finished week's scores are history
+    week_games = apply_to_matchups(provider.matchups(week), txs) if not historical and week >= info.current_week else provider.matchups(week)
     moves = [_describe(t, teams) for t in txs]
     analysis = None
     if info.sport == "nfl" and not historical and txs:
         try:
             analysis = move_analysis(provider, txs, teams, source, dynasty)
-        except Exception as e:  # the posts work without it: the plain list of moves is still there
+        except Exception as e:
             print(f"[moves] analysis unavailable: {type(e).__name__}: {e}")
     if report == "recap":
         played = [m for m in week_games if m.away and m.started]
@@ -281,7 +280,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             try:
                 rostered = {p.platform_id for players in provider.rosters().values() for p in players}
                 heroes = free_agent_heroes(played, teams, week, info.season, info.ppr, info.platform, rostered, provider.cache)
-            except Exception as e:  # the post is fine without this section
+            except Exception as e:
                 print(f"[free agents] unavailable: {type(e).__name__}: {e}")
                 heroes = []
             if heroes:
@@ -318,7 +317,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
     facts["story_hooks"] = recap_hooks(facts) if report == "recap" else preview_hooks(facts)
     if not facts["story_hooks"]:
         del facts["story_hooks"]
-    if not historical:  # injury statuses and reminders only make sense for right now
+    if not historical:
         try:
             facts["injured_starters"] = injured_starters(lineups_for_injuries(), teams)
         except Exception:
@@ -333,7 +332,7 @@ def _draft_facts(provider: Provider) -> dict:
     if draft is None or not draft.picks:
         raise LookupError("no completed draft found for this league")
     info = provider.info()
-    teams = {t.id: t for t in as_of(provider.teams(), [], 0)}  # draft day: everyone 0-0
+    teams = {t.id: t for t in as_of(provider.teams(), [], 0)}
     return {
         "report": "draft",
         "league": league_facts(info, teams=len(teams)),

@@ -1,37 +1,27 @@
-"""The daily briefing for an ESPN basketball league: today's add/drop plan, then the title race and what to do about it.
-
-    .venv/bin/fantasy-daily --league "ESPN Basketball"          # today's moves, your odds, trade ideas, players to stash, schedules
-    .venv/bin/fantasy-daily --league "ESPN Basketball" --json   # the same as data
-    .venv/bin/fantasy-daily --no-trades                         # skip the trade search (a few seconds)
-
-The title race (analysis/title_race.py) plays the rest of the season out thousands of times from every team's roster: its best daily
-lineups in each remaining week and playoff round (from the NBA schedule, each player's normal output and his return date), scaled to
-what teams actually score, plus what streaming adds for the teams that stream. Trade ideas are consolidation deals (two or three of
-your players for one star) that the other manager would look at and that leave his team no worse by his own measure, ranked by how
-much they raise your chance of winning the league. They lean on your streaming: a spot you free up is filled from the wire.
-"""
+"""The daily briefing for an ESPN basketball league: today's add/drop plan, then the title race and what to do about it."""
 
 from __future__ import annotations
 
 import argparse
 import dataclasses
+import functools
 import json
 import statistics
 
 from .analysis import title_race as tr
 from .analysis.names import match
-from .analysis.streaming import CORE_MARGIN, Player, Stint, replacement_level, week_total
+from .analysis.streaming import CORE_MARGIN, Player, Stint, day_lineup, replacement_level, week_total
 from .config import Config, LeagueConfig, load_config
 from .nba import _fetch_players
 from . import stream as _stream
 from .stream import IR_STATUSES, _apply_returns, _first_weekday, _parse, _players, _settle, _slot_counts, format_plan, streaming_plan
 from .trade import pick_league
 
-STREAMER = 2.0  # acquisitions a week that make a team a streamer (its scores then run above its roster's)
-NO_DATE_OUT = 7  # days a player out with no return date is assumed to miss
-TRADE_EVALS = 150  # offers whose rosters are worked out in full
-TRADE_SIMS = 10  # of those, the best for you are played out in the title race
-MIN_GAMES = 8  # games before ESPN's season average stands in for a player's value
+STREAMER = 2.0
+NO_DATE_OUT = 7
+TRADE_EVALS = 150
+TRADE_SIMS = 10
+MIN_GAMES = 8
 SHOW_TRADES = 5
 
 
@@ -40,8 +30,7 @@ def _name(t: dict) -> str:
 
 
 def _week_span(week: int, day_one: int) -> list[int]:
-    """The scoring periods (days) of fantasy week `week`: weeks run Monday to Sunday, and week 1 starts on day 1, the season's first
-    day (weekday `day_one`, Monday = 0)."""
+    """The scoring periods (days) of fantasy week `week`."""
     start = 1 if week == 1 else 7 * (week - 1) - day_one + 1
     return list(range(start, 7 * week - day_one + 1))
 
@@ -52,22 +41,31 @@ def _abbr(team: int) -> str:
     return PRO_TEAM_MAP.get(team, str(team))
 
 
-def _world(lg: LeagueConfig) -> dict:
-    """Everything the season needs from ESPN: the league, every player's expected output and return date, the NBA schedule."""
-    league_obj = _stream._connect(lg)  # looked up on the module, so the plan and the season share one connection (and tests can stub it)
-    season = lg.resolved_season()
+def _extra(season: int) -> tuple[str, str]:
+    return f"01{season}", f"02{season}"
+
+
+def _fetch(lg: LeagueConfig) -> tuple[dict, list[dict]]:
+    """The league (settings, rosters, matchups, standings) and the 700 most-owned players, downloaded once for both the streaming plan and the title race."""
+    league_obj = _stream._connect(lg)
     data = league_obj.espn_request.league_get(params={"view": ["mSettings", "mRoster", "mTeam", "mMatchupScore", "mMatchup", "mStandings"]})
-    first = data.get("scoringPeriodId") or league_obj.scoringPeriodId
+    return data, _fetch_players(league_obj, lg.resolved_season(), limit=700, extra=_extra(lg.resolved_season()))
+
+
+def _world(lg: LeagueConfig, fetched: tuple[dict, list[dict]] | None = None) -> dict:
+    """Everything the season needs from ESPN: the league, every player's expected output and return date, the NBA schedule."""
+    league_obj = _stream._connect(lg)
+    season = lg.resolved_season()
+    data, raw = fetched or _fetch(lg)
+    first = data.get("scoringPeriodId") or _stream._full(league_obj).scoringPeriodId
     schedule = getattr(league_obj, "pro_schedule", {})
     games = {team: {int(d) for d in sched} for team, sched in schedule.items()}
-    extra = (f"01{season}", f"02{season}")
-    raw = _fetch_players(league_obj, season, limit=700, extra=extra)
     have = {r["player"]["id"] for r in raw}
     missing = [e["playerId"] for t in data["teams"] for e in t["roster"]["entries"] if e["playerId"] not in have]
     if missing:
-        raw += _fetch_players(league_obj, season, limit=len(missing), extra=extra, ids=missing)
+        raw = raw + _fetch_players(league_obj, season, limit=len(missing), extra=_extra(season), ids=missing)
     rows = [_parse(r, season) for r in raw]
-    espn = {}  # what other managers see: ESPN's season average and games played
+    espn = {}
     for r in raw:
         cur = next((x for x in r["player"].get("stats", []) if x.get("id") == f"00{season}"), None) or {}
         if cur.get("appliedAverage"):
@@ -80,8 +78,7 @@ def _world(lg: LeagueConfig) -> dict:
 
 
 def _by_season_average(w: dict) -> dict:
-    """The same league with each player valued at ESPN's season average instead of his recent form (for players with MIN_GAMES+
-    games): a trade that only works on one reading of a hot or cold streak isn't one to make."""
+    """The same league with each player valued at ESPN's season average instead of his recent form (for players with MIN_GAMES+ games)."""
     players = {}
     for pid, p in w["players"].items():
         e = w["espn"].get(pid)
@@ -117,10 +114,17 @@ def _season(w: dict, lg: LeagueConfig, my_gain_now: float = 0.0) -> dict:
     reg_periods = [m for m in sorted(periods) if period < m <= regular]
     po_periods = [m for m in sorted(periods) if m > regular]
 
+    lineups: dict[tuple[int, ...], float] = {}
+
+    def on(d: int, pids: list[int]) -> float:
+        key = tuple(sorted(p for p in pids if d in games.get(future[p].team, ()) and d >= future[p].back_day))
+        if key not in lineups:
+            lineups[key] = day_lineup([future[p] for p in key], slots)[0]
+        return lineups[key]
+
     def strength(pids: list[int]) -> tuple[dict[int, float], list[float]]:
-        stints = [Stint(future[p], 0, 10 ** 6) for p in pids]
-        return ({m: week_total(stints, days_of[m], games, slots)[0] for m in reg_periods},
-                [week_total(stints, days_of[m], games, slots)[0] for m in po_periods])
+        week = lambda m: sum(on(d, pids) for d in days_of[m])  # noqa: E731
+        return {m: week(m) for m in reg_periods}, [week(m) for m in po_periods]
 
     done = [m for m in sorted(periods) if m < period]
     actual: dict[int, list[float]] = {t["id"]: [] for t in data["teams"]}
@@ -146,11 +150,10 @@ def _season(w: dict, lg: LeagueConfig, my_gain_now: float = 0.0) -> dict:
     model_week = {tid: statistics.mean(b[0].values()) for tid, b in base.items() if b[0]}
     streamers = {t for t, r in rate.items() if r >= STREAMER}
     ratio = tr.calibrate(actual, model_week, streamers)
-    # What a streamer's acquisitions are worth: its scores so far over its roster's, per acquisition (none for one whose moves don't show).
     per_acq = {t: tr.acquisition_worth(actual.get(t, []), ratio * model_week.get(t, 0.0), rate[t]) if t in streamers or t == me["id"] else 0.0
                for t in rate}
     future_rate = dict(rate)
-    future_rate[me["id"]] = float(limit)  # you use every acquisition from here (the briefing tells you to)
+    future_rate[me["id"]] = float(limit)
 
     def bonus(tid: int, weeks: int = 1) -> float:
         return per_acq[tid] * min(limit, future_rate[tid] * weeks)
@@ -177,9 +180,7 @@ def _season(w: dict, lg: LeagueConfig, my_gain_now: float = 0.0) -> dict:
 
 
 def _trades(w: dict, s: dict, alt: dict, replacement: float, odds0: dict, sims: int) -> tuple[list[dict], list[str], list[str]]:
-    """Consolidation deals that raise your title odds, judged twice: on the model's read of each player (recent form) and on ESPN's
-    season averages (`alt`, the same league re-valued). Only a deal that pays on both is suggested; its worth is the lower of the two,
-    over what letting the same players go for the wire would do. Returns (deals, deals that only work on recent form, inactive managers)."""
+    """Consolidation deals that raise your title odds, judged twice."""
     rows, players, games, first, data = w["rows"], w["players"], w["games"], w["first"], w["data"]
     me, rosters, season = s["me"], s["rosters"], s["season"]
     counter = {t["id"]: t.get("transactionCounter") or {} for t in data["teams"]}
@@ -196,7 +197,8 @@ def _trades(w: dict, s: dict, alt: dict, replacement: float, odds0: dict, sims: 
     round_days = [set(s["days_of"][m]) for m in s["po_periods"]]
     round_games = lambda pid: [sum(1 for d in r if d in games.get(players[pid].team, ()) and d >= players[pid].back_day) for r in round_days]  # noqa: E731
 
-    def quick_for(ps, wire):  # a rough season value for ranking offers before the full workout: playoff games count most
+    def quick_for(ps, wire):
+        @functools.cache
         def worth(pid):
             p = ps[pid]
             g = lambda days: sum(1 for d in days if d in games.get(p.team, ()) and d >= p.back_day)  # noqa: E731
@@ -217,14 +219,15 @@ def _trades(w: dict, s: dict, alt: dict, replacement: float, odds0: dict, sims: 
         new_them = sorted([p for p in rosters[o.partner] if p != o.get] + list(o.give), key=lambda p: -ps[p].ppg)[:len(rosters[o.partner])]
         return new_me, new_them, [p for p in rosters[me] if p not in o.give] + wire[:len(o.give)]
 
-    def season_points(sx, o, ps, wire):  # points the trade adds over the better of standing pat and letting the players go for the wire
+    def season_points(sx, o, ps, wire):
         new_me, _, alone = rosters_after(o, ps, wire)
-        score = lambda st: sum(st[1]) + 0.3 * sum(st[0].values())  # noqa: E731  playoff points count most
+        score = lambda st: sum(st[1]) + 0.3 * sum(st[0].values())  # noqa: E731
         return sx["ratio"] * (score(sx["strength"](new_me)) - max(score(sx["base"][me]), score(sx["strength"](alone))))
 
     ranked = sorted(found, key=lambda o: -min(season_points(sx, o, ps, wr) for (sx, ps), wr in zip(views, wires)))
     base_alt = tr.simulate(alt["season"], n=sims)
     results = []
+    solos: dict[tuple, dict] = {}
     for o in ranked[:TRADE_SIMS]:
         values, detail = [], None
         for (sx, ps), wr, base in zip(views, wires, (odds0, base_alt)):
@@ -232,7 +235,10 @@ def _trades(w: dict, s: dict, alt: dict, replacement: float, odds0: dict, sims: 
             sm, st = sx["strength"](new_me), sx["strength"](new_them)
             teams = {**sx["season"].teams, me: sx["team"](me, sm, new_me), o.partner: sx["team"](o.partner, st, new_them)}
             odds = tr.simulate(dataclasses.replace(sx["season"], teams=teams), n=sims)
-            solo = tr.simulate(dataclasses.replace(sx["season"], teams={**sx["season"].teams, me: sx["team"](me, sx["strength"](alone), alone)}), n=sims)
+            key = (id(sx), tuple(alone))
+            if key not in solos:
+                solos[key] = tr.simulate(dataclasses.replace(sx["season"], teams={**sx["season"].teams, me: sx["team"](me, sx["strength"](alone), alone)}), n=sims)
+            solo = solos[key]
             values.append(odds[me].title - max(base[me].title, solo[me].title))
             if detail is None:
                 their_points = sx["ratio"] * (sum(st[0].values()) + sum(st[1]) - sum(sx["base"][o.partner][0].values()) - sum(sx["base"][o.partner][1]))
@@ -250,7 +256,7 @@ def _trades(w: dict, s: dict, alt: dict, replacement: float, odds0: dict, sims: 
             "value": round(min(values), 3), "value_recent_form": round(values[0], 3), "value_season_average": round(values[1], 3),
             "title": round(odds[me].title, 3), "bye": round(odds[me].bye, 3),
             "playoff_games": {"his": round_games(o.get), "yours_average": [round(sum(x) / len(o.give), 1) for x in zip(*(round_games(p) for p in o.give))]},
-            "their_side": {  # what the other manager sees, and what it does for him
+            "their_side": {
                 "record": f"{rec.get('wins', 0)}-{rec.get('losses', 0)}", "out_now": sum(1 for p in rosters[o.partner] if rows[p]["status"] in IR_STATUSES),
                 "espn_avg_get": round(espn(o.get).get("avg", 0), 1), "espn_games_get": espn(o.get).get("games", 0),
                 "espn_avg_give": [round(espn(p).get("avg", 0), 1) for p in o.give],
@@ -287,9 +293,10 @@ def _acceptance(t: dict) -> str:
 
 def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: int = 4000) -> dict:
     lg = pick_league(cfg, league)
-    plan = streaming_plan(cfg, lg.name)
-    w = _world(lg)
-    rows, players, games, first = w["rows"], w["players"], w["games"], w["first"]
+    fetched = _fetch(lg)
+    plan = streaming_plan(cfg, lg.name, fetched=fetched)
+    w = _world(lg, fetched)
+    rows, players, games = w["rows"], w["players"], w["games"]
     gain_now = (plan["after"]["points"] - plan["before"]["points"]) if plan.get("after") else 0.0
     s = _season(w, lg, gain_now)
     season, me = s["season"], s["me"]
@@ -310,7 +317,6 @@ def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: 
     else:
         out["odds"] = None
 
-    # Players worth stashing: free agents who'd be core once healthy, with the day they're due back.
     data = w["data"]
     me_t = next(t for t in data["teams"] if t["id"] == me)
     ir_slots = int(data["settings"]["rosterSettings"]["lineupSlotCounts"].get("13", 0))
@@ -328,7 +334,6 @@ def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: 
                     "ir_returning": [{"name": players[pid].name, "back_day": players[pid].back_day or None, "ppg": round(players[pid].ppg, 1)}
                                      for pid in on_ir if pid in players]}
 
-    # The undroppable list against the wire.
     hygiene = []
     for name in plan.get("undroppable_not_found", []):
         hygiene.append(f"{name} is on your undroppable list but not on your roster: take him off")
@@ -340,7 +345,6 @@ def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: 
                            "take him off, so the plan can drop him instead of a stream spot")
     out["hygiene"] = hygiene
 
-    # The playoff rounds: which NBA teams play the most, and how many games your players get.
     rounds = []
     for i, m in enumerate(s["po_periods"]):
         days = set(s["days_of"][m])

@@ -31,8 +31,6 @@ def power_rankings(teams: list[Team], schedule: list[Matchup], through_week: int
         hist = scores.get(t.id, [0])
         parts[t.id] = {"ap_pct": w / (w + l) if w + l else 0, "avg": mean(hist), "recent": mean(hist[-3:]),
                        **({"roster": roster[t.id]} if roster and t.id in roster else {})}
-    # Each component is standardised across teams before weighting, so a weight is the share of the ranking it really controls
-    # (raw, the all-play record spreads teams far more than the others and would drown them out).
     weights = {"ap_pct": 0.35, "avg": 0.2, "recent": 0.15, "roster": 0.3} if roster else {"ap_pct": 0.5, "avg": 0.3, "recent": 0.2}
     z = {}
     for key in weights:

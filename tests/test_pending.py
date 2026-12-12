@@ -21,9 +21,9 @@ def test_traded_player_starts_if_projected_higher_and_projections_move():
     a, b = sides()
     na, nb = apply_pending_trades([a, b], [TRADE], reproject=True)
     assert {p.name for p in na.lineup if p.starter} == {"Star", "A-WR"}
-    assert na.projected == 28.0  # 20 + (20 - 12)
-    assert nb.projected == 13.0  # lost its 20-point star; the 3-point bench RB steps in beside the 10-point WR
-    assert a.lineup[0].name == "A-RB" and a.projected == 20.0  # the originals are untouched
+    assert na.projected == 28.0
+    assert nb.projected == 13.0
+    assert a.lineup[0].name == "A-RB" and a.projected == 20.0
 
 
 def test_traded_player_stays_on_bench_if_not_better():
@@ -48,7 +48,7 @@ def test_completed_trades_are_not_applied():
 
 def test_matchups_are_adjusted_even_after_some_games_have_started():
     a, b = sides()
-    a.score = 15.0  # Thursday's game is in the books
+    a.score = 15.0
     m = apply_to_matchups([Matchup(week=11, home=a, away=b)], [TRADE])[0]
     assert m.home.projected == 28.0 and m.away.projected == 13.0 and m.home.score == 15.0
 
@@ -58,4 +58,4 @@ def test_trade_partners_in_different_matchups():
     c, d = Side("3", projected=11.0, lineup=[pl("C-RB", "RB", 11, True, "RB")]), Side("4", projected=9.0, lineup=[pl("D-RB", "RB", 9, True, "RB")])
     games = apply_to_matchups([Matchup(week=11, home=a, away=c), Matchup(week=11, home=b, away=d)], [TRADE])
     assert games[0].home.projected == 28.0 and games[1].home.projected == 13.0
-    assert games[0].away.projected == 11.0  # a team not in the trade is unchanged
+    assert games[0].away.projected == 11.0

@@ -1,26 +1,4 @@
-"""Walk-forward backtest: for each season, train only on earlier seasons, predict every
-fantasy-relevant player's season (points per game x games), and compare with what happened.
-
-    python -m fantasybot.model.backtest                 # PPR, 2016-2025
-    python -m fantasybot.model.backtest --rec 0.5 --from 2019
-
-Baselines:
-  fair baseline  last season's points per game and games, but told the same preseason facts the
-                 model gets: who isn't on the active roster at week 1 (they get the typical games
-                 such players play) and each rookie's draft pick (a pick-only model)
-  last season    repeat last year; every rookie gets the average rookie season
-  3-year         weighted average of the last three seasons
-
-Rank correlation (Spearman of projected vs actual season points, 1 = perfect) for three groups,
-all chosen from preseason information only:
-  draftable   the players fantasy drafts are about: the top 32 QB / 64 RB / 80 WR / 32 TE by last
-              season's points, plus rookies drafted in the top 64. The hardest and the headline.
-  active      everyone on an active roster going into week 1
-  all         every fantasy-relevant player, including the cut, injured and practice-squad ones
-              who are easy to rank last
-Plus ppg error (average miss in points per game, players with 4+ games) and top-N hit (share
-of the predicted top 12 QB/TE, 24 RB, 30 WR who finished top N).
-"""
+"""Walk-forward backtest: for each season, train only on earlier seasons, predict every fantasy-relevant player's season (points per game x games), and compare with what happened."""
 
 from __future__ import annotations
 
@@ -35,10 +13,10 @@ from .features import Row, SeasonData, attach_outcomes, build_rows, points, seas
 from .fit import MIN_GAMES, MIN_ROWS, POSITIONS, Projector, Ridge
 
 TOP_N = {"QB": 12, "RB": 24, "WR": 30, "TE": 12}
-DRAFTABLE = {"QB": 32, "RB": 64, "WR": 80, "TE": 32}  # veterans, by last season's points
+DRAFTABLE = {"QB": 32, "RB": 64, "WR": 80, "TE": 32}
 DRAFTABLE_ROOKIE_PICK = 64
 FIRST_DATA = 2010
-FIRST_TRAIN = 2013  # needs three seasons of history behind it
+FIRST_TRAIN = 2013
 
 
 def _ranks(xs: list[float]) -> list[float]:
@@ -77,7 +55,6 @@ def baselines(train: list[Row]) -> dict[str, callable]:
     """Simple rules to beat."""
     rookie_ppg = {p: mean([r.ppg for r in train if r.pos == p and r.rookie and (r.games or 0) >= MIN_GAMES] or [0]) for p in POSITIONS}
     rookie_g = {p: mean([(r.games or 0) / season_games(r.season) for r in train if r.pos == p and r.rookie] or [0.5]) for p in POSITIONS}
-    # Fair baseline: the typical games share of players not active at week 1, and a pick-only rookie model.
     inactive_g = {p: mean([(r.games or 0) / season_games(r.season) for r in train if r.pos == p and not r.rookie and r.x["inactive"]] or [0.3])
                   for p in POSITIONS}
     by_pick = {}
@@ -137,9 +114,7 @@ def load(seasons: range, rec: float, cache: DiskCache) -> tuple[dict[int, Season
     return data, rosters
 
 
-TUNING_LAST = 2022  # features were chosen on 2016-2022; later seasons are the holdout
-# A plainly regressed model (last-season and 3-year ppg, games, age, draft pick, roster status): no depth chart, no curve term,
-# no team change. The full model's gain over THIS is what the extra features really buy; the "fair baseline" has no regression at all.
+TUNING_LAST = 2022
 LEAN_DROP = ("ppg3_sq", "team_change", "depth", "starter")
 
 FEATURE_GROUPS = {
@@ -174,14 +149,7 @@ def run(first: int, last: int, rec: float, cache: DiskCache, drop: tuple[str, ..
 
 def inseason(first: int, last: int, rec: float, cache: DiskCache, cut_weeks=(4, 6, 9), priors=(0, 1, 2, 3, 4, 6, 1000),
              share_priors=(0, 4, 8, 16, 1000), returned_priors=(None,)) -> dict:
-    """How much weight a player's actual scoring should get against his preseason projection.
-    For each season, cut it after week w, predict the rest of the season as
-    blend_ppg(preseason ppg, points so far, games so far, prior) x games share x weeks left, where
-    the games share blends the preseason share with the share of games played so far (`share_priors`,
-    in weeks, the same way; `returned_priors`, if given, is used instead for players who played in
-    week w, i.e. are back on the field),
-    and score the ranking of rest-of-season points over the draftable group. prior 0 = actual only,
-    1000 = preseason only."""
+    """How much weight a player's actual scoring should get against his preseason projection."""
     from .project import blend_ppg, blend_share
 
     data, rosters = load(range(FIRST_DATA, last + 1), rec, cache)
@@ -259,8 +227,7 @@ def _periods(results: dict) -> list[str]:
 
 
 def calibration_check(rec: float, cache: DiskCache) -> str:
-    """Dynasty value factors fitted on early start seasons and scored on later ones: error of the projected four-season
-    points above replacement with no factors, with age-group factors, and with age-and-position factors."""
+    """Dynasty value factors fitted on early start seasons and scored on later ones."""
     from .value import YEARS, calibration_cells, current_season, fit_factors
 
     cells = calibration_cells(rec, cache, current_season() - 1, 6)

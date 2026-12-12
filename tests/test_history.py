@@ -60,14 +60,14 @@ def test_regenerate_forces_a_new_ai_call(run):
 def test_backfill_skips_posted_and_feeds_history_forward(run):
     main, ai_calls, posts = run
     main("--backfill")
-    assert len(posts) == 4  # draft + weeks 1-3
+    assert len(posts) == 4
     week3 = ai_calls[-1]
     trends = week3["history"]["trends_by_team"]["Team 1"]
-    assert trends["week"] == [1, 2] and trends["record"] == ["1-0", "1-1"]  # lost 110-111 in week 2
+    assert trends["week"] == [1, 2] and trends["record"] == ["1-0", "1-1"]
     assert [p["report"] for p in week3["history"]["previous_posts"]] == ["week01-recap", "week02-recap"]
-    assert "history" not in ai_calls[0]  # the draft comes first, nothing before it
+    assert "history" not in ai_calls[0]
 
-    main("--backfill")  # everything already posted: no AI calls, no posts
+    main("--backfill")
     assert len(posts) == 4 and len(ai_calls) == 4
 
 
@@ -90,13 +90,13 @@ def test_finished_weeks_fetched_once_across_runs(tmp_path):
         calls.append(path)
         return routes[path]
 
-    for _ in range(2):  # two separate runs sharing the disk cache
+    for _ in range(2):
         p = SleeperProvider("111", cache_dir=tmp_path / "c", get=get)
         p.schedule()
         p.transactions(3)
-    assert calls.count("/league/111/matchups/1") == 1  # week 1 is finished: cached
+    assert calls.count("/league/111/matchups/1") == 1
     assert calls.count("/league/111/transactions/3") == 1
-    assert calls.count("/league/111/matchups/4") == 2  # current week: always fresh
+    assert calls.count("/league/111/matchups/4") == 2
 
 
 def test_budget_caps_calls():
@@ -130,18 +130,18 @@ def test_disk_cache_expiry(tmp_path):
 def test_write_only_saves_without_posting_then_post_only_sends_the_saved_text(run):
     main, ai_calls, posts = run
     main("--report", "recap", "--write-only")
-    assert len(ai_calls) == 1 and posts == []  # written, not posted
+    assert len(ai_calls) == 1 and posts == []
     main("--report", "recap", "--post-only")
-    assert len(ai_calls) == 1 and posts == ["post for recap 3"]  # the saved text went out, with no second AI call
+    assert len(ai_calls) == 1 and posts == ["post for recap 3"]
     main("--report", "recap", "--post-only")
-    assert len(posts) == 1  # and never twice
+    assert len(posts) == 1
 
 
 def test_write_only_needs_no_webhook(cli_main, monkeypatch, tmp_path):
     monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key-123456")
     monkeypatch.setattr(cli, "write_message", lambda cfg, lg, report, facts, writers: ("written text", "gemini"))
-    cli_main("--report", "recap", "--write-only")  # no DISCORD_WEBHOOK_*: the write job never holds the Discord secrets
+    cli_main("--report", "recap", "--write-only")
     saved = HistoryStore(tmp_path / "history").load("Test League", 2026, "week03-recap")
     assert saved and saved["message"] == "written text" and not saved.get("posted_at")
 
@@ -149,19 +149,19 @@ def test_write_only_needs_no_webhook(cli_main, monkeypatch, tmp_path):
 def test_if_missing_skips_a_written_post_even_when_the_data_changed(run, monkeypatch):
     main, ai_calls, posts = run
     main("--report", "recap", "--write-only", "--if-missing")
-    assert len(ai_calls) == 1  # nothing saved yet: the backup writes it
-    monkeypatch.setattr(cli, "facts_hash", lambda facts: "changed")  # e.g. new projections since the first write
+    assert len(ai_calls) == 1
+    monkeypatch.setattr(cli, "facts_hash", lambda facts: "changed")
     main("--report", "recap", "--write-only", "--if-missing")
-    assert len(ai_calls) == 1 and posts == []  # already written: no second AI call
+    assert len(ai_calls) == 1 and posts == []
     main("--report", "recap", "--write-only")
-    assert len(ai_calls) == 2  # without the flag, changed data is rewritten as before
+    assert len(ai_calls) == 2
 
 
 def test_post_only_fails_loudly_when_nothing_was_written(run, capsys):
     main, ai_calls, posts = run
     with pytest.raises(SystemExit):
         main("--report", "recap", "--post-only")
-    assert posts == [] and ai_calls == []  # it never falls back to writing live
+    assert posts == [] and ai_calls == []
     assert "no written post is saved" in capsys.readouterr().err
 
 
@@ -174,8 +174,8 @@ def test_write_only_and_post_only_conflict(run):
 def test_every_weekly_post_gets_a_variety_plan_even_the_first_and_it_is_saved(run, tmp_path):
     main, ai_calls, _ = run
     main("--backfill")
-    first = ai_calls[1]["history"]["variety"]  # week 1 recap: no earlier posts, still a phase and a feature
-    assert first["phase"] in ("opening", "stretch_run") and first["feature"]["name"] and "recent_openings" not in first  # the fake season is only 5 weeks
+    first = ai_calls[1]["history"]["variety"]
+    assert first["phase"] in ("opening", "stretch_run") and first["feature"]["name"] and "recent_openings" not in first
     saved = HistoryStore(tmp_path / "history").load("Test League", 2026, "week01-recap")
     assert saved["variety"]["feature"]["name"] == first["feature"]["name"]
-    assert "variety" not in ai_calls[0].get("history", {})  # the draft has none
+    assert "variety" not in ai_calls[0].get("history", {})

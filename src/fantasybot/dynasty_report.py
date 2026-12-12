@@ -18,15 +18,12 @@ from .values import load_values
 def dynasty_assets(
     provider: Provider, dynasty: bool | None = None, source: str = "fantasycalc"
 ) -> tuple[LeagueInfo, dict[str, Team], dict[str, TeamAssets]]:
-    """Every team's players and future picks with values (shared with the trade tool), from the
-    market (FantasyCalc) or our model (`source`). Redraft leagues (`dynasty` False) get
-    this-season values instead of dynasty values."""
+    """Every team's players and future picks with values (shared with the trade tool), from the market (FantasyCalc) or our model (`source`)."""
     info = provider.info()
     dynasty = info.dynasty if dynasty is None else dynasty
     schedule = provider.schedule()
     through = max(finished_weeks(schedule, info.current_week), default=0)
     teams = {t.id: t for t in as_of(provider.teams(), schedule, min(through, info.reg_season_weeks), info.median_wins)}
-    # Next year's pick lands early for a bad team; before any games, every team is unknown.
     rank = {t.id: i for i, t in enumerate(ordered(list(teams.values())), 1)} if through else {}
     rosters = provider.rosters()
     book = load_values(info, len(teams), provider.cache, dynasty=dynasty, source=source, rostered=roster_counts(rosters))
@@ -94,10 +91,10 @@ def add_dynasty_watch(provider: Provider, facts: dict, source: str = "fantasycal
     facts["dynasty_watch"] = public_notes(notes)
 
 
-MINOR = ("D/ST", "DST", " Defense")  # defense and kicker shuffles are noise in a roster-moves section
+MINOR = ("D/ST", "DST", " Defense")
 NFL_NICKNAMES = ("Cardinals", "Falcons", "Ravens", "Bills", "Panthers", "Bears", "Bengals", "Browns", "Cowboys", "Broncos", "Lions", "Packers", "Texans",
                  "Colts", "Jaguars", "Chiefs", "Raiders", "Chargers", "Rams", "Dolphins", "Vikings", "Patriots", "Saints", "Giants", "Jets", "Eagles",
-                 "Steelers", "49ers", "Seahawks", "Buccaneers", "Titans", "Commanders")  # Sleeper names a defense "Baltimore Ravens"
+                 "Steelers", "49ers", "Seahawks", "Buccaneers", "Titans", "Commanders")
 
 
 def _minor(name: str) -> bool:
@@ -105,8 +102,7 @@ def _minor(name: str) -> bool:
 
 
 def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fantasycalc", dynasty: bool | None = None, limit: int = 14) -> dict | None:
-    """Each recent move with what it means for the team that made it: the players' positions and ages, whether it fills a need, and
-    the team's window, needs and strengths (no values). Football only. This is what lets a post analyse a move instead of listing it."""
+    """Each recent move with what it means for the team that made it."""
     info, _, assets = dynasty_assets(provider, dynasty=dynasty, source=source)
     if info.sport != "nfl":
         return None
@@ -119,7 +115,7 @@ def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fan
         out = {"name": name}
         if e.get("pos"):
             out["position"] = e["pos"]
-        if dynasty and e.get("age"):  # ages and rookie status are long-term ideas: only meaningful in a dynasty league
+        if dynasty and e.get("age"):
             out["age"] = round(e["age"])
         if dynasty and e.get("rookie"):
             out["rookie"] = True
@@ -129,7 +125,7 @@ def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fan
         t = teams[tid]
         c = context.get(t.name.strip(), {})
         out = {"team": t.name.strip(), "needs": c.get("needs", []), "strengths": c.get("strengths", []), "win_now_rank": c.get("win_now_rank")}
-        if dynasty:  # windows, future rank and roster age are long-term ideas: they only mean something in a dynasty league
+        if dynasty:
             out.update({"window": (c.get("window") or "").split(" ", 1)[-1], "future_rank": c.get("future_rank"), "roster_age": c.get("avg_age")})
         if got:
             out["gets"] = got

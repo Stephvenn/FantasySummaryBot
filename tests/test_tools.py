@@ -32,7 +32,6 @@ def test_mock_draft_plan(sleeper):
     setup = DraftSetup(teams=4, rounds=3, slot=4, lineup=("RB", "WR", "FLEX"))
     plan = draft_plan(pool, setup, sims=50)
     assert [p["overall"] for p in plan["your_picks"]] == [4, 5, 12]
-    # The best player always goes before pick 4; the 4th-best is usually still there at pick 5.
     first = plan["your_picks"][0]
     assert not any("Player 10 " in x for x in first["likely_available"])
     assert plan["current_pick"] == 1 and plan["on_the_clock_now"] is False
@@ -41,7 +40,7 @@ def test_mock_draft_plan(sleeper):
 
 def test_mid_draft_plan_from_names(sleeper):
     pool = build_pool(load_values(sleeper.info(), 4, sleeper.cache))
-    setup = DraftSetup(teams=4, rounds=3, slot=4, lineup=("RB", "WR", "FLEX"))  # picks 4 and 5
+    setup = DraftSetup(teams=4, rounds=3, slot=4, lineup=("RB", "WR", "FLEX"))
     plan = draft_plan(pool, setup, taken=["p20", "p30", "p40"], mine=["p10"], sims=20)
     assert plan["current_pick"] == 5 and plan["on_the_clock_now"] is True
     assert plan["your_roster_so_far"][0].startswith("Player 10")
@@ -57,7 +56,7 @@ def test_live_sleeper_draft_board(cfg, tmp_path, monkeypatch):
     live = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: routes[path])
     monkeypatch.setattr(draftplan, "make_provider", lambda lg: live)
     facts = draftplan.plan_facts(cfg, "Test League", lineup=["RB", "WR", "FLEX"], rookies_only=False)
-    assert facts["setup"]["your_slot"] == 2  # Team 2 (my_team) is roster 2 -> slot 2
+    assert facts["setup"]["your_slot"] == 2
     assert facts["current_pick"] == 2 and facts["on_the_clock_now"] is True
     assert facts["draft_status"] == "drafting"
     assert not any(x.startswith("Player 10 ") for x in facts["best_available_now"])
@@ -65,7 +64,7 @@ def test_live_sleeper_draft_board(cfg, tmp_path, monkeypatch):
 
 def test_draft_needs_a_slot(cfg):
     with pytest.raises(LookupError, match="slot"):
-        draftplan.plan_facts(cfg, "Test League")  # the fake league's only draft is complete
+        draftplan.plan_facts(cfg, "Test League")
 
 
 def test_name_matching():
@@ -102,7 +101,7 @@ def test_league_lookup_is_forgiving(tmp_path):
     cfg = load_config("config.yaml")
     assert cfg.league("espn").name == "Work ESPN" and cfg.league("Test League").name == "Test League"
     with pytest.raises(LookupError):
-        cfg.league("e")  # matches both
+        cfg.league("e")
 
 
 def test_env_file(tmp_path, monkeypatch):
@@ -207,7 +206,7 @@ def test_value_plays_use_market_price_and_model_judgement():
     market = teams({"1": [("Mine", 1000)], "2": [("Cheap Star", 1000), ("Overpriced", 1000)]})
     model = teams({"1": [("Mine", 1000)], "2": [("Cheap Star", 2000), ("Overpriced", 400)]})
     plays = value_plays(market, model, "Team 1")
-    assert [(p["you_give"], p["you_get"]) for p in plays] == [(["Mine"], ["Cheap Star"])]  # even at market, a big win by model
+    assert [(p["you_give"], p["you_get"]) for p in plays] == [(["Mine"], ["Cheap Star"])]
     assert plays[0]["their_edge_at_market"] == "+0%" and plays[0]["your_edge_by_model"] == "+50%"
 
 
@@ -270,12 +269,10 @@ def test_a_chat_can_only_see_and_use_its_own_league(two):
     t = tools.Tools(two)
     scope = tools.Scope("Football League", "nfl")
     listed = {x["name"]: x["inputSchema"] for x in tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, scope)["result"]["tools"]}
-    assert "evaluate_trade" in listed and all("league" not in sch["properties"] for sch in listed.values())  # nothing to choose: it is fixed
-    # Asking for the other league by name is refused, in any spelling, and the answer says nothing about it.
+    assert "evaluate_trade" in listed and all("league" not in sch["properties"] for sch in listed.values())
     for other in ("Hoops League", "hoops", "HOOPS LEAGUE"):
         text, failed = tools._call(t, "league_overview", {"league": other}, scope)
         assert failed and "limited to Football League" in text and "Hoopers" not in text
-    # The league list shows this league only.
     assert [x["league"] for x in json.loads(tools._call(t, "list_leagues", {}, scope)[0])] == ["Football League"]
 
 
@@ -294,11 +291,11 @@ def test_the_streaming_plan_is_a_basketball_tool_for_its_own_league(two, monkeyp
     football = {x["name"] for x in tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, tools.Scope("Football League", "nfl"))["result"]["tools"]}
     assert "streaming_plan" not in football
     scope = tools.Scope("Hoops League", "nba")
-    assert tools._call(t, "streaming_plan", {"league": "Football League"}, scope)[1]  # another league is refused
+    assert tools._call(t, "streaming_plan", {"league": "Football League"}, scope)[1]
     asked = []
     monkeypatch.setattr("fantasybot.stream.streaming_plan", lambda cfg, league=None: asked.append(league) or {"league": league})
     text, failed = tools._call(t, "streaming_plan", {}, scope)
-    assert not failed and asked == ["Hoops League"]  # the league comes from the chat's scope
+    assert not failed and asked == ["Hoops League"]
     assert tools._call(t, "streaming_plan", {}, tools.Scope("Football League", "nfl"))[1]
 
 
@@ -307,14 +304,14 @@ def test_each_chat_prompt_names_only_its_own_league(two):
     fb, hp = server.system_prompt(two, football, True), server.system_prompt(two, hoops, False)
     assert "Football League" in fb and "Hoops League" not in fb and "Hoopers" not in fb
     assert "Hoops League" in hp and "Football League" not in hp and "Team 2" not in hp
-    assert "trade.md" in fb and "trade.md" not in hp  # the football guides are not in a basketball chat
+    assert "trade.md" in fb and "trade.md" not in hp
 
 
 def test_a_conversation_stays_in_its_league(tmp_path):
     log = server.ChatSessions(tmp_path / "s.json")
     assert log.league_of("a") is None
     log.record("a", "Football League")
-    assert server.ChatSessions(tmp_path / "s.json").league_of("a") == "Football League"  # survives a restart
+    assert server.ChatSessions(tmp_path / "s.json").league_of("a") == "Football League"
 
 
 def test_tools_fail_closed_without_a_league(cfg):
@@ -327,7 +324,7 @@ def test_tools_fail_closed_without_a_league(cfg):
 
 def test_unscoped_tool_server_needs_a_league(monkeypatch):
     with pytest.raises(SystemExit):
-        tools.main([])  # --league is required
+        tools.main([])
 
 
 def test_forget_matches_the_whole_league_name(two):
@@ -355,11 +352,11 @@ def test_scope_token_ends_with_the_message(two):
     Fake.tools, Fake.scopes = tools.Tools(two), {"tok": tools.Scope("Hoops League", "nba")}
     ok = Fake("Bearer tok"); ok.do_POST()
     assert ok.sent[0] == 200 and {x["name"] for x in json.loads(ok.sent[1])["result"]["tools"]} == {"list_leagues", "league_report", "past_posts", "streaming_plan"}
-    Fake.scopes.pop("tok")  # what happens when the message ends
+    Fake.scopes.pop("tok")
     gone = Fake("Bearer tok"); gone.do_POST()
     assert gone.sent[0] == 401
     launch = Fake("Bearer launch"); launch.do_POST()
-    assert launch.sent[0] == 401  # the page token never reaches the tools
+    assert launch.sent[0] == 401
 
 
 def test_the_weekly_plan_page_and_data_are_locked_down(two, monkeypatch):
@@ -392,11 +389,10 @@ def test_the_weekly_plan_page_and_data_are_locked_down(two, monkeypatch):
     ok.do_GET()
     assert ok.sent[0] == 200 and json.loads(ok.sent[1]) == {"league": "Hoops League", "moves": []} and asked == ["Hoops League"]
     Fake("/api/stream?league=Hoops%20League").do_GET()
-    assert asked == ["Hoops League"]  # the second look came from the cache
+    assert asked == ["Hoops League"]
     again = Fake("/api/stream?league=Hoops%20League&refresh=1")
     again.do_GET()
-    assert asked == ["Hoops League", "Hoops League"]  # Refresh refetches
-    # The dashboard sends ESPN basketball leagues to the plan, and the draft board links to it.
+    assert asked == ["Hoops League", "Hoops League"]
     dashboard = Fake("/")
     dashboard.do_GET()
     assert b'"/stream?league="' in dashboard.sent[1]
@@ -418,7 +414,7 @@ def test_a_page_that_left_before_the_answer_is_not_an_error(two):
         write = lambda self, body: self._maybe("body")  # noqa: E731
 
     for where in ("headers", "body"):
-        Gone(where)._send(200, b"{}", "application/json")  # no traceback in the terminal
+        Gone(where)._send(200, b"{}", "application/json")
 
 
 def test_the_football_dashboard_does_not_answer_for_other_sports(two):
@@ -441,7 +437,7 @@ def test_the_football_dashboard_does_not_answer_for_other_sports(two):
         assert h.sent[0] == 400 and b"football" in h.sent[1] and b"Weekly Plan" in h.sent[1]
     h = Fake("/api/refresh?league=Hoops%20League")
     h.do_GET()
-    assert h.sent[0] == 200  # clearing a league's cache is fine for any sport
+    assert h.sent[0] == 200
     page = Fake("/")
     page.do_GET()
-    assert b"if (goBoard()) return;" in page.sent[1]  # picking a basketball league leaves the dashboard without calling football's API
+    assert b"if (goBoard()) return;" in page.sent[1]

@@ -1,5 +1,4 @@
-"""Your own weekly report (posted only to your personal webhook) and the chat's personal tools:
-lineup check, waiver targets, buy-low trade targets, rival scouting and your watchlist."""
+"""Your own weekly report (posted only to your personal webhook) and the chat's personal tools."""
 
 from __future__ import annotations
 
@@ -16,7 +15,7 @@ from .model.value import model_vs_market, roster_counts
 from .values import load_values
 
 SELLER_WINDOWS = ("🔨 Rebuild", "😐 Stuck in the middle", "📈 Rising")
-SELLER_ODDS = 30  # redraft teams with playoff odds at or below this are likely sellers
+SELLER_ODDS = 30
 
 
 class Personal:
@@ -54,7 +53,6 @@ class Personal:
         side = next((s for m in self.provider.matchups(week) for s in m.sides if s.team_id == self.me.team_id), None)
         if side is None or not side.lineup:
             return {"week": week, "note": "no lineup for this week yet (bye, or the platform hasn't set it)"}
-        # This week matters, so judge players on this-season value even in dynasty leagues.
         book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=False, source=self.source, rostered=self.rostered)
         values = {rp.name: book.player(rp).redraft for rp in self.provider.rosters().get(self.me.team_id, [])}
         return {"week": week, **lineup_check(side, self.info.starter_slots, values)}
@@ -62,7 +60,7 @@ class Personal:
     def waivers(self, limit: int = 8) -> list[dict]:
         book = load_values(self.info, len(self.teams), self.provider.cache, dynasty=self.dynasty, source=self.source, rostered=self.rostered)
         rostered = {rp.platform_id for players in self.provider.rosters().values() for rp in players}
-        try:  # a nice extra (Sleeper only); never worth failing the report over
+        try:
             trending = dict(self.provider.trending_adds()) if hasattr(self.provider, "trending_adds") else {}
         except Exception:
             trending = {}
@@ -86,9 +84,7 @@ class Personal:
         return scouting(self.rows, self.me.name, {tid for tid, t in self.assets.items() if t.name in names})
 
     def market_gaps(self, min_gap: int = 5, limit: int = 6) -> dict:
-        """Where our model and the market (FantasyCalc) disagree most: players you might sell
-        (the market rates them higher) and ones to target (the model does). Gaps are in
-        position ranks, e.g. the model has him RB8 and the market RB20 is +12."""
+        """Where our model and the market (FantasyCalc) disagree most."""
         n = len(self.teams)
         model = load_values(self.info, n, self.provider.cache, dynasty=self.dynasty, source="model", rostered=self.rostered)
         market = load_values(self.info, n, self.provider.cache, dynasty=self.dynasty, source="fantasycalc")
@@ -125,7 +121,7 @@ def personal_facts(provider: Provider, lg: LeagueConfig, dynasty: bool, week: in
     }
     if lg.watchlist:
         facts["watchlist"] = me.watchlist(lg.watchlist)
-    try:  # needs both value sources; never worth failing the briefing over
+    try:
         facts["model_vs_market"] = me.market_gaps()
     except Exception:
         pass

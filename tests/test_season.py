@@ -1,5 +1,4 @@
-"""Playoff clinch/elimination, the Wrapped review, personal tools, dynasty aging, mock drafts,
-and the chat's cache and in-server tool endpoint."""
+"""Playoff clinch/elimination, the Wrapped review, personal tools, dynasty aging, mock drafts, and the chat's cache and in-server tool endpoint."""
 
 import io
 import json
@@ -27,13 +26,11 @@ def test_clinch_and_elimination_are_certain():
     schedule = [_game(3, "A", "C"), _game(3, "B", "D")]
     status = clinch_status(info, teams, schedule, 2)
     assert status == {"A": "clinched", "B": "clinched", "C": "eliminated", "D": "eliminated"}
-    # One week earlier with two games left, nothing is settled yet.
     early = clinch_status(info, [Team(t.id, t.id, "", wins=t.wins // 2, losses=t.losses // 2) for t in teams],
                           schedule + [_game(2, "A", "D"), _game(2, "B", "C")], 1)
     assert set(early.values()) == {""}
     assert playoff_alerts(early, status, {"A": "Team A", "C": "Team C"}) == [
         "Team A clinched a playoff spot", "Team C was eliminated from playoff contention"]
-    # Regular season over: points break the tie for the #1 seed.
     final = [Team("A", "A", "", wins=3, points_for=500), Team("B", "B", "", wins=3, points_for=400), Team("C", "C", "", wins=0), Team("D", "D", "", wins=0)]
     assert clinch_status(info, final, [], 3)["A"] == "clinched_top_seed"
 
@@ -51,8 +48,8 @@ def test_wrapped_review(sleeper):
     assert all(abs(r["luck"]) <= r["wins"] + r["expected_wins"] for r in luck.values())
     swaps = {r["team"]: r for r in f["schedule_swaps"]}
     standings = {r["team"]: r["record"] for r in f["standings"]}
-    assert all(swaps[t]["actual"] == standings[t] for t in standings)  # own schedule = real record
-    assert f["waivers"]["best_adds"][0]["player"] == "Player 12"  # the week-3 waiver add
+    assert all(swaps[t]["actual"] == standings[t] for t in standings)
+    assert f["waivers"]["best_adds"][0]["player"] == "Player 12"
     assert f["draft_in_hindsight"]["steals"]
 
 
@@ -74,7 +71,7 @@ def test_lineup_check_respects_slots():
     assert out["empty_starting_spots"] == 1
     assert out["starters_not_playing"] == ["Hurt RB (RB): Out"]
     swaps = {s["instead_of"]: s["start"] for s in out["suggested_swaps"]}
-    assert swaps["Hurt RB (RB)"] == "Bench RB (RB)"  # a WR can't fill an RB slot
+    assert swaps["Hurt RB (RB)"] == "Bench RB (RB)"
     assert swaps["Weak WR (FLEX)"] == "Bench WR (WR)"
 
 
@@ -84,7 +81,7 @@ def test_waivers_and_bids(sleeper):
     rows = waiver_targets(book, rostered, needs=["WR"], starter_value={"WR": 1000}, faab_left=100, trending={"p42": 7})
     assert rows[0]["player"].startswith("Player 42") and rows[0]["adds_across_sleeper_48h"] == 7
     assert rows[0]["bid"] >= 1 and rows[0]["fills_a_need"]
-    assert suggested_bid(2000, 1000, 100)["bid_pct_of_remaining"] == 30  # capped
+    assert suggested_bid(2000, 1000, 100)["bid_pct_of_remaining"] == 30
     assert suggested_bid(500, 1000, 100)["bid_pct_of_remaining"] == 2
 
 
@@ -99,9 +96,9 @@ def test_mock_draft_advances_to_your_turn(sleeper):
     setup = DraftSetup(teams=4, rounds=3, slot=3, lineup=("RB", "WR", "FLEX"))
     made = advance_to_my_pick(pool, setup, set(), {}, seed=1)
     assert [o for o, _, _ in made] == [1, 2] and [s for _, s, _ in made] == [1, 2]
-    gone = {p.id for _, _, p in made} | {"p30"}  # then you take p30 at pick 3
+    gone = {p.id for _, _, p in made} | {"p30"}
     nxt = advance_to_my_pick(pool, setup, gone, {}, seed=1)
-    assert [o for o, _, _ in nxt] == [4, 5]  # slot 4 twice, then you're back at 6
+    assert [o for o, _, _ in nxt] == [4, 5]
 
 
 def test_personal_report_and_private_webhook(cfg, monkeypatch):
@@ -109,7 +106,7 @@ def test_personal_report_and_private_webhook(cfg, monkeypatch):
     assert f["you"] == "Team 2" and "suggested_swaps" in f["lineup_check"] and isinstance(f["waiver_targets"], list)
     lg = LeagueConfig(name="L", platform="sleeper", league_id="1")
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/league")
-    assert lg.webhook_url("personal") is None  # never falls back to the league's channel
+    assert lg.webhook_url("personal") is None
     monkeypatch.setenv("DISCORD_WEBHOOK_PERSONAL", "https://discord.com/api/webhooks/2/me")
     assert lg.webhook_url("personal").endswith("/me") and lg.webhook_url("recap").endswith("/league")
 
@@ -154,7 +151,7 @@ def test_chat_server_hosts_tools_over_http(cfg):
             self.sent = (status, body)
 
     Fake.tools = tools.Tools(cfg)
-    Fake.scopes = {"secret": tools.Scope("Test League", "nfl")}  # a message's tool access: its own league only
+    Fake.scopes = {"secret": tools.Scope("Test League", "nfl")}
     h = Fake({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_leagues", "arguments": {}}})
     h.do_POST()
     assert h.sent[0] == 200 and "Test League" in json.loads(h.sent[1])["result"]["content"][0]["text"]
@@ -167,6 +164,6 @@ def test_chat_server_hosts_tools_over_http(cfg):
 
 
 def test_config_found_from_any_folder(tmp_path):
-    assert find_config(tmp_path / "missing.yaml") == tmp_path / "missing.yaml"  # absolute paths are kept
+    assert find_config(tmp_path / "missing.yaml") == tmp_path / "missing.yaml"
     (tmp_path / "config.yaml").write_text(CONFIG)
     assert load_config("config.yaml").prompt_dir == str(tmp_path / "prompts")

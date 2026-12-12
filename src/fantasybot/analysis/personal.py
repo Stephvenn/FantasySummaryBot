@@ -1,5 +1,4 @@
-"""Advice for one manager (you): lineup check, waiver targets, buy-low trade targets,
-rival scouting and a watchlist. Pure functions over models and values."""
+"""Advice for one manager (you): lineup check, waiver targets, buy-low trade targets, rival scouting and a watchlist."""
 
 from __future__ import annotations
 
@@ -10,7 +9,7 @@ from .names import match
 from .positions import can_fill
 
 SIT = {"Out", "IR", "Doubtful", "Suspended", "PUP", "NA", "Inactive", "O", "D", "INJURY_RESERVE", "OUT", "DOUBTFUL", "SUSPENSION"}
-MAX_BID_PCT = 30  # never suggest more than this share of your remaining FAAB on one player
+MAX_BID_PCT = 30
 
 
 def _worth(p, values: dict[str, int]) -> tuple[float | None, str]:
@@ -24,7 +23,7 @@ def _fits(starter, bench) -> bool:
     """Can the bench player take this starter's lineup spot?"""
     if starter.slot:
         return can_fill(starter.slot, bench.position)
-    return starter.position == bench.position  # slot unknown: only like-for-like
+    return starter.position == bench.position
 
 
 def lineup_check(side: Side, starter_slots: int, values: dict[str, int]) -> dict:
@@ -33,7 +32,6 @@ def lineup_check(side: Side, starter_slots: int, values: dict[str, int]) -> dict
     starters = [p for p in side.lineup if p.starter]
     bench = [p for p in side.lineup if not p.starter and playing(p)]
     swaps, open_spots = [], list(starters)
-    # Fill spots of starters who won't play first, then upgrades where both players have a known worth.
     for s in sorted(open_spots, key=lambda p: playing(p)):
         options = [b for b in bench if _fits(s, b)]
         if not options:
@@ -54,9 +52,7 @@ def lineup_check(side: Side, starter_slots: int, values: dict[str, int]) -> dict
 
 
 def suggested_bid(value: int, your_starter: int, faab_left: int | None) -> dict:
-    """A FAAB bid from how much the player would upgrade your current starter at his position:
-    about 10% of what you have left for a like-for-like player, up to 30% for a clear upgrade,
-    a token bid for depth."""
+    """A FAAB bid from how much the player would upgrade your current starter at his position."""
     ratio = value / your_starter if your_starter else 1.5
     pct = int(min(MAX_BID_PCT, max(1, round(10 * ratio**2))))
     return {"vs_your_starter": f"{ratio:.0%}", "bid_pct_of_remaining": pct, **({"bid": max(1, faab_left * pct // 100)} if faab_left else {})}
@@ -66,8 +62,7 @@ def waiver_targets(
     book: ValueBook, rostered: set[str], needs: list[str], starter_value: dict[str, int],
     faab_left: int | None = None, trending: dict[str, int] | None = None, limit: int = 8,
 ) -> list[dict]:
-    """The best unrostered players by consensus value, needs first, with how many Sleeper leagues are adding them.
-    `starter_value` is the value of your current starter (the weakest one) at each position."""
+    """The best unrostered players by consensus value, needs first, with how many Sleeper leagues are adding them."""
     trending = trending or {}
     free = [(pid, v) for pid, v in book.players.items() if pid not in rostered and v.value > 0 and v.position in CORE_POSITIONS]
     free.sort(key=lambda x: -(x[1].value * (1.3 if x[1].position in needs else 1)))

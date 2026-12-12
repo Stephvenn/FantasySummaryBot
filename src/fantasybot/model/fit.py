@@ -1,33 +1,16 @@
-"""Ridge regression in plain Python (a handful of features, a few thousand rows: no numpy needed),
-and the projection model built on it: points per game and share of games played, by position,
-with a separate rookie model."""
+"""Ridge regression and the projection model built on it."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from statistics import mean, pstdev
+
+import numpy as np
 
 from .features import AVAILABILITY_FEATURES, ROOKIE_FEATURES, VETERAN_FEATURES, Row, season_games
 
-MIN_GAMES = 4  # seasons shorter than this say little about per-game scoring
-MIN_ROWS = 5  # fewer training rows than this and a model isn't fitted (ridge copes with few rows)
+MIN_GAMES = 4
+MIN_ROWS = 5
 POSITIONS = ("QB", "RB", "WR", "TE")
-
-
-def _solve(a: list[list[float]], b: list[float]) -> list[float]:
-    """Gaussian elimination with partial pivoting."""
-    n = len(b)
-    m = [row[:] + [b[i]] for i, row in enumerate(a)]
-    for c in range(n):
-        p = max(range(c, n), key=lambda r: abs(m[r][c]))
-        m[c], m[p] = m[p], m[c]
-        if abs(m[c][c]) < 1e-12:
-            continue
-        for r in range(n):
-            if r != c:
-                f = m[r][c] / m[c][c]
-                m[r] = [x - f * y for x, y in zip(m[r], m[c])]
-    return [m[i][n] / m[i][i] if abs(m[i][i]) > 1e-12 else 0.0 for i in range(n)]
 
 
 @dataclass
@@ -40,15 +23,15 @@ class Ridge:
     sd: list[float] | None = None
 
     def fit(self, xs: list[dict], ys: list[float]) -> "Ridge":
-        cols = [[x.get(f, 0.0) for x in xs] for f in self.features]
-        self.mu = [mean(c) for c in cols]
-        self.sd = [pstdev(c) or 1.0 for c in cols]
-        z = [[(x.get(f, 0.0) - m) / s for f, m, s in zip(self.features, self.mu, self.sd)] for x in xs]
-        y_mu = mean(ys)
-        k = len(self.features)
-        xtx = [[sum(r[i] * r[j] for r in z) + (self.alpha if i == j else 0.0) for j in range(k)] for i in range(k)]
-        xty = [sum(r[i] * (y - y_mu) for r, y in zip(z, ys)) for i in range(k)]
-        self.coef, self.intercept = _solve(xtx, xty), y_mu
+        x = np.array([[r.get(f, 0.0) for f in self.features] for r in xs], float)
+        y = np.asarray(ys, float)
+        mu, sd = x.mean(axis=0), x.std(axis=0)
+        sd[sd == 0] = 1.0
+        z = (x - mu) / sd
+        a = z.T @ z + self.alpha * np.eye(len(self.features))
+        b = z.T @ (y - y.mean())
+        coef = np.linalg.solve(a, b) if self.alpha > 0 else np.linalg.lstsq(a, b, rcond=None)[0]
+        self.mu, self.sd, self.coef, self.intercept = mu.tolist(), sd.tolist(), coef.tolist(), float(y.mean())
         return self
 
     def predict(self, x: dict) -> float:
@@ -63,8 +46,6 @@ class Projector:
     """Per position: a veteran and a rookie model for points per game, and one for games played."""
 
     def __init__(self, alpha: float = 50.0, drop: tuple[str, ...] = (), rookie_alpha: float = 10.0):
-        # Rookie models rest on ~100 players, so the same penalty shrinks them far more than the veteran models (~1,000+).
-        # 10 was chosen on the backtest: holdout rank corr 0.634 -> 0.641 versus 50; going lower adds almost nothing.
         self.alpha, self.rookie_alpha, self.drop = alpha, rookie_alpha, set(drop)
         self.models: dict[tuple[str, str, str], Ridge] = {}
 

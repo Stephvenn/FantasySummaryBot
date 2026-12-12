@@ -1,8 +1,4 @@
-"""Sport- and platform-agnostic data models.
-
-Every provider (ESPN, Sleeper, ...) converts its raw API data into these
-classes, so analysis and writing code never needs to know where data came from.
-"""
+"""Sport- and platform-agnostic data models."""
 
 from __future__ import annotations
 
@@ -16,20 +12,20 @@ class LeagueInfo:
     sport: str
     season: int
     current_week: int
-    reg_season_weeks: int  # last week of the regular season
+    reg_season_weeks: int
     playoff_teams: int
-    scoring: str = "points"  # "points" or "categories"
+    scoring: str = "points"
     in_season: bool = True
     faab: bool = False
-    median_wins: bool = False  # each week also counts a W/L vs the league median
+    median_wins: bool = False
     dynasty: bool = False
-    superflex: bool = False  # 2-QB / superflex lineups (QBs worth far more in dynasty)
-    ppr: float = 1.0  # points per reception
-    starter_slots: int = 9  # lineup size, i.e. how many players make a team's "core"
-    lineup: tuple[str, ...] = ()  # starting slots, e.g. ("QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "SUPER_FLEX")
-    roster_size: int = 0  # starters + bench (excluding IR/taxi)
-    final_week: int = 0  # the championship week (0 = unknown)
-    faab_budget: int = 0  # each team's season FAAB budget (0 = no FAAB)
+    superflex: bool = False
+    ppr: float = 1.0
+    starter_slots: int = 9
+    lineup: tuple[str, ...] = ()
+    roster_size: int = 0
+    final_week: int = 0
+    faab_budget: int = 0
 
     @property
     def last_week(self) -> int:
@@ -65,8 +61,8 @@ class PlayerLine:
     projected: float | None = None
     injury_status: str | None = None
     starter: bool = True
-    bye: bool = False  # the player's NFL team doesn't play this week
-    slot: str = ""  # the lineup slot a starter fills (e.g. "RB", "FLEX"), when known
+    bye: bool = False
+    slot: str = ""
 
 
 @dataclass
@@ -85,9 +81,9 @@ class Side:
 class Matchup:
     week: int
     home: Side
-    away: Side | None = None  # None means a bye
+    away: Side | None = None
     is_playoff: bool = False
-    final: bool = True  # False while a week that spans several days (basketball) is still being played
+    final: bool = True
 
     @property
     def sides(self) -> list[Side]:
@@ -133,14 +129,14 @@ class Matchup:
 
 @dataclass
 class Transaction:
-    kind: str  # "waiver", "free_agent", "trade"
+    kind: str
     team_ids: list[str]
-    adds: list[tuple[str, str]] = field(default_factory=list)  # (player name, team id)
+    adds: list[tuple[str, str]] = field(default_factory=list)
     drops: list[tuple[str, str]] = field(default_factory=list)
     bid: int | None = None
-    picks: list[tuple[str, str]] = field(default_factory=list)  # (draft pick description, receiving team id)
-    timestamp: float | None = None  # epoch ms when it went through
-    pending: bool = False  # an accepted trade still in its review/processing window: counts as done, but may yet be vetoed
+    picks: list[tuple[str, str]] = field(default_factory=list)
+    timestamp: float | None = None
+    pending: bool = False
 
     @classmethod
     def from_dict(cls, d: dict) -> "Transaction":
@@ -152,18 +148,18 @@ class Transaction:
 class DraftPick:
     overall: int
     round: int
-    pick: int  # pick within the round
+    pick: int
     team_id: str
     player: str
     position: str = ""
     pro_team: str = ""
-    price: int | None = None  # auction drafts
+    price: int | None = None
     keeper: bool = False
 
 
 @dataclass
 class Draft:
-    kind: str  # "snake", "auction", "linear", ...
+    kind: str
     picks: list[DraftPick] = field(default_factory=list)
 
 
@@ -171,18 +167,18 @@ class Draft:
 class DraftBoard:
     """An upcoming or in-progress draft: its order and the picks made so far."""
 
-    kind: str  # "snake", "linear", "auction"
+    kind: str
     teams: int
     rounds: int
-    reversal_round: int = 0  # "third-round reversal": from this round on the snake flips again
-    slot_by_team: dict[str, int] = field(default_factory=dict)  # team id -> draft slot (1 = first pick)
-    picks: list[tuple[int, str, str]] = field(default_factory=list)  # (overall pick, team id, platform player id)
+    reversal_round: int = 0
+    slot_by_team: dict[str, int] = field(default_factory=dict)
+    picks: list[tuple[int, str, str]] = field(default_factory=list)
     status: str = "pre_draft"
 
 
 @dataclass
 class RosterPlayer:
-    platform_id: str  # the platform's own player id (Sleeper id / ESPN id)
+    platform_id: str
     name: str
     position: str = ""
     age: float | None = None
@@ -192,4 +188,4 @@ class RosterPlayer:
 class FuturePick:
     season: int
     round: int
-    original_team_id: str  # whose pick it was originally (decides how early it's likely to be)
+    original_team_id: str

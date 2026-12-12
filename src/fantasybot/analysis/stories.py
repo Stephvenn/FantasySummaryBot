@@ -1,9 +1,4 @@
-"""Story angles for the weekly posts: the most interesting things in the data, each with its evidence and the question it raises.
-
-A list of results and transactions is what the plain template already gives. What a post needs is a take: why something
-happened and what it means for the playoff race. These hooks find the angles (an odds swing, a record that disagrees with the
-roster, a must-win game, a trap game) and attach the numbers behind them, so the writer explains and argues instead of reciting.
-Everything here is plain facts from the report's own data; the writer supplies the opinion."""
+"""Story angles for the weekly posts."""
 
 from __future__ import annotations
 
@@ -39,7 +34,6 @@ def recap_hooks(facts: dict, limit: int = 8) -> list[dict]:
     hooks: list[tuple[float, dict]] = []
     add = lambda score, angle, teams, evidence, question: hooks.append((score, {"angle": angle, "teams": teams, "evidence": evidence, "question": question}))  # noqa: E731
 
-    # Playoff odds swings: the clearest "what this week changed".
     moved = [r for r in rows if r.get("playoff_pct_change") not in (None, 0)]
     for r in sorted(moved, key=lambda r: -abs(r["playoff_pct_change"]))[:2]:
         ch, how = r["playoff_pct_change"], _result(facts, r["team"].strip())
@@ -49,7 +43,6 @@ def recap_hooks(facts: dict, limit: int = 8) -> list[dict]:
                 + (f" after they {how}" if how else "") + f"; they are {r['record']} with {_pct(r.get('playoff_pct'))} odds now",
                 "Is this a real turning point for their season, or noise? What decides the next two weeks?")
 
-    # Record vs. roster and power rank: is the record lying?
     for r in rows:
         gap = r["rank"] - (r.get("power_rank") or r["rank"])
         strength = r.get("roster_strength_pct")
@@ -61,7 +54,6 @@ def recap_hooks(facts: dict, limit: int = 8) -> list[dict]:
                 + (f", with a roster strength of {strength} (100 is average)" if strength else "") + extra,
                 "Is the record flattering them or hiding how good they are? Should the league trust it?")
 
-    # Luck at the extremes.
     sl = facts.get("schedule_luck") or {}
     for key, word in (("luckiest", "lucky"), ("unluckiest", "unlucky")):
         t = next((x for x in sl.get("teams", []) if x["team"].strip() == (sl.get(key) or "")), None)
@@ -70,7 +62,6 @@ def recap_hooks(facts: dict, limit: int = 8) -> list[dict]:
                 f"{t['team'].strip()} is {t['record']} but an average schedule would have given them {t['expected_wins']} wins (luck {t['luck']:+.1f}); all-play record {t['all_play']}",
                 "Does the schedule keep helping or hurting them, and what do the rest of their opponents look like?")
 
-    # Streaks worth a headline.
     for r in rows:
         s = r.get("streak") or ""
         if s[:1] in "WL" and s[1:].isdigit() and int(s[1:]) >= 4:
@@ -78,14 +69,12 @@ def recap_hooks(facts: dict, limit: int = 8) -> list[dict]:
                 f"{r['team'].strip()} has {r['streak_plain']} and sits at {r['record']} with {_pct(r.get('playoff_pct'))} playoff odds",
                 "What is driving it, and who ends it?")
 
-    # The playoff cut line.
     bubble = _bubble(rows)
     if len(bubble) >= 2:
         add(25, "the bubble", [r["team"].strip() for r in bubble],
             "Teams still genuinely in the race (15% to 85% playoff odds): " + ", ".join(f"{r['team'].strip()} {_pct(r['playoff_pct'])}" for r in bubble),
             "Who gets in, who is out of time, and which of them has the easier road?")
 
-    # Close games decided by one player or one lineup choice.
     for g in (facts.get("what_decided_each_game") or [])[:3]:
         if g.get("heartbreaker") or g.get("loser_would_have_won_by_starting"):
             bits = [f"{g['winner']} beat {g['loser']} by {g['margin']:.1f}"]

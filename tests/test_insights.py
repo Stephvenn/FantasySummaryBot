@@ -19,7 +19,7 @@ TEAMS = {"1": Team("1", "Aces", "A"), "2": Team("2", "Bees", "B")}
 def test_optimal_points_uses_slots_and_flex():
     s = side("1", [line("QB1", "QB", 20, True, "QB"), line("RB1", "RB", 5, True, "RB"), line("WR1", "WR", 8, True, "FLEX"),
                    line("RB2", "RB", 18, False), line("WR2", "WR", 30, False)])
-    assert optimal_points(s) == 20 + 18 + 30  # WR2 takes the FLEX; RB2 takes the RB slot
+    assert optimal_points(s) == 20 + 18 + 30
 
 
 def test_optimal_points_unknown_slots_is_none():
@@ -46,7 +46,7 @@ def test_records_watch_flags_only_broken_records():
     rw = records_watch(past, {"high_score": {"team": "Bees", "score": 141.5}, "low_score": {"team": "Aces", "score": 60.0},
                               "biggest_blowout": {"winner": "Aces", "loser": "Bees", "margin": 41.0}, "closest_game": {"winner": "Aces", "loser": "Bees", "margin": 5.0}})
     broken = {b["record"]: b for b in rw["broken_this_week"]}
-    assert set(broken) == {"highest team score", "biggest blowout"}  # a lower low score or a tied margin isn't a record
+    assert set(broken) == {"highest team score", "biggest blowout"}
     assert broken["highest team score"]["old"] == 130.0 and broken["highest team score"]["set_in"] == "2025 week 3"
     assert league_records([recap(2025, 3, 130.0, 40.0), recap(2026, 1, 150.0, 10.0)])["high_score"]["season"] == 2026
 
@@ -68,8 +68,8 @@ def test_position_edges():
     away = side("2", [line("Q2", "QB", 0, True, "QB", 15), line("R2", "RB", 0, True, "RB", 14), line("W2", "WR", 0, True, "WR", 9), line("T2", "TE", 0, True, "TE", 5)])
     edge = position_edges(Matchup(week=1, home=home, away=away), TEAMS)
     assert edge["edges"][0] == "QB: Aces by 5.0 projected" and edge["edges"][1] == "RB: Bees by 4.0 projected"
-    assert len(edge["edges"]) == 2  # WR and TE are even
-    assert position_edges(Matchup(week=1, home=side("1", [line("Q", "QB", 0, True, "QB")]), away=away), TEAMS) is None  # no projections
+    assert len(edge["edges"]) == 2
+    assert position_edges(Matchup(week=1, home=side("1", [line("Q", "QB", 0, True, "QB")]), away=away), TEAMS) is None
 
 
 def test_claim_checker_catches_wrong_streaks_and_luck():
@@ -80,7 +80,7 @@ def test_claim_checker_catches_wrong_streaks_and_luck():
     text = ("Aces are riding a 3-game winning streak.\nBees have lost 3 in a row and are the unluckiest team.\n"
             "Cats are the luckiest team alive.\nCats have a 5-game win streak.")
     wrong = unsupported_claims(text, facts)
-    assert len(wrong) == 2 and "Aces" in wrong[0] and "Cats" in wrong[1]  # wrong streak for Aces; Cats aren't the luckiest
+    assert len(wrong) == 2 and "Aces" in wrong[0] and "Cats" in wrong[1]
     assert unsupported_claims("Bees have lost 3 straight; Aces are the luckiest team.", facts) == []
 
 
@@ -91,7 +91,7 @@ def test_style_checker_flags_ai_tells_but_not_tables():
     tells = style_tells(bad)
     joined = " ".join(tells)
     assert "dashes" in joined and "robust" in joined and "leverage" in joined and "truly" in joined and "not X" in joined and "hook" in joined
-    assert style_tells("Biggie H won 119.2 to 117.8. Matthew Golden scored 22.4.\n```\nA — B robust\n```") == []  # tables are ignored
+    assert style_tells("Biggie H won 119.2 to 117.8. Matthew Golden scored 22.4.\n```\nA — B robust\n```") == []
     assert strip_em_dashes("a — b\n```\nx — y\n```") == "a, b\n```\nx — y\n```"
 
 
@@ -111,7 +111,6 @@ def test_claim_checker_handles_curly_apostrophes():
 
     facts = {"standings": [{"team": "Huncho’s Henchmen", "record": "2-4"}, {"team": "Ethical Ball", "record": "1-5"}],
              "luck": {"teams": [{"team": "Ethical Ball"}, {"team": "Huncho’s Henchmen"}]}}
-    # two teams in one sentence: nothing to judge (this used to be misread as only Ethical Ball being named)
     assert unsupported_claims("Huncho's Henchmen are the unluckiest team, and their win over Ethical Ball only got them to 2-4.", facts) == []
 
 
@@ -123,14 +122,11 @@ def test_fraud_alert_flags_winners_with_one_of_the_three_lowest_scores():
     from fantasybot.analysis.insights import fraud_alerts
 
     teams = {str(i): Team(str(i), n, "o") for i, n in enumerate(["Aces", "Bees", "Cats", "Dogs", "Eels", "Foxes"], 1)}
-    # Aces (100) beat the week's lowest score (50); only Bees scored less than Aces, so it would have lost to the other four teams
     alert = fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 105.0)], teams)
     assert len(alert) == 1 and alert[0]["team"] == "Aces" and alert[0]["beat"] == "Bees" and alert[0]["teams_that_outscored_them"] == 4
     assert "second-lowest" in alert[0]["note"]
-    # loosened: a winner with two teams below it (its opponent and one other) still counts
     third = fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 120.0, 130.0), _game(1, "5", "6", 110.0, 95.0)], teams)
     assert [a["team"] for a in third] == ["Aces"] and third[0]["teams_that_outscored_them"] == 3 and "third-lowest" in third[0]["note"]
-    # but not a winner who beat three teams' scores, or a league too small to judge
     assert fraud_alerts([_game(1, "1", "2", 100.0, 50.0), _game(1, "3", "4", 90.0, 95.0), _game(1, "5", "6", 110.0, 80.0)], teams) == []
     assert fraud_alerts([_game(1, "1", "2", 100.0, 50.0)], teams) == []
 
@@ -147,17 +143,17 @@ def test_schedule_luck_and_strength_of_schedule():
     rows = {r["team"]: r for r in out["teams"]}
     assert set(rows) == {"Aces", "Bees", "Cats", "Dogs"} and out["luckiest"] == out["teams"][0]["team"]
     assert rows["Aces"]["record"] == "1-1"
-    assert abs(rows["Aces"]["faced_avg"] - (92.5 + 115.0) / 2) < 0.06  # Bees average 92.5 and Cats 115
-    assert sorted(r["faced_rank"] for r in out["teams"]) == [1, 2, 3, 4]  # 1 = toughest schedule so far
-    assert rows["Aces"]["ahead_avg"] is not None  # Dogs is still to come for Aces
+    assert abs(rows["Aces"]["faced_avg"] - (92.5 + 115.0) / 2) < 0.06
+    assert sorted(r["faced_rank"] for r in out["teams"]) == [1, 2, 3, 4]
+    assert rows["Aces"]["ahead_avg"] is not None
 
 
 def test_free_agent_heroes_pick_obscure_unrostered_players_who_flip_the_loss(monkeypatch):
     from fantasybot.analysis import pickups
 
-    rows = [{"id": "g1", "pos": "WR", "week": 1, "team": "DAL", "receptions": 6, "fantasy_points": 10.0},  # 16 PPR points
-            {"id": "g2", "pos": "WR", "week": 1, "team": "DAL", "receptions": 8, "fantasy_points": 14.0},  # famous: drafted early
-            {"id": "g3", "pos": "WR", "week": 1, "team": "DAL", "receptions": 7, "fantasy_points": 9.0}]  # rostered by someone
+    rows = [{"id": "g1", "pos": "WR", "week": 1, "team": "DAL", "receptions": 6, "fantasy_points": 10.0},
+            {"id": "g2", "pos": "WR", "week": 1, "team": "DAL", "receptions": 8, "fantasy_points": 14.0},
+            {"id": "g3", "pos": "WR", "week": 1, "team": "DAL", "receptions": 7, "fantasy_points": 9.0}]
     ros = {"g1": {"name": "Nobody Special", "draft_pick": None, "sleeper_id": "11"}, "g2": {"name": "Star Guy", "draft_pick": 5, "sleeper_id": "22"},
            "g3": {"name": "Taken Guy", "draft_pick": None, "sleeper_id": "33"}}
     monkeypatch.setattr(pickups, "weekly_stats", lambda season, cache: rows)
@@ -167,7 +163,7 @@ def test_free_agent_heroes_pick_obscure_unrostered_players_who_flip_the_loss(mon
     game = Matchup(week=1, home=loser, away=Side(team_id="2", score=110.0))
     out = pickups.free_agent_heroes([game], {"1": Team("1", "Aces", "a"), "2": Team("2", "Bees", "b")}, 1, 2026, 1.0, "sleeper", {"33"}, None)
     assert len(out) == 1 and out[0]["free_agent"] == "Nobody Special" and out[0]["team"] == "Aces" and out[0]["lost_by"] == 10.0
-    assert out[0]["would_have_won_by"] == 4.0 and out[0]["replaces"].startswith("Bust")  # 16 - 2 = 14 gained on a 10 point loss
+    assert out[0]["would_have_won_by"] == 4.0 and out[0]["replaces"].startswith("Bust")
 
 
 def test_luck_table_draws_every_team():
@@ -183,7 +179,7 @@ def test_ungrounded_terms_flag_things_the_data_cannot_know():
 
     facts = {"standings": [{"team": "Aces", "record": "5-1"}], "injured_starters": [{"player": "X", "status": "hamstring"}]}
     text = "Aces head into their bye week. A touchdown was called back. His hamstring is sore."
-    assert ungrounded_terms(text, facts) == ["bye week", "touchdown"]  # hamstring is in the data, so it's fine
+    assert ungrounded_terms(text, facts) == ["bye week", "touchdown"]
     assert any("bye week" in c for c in unsupported_claims(text, facts))
     assert ungrounded_terms("Plain recap of the scores.", facts) == []
 
@@ -199,7 +195,6 @@ def test_fact_check_applies_small_edits_and_rejects_big_ones():
     assert changes == ["removed the invented bye week"] and edited == fixed
     assert parse_review("NO_CHANGES", post) == ([], None)
     assert parse_review("some chatter without a separator", post) == ([], None)
-    # an edit that drops a table, a heading, or a third of the post is not a small correction
     assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + fixed.replace("{{SCOREBOARD_TABLE}}", ""), post) == ([], None)
     assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n" + fixed.replace("## Wrap\n", ""), post) == ([], None)
     assert parse_review(f"CHANGES:\n- x\n{SEPARATOR}\n# Recap\n\n## Scores\n{{{{SCOREBOARD_TABLE}}}}\n## Wrap\nshort", post) == ([], None)
@@ -210,17 +205,17 @@ def test_fact_check_applies_small_edits_and_rejects_big_ones():
         seen.append(system is not None)
         return raw
 
-    assert fact_check(write, "L", "claude", {"standings": []}, post) == fixed and seen == [True]  # a single reviewer call
+    assert fact_check(write, "L", "claude", {"standings": []}, post) == fixed and seen == [True]
     assert fact_check(lambda p, system=None: "NO_CHANGES", "L", "claude", {}, post) == post
 
     def broken(prompt, system=None):
         raise RuntimeError("reviewer down")
 
-    assert fact_check(broken, "L", "claude", {}, post) == post  # a failing reviewer never blocks the post
+    assert fact_check(broken, "L", "claude", {}, post) == post
 
 
 def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypatch):
-    """Writer -> style/claim retry -> fact-check -> tidy. A fake model stands in; the pipeline must finish without falling back."""
+    """Writer -> style/claim retry -> fact-check -> tidy."""
     from fantasybot import services
 
     class Fake:
@@ -238,7 +233,7 @@ def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypat
     monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None: "PROMPT")
     text, used = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
     assert used == "claude" and "Aces won 100.0 to 90.0, a close one." in text and "\n\n\n" not in text
-    assert Fake.calls >= 2  # the writer, then the fact-checker
+    assert Fake.calls >= 2
 
 
 def test_move_analysis_gives_context_for_each_move(monkeypatch):
@@ -265,16 +260,16 @@ def test_move_analysis_gives_context_for_each_move(monkeypatch):
     assert out["defense_and_kicker_moves_skipped"] == 1 and len(out["moves"]) == 1
     side = out["moves"][0]["sides"][0]
     assert out["moves"][0]["type"] == "waiver claim" and out["moves"][0]["faab_spent"] == 12
-    assert side["team"] == "Aces" and side["gets"] == [{"name": "Some Back", "position": "RB"}]  # a redraft league has no ages or rookies
+    assert side["team"] == "Aces" and side["gets"] == [{"name": "Some Back", "position": "RB"}]
     assert "age" not in side["gives_up"][0] and "age_move" not in side
     assert isinstance(side["needs"], list) and side["fills_a_need"] == sorted(set(side["needs"]) & {"RB"})
-    assert "window" not in side and "future_rank" not in side and "redraft" in out["note"]  # a redraft league has no windows
+    assert "window" not in side and "future_rank" not in side and "redraft" in out["note"]
     import dataclasses
 
     info_dyn = dataclasses.replace(info, dynasty=True)
     monkeypatch.setattr(dynasty_report, "dynasty_assets", lambda provider, dynasty=None, source="fantasycalc": (info_dyn, teams, assets))
     dyn = dynasty_report.move_analysis(P(), txs, teams, dynasty=True)["moves"][0]["sides"][0]
-    assert "window" in dyn and "future_rank" in dyn and "roster_age" in dyn  # a dynasty league keeps them
+    assert "window" in dyn and "future_rank" in dyn and "roster_age" in dyn
     assert dyn["gets"] == [{"name": "Some Back", "position": "RB", "age": 22, "rookie": True}] and dyn["age_move"] == "younger"
 
 
@@ -282,7 +277,6 @@ def test_streak_check_skips_sentences_about_a_pronoun():
     from fantasybot.writer.checks import unsupported_claims
 
     facts = {"standings": [{"team": "Aces", "record": "5-1", "streak": "W3"}, {"team": "Bees", "record": "2-4", "streak": "L2"}]}
-    # "they" is Bees from the previous sentence; the only team named here is Aces, so a streak can't be pinned on it
     assert unsupported_claims("Bees need a win. They're on a 2-game losing streak and face a 5-1 Aces team.", facts) == []
     assert len(unsupported_claims("Aces are on a 5-game win streak.", facts)) == 1
 
@@ -305,10 +299,10 @@ def test_prompts_follow_the_leagues_sport_and_format(tmp_path):
     name = lambda league, report, dynasty=None: cfg.prompt_path(league, report, dynasty).relative_to(root).as_posix()  # noqa: E731
     assert name(lg("nfl"), "recap", True) == "nfl-dynasty/recap.md"
     assert name(lg("nfl"), "recap", False) == "nfl-redraft/recap.md" and name(lg("nfl"), "recap") == "nfl-redraft/recap.md"
-    assert name(lg("nba"), "recap", False) == "nba/recap.md"  # no nba-redraft file: falls back to the sport's own
-    assert name(lg("mlb"), "recap", False) == "recap.md"  # nothing for the sport: the generic prompt
-    assert name(lg("nfl"), "preview", True) == "preview.md"  # no variant for this report: the generic one
-    assert str(cfg.prompt_path(lg("nfl", recap="custom.md"), "recap", True)) == "custom.md"  # a league's own override wins
+    assert name(lg("nba"), "recap", False) == "nba/recap.md"
+    assert name(lg("mlb"), "recap", False) == "recap.md"
+    assert name(lg("nfl"), "preview", True) == "preview.md"
+    assert str(cfg.prompt_path(lg("nfl", recap="custom.md"), "recap", True)) == "custom.md"
 
 
 def test_field_names_never_reach_readers():
@@ -319,8 +313,7 @@ def test_field_names_never_reach_readers():
     assert any("field names" in t for t in style_tells(text))
     clean = humanize_fields(text)
     assert "roster strength of 118" in clean and "bad average score" in clean and "win-now rank is 8" in clean and "fills a need is true" in clean
-    assert "`" not in clean.split("```")[0] and "faced_rank in a table stays" in clean  # tables are left alone
-    # a snake_case word that is not one of the data's keys (a gamer tag) is not a leak and is left alone
+    assert "`" not in clean.split("```")[0] and "faced_rank in a table stays" in clean
     assert field_name_leaks("Plain text from johnny_football, a state-of-the-art idea") == [] and humanize_fields("johnny_football won") == "johnny_football won"
     assert style_tells("Biggie H has a high roster strength and a bad average score.") == []
 
@@ -345,11 +338,11 @@ def test_last_player_needs_only_keeps_large_losses_with_absurd_stat_lines():
     teams = {"1": Team("1", "Aces", "a"), "2": Team("2", "Bees", "b"), "3": Team("3", "Cats", "c"), "4": Team("4", "Dogs", "d")}
     wr = lambda pts: PlayerLine(name="Dud", position="WR", points=pts, starter=True, slot="WR")  # noqa: E731
     dst = PlayerLine(name="Hawks D", position="D/ST", points=2.0, starter=True, slot="DEF")
-    close = game(("1", 100.0), ("2", 105.0), [wr(2.0)])  # a near miss
-    plausible = game(("1", 100.0), ("2", 114.0), [wr(10.0)])  # needs 24: a big game, not a joke
-    absurd = game(("3", 90.0), ("4", 150.0), [wr(2.0), dst])  # 60 points: the defense is the victim
+    close = game(("1", 100.0), ("2", 105.0), [wr(2.0)])
+    plausible = game(("1", 100.0), ("2", 114.0), [wr(10.0)])
+    absurd = game(("3", 90.0), ("4", 150.0), [wr(2.0), dst])
     out = last_player_needs([close, plausible, absurd], teams, 1.0)
-    assert [r["team"] for r in out] == ["Cats"] and out[0]["last_player"] == "Hawks D (DEF)" and out[0]["scored"] == 2.0  # a defense beats a receiver
+    assert [r["team"] for r in out] == ["Cats"] and out[0]["last_player"] == "Hawks D (DEF)" and out[0]["scored"] == 2.0
     assert out[0]["lost_by"] == 60.0 and out[0]["needed_stat_line"] == "11 defensive touchdowns" and "_absurdity" not in out[0]
     assert needed_line("DEF", 20, 1.0) == "4 defensive touchdowns" and needed_line("K", 7, 1.0) == "3 field goals" and needed_line("QB", 20, 0) == "2 touchdown passes and 300 passing yards"
 
@@ -362,7 +355,7 @@ def test_last_player_needs_picks_three_games_each_with_a_different_position():
     lineups = [[mk("K"), mk("WR")], [mk("K"), mk("WR")], [mk("K"), mk("WR"), mk("RB")], [mk("K")], [mk("WR")]]
     games = [Matchup(week=1, home=Side(team_id=str(2 * i + 1), score=60.0 - i, lineup=lu), away=Side(team_id=str(2 * i + 2), score=130.0)) for i, lu in enumerate(lineups)]
     out = last_player_needs(games, teams, 1.0)
-    assert [r["last_player"] for r in out] == ["WR guy (WR)", "K guy (K)", "RB guy (RB)"]  # biggest gaps first; the kicker only where the game has nothing else
+    assert [r["last_player"] for r in out] == ["WR guy (WR)", "K guy (K)", "RB guy (RB)"]
     assert len({r["team"] for r in out}) == 3
 
 
@@ -375,10 +368,10 @@ def test_schedule_ahead_uses_current_rosters_when_available_and_scoring_averages
              _game(3, "1", "4", 0.0, 0.0), _game(3, "2", "3", 0.0, 0.0)]
     plain = schedule_luck(teams, sched, 2, 3)
     assert plain["ahead_basis"] == "scoring average" and all("ahead_strength_pct" not in r for r in plain["teams"])
-    ratio = {"1": {3: 1.0}, "2": {3: 1.0}, "3": {3: 1.0}, "4": {3: 1.5}}  # Dogs got healthy: the toughest opponent left, though they scored least
+    ratio = {"1": {3: 1.0}, "2": {3: 1.0}, "3": {3: 1.0}, "4": {3: 1.5}}
     out = schedule_luck(teams, sched, 2, 3, {"ratio": ratio})
     rows = {r["team"]: r for r in out["teams"]}
-    assert out["ahead_basis"] == "current rosters" and rows["Aces"]["ahead_strength_pct"] == 150 and rows["Aces"]["ahead_rank"] == 1  # Aces play Dogs in week 3
-    assert rows["Bees"]["ahead_strength_pct"] == 100 and rows["Aces"]["faced_avg"] == 103.8  # the past stays on scoring
-    partial = schedule_luck(teams, sched, 2, 3, {"ratio": {"4": {3: 1.5}}})  # not every opponent has a reading: nobody is judged on a different footing
+    assert out["ahead_basis"] == "current rosters" and rows["Aces"]["ahead_strength_pct"] == 150 and rows["Aces"]["ahead_rank"] == 1
+    assert rows["Bees"]["ahead_strength_pct"] == 100 and rows["Aces"]["faced_avg"] == 103.8
+    partial = schedule_luck(teams, sched, 2, 3, {"ratio": {"4": {3: 1.5}}})
     assert partial["ahead_basis"] == "scoring average"

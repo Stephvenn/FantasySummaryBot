@@ -23,22 +23,22 @@ def test_phase_at_the_boundaries():
     assert season_phase(league(4)) == "midseason" and season_phase(league(9)) == "midseason"
     assert season_phase(league(10)) == "stretch_run" and season_phase(league(14)) == "stretch_run"
     assert season_phase(league(15, playoffs=True)) == "playoffs"
-    assert season_phase(league(17, playoffs=True)) == "championship"  # six playoff teams: three rounds, weeks 15-17
+    assert season_phase(league(17, playoffs=True)) == "championship"
 
 
 def test_same_inputs_give_the_same_plan_and_different_weeks_vary():
     args = ("recap", recap_facts(), {}, [], "seed")
     assert choose_feature(*args) == choose_feature(*args)
     picked = {choose_feature("recap", recap_facts(), {}, [], f"League|2026|recap|{w}")["name"] for w in range(1, 15)}
-    assert len(picked) >= 2  # with only "by the numbers" and "overreaction" eligible, both turn up over a season
+    assert len(picked) >= 2
 
 
 def test_only_segments_the_data_supports_are_ever_picked():
-    thin = {"report": "recap", "awards": {"x": 1}}  # one hook at most, no trends, no rematch
+    thin = {"report": "recap", "awards": {"x": 1}}
     names = {choose_feature("recap", thin, {}, [], f"s{i}")["name"] for i in range(30)}
     assert names == {"by_the_numbers"}
-    assert choose_feature("recap", {"report": "recap"}, {}, [], "x") is None  # no awards, nothing to feature
-    assert {f["name"] for f in [choose_feature("preview", preview_facts(n=2), {}, [], f"s{i}") for i in range(30)]} <= {"lock", "over_under"}  # under 4 games: no rankings
+    assert choose_feature("recap", {"report": "recap"}, {}, [], "x") is None
+    assert {f["name"] for f in [choose_feature("preview", preview_facts(n=2), {}, [], f"s{i}") for i in range(30)]} <= {"lock", "over_under"}
 
 
 def test_a_segment_used_in_the_last_three_posts_is_not_repeated():
@@ -46,9 +46,8 @@ def test_a_segment_used_in_the_last_three_posts_is_not_repeated():
     for i in range(30):
         got = choose_feature("recap", facts, {}, ["by_the_numbers"], f"s{i}")["name"]
         assert got == "overreaction"
-    # when everything eligible was used recently, it still avoids the very last one
     got = choose_feature("recap", facts, {}, ["overreaction", "by_the_numbers"], "s")["name"]
-    assert got == "overreaction"  # most recent was by_the_numbers, so the other is allowed
+    assert got == "overreaction"
 
 
 def test_a_rematch_is_featured_when_there_is_one_and_it_has_evidence():
@@ -61,7 +60,7 @@ def test_a_rematch_is_featured_when_there_is_one_and_it_has_evidence():
 def test_stock_and_hot_seat_need_history():
     trends = {"Team A": {"week": [1, 2, 3], "power_rank": [1, 2, 3], "playoff_pct": [90.0, 70.0, 60.0]}}
     names = {choose_feature("recap", recap_facts(), {"trends_by_team": trends}, [], f"s{i}")["name"] for i in range(60)}
-    assert "stock" in names and "hot_seat" in names  # team A fell from 90% to 50%
+    assert "stock" in names and "hot_seat" in names
     assert not ({"stock", "hot_seat"} & {choose_feature("recap", recap_facts(), {}, [], f"s{i}")["name"] for i in range(60)})
 
 
@@ -75,13 +74,13 @@ def test_luck_and_needed_sections_skip_when_nothing_changed():
     luck = {"luckiest": "A", "unluckiest": "B", "toughest_ahead": "C"}
     earlier = [{"message": "## 🍀 Luck & Schedule\nx\n## 🎯 What They Needed\ny", "facts": {"schedule_luck": dict(luck)}}] * 2
     facts = {"schedule_luck": dict(luck), "free_agent_heroes": {"teams": [{"lost_by": 25.0}]}}
-    assert plan_sections("recap", facts, [])["luck_and_schedule"] == "include"  # nothing before it
+    assert plan_sections("recap", facts, [])["luck_and_schedule"] == "include"
     s = plan_sections("recap", facts, [{"message": "no luck section", "facts": {"schedule_luck": dict(luck)}}] * 2)
-    assert s["luck_and_schedule"] == "include" and s["what_they_needed"] == "include"  # it hasn't run lately
+    assert s["luck_and_schedule"] == "include" and s["what_they_needed"] == "include"
     s = plan_sections("recap", facts, earlier)
-    assert s["luck_and_schedule"] == "skip" and s["what_they_needed"] == "skip"  # same names, ran recently, big loss
+    assert s["luck_and_schedule"] == "skip" and s["what_they_needed"] == "skip"
     s = plan_sections("recap", {**facts, "schedule_luck": {**luck, "luckiest": "Z"}, "free_agent_heroes": {"teams": [{"lost_by": 1.2}]}}, earlier)
-    assert s["luck_and_schedule"] == "include" and s["what_they_needed"] == "include"  # the luckiest team changed; a one-point game
+    assert s["luck_and_schedule"] == "include" and s["what_they_needed"] == "include"
 
 
 def test_injuries_are_split_into_new_and_repeat():
@@ -100,9 +99,9 @@ def test_plan_remembers_openings_and_spotlights_from_this_leagues_posts():
               post("week05-recap", "# 🏈 Week 5 Recap\nTeam B again.\n\n## 🎬 The Big Story\nTeam B did.", "recap", "overreaction", posted=False)]
     plan = plan_week("recap", 6, recap_facts(), before, "L", 2026, {})
     assert plan["phase"] == "midseason" and plan["feature"]["name"] not in ("by_the_numbers",)
-    assert plan["recent_openings"] == [{"post": "week04-recap", "opening": "Team A is the story."}]  # the unposted test run is ignored
+    assert plan["recent_openings"] == [{"post": "week04-recap", "opening": "Team A is the story."}]
     assert plan["recent_spotlight"] == [{"post": "week04-recap", "teams": ["Team A"]}]
-    assert plan_week("recap", 6, recap_facts(), before, "L", 2026, {}) == plan  # deterministic
+    assert plan_week("recap", 6, recap_facts(), before, "L", 2026, {}) == plan
     assert plan_week("draft", None, {}, before, "L", 2026, {}) == {}
 
 
@@ -131,6 +130,6 @@ def test_repeated_long_phrases_are_flagged_but_reminders_and_tables_are_not():
     new = f"# 🔮 W6\nA new hook.\n\n## 🔥 G\nTeam B: {phrase1}.\n\n## 🎯 Stakes\n{phrase2}.\n\n## ⏰ Reminders\nSet your lineups before the first game of the week starts."
     found = repetition_problems(new, facts)
     assert len(found) == 1 and "phrases" in found[0]
-    only_reminders = f"# 🔮 W6\nA new hook.\n\n## 🔥 G\nFresh words entirely here.\n\n## ⏰ Reminders\nSet your lineups before the first game of the week starts."
+    only_reminders = "# 🔮 W6\nA new hook.\n\n## 🔥 G\nFresh words entirely here.\n\n## ⏰ Reminders\nSet your lineups before the first game of the week starts."
     assert not repetition_problems(only_reminders, facts)
-    assert not repetition_problems(new, {"standings": []})  # no history, nothing to compare
+    assert not repetition_problems(new, {"standings": []})

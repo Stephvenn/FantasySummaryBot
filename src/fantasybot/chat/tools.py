@@ -1,11 +1,4 @@
-"""League tools for the chat: a minimal MCP server (JSON-RPC over stdin/stdout, standard library only).
-
-Claude Code starts this for each chat message (see chat/server.py) and may call only
-these tools. Every tool is read-only: it looks at your leagues and runs the same
-analysis as the trade and draft tools. Nothing here posts, writes files or runs commands.
-
-    python -m fantasybot.chat.tools --root <repo>     (Claude Code runs this; you don't need to)
-"""
+"""League tools for the chat: a minimal MCP server (JSON-RPC over stdin/stdout, standard library only)."""
 
 from __future__ import annotations
 
@@ -30,9 +23,9 @@ from ..personal import Personal
 from ..trade import idea_facts, load_league, overview_facts, pick_league, roster_facts, trade_facts
 
 PROTOCOL = "2025-06-18"
-SYNCED_HISTORY = ".cache/history"  # the chat's copy of the repo's history branch (see server.sync_history)
-CACHE_MINUTES = 10  # how long league data is reused between chat messages
-MAX_REPLY = 60_000  # characters per tool result, so a huge report can't flood the conversation
+SYNCED_HISTORY = ".cache/history"
+CACHE_MINUTES = 10
+MAX_REPLY = 60_000
 
 _str = {"type": "string"}
 _int = {"type": "integer"}
@@ -47,8 +40,7 @@ def _schema(required: list[str] = (), **props) -> dict:
 
 
 class Tools:
-    """The chat's tools. League data is loaded once and reused for CACHE_MINUTES, so follow-up
-    questions don't refetch everything (the chat server keeps one Tools for its lifetime)."""
+    """The chat's tools."""
 
     def __init__(self, cfg: Config, clock: Callable[[], float] = time.monotonic):
         self.cfg, self.clock = cfg, clock
@@ -121,7 +113,7 @@ class Tools:
     def past_posts(self, league: str | None = None, limit: int = 3, report: str | None = None) -> Any:
         lg = pick_league(self.cfg, league)
         posts = []
-        for folder in (SYNCED_HISTORY, self.cfg.history_dir):  # what GitHub posted, else local runs
+        for folder in (SYNCED_HISTORY, self.cfg.history_dir):
             store = HistoryStore(folder)
             posts = [r for s in store.seasons(lg.name) for r in reversed(store.records(lg.name, s)) if not report or r["report"] == report]
             if posts:
@@ -167,7 +159,7 @@ class Tools:
         from ..stream import streaming_plan
 
         lg = pick_league(self.cfg, league)
-        if refresh:  # the website's Refresh button: this league's plan only, nothing else it has cached
+        if refresh:
             with self._lock:
                 self._cache.pop(f"stream:{lg.name}", None)
         return self._cached(f"stream:{lg.name}", lambda: streaming_plan(self.cfg, lg.name))
@@ -239,8 +231,6 @@ SPECS: dict[str, tuple[str, dict]] = {
 }
 
 
-# What a chat can use depends on the league's sport. The football tools run on NFL data (FantasyCalc, nflverse); basketball has no
-# equivalent for those, so a basketball chat gets only what works for it.
 SPORT_TOOLS: dict[str, frozenset[str]] = {
     "nfl": frozenset(SPECS) - {"streaming_plan"},
     "nba": frozenset({"list_leagues", "league_report", "past_posts", "streaming_plan"}),
@@ -250,7 +240,7 @@ SPORT_TOOLS: dict[str, frozenset[str]] = {
 
 @dataclass(frozen=True)
 class Scope:
-    """One chat's league. The server sets it from the chat itself, never from anything Claude says."""
+    """One chat's league."""
     league: str
     sport: str
 
@@ -271,13 +261,13 @@ def scoped_specs(scope: Scope) -> dict[str, tuple[str, dict]]:
 
 
 def _call(tools: Tools, name: str, args: dict, scope: Scope | None) -> tuple[str, bool]:
-    if scope is None:  # fail closed: a tool call without a league scope is never answered
+    if scope is None:
         return "no league is set for this chat", True
     if name not in SPECS or name not in scope.tools:
         return f"unknown tool {name!r}", True
     args = dict(args or {})
     asked = args.pop("league", None)
-    if asked:  # a tool call naming another league is refused, whatever the reason for it
+    if asked:
         try:
             same = tools.cfg.league(str(asked)).name == scope.league
         except LookupError:
@@ -294,7 +284,7 @@ def _call(tools: Tools, name: str, args: dict, scope: Scope | None) -> tuple[str
         out = fn(**{k: v for k, v in args.items() if k in allowed and v is not None})
     except (LookupError, ValueError, TypeError) as e:
         return redact(str(e)), True
-    except Exception as e:  # a failing tool shouldn't end the chat
+    except Exception as e:
         return friendly_error(e), True
     text = out if isinstance(out, str) else json.dumps(out, default=str)
     return (text[:MAX_REPLY] + " …(truncated)" if len(text) > MAX_REPLY else text), False
@@ -303,7 +293,7 @@ def _call(tools: Tools, name: str, args: dict, scope: Scope | None) -> tuple[str
 def handle(tools: Tools, msg: dict, scope: Scope | None) -> dict | None:
     method, mid, params = msg.get("method"), msg.get("id"), msg.get("params") or {}
     if mid is None:
-        return None  # a notification (e.g. notifications/initialized)
+        return None
     if method == "initialize":
         result = {"protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": {"tools": {}},
                   "serverInfo": {"name": "fantasy", "version": "1.0"}}

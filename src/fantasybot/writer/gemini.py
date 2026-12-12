@@ -1,9 +1,4 @@
-"""Writes the post with Google Gemini (free tier: https://aistudio.google.com/apikey).
-
-Rate limits: the free tier allows only a handful of requests per minute and a daily
-cap. Pacing and the per-run cap come from net.budget ("gemini"); 429s wait out the
-per-minute window, and a used-up daily quota fails fast so the next writer is tried.
-"""
+"""Writes the post with Google Gemini (free tier: https://aistudio.google.com/apikey)."""
 
 from __future__ import annotations
 
@@ -14,7 +9,7 @@ from ..net import budget, redact
 from .common import WriterError
 
 DEFAULT_MODEL = "gemini-flash-latest"
-RATE_LIMIT_WAIT = 65.0  # a 429 means this minute's quota is gone; wait for the next window
+RATE_LIMIT_WAIT = 65.0
 
 
 def available() -> bool:
@@ -29,11 +24,11 @@ def write(system: str, user: str, model: str, temperature: float = 0.9, sleep=ti
     config = types.GenerateContentConfig(
         system_instruction=system,
         temperature=temperature,
-        max_output_tokens=8192,  # generous (thinking models spend some of this) but bounded
+        max_output_tokens=8192,
     )
     last_err = "unknown error"
     for attempt in range(3):
-        budget.spend("gemini", sleep)  # raises net.BudgetExceeded at the per-run cap
+        budget.spend("gemini", sleep)
         try:
             resp = client.models.generate_content(model=model, contents=user, config=config)
             if resp.text and resp.text.strip():
@@ -42,13 +37,13 @@ def write(system: str, user: str, model: str, temperature: float = 0.9, sleep=ti
         except errors.APIError as e:
             last_err = f"HTTP {e.code}: {e.message}"
             if e.code == 429:
-                if "day" in str(e).lower():  # daily quota: retrying today won't help
+                if "day" in str(e).lower():
                     break
                 sleep(RATE_LIMIT_WAIT)
                 continue
-            if e.code in (400, 401, 403, 404):  # bad key/model/request: retrying won't help
+            if e.code in (400, 401, 403, 404):
                 break
-        except Exception as e:  # network errors, timeouts
+        except Exception as e:
             last_err = f"{type(e).__name__}: {e}"
         sleep(5 * (attempt + 1))
     raise WriterError(redact(f"Gemini failed: {last_err}"))

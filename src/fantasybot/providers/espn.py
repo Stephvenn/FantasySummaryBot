@@ -1,8 +1,4 @@
-"""ESPN adapter, built on the community `espn-api` package (ESPN has no official API).
-
-Public leagues need only the league id. Private leagues also need the `espn_s2`
-and `SWID` cookies from a logged-in browser session.
-"""
+"""ESPN adapter, built on the community `espn-api` package (ESPN has no official API)."""
 
 from __future__ import annotations
 
@@ -35,6 +31,16 @@ def _route_espn_through_budget() -> None:
     import espn_api.requests.espn_requests as espn_requests
 
     espn_requests.requests = SimpleNamespace(get=lambda *a, **kw: client("espn").get(*a, **kw))
+    cls = espn_requests.EspnFantasyRequests
+    if not getattr(cls.get_pro_schedule, "once", False):
+        fetch = cls.get_pro_schedule
+
+        def get_pro_schedule(self):
+            if "_pro_schedule" not in self.__dict__:
+                self._pro_schedule = fetch(self)
+            return self._pro_schedule
+        get_pro_schedule.once = True
+        cls.get_pro_schedule = get_pro_schedule
 
 
 def _team_id(raw) -> str | None:
@@ -46,7 +52,6 @@ def _team_id(raw) -> str | None:
 
 
 ESPN_BENCH_SLOTS = {"BE", "IR"}
-# ESPN slot labels -> the Sleeper-style names the analysis uses.
 ESPN_SLOT_NAMES = {"RB/WR/TE": "FLEX", "OP": "SUPER_FLEX", "RB/WR": "WRRB_FLEX", "WR/TE": "REC_FLEX", "D/ST": "DEF"}
 
 
@@ -65,7 +70,7 @@ class EspnProvider(CachingMixin):
         season: int,
         espn_s2: str | None = None,
         swid: str | None = None,
-        league=None,  # inject a pre-built league object (used in tests)
+        league=None,
         cache_dir: str | Path = ".cache",
     ):
         self.sport = sport
@@ -171,7 +176,6 @@ class EspnProvider(CachingMixin):
                     home=Side(team_id=str(home.get("teamId")), score=self._score(home)),
                     away=Side(team_id=str(away.get("teamId")), score=self._score(away)) if away else None,
                     is_playoff=m.get("playoffTierType", "NONE") != "NONE",
-                    # a football week is final once the calendar says its games are over; a basketball week once ESPN has named a winner
                     final=self._games_over(m["matchupPeriodId"]) if self._is_football else (m.get("winner") or "UNDECIDED") != "UNDECIDED",
                 )
             )
@@ -187,7 +191,7 @@ class EspnProvider(CachingMixin):
         if self._categories:
             return self._scores_only(week)
         games = self.cached_matchups(week, lambda: self._fetch_matchups(week))
-        if self._is_football:  # judged now, not when the week was cached
+        if self._is_football:
             over = self._games_over(week)
             games = [replace(m, final=over) for m in games]
         return games
@@ -250,8 +254,7 @@ class EspnProvider(CachingMixin):
         return [p for p in (week - 1, week, week + 1) if 1 <= p <= self.info().current_week]
 
     def _transactions(self, scoring_period: int) -> list:
-        """The period's transactions. ESPN sometimes returns a record with no `status`, which crashes the library's
-        parser (and would lose the whole period's moves); when that happens, retry without the incomplete records."""
+        """The period's transactions."""
         kwargs = dict(scoring_period=scoring_period, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"}, fill_trade_items=True)
         try:
             # fill_trade_items: ESPN omits the players in trades between *other* teams unless asked.
@@ -270,16 +273,16 @@ class EspnProvider(CachingMixin):
             try:
                 return self.league.transactions(**kwargs)
             finally:
-                del request.league_get  # back to the library's own method
+                del request.league_get
 
     def _fetch_period(self, week: int) -> list[Transaction]:
         raw = []
         for sp in self._scoring_periods(week):
             try:
                 raw += self._transactions(sp)
-            except Exception as e:  # one bad period (e.g. "No transactions found") mustn't hide the others
+            except Exception as e:
                 if "No transactions found" not in str(e):
-                    self.fetch_failed = True  # a real failure, not just an empty period: don't cache this week's answer
+                    self.fetch_failed = True
                 print(redact(f"[espn] transactions for period {sp} unavailable: {type(e).__name__}: {e}"), file=sys.stderr)
         out = []
         for t in raw:
@@ -300,18 +303,14 @@ class EspnProvider(CachingMixin):
         return out + self._pending_trades(week)
 
     def _pending_trades(self, scoring_period: int) -> list[Transaction]:
-        """Trades the other side has accepted that the league hasn't yet upheld or vetoed (the review period).
-
-        ESPN shows these as a status-less TRADE_ACCEPT with no items, beside the original TRADE_PROPOSAL (which holds the
-        players). A finished trade also has an EXECUTED accept and a TRADE_UPHOLD; a plain open offer has no accept at all;
-        old accepts whose proposal is gone are stale. So: an accept + its still-listed proposal and nothing that closes it."""
+        """Trades the other side has accepted that the league hasn't yet upheld or vetoed (the review period)."""
         types = ["TRADE_PROPOSAL", "TRADE_ACCEPT", "TRADE_UPHOLD", "TRADE_VETO"]
         try:
             data = self.league.espn_request.league_get(
                 params={"view": "mTransactions2", "scoringPeriodId": scoring_period},
                 headers={"x-fantasy-filter": json.dumps({"transactions": {"filterType": {"value": types}}})},
             )
-        except Exception as e:  # losing the pending trades must never break the report
+        except Exception as e:
             print(redact(f"[espn] pending trades unavailable: {type(e).__name__}: {e}"), file=sys.stderr)
             return []
         rows = data.get("transactions", []) if isinstance(data, dict) else []
@@ -329,7 +328,7 @@ class EspnProvider(CachingMixin):
             tx = Transaction(kind="trade", team_ids=[], timestamp=max(r.get("proposedDate") or 0 for r in accepts), pending=True)
             for item in proposals[pid].get("items") or []:
                 if item.get("type") != "TRADE" or not item.get("playerId"):
-                    continue  # draft picks and other items can't be placed on a lineup
+                    continue
                 pname = self._player_names.get(item["playerId"]) or f"player {item['playerId']}"
                 to_id, from_id = _team_id(item.get("toTeamId")), _team_id(item.get("fromTeamId"))
                 if to_id:
@@ -339,7 +338,7 @@ class EspnProvider(CachingMixin):
                 tx.team_ids += [tid for tid in (to_id, from_id) if tid and tid not in tx.team_ids]
             if tx.adds:
                 out.append(tx)
-                self.fetch_failed = True  # don't cache this week: the trade will be upheld or vetoed
+                self.fetch_failed = True
         return out
 
     @cached_property

@@ -1,14 +1,4 @@
-"""Saved reports: what was collected, what was written, and whether it was posted.
-
-Layout: <root>/<league-slug>/<season>/<label>.json, e.g.
-    history/7g-espn-fantasy-football/2026/week05-recap.json
-
-Used to (1) never post the same report twice, (2) reuse already-written text
-instead of paying for another AI call, and (3) give the AI week-over-week
-trends and recent posts so it can follow storylines.
-
-On GitHub Actions this folder is the repo's `history` branch (see the workflow).
-"""
+"""Saved reports: what was collected, what was written, and whether it was posted."""
 
 from __future__ import annotations
 
@@ -32,7 +22,7 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "league"
 
 
-SEASON_REPORTS = {"draft": "draft", "wrapped": "season-wrapped"}  # one per season, not per week
+SEASON_REPORTS = {"draft": "draft", "wrapped": "season-wrapped"}
 
 
 def label_for(report: str, week: int | None) -> str:
@@ -59,8 +49,7 @@ class HistoryStore:
         self.root = Path(root)
 
     def bind(self, lg) -> None:
-        """Tie this league's history folder to the league itself (platform, sport and id), not just its name. If the same name is later
-        pointed at a different league, the old posts must not become the new league's history, so this refuses instead."""
+        """Tie this league's history folder to the league itself (platform, sport and id), not just its name."""
         folder = self.root / slug(lg.name)
         marker = folder / "league.json"
         identity = {"platform": lg.platform, "sport": lg.sport, "league_id": str(lg.league_id)}
@@ -108,11 +97,9 @@ class HistoryStore:
 
     def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2, facts: dict | None = None) -> dict:
         """History the AI sees: trends from earlier weeks plus the most recent posts."""
-        # Private reports (your personal briefing) never feed a league post, and neither do posts that were never sent (test runs) or were only
-        # the plain template: the writer would "follow up on" things nobody read, or carry an old mistake forward.
         before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week")) < sort_key(report, week) and r["report"] not in PRIVATE_REPORTS]
         ctx: dict = {}
-        if not before:  # the first post of a season has no history, but still gets a variety plan
+        if not before:
             return self._with_variety(ctx, report, week, facts, before, league, season)
 
         trends: dict[str, dict] = {}

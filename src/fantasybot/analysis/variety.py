@@ -1,24 +1,14 @@
-"""A variety plan for each weekly post, so the recap and preview stop reading like the same template every week.
-
-The writer only sees its last couple of posts, so it can't notice that it opened the same way three weeks running or gave the same
-team the spotlight again. This module looks at the league's own earlier posts (never another league's) and the week's facts, and
-decides things the code can decide: one bonus segment to feature, which optional sections are worth running, what the season is
-asking for right now, and what to avoid repeating. Everything here is a plain fact about the data or about earlier posts; the
-writer still supplies the words.
-
-The plan is deterministic: the same league, season, report and week always give the same plan, so rerunning a week is stable."""
+"""A variety plan for each weekly post, so the recap and preview stop reading like the same template every week."""
 
 from __future__ import annotations
 
 import hashlib
 import re
 
-RECENT_FEATURES = 3  # a bonus segment isn't picked again within this many posts of the same kind
-RECENT_OPENINGS = 6  # earlier posts whose opening lines the writer is shown, to avoid
-RECENT_SPOTLIGHTS = 3  # earlier posts whose spotlight teams the writer is shown, to rotate
+RECENT_FEATURES = 3
+RECENT_OPENINGS = 6
+RECENT_SPOTLIGHTS = 3
 
-
-# --- the season phase --------------------------------------------------------------------------------------
 
 PHASES = {
     "opening": "The season is young. Draft and pickup verdicts, early surprises and what the first results do and don't prove.",
@@ -34,7 +24,7 @@ def season_phase(league: dict) -> str:
     week = league.get("week") or 0
     reg = league.get("regular_season_weeks") or 14
     if league.get("is_playoffs") or week > reg:
-        rounds = max(1, ((league.get("playoff_teams") or 6) - 1).bit_length())  # a two-week final would make the last round start a week later
+        rounds = max(1, ((league.get("playoff_teams") or 6) - 1).bit_length())
         return "championship" if week >= reg + rounds else "playoffs"
     left = league.get("weeks_left_in_regular_season")
     left = reg - week if left is None else left
@@ -42,10 +32,6 @@ def season_phase(league: dict) -> str:
         return "stretch_run"
     return "opening" if week <= 3 else "midseason"
 
-
-# --- bonus segments ----------------------------------------------------------------------------------------
-# Each: name, suggested heading, how to write it (naming the real fields to use), and a test of whether this week's data supports it.
-# The test returns evidence (a list of plain facts, possibly empty) or None when the segment doesn't fit this week.
 
 def _trend_movers(ctx: dict, facts: dict) -> list[str]:
     out = []
@@ -151,17 +137,15 @@ def choose_feature(report: str, facts: dict, ctx: dict, recent: list[str], seed:
             fits.append({"name": name, "heading": heading, "how": how, "evidence": evidence})
     fresh = [f for f in fits if f["name"] not in recent[-RECENT_FEATURES:]]
     if not fresh:
-        fresh = [f for f in fits if f["name"] != (recent[-1] if recent else None)]  # everything was used lately: at least not the very last one
+        fresh = [f for f in fits if f["name"] != (recent[-1] if recent else None)]
     if not fresh:
         return None
-    rematch = [f for f in fresh if f["name"] == "rematch"]  # a rematch is news: take it when there is one
+    rematch = [f for f in fresh if f["name"] == "rematch"]
     chosen = dict(_pick(seed, rematch or fresh))
     if not chosen["evidence"]:
         del chosen["evidence"]
     return chosen
 
-
-# --- optional sections -------------------------------------------------------------------------------------
 
 def _ran(record: dict, heading: str) -> bool:
     return bool(re.search(r"(?m)^##[^\n]*" + heading, record.get("message") or "", re.I))
@@ -172,8 +156,7 @@ def _injury_key(row: dict) -> tuple:
 
 
 def plan_sections(report: str, facts: dict, earlier: list[dict]) -> dict:
-    """Which optional sections are worth running this week, and which injuries are new. `earlier` is the league's posted posts of
-    this kind, oldest first."""
+    """Which optional sections are worth running this week, and which injuries are new."""
     out: dict = {}
     if report == "recap":
         luck = facts.get("schedule_luck")
@@ -195,8 +178,6 @@ def plan_sections(report: str, facts: dict, earlier: list[dict]) -> dict:
     return out
 
 
-# --- what earlier posts did --------------------------------------------------------------------------------
-
 def opening_of(message: str) -> str:
     """The post's hook: the first prose line after the title."""
     lines = [x.strip() for x in (message or "").splitlines()]
@@ -213,7 +194,7 @@ def _spotlight_of(message: str, names: list[str]) -> list[str]:
 
 
 def plan_week(report: str, week: int | None, facts: dict, before: list[dict], league: str, season: int, ctx: dict) -> dict:
-    """The variety plan for this post. `before` is this league's own earlier records, oldest first; `ctx` is the history context so far."""
+    """The variety plan for this post."""
     if report not in FEATURES or not facts:
         return {}
     posted = [r for r in before if r.get("posted_at") and r.get("message") and r.get("writer") != "template" and r["report"] in FEATURES]

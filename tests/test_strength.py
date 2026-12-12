@@ -36,13 +36,12 @@ def test_injury_bye_and_long_term_out_lower_the_expectation():
     healthy = side(("Star QB", "QB", "KC", None, False), ("Good RB", "RB", "SF", None, False))
     assert week_expectation(healthy, 7, 7, ctx()) == 30 + 16
     out = side(("Star QB", "QB", "KC", "Out", False), ("Backup QB", "QB", "KC", None, False), ("Good RB", "RB", "SF", None, False))
-    assert week_expectation(out, 7, 7, ctx()) == 12 + 16  # the backup steps in
-    assert week_expectation(out, 8, 7, ctx()) == 15 + 16  # a week later he's at 50%: 15 expected points, ahead of the 12-point backup
-    assert week_expectation(out, 9, 7, ctx()) == 22.5 + 16  # and 75% two weeks out
+    assert week_expectation(out, 7, 7, ctx()) == 12 + 16
+    assert week_expectation(out, 8, 7, ctx()) == 15 + 16
+    assert week_expectation(out, 9, 7, ctx()) == 22.5 + 16
     assert week_expectation(healthy, 7, 7, ctx()) > week_expectation(side(("Star QB", "QB", "KC", None, True), ("Good RB", "RB", "SF", None, False)), 7, 7, ctx())
     long_out = side(("Hurt RB", "RB", "SF", None, False))
-    assert week_expectation(long_out, 7, 7, ctx()) < 18 * 0.5  # on IR: only the few games the model expects him back
-    # A team on bye in a later week has nobody playing that week.
+    assert week_expectation(long_out, 7, 7, ctx()) < 18 * 0.5
     assert week_expectation(healthy, 9, 7, ctx(playing=lambda w: {"SF"})) == 16
 
 
@@ -65,7 +64,7 @@ def test_roster_strength_moves_playoff_odds():
     ratio = {"1": 1.3, "2": 0.7, "3": 1.0, "4": 1.0}
     boosted = {r["team"]: r["playoff_pct"] for r in playoff_odds(info, teams, sched, 2, roster={t: {w: r for w in range(3, 7)} for t, r in ratio.items()})}
     assert boosted["T1"] > base["T1"] and boosted["T2"] < base["T2"]
-    assert abs(base["T3"] - boosted["T3"]) < 15  # untouched teams barely move
+    assert abs(base["T3"] - boosted["T3"]) < 15
 
 
 def test_power_rankings_reflect_the_roster():
@@ -76,5 +75,5 @@ def test_power_rankings_reflect_the_roster():
 
 
 def test_bye_uses_the_nfl_schedule_when_the_platform_has_no_flag():
-    healthy = side(("Star QB", "QB", "KC", None, False), ("Good RB", "RB", "SF", None, False))  # bye flag never set, as on Sleeper
-    assert week_expectation(healthy, 7, 7, ctx(playing=lambda w: {"SF"})) == 16  # KC is on bye this week
+    healthy = side(("Star QB", "QB", "KC", None, False), ("Good RB", "RB", "SF", None, False))
+    assert week_expectation(healthy, 7, 7, ctx(playing=lambda w: {"SF"})) == 16

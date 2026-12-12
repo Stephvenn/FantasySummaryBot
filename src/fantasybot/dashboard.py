@@ -1,9 +1,4 @@
-"""Data for the web dashboard (chat/server.py serves it at http://127.0.0.1:8765/).
-
-One Board per league holds both value sources (the market's FantasyCalc values and our model's)
-over a single connection to the league, plus the model's projections, so every page can show
-the two side by side. The analysis itself is the same code the posts, trade and draft tools use.
-"""
+"""Data for the web dashboard (chat/server.py serves it at http://127.0.0.1:8765/)."""
 
 from __future__ import annotations
 
@@ -35,15 +30,13 @@ class Board:
         n = len(any_data.teams)
         counts = roster_counts(provider.rosters())
         self.books = {s: load_values(self.info, n, provider.cache, dynasty=self.dynasty, source=s, rostered=counts) for s in SOURCES}
-        # How much weekly scores swing in this league, which turns points into wins (WAR).
         self.margin_sd = margin_sd([s.score for m in provider.schedule() if m.started for s in m.sides])
         try:
             id_field = "espn" if self.info.platform == "espn" else "sleeper"
             self.proj = {str(p[id_field]): p for p in projections(self.info.ppr, provider.cache) if p.get(id_field)}
-        except Exception:  # projections are a nice extra here; values still work without them
+        except Exception:
             self.proj = {}
 
-    # --- shared pieces -------------------------------------------------------------
 
     def owners(self) -> dict[str, str]:
         teams = self.data["fantasycalc"].teams
@@ -81,7 +74,6 @@ class Board:
             out[team] = totals
         return out
 
-    # --- pages ---------------------------------------------------------------------
 
     def summary(self) -> dict:
         return {
@@ -122,7 +114,7 @@ class Board:
             for st in build_facts(self.provider, "recap")["standings"]:
                 if st["team"] in rows:
                     rows[st["team"]].update({k: st.get(k) for k in ("rank", "record", "points_for", "playoff_pct", "playoff_status", "power_rank")})
-        except Exception:  # off-season or no games yet
+        except Exception:
             pass
         return sorted(rows.values(), key=lambda r: (r.get("rank") or 99, r["team"]))
 
@@ -145,7 +137,7 @@ class Board:
                         ("model_vs_market", me.market_gaps)):
             try:
                 out[key] = fn()
-            except Exception as e:  # one section failing shouldn't blank the page
+            except Exception as e:
                 out[key] = {"error": f"{type(e).__name__}: {e}"}
         return out
 
