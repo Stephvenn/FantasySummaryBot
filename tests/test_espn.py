@@ -19,7 +19,7 @@ def make_league():
     box = NS(home_team=t1, home_score=101.5, home_projected=95.0, home_lineup=[player("A", "RB", 20), player("B", "BE", 25, "OUT")],
              away_team=t2, away_score=99, away_projected=100.0, away_lineup=[player("C", "RB", 5, "QUESTIONABLE")])
     item = lambda t, pid, frm, to: NS(type=t, playerId=pid, player="x", from_team_id=frm, to_team_id=to)  # noqa: E731
-    sun_week1 = 1_789_300_000_000  # Sun 2026-09-13, inside NFL week 1
+    sun_week1 = 1_789_300_000_000
     txs = [
         NS(team_id=1, type="WAIVER", status="EXECUTED", bid_amount=12, date=sun_week1, items=[item("ADD", 10, 0, 1), item("DROP", 11, 1, 0)]),
         NS(team_id=2, type="TRADE_ACCEPT", status="EXECUTED", bid_amount=0, date=sun_week1, items=[item("TRADE", 12, 2, 1), item("TRADE", 13, 1, 2)]),
@@ -73,16 +73,12 @@ def test_transactions(provider):
 def _trade_rows():
     item = lambda pid, frm, to: {"type": "TRADE", "playerId": pid, "fromTeamId": frm, "toTeamId": to}  # noqa: E731
     return [
-        # pending: accepted (status-less accept, no items), proposal still listed, nothing closes it
         {"id": "p1", "type": "TRADE_PROPOSAL", "status": "PENDING", "items": [item(14, 2, 1), item(15, 1, 2)]},
         {"id": "a1", "type": "TRADE_ACCEPT", "relatedTransactionId": "p1", "proposedDate": 1_789_400_000_000, "items": []},
-        # finished: has an upheld sibling
         {"id": "p2", "type": "TRADE_PROPOSAL", "status": "PENDING", "items": [item(10, 1, 2)]},
         {"id": "a2", "type": "TRADE_ACCEPT", "relatedTransactionId": "p2", "proposedDate": 1_789_300_000_000, "items": []},
         {"id": "u2", "type": "TRADE_UPHOLD", "relatedTransactionId": "p2", "status": "EXECUTED", "items": []},
-        # an open offer nobody has accepted
         {"id": "p3", "type": "TRADE_PROPOSAL", "status": "PENDING", "items": [item(11, 1, 2)]},
-        # a stale accept whose proposal is gone
         {"id": "a4", "type": "TRADE_ACCEPT", "relatedTransactionId": "gone", "proposedDate": 1_789_300_000_000, "items": []},
     ]
 
@@ -94,10 +90,10 @@ def test_pending_trade_is_found_from_the_proposal(tmp_path):
     league.espn_request.league_get = lambda params, **kw: {"transactions": _trade_rows()} if params.get("view") == "mTransactions2" else schedule(params)
     txs = EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path).transactions(1)
     pending = [t for t in txs if t.pending]
-    assert len(pending) == 1  # not the upheld trade, the open offer or the stale accept
+    assert len(pending) == 1
     assert pending[0].kind == "trade" and set(pending[0].team_ids) == {"1", "2"}
     assert ("Pending A", "1") in pending[0].adds and ("Pending B", "2") in pending[0].adds
-    assert [t.kind for t in txs if not t.pending] == ["waiver", "trade"]  # the executed ones are unchanged
+    assert [t.kind for t in txs if not t.pending] == ["waiver", "trade"]
 
 
 def test_draft(provider):
@@ -116,9 +112,9 @@ def test_one_failing_period_does_not_hide_the_others(tmp_path):
 
     league.transactions = flaky
     p = EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path)
-    assert len(p.transactions(1)) == 2  # period 1 still counted even though period 2 errored
+    assert len(p.transactions(1)) == 2
 
 
 def test_free_agent_team_id_zero_is_not_a_team(provider):
     waiver = provider().transactions(1)[0]
-    assert waiver.team_ids == ["1"]  # ESPN's 0 = "free agency", not a phantom team
+    assert waiver.team_ids == ["1"]

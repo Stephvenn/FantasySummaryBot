@@ -1,9 +1,4 @@
-"""How strong each team's roster is right now, in points per week, for the weeks still to play.
-
-Past scores say how a team has done; this says what its current roster can do: trades and
-pickups count at once, injured players and bye weeks drop out, and each player's expected points
-come from the projection model (which already blends in how he's played this season).
-Football only. It uses projected points, never trade values."""
+"""How strong each team's roster is right now, in points per week, for the weeks still to play."""
 
 from __future__ import annotations
 
@@ -13,13 +8,12 @@ from ..net import DiskCache
 from .names import player_key
 from .positions import SLOT_ELIGIBLE, can_fill
 
-# Chance a player plays when his status reads this way this week.
 PLAY_CHANCE = {"OUT": 0.0, "IR": 0.0, "SUS": 0.0, "PUP": 0.0, "NFI": 0.0, "DOUBTFUL": 0.15, "D": 0.15, "QUESTIONABLE": 0.8, "Q": 0.8,
-               "INJURY_RESERVE": 0.0, "SUSPENSION": 0.0, "DAY_TO_DAY": 0.85}  # the last three are ESPN's names
-LONG_TERM_OUT = {"RES", "PUP", "SUS", "NFI", "CUT", "DEV"}  # NFL roster statuses that mean out for a while
+               "INJURY_RESERVE": 0.0, "SUSPENSION": 0.0, "DAY_TO_DAY": 0.85}
+LONG_TERM_OUT = {"RES", "PUP", "SUS", "NFI", "CUT", "DEV"}
 TEAM_ALIASES = {"WSH": "WAS", "JAC": "JAX", "LAR": "LA", "ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU"}
-FADE = 0.5  # a short-term injury's effect halves each week further out
-MODEL_SLOTS = {s for s in SLOT_ELIGIBLE if s not in ("K", "DEF")}  # the projection model covers QB/RB/WR/TE
+FADE = 0.5
+MODEL_SLOTS = {s for s in SLOT_ELIGIBLE if s not in ("K", "DEF")}
 
 
 def nfl_code(code: str) -> str:
@@ -77,7 +71,7 @@ def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
         ppg, entry = player_ppg(p, ctx["idx"], ctx["backup"], ctx.get("ppg_key", "ppg"))
         team = nfl_code(p.pro_team) if p.pro_team else (entry or {}).get("team", "")
         if p.bye or (playing and team and team not in playing):
-            continue  # bye week (the platform's flag, else the NFL schedule: Sleeper doesn't set the flag)
+            continue
         chance = play_chance(p.injury_status, ahead)
         if entry and entry.get("status", "") in LONG_TERM_OUT:
             chance = min(chance, min(1.0, entry["games_left"] / left))
@@ -86,9 +80,7 @@ def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
 
 
 def outlook(info: LeagueInfo, sides: list[Side], now_week: int, entries: list[dict], cache: DiskCache) -> dict | None:
-    """Each team's expected score for every remaining regular-season week, and its strength relative to the league's average team.
-
-    `sides` are every team's roster as of `now_week` (the coming week's lineups)."""
+    """Each team's expected score for every remaining regular-season week, and its strength relative to the league's average team."""
     if info.sport != "nfl" or not sides or not entries:
         return None
     idx, backup = index_projections(entries)

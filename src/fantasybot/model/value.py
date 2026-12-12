@@ -1,22 +1,4 @@
-"""Turn the model's projections into player and draft-pick values for one league's settings,
-in the same shape as FantasyCalc's (values.ValueBook), so every tool can use either.
-
-- This season (redraft) value: expected rest-of-season points above replacement, where
-  replacement is the best player at the position you could realistically pick up: the next one
-  after the players teams typically roster there, given the league's starting lineup and bench
-  size (in superflex, teams stash quarterbacks, so the free one is far worse). "Expected" counts the
-  uncertainty: a player projected near replacement still has a real chance of finishing well
-  above it, and you keep that upside (if he busts, you start someone else), so his value is
-  the average of max(0, points - replacement) over the range of outcomes, not just of his mean.
-- Dynasty value: this season's plus the next four seasons' points above replacement, each
-  season aged on a curve fitted from real careers, then scaled by how much of that projection
-  players like him actually delivered (`calibration`): projected futures fade faster than
-  projected for veterans (lost jobs, injuries), while rookies beat their projections in their
-  first two seasons. One flat discount for everyone undervalued rookies about 1.7x.
-- Rookie draft picks: what the model expects from the rookie taken at that spot, using this
-  year's rookie class as the template. No market data anywhere.
-Both scales put the league's most valuable player at 10,000.
-"""
+"""Turn the model's projections into player and draft-pick values for one league's settings, in the same shape as FantasyCalc's (values.ValueBook), so every tool can use either."""
 
 from __future__ import annotations
 
@@ -32,34 +14,24 @@ from .features import season_games
 from .project import HISTORY_FROM, current_season, projections, season_data
 
 SCALE = 10_000
-YEARS = 4  # future seasons counted in dynasty value (the calibration data covers this season + 4)
-FALLBACK_FADE = 0.75  # per future season, only if there's no calibration data yet
+YEARS = 4
+FALLBACK_FADE = 0.75
 AGE_GROUPS = ((0, "rookie"), (24, "24 and under"), (28, "25-28"), (99, "29 and up"))
-# Rookies are split by draft slot: a first-round pick and a fourth-rounder the team may never play deliver very differently.
 ROOKIE_TIERS = ((32, "rookie, first round"), (100, "rookie, rounds 2-3"), (999, "rookie, later picks"))
-# Projection uncertainty, measured on the walk-forward backtest (draftable players, 2016-2025): how far actual
-# points per game landed from the projection by position (the spread is smaller for TE, larger for RB), and games
-# played, which misses by about 4 games whatever the expectation (a share of the expected games understates it for
-# players expected to miss time). Each season further out is less certain still.
 PPG_SD = {"QB": 3.6, "RB": 3.9, "WR": 3.4, "TE": 2.9}
 DEFAULT_PPG_SD = 3.4
-GAMES_SD = 0.3  # of the expected games, for short stretches (rest of the season)...
-GAMES_SD_FLOOR, GAMES_SD_CAP = 2.0, 4.0  # ...but never under 2 games or over 4
+GAMES_SD = 0.3
+GAMES_SD_FLOOR, GAMES_SD_CAP = 2.0, 4.0
 YEAR_SD_GROWTH = 0.35
 MIN_PAIRS = 30
-MAX_FACTOR = 1.5  # calibration factors never mark a group up by more than this
-SHRINK_PLAYERS = 40  # a position's factor counts as much as the pooled age group's once it has this many player-seasons
-OLDER, OLDER_FROM = -1, -2  # age-curve keys: the pooled rate past the data, and the age it starts at
+MAX_FACTOR = 1.5
+SHRINK_PLAYERS = 40
+OLDER, OLDER_FROM = -1, -2
 PICK_ROUNDS = 5
-TIER_POSITION = {"Early": 1 / 6, "Mid": 1 / 2, "Late": 5 / 6}  # where in the round a tiered pick lands
+TIER_POSITION = {"Early": 1 / 6, "Mid": 1 / 2, "Late": 5 / 6}
 DEFAULT_LINEUP = ("QB", "RB", "RB", "WR", "WR", "TE", "FLEX")
 
 
-# Typical fantasy production by age (peak = 100): approximations of the shapes commonly reported
-# for each position. Used as a prior: the curves the model uses are half these, half fitted from
-# our own data (see age_curves). In backtests (next 4 seasons, start seasons 2016-21) the 50/50
-# blend predicted as well as either alone (rank corr 0.592 vs 0.590 fitted, 0.592 typical; no aging
-# 0.565), and it fixes the fitted QB curve's artifact (a peak at 24, from backups losing jobs).
 TYPICAL_AGING = {
     "QB": {21: 70, 22: 76, 23: 82, 24: 87, 25: 91, 26: 95, 27: 98, 28: 100, 29: 100, 30: 100, 31: 99, 32: 98, 33: 96,
            34: 93, 35: 89, 36: 84, 37: 78, 38: 70, 39: 60, 40: 50, 41: 40, 42: 30, 43: 22},
@@ -83,16 +55,9 @@ def age_curves(rec: float, cache: DiskCache, last: int) -> dict[str, dict[int, f
 
 
 def fitted_age_curves(rec: float, cache: DiskCache, last: int) -> dict[str, dict[int, float]]:
-    """How a player's points change with one more year of age, by position, from every career since
-    2010: next season's points over this season's at each age, divided by the same ratio for all
-    ages at the position. Dividing removes regression to the mean (good seasons are followed by
-    ordinary ones at any age), which the projection already accounts for, leaving the aging effect.
-    Players who didn't play the next season count as zero, so retirement and lost jobs are part of
-    it. Neighbouring ages are pooled (3-year window) to smooth noise. Ages past the last one with
-    enough data are pooled into a single "older" rate (OLDER key), applied for every further year,
-    so a 41-year-old quarterback keeps declining instead of aging like a 37-year-old."""
+    """How a player's points change with one more year of age, by position, from every career since 2010."""
     data, rosters = season_data(range(HISTORY_FROM, last + 1), rec, cache)
-    sums: dict[str, dict[int, list[float]]] = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0]))  # next, this, pairs
+    sums: dict[str, dict[int, list[float]]] = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0]))
     for s in range(HISTORY_FROM, last):
         for pid, ln in data[s].lines.items():
             info = rosters[s].get(pid) or {}
@@ -115,7 +80,7 @@ def fitted_age_curves(rec: float, cache: DiskCache, last: int) -> dict[str, dict
         curves[pos] = {a: min(1.25, max(0.4, n / d / overall)) for a, (n, d) in ok.items()}
         if ok:
             last = max(ok)
-            older = [(n, d) for a, (n, d, _) in by_age.items() if a > last + 1 and d]  # +1: past the pooling window
+            older = [(n, d) for a, (n, d, _) in by_age.items() if a > last + 1 and d]
             n, d = sum(x for x, _ in older), sum(y for _, y in older)
             curves[pos][OLDER] = min(curves[pos][last], max(0.3, n / d / overall)) if d else curves[pos][last] * 0.8
             curves[pos][OLDER_FROM] = last + 1
@@ -145,12 +110,7 @@ def roster_counts(rosters: dict[str, list]) -> dict[str, int]:
 
 
 def replacement(players: list[dict], key: str, info: LeagueInfo, teams: int, rostered: dict[str, int] | None = None) -> dict[str, float]:
-    """Points (by `key`) of the best player at each position left after teams fill their rosters.
-
-    `rostered`: how many the league really rosters per position (the best guide: some leagues stash
-    four quarterbacks a team, others one). Without it, starting slots are filled league-wide
-    (dedicated slots first, then the narrowest flex) to see how many starters each position
-    supplies, and benches are assumed to hold players in the same proportion."""
+    """Points (by `key`) of the best player at each position left after teams fill their rosters."""
     lineup = [s for s in (info.lineup or DEFAULT_LINEUP) if s in SLOT_ELIGIBLE and s not in ("K", "DEF")] or list(DEFAULT_LINEUP)
     depth = max(1.0, (info.roster_size or len(lineup) * 1.6) / max(info.starter_slots or len(lineup), 1))
     by_pos = {pos: sorted((p[key] for p in players if p["pos"] == pos and p[key] > 0), reverse=True) for pos in ("QB", "RB", "WR", "TE")}
@@ -200,12 +160,7 @@ def _future_surplus(pos: str, age: float | None, ppg: float, games: float, this_
 
 
 def calibration_cells(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, teams: int = 12) -> list[dict]:
-    """One record per past player-season: his group, position, start season, the points above replacement projected
-    for this season and the next YEARS (`projected`), and what he actually delivered (`actual`). Delivered / projected points above replacement, by age group and years out, over every past
-    start season whose next YEARS+1 seasons are complete. Each start season is projected exactly as
-    now: the model trained, and the age curves fitted, on earlier seasons only, and after the same
-    number of weeks (`weeks_in`) with those games blended in, so a player's hot start isn't
-    credited twice (once in his projection, again in the calibration)."""
+    """One record per past player-season."""
     from .data import weekly_stats
     from .features import Row, attach_outcomes, build_rows, points
     from .fit import Projector
@@ -265,10 +220,6 @@ def fit_factors(cells: list[dict], by_position: bool = True) -> dict[str, list[f
     out = {g: [min(f, MAX_FACTOR) for f in ratio(years)] for g, years in sums.items()}
     if not by_position:
         return out
-    # By position too (a QB rookie and a WR rookie aren't alike), pulled toward the age group's pooled factor by how few
-    # players the cell rests on, and capped: a handful of big hits shouldn't mark a whole group up.
-    # Not for rookies: on seasons held out of the fit, position factors made rookie QBs' errors worse (RMSE 240 vs 225 pooled),
-    # so rookies are grouped by draft slot only.
     for key, years in by_pos.items():
         if key.startswith("rookie"):
             continue
@@ -278,12 +229,7 @@ def fit_factors(cells: list[dict], by_position: bool = True) -> dict[str, list[f
 
 
 def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, teams: int = 12) -> dict[str, list[float]]:
-    """Delivered / projected points above replacement, by age group and position, and years out, over every past start
-    season whose next YEARS+1 seasons are complete (see calibration_cells).
-
-    Position factors are kept on purpose: positions age and deliver differently (a rookie QB and a rookie RB aren't alike), and
-    each cell is pulled toward its age group's pooled factor by how few players it rests on. On seasons held out of the fit they
-    scored the same as pooled age factors (`backtest --calibration`), so this rests on that reasoning, not on a measured gain."""
+    """Delivered / projected points above replacement, by age group and position, and years out, over every past start season whose next YEARS+1 seasons are complete (see calibration_cells)."""
     return fit_factors(calibration_cells(rec, cache, last, weeks_in, teams))
 
 
@@ -295,7 +241,6 @@ def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict,
     for p in proj:
         games = p.get("future_games") or p["preseason_games"]
         rate = p.get("future_ppg") or p["ppg"]
-        # A full future season at his longer-run rate, playing the games he normally would when active.
         rows.append({**p, "full": rate * games, "full_games": games, "future_rate": rate})
     ros_repl = replacement(rows, "rest_of_season", info, teams, rostered)
     full_repl = replacement(rows, "full", info, teams, rostered)
@@ -305,21 +250,19 @@ def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict,
         yearly = _future_surplus(p["pos"], p["age"], p["future_rate"], p["full_games"], ros_par, full_repl, curves)
         name = age_group(p["rookie"], p["age"], p.get("draft_pick"))
         factors = calib.get(f"{name}|{p['pos']}") or calib.get(name) or [FALLBACK_FADE ** y for y in range(YEARS + 1)]
-        # This season is already informed by his actual games, so only later seasons are calibrated.
         dynasty = ros_par + sum(f * v for f, v in zip(factors[1:], yearly[1:]))
         out.append({**p, "ros_par": ros_par, "dynasty_par": dynasty, "season": season, "next_par": yearly[1]})
     return out
 
 
 def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = True, rostered: dict[str, int] | None = None) -> ValueBook:
-    """A ValueBook from the model, keyed by this league's platform player ids. `rostered`: how many
-    players the league rosters at each position (see replacement)."""
+    """A ValueBook from the model, keyed by this league's platform player ids."""
     proj = projections(info.ppr, cache)
     season = current_season()
     curves = cache.get_or_fetch(f"model-age-curves-v7-rec{info.ppr}", lambda: age_curves(info.ppr, cache, season - 1),
                                 max_age=7 * 24 * 3600)
-    curves = {pos: {int(a): v for a, v in c.items()} for pos, c in curves.items()}  # JSON keys come back as strings
-    weeks_in = max((p["games_played"] for p in proj), default=0)  # how far into the season we are
+    curves = {pos: {int(a): v for a, v in c.items()} for pos, c in curves.items()}
+    weeks_in = max((p["games_played"] for p in proj), default=0)
     calib = cache.get_or_fetch(f"model-calibration-v11-rec{info.ppr}-wk{weeks_in}",
                                lambda: calibration(info.ppr, cache, season - 1, weeks_in), max_age=7 * 24 * 3600)
     vals = _season_values(proj, info, teams, curves, calib, rostered)
@@ -345,10 +288,7 @@ def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = T
 
 
 def pick_values(vals: list[dict], teams: int, season: int, top: float) -> dict[str, int]:
-    """Rookie-draft picks valued as the rookies taken around that spot, using this year's class as
-    the template. The class is ordered as it would have been drafted (by the model's preseason
-    projection, i.e. without hindsight), and each pick is the average current value of the rookies
-    near its slot, so a pick carries the real mix of hits and busts. Later drafts are a year further off."""
+    """Rookie-draft picks valued as the rookies taken around that spot, using this year's class as the template."""
     class_ = [v["dynasty_par"] for v in sorted((v for v in vals if v.get("rookie")),
                                                 key=lambda v: -v["preseason_ppg"] * v["preseason_games"])]
     if not class_:
@@ -366,8 +306,7 @@ def pick_values(vals: list[dict], teams: int, season: int, top: float) -> dict[s
 
 
 def margin_sd(team_scores: list[float]) -> float:
-    """Spread of a game's winning margin: two teams' weekly scores, each varying by their standard
-    deviation, so sqrt(2) x the league's weekly score spread (about 25 points when unknown)."""
+    """Spread of a game's winning margin."""
     if len(team_scores) < 8:
         return 25.0 * math.sqrt(2)
     mean = sum(team_scores) / len(team_scores)
@@ -375,9 +314,7 @@ def margin_sd(team_scores: list[float]) -> float:
 
 
 def wins_above_replacement(points_above: float, games: float, sd: float) -> float:
-    """Fantasy WAR: the extra wins a player's points above replacement add over `games`. Each game
-    his extra points per game shift your winning margin, so a coin-flip matchup becomes
-    Phi(extra / margin spread); summing the gain over 0.5 across his games gives the wins."""
+    """Fantasy WAR: the extra wins a player's points above replacement add over `games`."""
     if games <= 0 or points_above <= 0:
         return 0.0
     per_game = points_above / games
@@ -385,8 +322,7 @@ def wins_above_replacement(points_above: float, games: float, sd: float) -> floa
 
 
 def model_vs_market(model: ValueBook, market: ValueBook, positions=("QB", "RB", "WR", "TE"), top: int = 250) -> list[dict]:
-    """Players the model and the market (FantasyCalc) rank most differently, within each position.
-    Positive gap = the model likes him more (a buy), negative = less (a sell)."""
+    """Players the model and the market (FantasyCalc) rank most differently, within each position."""
     shared = [pid for pid in model.players if pid in market.players and model.players[pid].position in positions]
     rows = []
     for pos in positions:

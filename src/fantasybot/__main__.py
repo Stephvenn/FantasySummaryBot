@@ -1,13 +1,4 @@
-"""CLI entry point.
-
-    python -m fantasybot --league all --report recap
-    python -m fantasybot --league my-league --report preview --week 7 --dry-run
-    python -m fantasybot --league my-league --backfill --out-dir backfill   # draft + every past week
-
-Every report is saved to the history folder (see history.py): already-posted reports
-are skipped, unchanged reports reuse their saved text (no AI call), and the AI gets
-week-over-week trends and recent posts for continuity.
-"""
+"""CLI entry point."""
 
 from __future__ import annotations
 
@@ -45,7 +36,7 @@ def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
 
 
 def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStore, provider=None, week: int | None = None) -> None:
-    store.bind(lg)  # this history folder must belong to this very league
+    store.bind(lg)
     provider = provider or make_provider(lg)
     week = resolve_week(provider, report, week or args.week)
     season, label = provider.info().season, label_for(report, week)
@@ -58,11 +49,11 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if (sending or args.write_only) and record and record.get("posted_at") and not args.repost and not args.test:
         print(f"[{lg.name}] {label} already posted {record['posted_at']}; skipping (use --repost to send again)")
         return
-    if args.if_missing and record and record.get("message"):  # a backup run: the first run already wrote this one
+    if args.if_missing and record and record.get("message"):
         print(f"[{lg.name}] {label} is already written ({record.get('written_at')}); skipping")
         return
 
-    if args.review_only:  # sent to your private server ahead of the real post; no data fetch, no AI
+    if args.review_only:
         if not record or not record.get("message"):
             send_review_note(lg, f"No post is saved for {label} yet. The write job may be late or may have failed; check the Actions tab.")
         elif record.get("posted_at"):
@@ -71,7 +62,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
             send_review_copy(cfg, lg, report, label, record["message"])
         return
 
-    if args.post_only:  # the overnight job already wrote it: no data fetch, no AI, just send the saved text
+    if args.post_only:
         if not record or not record.get("message"):
             raise LookupError(f"no written post is saved for {label}: the overnight write job may have failed (run it again, or write it now with --write-only)")
         send_saved(cfg, lg, report, label, record, args, store)
@@ -123,14 +114,14 @@ def _private_url(lg: LeagueConfig, report: str | None = None) -> str | None:
 
 
 def send_review_copy(cfg: Config, lg: LeagueConfig, report: str, label: str, message: str) -> None:
-    """Send a saved post to your private server before it goes to the league, so you can review it. Never fails the run."""
+    """Send a saved post to your private server before it goes to the league, so you can review it."""
     try:
         url = _private_url(lg)
         if not url or report in PRIVATE_REPORTS:
             return
         post_to_discord(url, f"📝 **Review copy** · {lg.name} · {label} · posts to the league at its usual time\n{message}", cfg.discord_username, cfg.discord_avatar_url)
         print(f"[{lg.name}] sent a review copy to your private server")
-    except Exception as e:  # the real post must not depend on this
+    except Exception as e:
         print(f"[{lg.name}] could not send the review copy: {e}")
 
 
@@ -150,9 +141,9 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
     if args.test and report not in PRIVATE_REPORTS:
         message = f"🧪 **Test post** · {lg.name} · {label}\n{message}"
     post_to_discord(lg.webhook_url(report), message, cfg.discord_username, cfg.discord_avatar_url)
-    if not args.test:  # a test post doesn't count as the real one
+    if not args.test:
         record["posted_at"] = now()
-        store.save(record)  # saved right away, so a later failure can't cause a double post
+        store.save(record)
     print(f"[{lg.name}] posted {label}" + (" (to your test server)" if args.test else ""))
 
 
@@ -168,13 +159,12 @@ def run_league(cfg: Config, lg: LeagueConfig, args, store: HistoryStore) -> None
     if args.report == "dynasty" and not lg.is_dynasty(provider):
         print(f"[{lg.name}] not a dynasty league; skipping the dynasty outlook (set dynasty: true in config to force)")
         return
-    year_round = args.report in ("draft", "dynasty", "wrapped")  # these make sense in the off-season too
+    year_round = args.report in ("draft", "dynasty", "wrapped")
     if not provider.info().in_season and not args.force and not args.backfill and not year_round:
         print(f"[{lg.name}] league is not in season; skipping (use --force to override)")
         return
     if not args.backfill:
         run_one(cfg, lg, args.report, args, store, provider)
-        # The recap of the championship week is followed by the season's Wrapped post.
         if args.report == "recap" and "wrapped" in lg.reports and season_over(provider, resolve_week(provider, "recap", args.week)):
             run_one(cfg, lg, "wrapped", args, store, provider)
         return
@@ -186,7 +176,7 @@ def run_league(cfg: Config, lg: LeagueConfig, args, store: HistoryStore) -> None
     weeks = [w for w in weeks if (args.from_week or 1) <= w <= (args.to_week or w)]
     jobs += [(args.report or "recap", w) for w in weeks]
     print(f"[{lg.name}] backfilling: {', '.join(r if w is None else f'week {w}' for r, w in jobs)}")
-    for report, week in jobs:  # pacing between AI calls/posts is handled by net.budget
+    for report, week in jobs:
         try:
             run_one(cfg, lg, report, args, store, provider, week)
         except LookupError as e:

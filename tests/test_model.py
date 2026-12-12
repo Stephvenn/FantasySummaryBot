@@ -44,15 +44,15 @@ def test_features_use_only_the_past_and_spot_changes():
     prev = SeasonData(2024, prev_stats, games, rec=1.0)
     rosters = {
         "wr1": {"team": "A", "pos": "WR", "name": "wr1", "birth": "1999-01-01", "years_exp": 3, "status": "ACT"},
-        "wr2": {"team": "C", "pos": "WR", "name": "wr2", "birth": "1990-01-01", "years_exp": 9, "status": "RES"},  # moved, hurt
+        "wr2": {"team": "C", "pos": "WR", "name": "wr2", "birth": "1990-01-01", "years_exp": 9, "status": "RES"},
     }
     target = SeasonData(2025, [], games, rec=1.0, depth={"wr1": 1, "wr2": 2})
     rows = {r.id: r for r in build_rows(2025, {2024: prev}, rosters, target)}
     assert rows["wr1"].x["ppg1"] == 20 and rows["wr1"].x["team_change"] == 0
     assert rows["wr2"].x["team_change"] == 1.0
-    assert rows["wr1"].x["starter"] == 1.0 and rows["wr2"].x["depth"] == 3.0  # on IR: counts as unlisted even if a snapshot lists him
+    assert rows["wr1"].x["starter"] == 1.0 and rows["wr2"].x["depth"] == 3.0
     assert rows["wr1"].x["inactive"] == 0.0 and rows["wr2"].x["inactive"] == 1.0
-    assert rows["wr1"].ppg is None  # outcomes are only attached separately, for past seasons
+    assert rows["wr1"].ppg is None
 
 
 def test_rosters_treat_late_signings_as_free_agents(monkeypatch, tmp_path):
@@ -61,20 +61,20 @@ def test_rosters_treat_late_signings_as_free_agents(monkeypatch, tmp_path):
                 "full_name": pid, "birth_date": "1998-01-01", "draft_number": "", "years_exp": "2", "rookie_year": "2022",
                 "entry_year": "2022", "sleeper_id": "", "espn_id": ""}
     rows = [roster_row("a", "A", 1), roster_row("b", "A", 1, "RES"), roster_row("c", "A", 6),
-            roster_row("d", "B", 2), roster_row("a", "A", 2)]  # team B's opener was postponed to week 2
+            roster_row("d", "B", 2), roster_row("a", "A", 2)]
     monkeypatch.setattr(data, "_rows", lambda path: rows)
     out = data.week1_rosters(2019, DiskCache(tmp_path))
     assert out["a"]["status"] == "ACT" and out["b"]["status"] == "RES"
-    assert out["c"]["status"] == "FA" and out["c"]["team"] == ""  # signed mid-season: unknown before week 1
+    assert out["c"]["status"] == "FA" and out["c"]["team"] == ""
     assert out["d"]["status"] == "ACT" and out["d"]["team"] == "B"
 
 
 def test_inseason_blending():
     from fantasybot.model.project import blend_ppg, blend_share
 
-    assert blend_ppg(15.0, 0.0, 0) == 15.0  # nothing played yet: the preseason projection
-    assert blend_ppg(15.0, 5 * 25.0, 5, prior_games=3) == (15 * 3 + 125) / 8  # actual games outweigh the prior
-    assert blend_share(0.9, 0, 5, prior_weeks=4) == 0.9 * 4 / 9  # missed every game so far
+    assert blend_ppg(15.0, 0.0, 0) == 15.0
+    assert blend_ppg(15.0, 5 * 25.0, 5, prior_games=3) == (15 * 3 + 125) / 8
+    assert blend_share(0.9, 0, 5, prior_weeks=4) == 0.9 * 4 / 9
 
 
 def test_value_above_replacement_counts_upside():
@@ -82,7 +82,7 @@ def test_value_above_replacement_counts_upside():
 
     assert expected_above(100, 0, 80) == 20 and expected_above(70, 0, 80) == 0
     near = expected_above(80, 30, 80)
-    assert 10 < near < 13  # at replacement, but could finish well above it (sd x 0.399)
+    assert 10 < near < 13
     assert expected_above(150, 30, 80) > expected_above(120, 30, 80) > near
 
 
@@ -95,8 +95,8 @@ def test_replacement_reflects_lineup_and_bench():
     one_qb = LeagueInfo(**base, lineup=("QB", "RB", "RB", "WR", "WR", "TE", "FLEX"), roster_size=14, starter_slots=7)
     superflex = LeagueInfo(**base, lineup=("QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "SUPER_FLEX"), roster_size=16, starter_slots=8)
     r1, r2 = replacement(players, "x", one_qb, 10), replacement(players, "x", superflex, 10)
-    assert r2["QB"] < r1["QB"]  # superflex: teams roster far more QBs, so the free one is worse
-    assert r1["QB"] == 300 - 5 * 20  # 10 starting QBs x (14 / 7) bench depth = 20 rostered
+    assert r2["QB"] < r1["QB"]
+    assert r1["QB"] == 300 - 5 * 20
 
 
 def test_market_gaps():
@@ -107,27 +107,26 @@ def test_market_gaps():
         return ValueBook(players={pid: PlayerValue(pid, "WR", value=100 - i, redraft=0) for i, pid in enumerate(order)})
 
     gaps = {g["id"]: g["gap"] for g in model_vs_market(book(["c", "a", "b"]), book(["a", "b", "c"]))}
-    assert gaps == {"c": 2, "a": -1, "b": -1}  # the model has c 2 spots higher than the market
+    assert gaps == {"c": 2, "a": -1, "b": -1}
 
 
 def test_wins_above_replacement():
     from fantasybot.model.value import margin_sd, wins_above_replacement
 
     assert wins_above_replacement(0, 10, 35) == 0 and wins_above_replacement(50, 0, 35) == 0
-    one = wins_above_replacement(5 * 17, 17, 35)  # 5 extra points a game for a season
-    assert 0.9 < one < 1.0  # about a win: each game's coin flip becomes ~55.7%
-    assert wins_above_replacement(5 * 17, 17, 20) > one  # the same points mean more in a low-variance league
-    assert abs(margin_sd([100, 120, 80, 110, 90, 130, 70, 100]) - 20 * 2 ** 0.5) < 1e-9  # weekly sd 20 -> margin sd 28.3
-    assert margin_sd([100]) == 25.0 * 2 ** 0.5  # too few games: a typical spread
+    one = wins_above_replacement(5 * 17, 17, 35)
+    assert 0.9 < one < 1.0
+    assert wins_above_replacement(5 * 17, 17, 20) > one
+    assert abs(margin_sd([100, 120, 80, 110, 90, 130, 70, 100]) - 20 * 2 ** 0.5) < 1e-9
+    assert margin_sd([100]) == 25.0 * 2 ** 0.5
 
 
 def test_uncertainty_differs_by_position_and_games_miss_is_not_a_share():
     from fantasybot.model.value import _sd
 
-    assert _sd(12, 14, 0, "RB") > _sd(12, 14, 0, "WR") > _sd(12, 14, 0, "TE")  # RB points per game miss most, TE least
+    assert _sd(12, 14, 0, "RB") > _sd(12, 14, 0, "WR") > _sd(12, 14, 0, "TE")
     full = _sd(14, 17, 0, "QB")
     short = _sd(14, 4, 0, "QB")
-    # A player expected to play 4 games is still uncertain by at least 2 games' worth, not 0.3 x 4.
     assert short > ((3.6 * 4) ** 2 + (14 * 2.0) ** 2) ** 0.5 - 1e-6 and short < full
 
 
@@ -137,8 +136,8 @@ def test_calibration_factors_shrink_small_position_cells_and_are_capped():
     big = [{"group": "rookie, first round", "pos": "WR", "projected": [100.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(200)]
     few = [{"group": "rookie, first round", "pos": "QB", "projected": [10.0] * (YEARS + 1), "actual": [100.0] * (YEARS + 1)} for _ in range(3)]
     f = fit_factors(big + few, by_position=True)
-    assert f["rookie, first round"][1] <= MAX_FACTOR and max(f["rookie, first round"]) <= MAX_FACTOR  # the pooled factor is capped
-    assert "rookie, first round|QB" not in f  # rookies are grouped by draft slot only, never by position too
+    assert f["rookie, first round"][1] <= MAX_FACTOR and max(f["rookie, first round"]) <= MAX_FACTOR
+    assert "rookie, first round|QB" not in f
     vets = [{"group": "25-28", "pos": "QB", "projected": [10.0] * (YEARS + 1), "actual": [9.0] * (YEARS + 1)} for _ in range(3)]
     assert "25-28|QB" in fit_factors(vets, by_position=True)
 
@@ -157,7 +156,7 @@ def test_depth_counts_as_unlisted_for_players_not_on_the_active_roster():
     games = [_game(2024, w, "A", "B") for w in range(1, 5)] + [_game(2025, 1, "A", "B")]
     prev = SeasonData(2024, [_week("wr1", w, "A", "B", pts=15, rec=5, targets=8) for w in range(1, 5)], games, rec=1.0)
     rosters = {"wr1": {"team": "A", "pos": "WR", "name": "wr1", "birth": "1999-01-01", "years_exp": 3, "status": "RES"}}
-    target = SeasonData(2025, [], games, rec=1.0, depth={"wr1": 1})  # a dated snapshot that still lists him as the starter
+    target = SeasonData(2025, [], games, rec=1.0, depth={"wr1": 1})
     row = build_rows(2025, {2024: prev}, rosters, target)[0]
     assert row.x["depth"] == 3.0 and row.x["starter"] == 0.0 and row.x["inactive"] == 1.0
 
@@ -168,4 +167,4 @@ def test_rookies_group_by_draft_slot():
     assert age_group(True, 22.0, 5) == "rookie, first round"
     assert age_group(True, 22.0, 64) == "rookie, rounds 2-3"
     assert age_group(True, 22.0, 180) == "rookie, later picks" and age_group(True, 22.0, None) == "rookie, later picks"
-    assert age_group(False, 30.0, 5) == "29 and up"  # the draft slot only matters for rookies
+    assert age_group(False, 30.0, 5) == "29 and up"

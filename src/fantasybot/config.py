@@ -9,13 +9,13 @@ from pathlib import Path
 import yaml
 
 
-PRIVATE_REPORTS = {"personal"}  # for you only (lineup check, waiver targets, ...); run on your computer, never on GitHub
+PRIVATE_REPORTS = {"personal"}
 
 
 @dataclass
 class LeagueConfig:
     name: str
-    platform: str  # "espn" or "sleeper"
+    platform: str
     league_id: str
     sport: str = "nfl"
     season: int | None = None
@@ -23,23 +23,23 @@ class LeagueConfig:
     context: str = ""
     reminders: list[str] = field(default_factory=list)
     prompts: dict[str, str] = field(default_factory=dict)
-    dynasty: bool | None = None  # None = detect from the platform (Sleeper marks dynasty leagues)
-    my_team: str | None = None  # your team's name: the default side for the trade tool, chat and personal report
-    watchlist: list[str] = field(default_factory=list)  # players to track in your personal report
-    undroppable: list[str] = field(default_factory=list)  # basketball streaming plan: players it never suggests dropping
-    keep_top: int = 30  # ...and neither anyone ranked this high in the league by recent form
-    lookahead: float = 0.5  # how much next week's points count next to this week's when choosing moves (0 = only this week)
-    reserve_moves: int = 1  # acquisitions held back until Thursday, for an injury, unless a move is clearly worth one
-    long_term: float = 0.0  # how much the rest of the season (keeper value above a streamed spot) counts in the plan; off by default, see README
-    values: str = "fantasycalc"  # player values for trades, drafts, waivers and the outlook: fantasycalc (market) or model (ours)
-    shared_webhook_ok: bool = True  # load_config turns this off when there are several leagues: they never share a channel
+    dynasty: bool | None = None
+    my_team: str | None = None
+    watchlist: list[str] = field(default_factory=list)
+    undroppable: list[str] = field(default_factory=list)
+    keep_top: int = 30
+    lookahead: float = 0.5
+    reserve_moves: int = 1
+    long_term: float = 0.0
+    values: str = "fantasycalc"
+    shared_webhook_ok: bool = True
 
     @property
     def env_key(self) -> str:
         return re.sub(r"[^A-Z0-9]", "_", self.name.upper())
 
     def resolved_season(self, today: date | None = None) -> int:
-        """ESPN wants the season year. NBA/NHL seasons are labelled by the year they end."""
+        """ESPN wants the season year."""
         if self.season:
             return self.season
         today = today or date.today()
@@ -57,13 +57,11 @@ class LeagueConfig:
         return self.dynasty if self.dynasty is not None else provider.info().dynasty
 
     def webhook_url(self, report: str | None = None) -> str | None:
-        """Where a report posts. Private reports only ever go to your personal webhook, never the league's."""
+        """Where a report posts."""
         if report in PRIVATE_REPORTS:
             return self.secret("DISCORD_WEBHOOK_PERSONAL")
-        if os.environ.get("FANTASYBOT_TEST") == "1":  # --test: only ever your own server (test, else personal), never a league's webhook
+        if os.environ.get("FANTASYBOT_TEST") == "1":
             return os.environ.get("DISCORD_WEBHOOK_TEST") or self.secret("DISCORD_WEBHOOK_PERSONAL")
-        # Each league posts to its own channel. The shared DISCORD_WEBHOOK_URL is only for a config with a single league; with several, a
-        # league whose own secret is missing gets no webhook (and fails loudly) instead of posting into another league's channel.
         own = os.environ.get(f"DISCORD_WEBHOOK_{self.env_key}")
         if own:
             return own
@@ -73,16 +71,16 @@ class LeagueConfig:
 @dataclass
 class Config:
     leagues: list[LeagueConfig]
-    writers: list[str] = field(default_factory=lambda: ["gemini"])  # tried in order, then the plain template
-    models: dict[str, str] = field(default_factory=dict)  # writer name -> model; defaults per writer module
+    writers: list[str] = field(default_factory=lambda: ["gemini"])
+    models: dict[str, str] = field(default_factory=dict)
     temperature: float = 0.9
     prompt_dir: str = "prompts"
     discord_username: str | None = None
     discord_avatar_url: str | None = None
-    limits: dict[str, dict[str, float]] = field(default_factory=dict)  # see net.DEFAULT_LIMITS
+    limits: dict[str, dict[str, float]] = field(default_factory=dict)
     history_dir: str = "history"
-    previous_posts: int = 2  # how many earlier posts the AI sees for continuity
-    fallback: str = "skip"  # when the AI writer fails: "skip" (post nothing, fail loudly) or "template" (post the plain list)
+    previous_posts: int = 2
+    fallback: str = "skip"
 
     def league(self, name: str) -> LeagueConfig:
         """Exact name, or a unique case-insensitive part of one (e.g. "espn")."""
@@ -98,9 +96,7 @@ class Config:
         return self.models.get(writer) or WRITERS[writer].DEFAULT_MODEL
 
     def prompt_path(self, league: LeagueConfig, report: str, dynasty: bool | None = None) -> Path:
-        """The prompt file for this league's style. A league's own `prompts:` override wins. Otherwise the most specific file that
-        exists: prompts/<sport>-<dynasty|redraft>/<report>.md (e.g. nfl-redraft), then prompts/<sport>/<report>.md, then
-        prompts/<report>.md, so a new sport or format needs only the files that differ."""
+        """The prompt file for this league's style."""
         if league.prompts.get(report):
             return Path(league.prompts[report])
         root = Path(self.prompt_dir)
@@ -116,16 +112,15 @@ class Config:
         if not path.exists():
             raise SystemExit(f"Prompt file not found: {path}")
         text = path.read_text()
-        style = Path(self.prompt_dir) / "_style.md"  # shared writing rules, appended to every league post prompt
+        style = Path(self.prompt_dir) / "_style.md"
         return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan") else "")
 
 
-RESERVED_KEYS = {"PERSONAL", "TEST", "URL"}  # DISCORD_WEBHOOK_<KEY> would be your private, test or shared webhook
+RESERVED_KEYS = {"PERSONAL", "TEST", "URL"}
 
 
 def check_league_identities(leagues: list[LeagueConfig]) -> None:
-    """Leagues must never be mistaken for one another: no reserved or repeated names (they name secrets and history folders)
-    and no league listed twice."""
+    """Leagues must never be mistaken for one another."""
     from .history import slug
 
     seen: dict[str, dict[str, str]] = {"secret name": {}, "history folder": {}, "league": {}}
@@ -142,8 +137,7 @@ def check_league_identities(leagues: list[LeagueConfig]) -> None:
 
 
 def load_env_file(path: str | Path) -> None:
-    """Secrets for running on your own computer: KEY=value lines in a gitignored .env file.
-    Variables already set (e.g. GitHub secrets) win."""
+    """Secrets for running on your own computer: KEY=value lines in a gitignored .env file."""
     p = Path(path)
     if not p.is_file():
         return
@@ -173,7 +167,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
     for lg in raw.get("leagues") or []:
         lg = dict(lg)
         lg["league_id"] = str(lg["league_id"])
-        lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]  # skip blank "- " entries
+        lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]
         lg["undroppable"] = [str(x) for x in lg.get("undroppable") or [] if x]
         lg["context"] = (lg.get("context") or "").strip()
         if lg.get("values", "fantasycalc") not in ("fantasycalc", "model"):
@@ -191,7 +185,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
     if unknown:
         raise SystemExit(f"Unknown writer.provider {unknown}; choose from {list(WRITERS)}")
     models = dict(writer.get("models") or {})
-    if writer.get("model"):  # single `model:` applies to the first writer
+    if writer.get("model"):
         models.setdefault(writers[0], writer["model"])
     options = {
         "writers": writers,
@@ -207,9 +201,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
     }
     if options["fallback"] not in (None, "skip", "template"):
         raise SystemExit(f"writer.fallback must be skip or template, not {options['fallback']!r}")
-    # Only pass what's set, so the dataclass defaults above are the single source of truth.
     cfg = Config(leagues=leagues, **{k: v for k, v in options.items() if v is not None})
-    # Relative folders are relative to config.yaml, wherever the command is run from.
     cfg.prompt_dir = str(path.parent / cfg.prompt_dir)
     cfg.history_dir = str(path.parent / cfg.history_dir)
     return cfg

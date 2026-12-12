@@ -1,8 +1,4 @@
-"""The absurd stat line a losing team's last player would have needed to win the game.
-
-For large losses, work out what a starter would have had to do to cover the whole gap, as a
-made-up stat line scored standard plus the league's points per reception. Only stat lines that are truly absurd are kept. The numbers
-are arithmetic, not real plays."""
+"""The absurd stat line a losing team's last player would have needed to win the game."""
 
 from __future__ import annotations
 
@@ -11,13 +7,13 @@ from math import ceil
 from ..models import Matchup, PlayerLine, Team
 from .positions import ALIASES
 
-MIN_MARGIN = 12.0  # a near miss isn't funny; the loss has to be by a real gap
-RIDICULOUS = {"QB": 45.0, "RB": 40.0, "WR": 40.0, "TE": 40.0, "K": 30.0, "DEF": 25.0}  # fewer points than this is a plausible big game
-PREFERRED = ("DEF", "WR", "RB", "TE", "QB", "K")  # the order victims are picked in; a kicker is the last resort so it doesn't become the whole bit
+MIN_MARGIN = 12.0
+RIDICULOUS = {"QB": 45.0, "RB": 40.0, "WR": 40.0, "TE": 40.0, "K": 30.0, "DEF": 25.0}
+PREFERRED = ("DEF", "WR", "RB", "TE", "QB", "K")
 
 
 def needed_line(position: str, target: float, ppr: float) -> str | None:
-    """A stat line worth `target` fantasy points, e.g. '3 touchdowns, 9 catches and 140 yards'. None for positions we can't phrase."""
+    """A stat line worth `target` fantasy points, e.g. '3 touchdowns, 9 catches and 140 yards'."""
     pos = ALIASES.get(position, position)
     if target <= 0:
         return None
@@ -44,8 +40,7 @@ def needed_line(position: str, target: float, ppr: float) -> str | None:
 
 
 def last_player_needs(games: list[Matchup], teams: dict[str, Team], ppr: float, limit: int = 3) -> list[dict]:
-    """Large losses where the stat line needed to cover the gap is absurd, biggest gaps first. Each loser offers its lowest-scoring starter
-    at each position; up to three games are highlighted, each with a different position, and a kicker is only picked when nothing else fits."""
+    """Large losses where the stat line needed to cover the gap is absurd, biggest gaps first."""
     options = []
     for m in sorted(games, key=lambda g: -g.margin):
         loser, winner = m.loser_side(), m.winner_side()
@@ -58,7 +53,7 @@ def last_player_needs(games: list[Matchup], teams: dict[str, Team], ppr: float, 
                 lowest[pos] = p
         found = []
         for pos, p in lowest.items():
-            target = p.points + m.margin + 0.1  # one tenth past a tie
+            target = p.points + m.margin + 0.1
             line = needed_line(pos, target, ppr)
             if line and target >= RIDICULOUS[pos]:
                 found.append((pos, {
@@ -70,7 +65,7 @@ def last_player_needs(games: list[Matchup], teams: dict[str, Team], ppr: float, 
     out, used = [], set()
     for found in options:
         pos, row = next(((p, r) for p, r in found if p not in used), (None, None))
-        if pos:  # a game with only a position that's already been used is skipped, so no two highlights repeat one
+        if pos:
             used.add(pos)
             out.append(row)
     return out[:limit]

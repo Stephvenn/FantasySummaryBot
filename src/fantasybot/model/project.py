@@ -1,6 +1,4 @@
-"""This season's projections: the backtested model trained on every finished season, then
-updated as the season goes by blending each player's preseason projection with what he's
-actually scored, and his current roster status."""
+"""This season's projections."""
 
 from __future__ import annotations
 
@@ -13,16 +11,9 @@ from .fit import POSITIONS as POSITIONS_, Projector
 
 HISTORY_FROM = 2010
 TRAIN_FROM = 2013
-# In-season blending, chosen by backtest (backtest.py --inseason, 2016-2022, cut after weeks 4/6/9):
-# a player's actual points per game counts as much as his preseason projection after PRIOR_GAMES
-# games, and his share of games played so far as much as the preseason share after PRIOR_WEEKS
-# weeks. Rest-of-season rank corr (draftable) after week 6: 0.639, vs 0.515 for preseason only.
 PRIOR_GAMES = 3
 PRIOR_WEEKS = 4
-NOW_INACTIVE_SHARE = 0.3  # on IR, suspended, released or practice squad right now
-# For later seasons a hot or cold start should count for less: next season's points per game are
-# predicted best when this season's games count as much as the preseason projection after about
-# 10 games (backtest, 2016-22, cut after weeks 4/6/9: error 2.73 vs 2.84 with the 3 used above).
+NOW_INACTIVE_SHARE = 0.3
 FUTURE_PRIOR_GAMES = 10
 MAX_AGE = 20 * 3600
 
@@ -74,11 +65,8 @@ def project(season: int, rec: float, cache: DiskCache) -> list[dict]:
         projected.add(r.id)
         out.append(_entry(r.id, r.name, r.pos, r.rookie, r.ids, rosters[season][r.id], pre_ppg, pre_games / season_games(season),
                           now, status, season, weeks_played))
-        # Later seasons: the games he'd play if active (being on IR or suspended now says nothing about 2027).
         active = Row(r.id, r.name, r.pos, r.season, r.rookie, {**r.x, "inactive": 0.0})
         out[-1]["future_games"] = round(model.project(active)[1], 1)
-    # Players nobody projected (undrafted, late signers) who are scoring now: start them at a
-    # backup-level projection and let their actual games take over.
     backup = {p: sorted(e["preseason_ppg"] for e in out if e["pos"] == p)[len([e for e in out if e["pos"] == p]) // 4] for p in POSITIONS_
               if any(e["pos"] == p for e in out)}
     for pid, ln in now.lines.items():
@@ -98,7 +86,6 @@ def _entry(pid: str, name: str, pos: str, rookie: bool, ids: dict, info: dict, p
     if weeks_played and st and st["status"] not in ACTIVE:
         share *= NOW_INACTIVE_SHARE
     ppg = blend_ppg(pre_ppg, pts, played)
-    # The team's games left (17 games over 18 weeks, one of them a bye) times the share he'll play.
     left = share * season_games(season) * max(season_games(season) + 1 - weeks_played, 0) / (season_games(season) + 1)
     return {
         "id": pid, "name": name, "pos": pos, "rookie": rookie, "draft_pick": info.get("draft_pick"), **ids,

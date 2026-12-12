@@ -27,7 +27,7 @@ def test_a_league_without_its_own_webhook_never_posts_to_the_shared_one(tmp_path
     cfg = make(tmp_path, monkeypatch, TWO)
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/9/shared")
     monkeypatch.setenv("DISCORD_WEBHOOK_ALPHA_LEAGUE", "https://discord.com/api/webhooks/1/alpha")
-    monkeypatch.setenv("DISCORD_WEBHOOK_BETA_LEAGUE", "")  # a GitHub secret that doesn't exist arrives as an empty string
+    monkeypatch.setenv("DISCORD_WEBHOOK_BETA_LEAGUE", "")
     alpha, beta = cfg.leagues
     assert alpha.webhook_url("recap").endswith("/alpha")
     assert beta.webhook_url("recap") is None
@@ -67,10 +67,10 @@ def test_history_folder_is_bound_to_the_league_itself(tmp_path, monkeypatch):
     cfg = make(tmp_path, monkeypatch, TWO)
     store = HistoryStore(tmp_path / "history")
     store.bind(cfg.leagues[0])
-    store.bind(cfg.leagues[0])  # the same league again is fine
+    store.bind(cfg.leagues[0])
     renamed = SimpleNamespace(name="Alpha League", platform="sleeper", sport="nfl", league_id="999")
     with pytest.raises(RuntimeError, match="different league"):
-        store.bind(renamed)  # the same name pointed at another league
+        store.bind(renamed)
 
 
 def test_one_leagues_history_never_feeds_anothers_context(tmp_path, monkeypatch):

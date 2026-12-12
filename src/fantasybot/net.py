@@ -1,9 +1,4 @@
-"""Shared plumbing for every outside service: pacing, retries, per-run call budgets and a disk cache.
-
-Every network call in the bot (Sleeper, ESPN, Gemini, Discord) goes through
-`client(name)` or `budget`, so limits are enforced in one place and each run
-ends with a usage summary.
-"""
+"""Shared plumbing for every outside service: pacing, retries, per-run call budgets and a disk cache."""
 
 from __future__ import annotations
 
@@ -23,15 +18,14 @@ from urllib3.util.retry import Retry
 
 USER_AGENT = "FantasySummaryBot (+https://github.com/Stephvenn/FantasySummaryBot)"
 
-# Seconds between calls, and max calls per run. Overridable via `limits:` in config.yaml.
 DEFAULT_LIMITS: dict[str, dict[str, float]] = {
     "sleeper": {"min_interval": 0.1, "max_calls": 300},  # Sleeper allows 1000/min
-    "espn": {"min_interval": 1.0, "max_calls": 150},  # unpublished; be polite
+    "espn": {"min_interval": 1.0, "max_calls": 150},  # ESPN publishes no limit
     "gemini": {"min_interval": 10.0, "max_calls": 25},  # free tier: a few/min, capped per day
-    "claude": {"min_interval": 5.0, "max_calls": 60},  # Claude Code on your subscription; counts toward plan limits
-    "discord": {"min_interval": 2.5, "max_calls": 60},  # 30 msgs/min per channel
-    "fantasycalc": {"min_interval": 2.0, "max_calls": 10},  # dynasty values; one call per format per day
-    "nflverse": {"min_interval": 0.5, "max_calls": 80},  # player model data (GitHub release files); past seasons cached forever
+    "claude": {"min_interval": 5.0, "max_calls": 60},
+    "discord": {"min_interval": 2.5, "max_calls": 60},  # Discord: 30 messages/min per channel
+    "fantasycalc": {"min_interval": 2.0, "max_calls": 10},
+    "nflverse": {"min_interval": 0.5, "max_calls": 80},
 }
 
 
@@ -84,7 +78,7 @@ class Budget:
         self.cache_hits: Counter[str] = Counter()
 
     def new_run(self) -> None:
-        """Start counting afresh (a long-running process, like the chat, counts per message). Throttles carry on."""
+        """Start counting afresh (a long-running process, like the chat, counts per message)."""
         self.used.clear()
         self.cache_hits.clear()
 
@@ -116,7 +110,7 @@ class ServiceClient:
         self.session.headers["User-Agent"] = USER_AGENT
         retry = Retry(
             total=4,
-            backoff_factor=2,  # 2s, 4s, 8s...
+            backoff_factor=2,
             status_forcelist=(429, 500, 502, 503, 504),
             allowed_methods=("GET",),  # never auto-retry POSTs (could double-post)
             respect_retry_after_header=True,
@@ -157,7 +151,7 @@ def write_json_atomic(path: Path, obj: Any, **dump_kwargs) -> None:
 
 
 class DiskCache:
-    """JSON file cache. Entries remember when they were saved; `max_age=None` means forever."""
+    """JSON file cache."""
 
     def __init__(self, root: str | Path = ".cache"):
         self.root = Path(root)

@@ -1,12 +1,4 @@
-"""Posts to a Discord channel through a webhook (no bot or hosting needed).
-
-Rate limits: Discord allows ~5 requests / 2s per webhook and ~30 messages / minute
-per channel. Pacing and the per-run cap come from net.client("discord"); on top of
-that we honor the X-RateLimit headers and back off on 429s.
-
-Security: the webhook URL *is* the credential (anyone with it can post), so it
-is never included in errors or logs.
-"""
+"""Posts to a Discord channel through a webhook (no bot or hosting needed)."""
 
 from __future__ import annotations
 
@@ -18,7 +10,7 @@ import requests
 from ..net import client
 
 LIMIT = 2000  # Discord's max characters per message
-MAX_MESSAGES = 8  # hard cap per report so a runaway AI response can't flood the channel
+MAX_MESSAGES = 8
 WEBHOOK_RE = re.compile(r"^https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[\w-]+$")
 
 
@@ -42,7 +34,7 @@ def split_message(text: str, limit: int = LIMIT, seps: tuple[str, ...] = ("\n\n"
             continue
         if current:
             chunks.append(current)
-        pieces = split_message(part, limit, finer)  # part alone may still be too long
+        pieces = split_message(part, limit, finer)
         chunks += pieces[:-1]
         current = pieces[-1]
     if current:
@@ -101,7 +93,6 @@ def post_to_discord(
                 continue
             if r.status_code >= 400:
                 raise DiscordError(f"Discord rejected the post: HTTP {r.status_code} (check the webhook still exists)")
-            # Proactively wait out the bucket if we've used it up.
             if r.headers.get("X-RateLimit-Remaining") == "0":
                 sleep(float(r.headers.get("X-RateLimit-Reset-After", 1)))
             break

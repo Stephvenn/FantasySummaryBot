@@ -32,7 +32,7 @@ def wrapped_facts(provider: Provider) -> dict:
     info = provider.info()
     schedule = provider.schedule()
     reg = info.reg_season_weeks
-    weeks = range(1, min(info.last_week, info.current_week) + 1)  # nothing to fetch past this week
+    weeks = range(1, min(info.last_week, info.current_week) + 1)
     games: list[Matchup] = [m for w in weeks for m in provider.matchups(w) if m.started]
     if not games:
         raise LookupError("no games played yet; nothing to wrap up")

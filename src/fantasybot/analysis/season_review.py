@@ -1,9 +1,4 @@
-"""End-of-season review ("Wrapped"): the whole season's games, moves and draft, with hindsight.
-
-Pure functions over models, like analysis/weekly.py. A player's points count for a team
-only in weeks he was in that team's lineup, so a traded or added player is credited to
-whoever actually had him.
-"""
+"""End-of-season review ("Wrapped"): the whole season's games, moves and draft, with hindsight."""
 
 from __future__ import annotations
 
@@ -122,7 +117,7 @@ def schedule_swaps(teams: dict[str, Team], schedule: list[Matchup], through_week
                 opp = opponent.get((week, other))
                 if opp is None or me not in scores:
                     continue
-                opp = other if opp == me else opp  # facing yourself means facing that schedule's owner
+                opp = other if opp == me else opp
                 if scores[me] > scores.get(opp, 0):
                     w += 1
                 elif scores[me] < scores.get(opp, 0):

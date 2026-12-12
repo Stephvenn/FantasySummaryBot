@@ -1,11 +1,4 @@
-"""Consensus dynasty values from FantasyCalc (https://fantasycalc.com, free public API).
-
-FantasyCalc builds player and draft-pick values from real fantasy trades. Each
-player has a dynasty value (long-term) and a redraft value (this season only),
-plus age and a 30-day trend, keyed by Sleeper and ESPN ids. Redraft leagues use
-FantasyCalc's redraft list, where both values are this-season value. One request
-per league format per day; the result is cached on disk.
-"""
+"""Consensus dynasty values from FantasyCalc (https://fantasycalc.com, free public API)."""
 
 from __future__ import annotations
 
@@ -24,8 +17,8 @@ ID_FIELDS = {"sleeper": "sleeperId", "espn": "espnId"}
 class PlayerValue:
     name: str
     position: str
-    value: int  # dynasty (long-term) value
-    redraft: int  # this-season value
+    value: int
+    redraft: int
     age: float | None = None
     trend_30d: int = 0
     rookie_year: int | None = None
@@ -35,11 +28,9 @@ class PlayerValue:
 class ValueBook:
     """Lookup of consensus values for one league format."""
 
-    players: dict[str, PlayerValue] = field(default_factory=dict)  # platform player id -> value
-    picks: dict[str, int] = field(default_factory=dict)  # "2027 1st (Early)" -> value
+    players: dict[str, PlayerValue] = field(default_factory=dict)
+    picks: dict[str, int] = field(default_factory=dict)
     source: str = "FantasyCalc"
-    # Our model's points above replacement behind each value, by player id (empty for FantasyCalc):
-    # rest of season and next season, with the games they're spread over.
     surplus: dict[str, dict] = field(default_factory=dict)
 
     def player(self, p: RosterPlayer) -> PlayerValue:
@@ -76,8 +67,7 @@ def load_values(
     info: LeagueInfo, teams: int, cache: DiskCache, fetch: Callable[[dict], list[dict]] | None = None, dynasty: bool = True,
     source: str = "fantasycalc", rostered: dict[str, int] | None = None,
 ) -> ValueBook:
-    """Player and pick values for a league format: the market's (FantasyCalc) or our own model's
-    (model/value.py, which also uses `rostered`: how many players the league rosters per position)."""
+    """Player and pick values for a league format."""
     if source == "model":
         from .model.value import model_book
 

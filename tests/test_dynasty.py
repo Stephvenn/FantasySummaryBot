@@ -16,7 +16,7 @@ def test_detects_dynasty_settings(sleeper):
 def test_future_picks_follow_trades(sleeper):
     picks = sleeper.future_picks()
     team1 = [(p.season, p.round, p.original_team_id) for p in picks["1"]]
-    assert (2027, 1, "4") in team1 and (2027, 1, "1") in team1  # own 1st + Team 4's
+    assert (2027, 1, "4") in team1 and (2027, 1, "1") in team1
     assert not any(p.season == 2027 and p.round == 1 for p in picks["4"])
     assert {p.season for p in picks["2"]} == {2027, 2028, 2029}
 
@@ -26,7 +26,6 @@ def test_outlook(sleeper):
     rows = {r["team"]: r for r in f["outlook"]}
     assert rows["Team 1"]["future_rank"] == 1 and rows["Team 1"]["window"] == "🏆 Juggernaut"
     assert rows["Team 4"]["avg_age"] == 22.0 and "young_value" not in rows["Team 4"]
-    # Team 4 has the worst record, so its 2027 1st (now Team 1's) is valued as an early pick.
     assert any(p.startswith("2027 1st (Early) (from Team 4)") for p in rows["Team 1"]["picks"])
     assert f["league_notes"]["top_young_players"] and not any("value" in x for x in f["league_notes"]["top_young_players"])
     assert "```" in render_tables("{{DYNASTY_TABLE}}", f)
@@ -57,14 +56,14 @@ def test_package_value_favors_consolidation():
     from fantasybot.analysis.dynasty import Asset
 
     two_halves = [Asset("A", 5000, position="RB"), Asset("B", 5000, position="WR")]
-    assert package_value(two_halves) == package_value([Asset("Stud", 9000, position="RB")])  # 5000 + 0.8 * 5000
+    assert package_value(two_halves) == package_value([Asset("Stud", 9000, position="RB")])
 
 
 def test_find_asset_fuzzy(sleeper):
     _, _, assets = dynasty_assets(sleeper)
     t1 = assets["1"]
     assert find_asset(t1, "player 10").label == "Player 10"
-    assert find_asset(t1, "2027 1st").label.startswith("2027 1st (Early)")  # the better of two 2027 1sts
+    assert find_asset(t1, "2027 1st").label.startswith("2027 1st (Early)")
     with pytest.raises(LookupError):
         find_asset(t1, "Nobody Special")
 

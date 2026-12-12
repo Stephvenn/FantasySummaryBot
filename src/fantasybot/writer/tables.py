@@ -1,10 +1,4 @@
-"""Monospace tables for Discord.
-
-Discord doesn't render markdown tables, so tables are code blocks. They're built
-here from the facts (exact numbers, perfect alignment) and dropped into the
-written post wherever the writer put a placeholder like {{STANDINGS_TABLE}}.
-Kept ~42 characters wide so they fit on a phone without wrapping.
-"""
+"""Monospace tables for Discord."""
 
 from __future__ import annotations
 
@@ -108,8 +102,7 @@ def dynasty_table(facts: dict) -> str:
 
 
 def luck_table(facts: dict) -> str:
-    """Luck bars and strength of schedule for every team. Past / Next: how tough the schedule already faced and still to
-    face is, ranked among the league (1 = toughest)."""
+    """Luck bars and strength of schedule for every team."""
     rows = (facts.get("schedule_luck") or {}).get("teams") or []
     lines = [f"{'Team':<{NAME_WIDTH}} {'Rec':>4} {'Luck':>4} {'':7} {'Pst':>3} {'Nxt':>3}"]
     for r in rows:
@@ -138,4 +131,4 @@ def render_tables(text: str, facts: dict) -> str:
             text = text.replace(token, table)
         elif token == main and table:
             text = text.rstrip() + f"\n\n{heading}\n" + table
-    return re.sub(r"\{\{[A-Z_]+\}\}", "", text)  # a placeholder nothing fills (the writer invented one) never reaches Discord
+    return re.sub(r"\{\{[A-Z_]+\}\}", "", text)

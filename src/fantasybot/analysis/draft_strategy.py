@@ -1,13 +1,4 @@
-"""Draft strategy: where you pick, who's likely to be there, and what to take.
-
-Consensus values (values.py) stand in for ADP. The draft is simulated many times:
-other managers take one of the best few players left, with some randomness and
-sensible roster limits (no third tight end before they have a running back).
-Your picks follow value over replacement: how much better a player is than what
-every team can find at that position anyway, with a bonus for filling a starting
-spot. The output says, for each of your picks, who is usually still there, what
-the simulations took, and when each position's tiers run dry.
-"""
+"""Draft strategy: where you pick, who's likely to be there, and what to take."""
 
 from __future__ import annotations
 
@@ -20,12 +11,12 @@ from .names import match
 from .positions import SLOT_ELIGIBLE
 
 CORE = ("QB", "RB", "WR", "TE")
-LATE_ONLY = {"K", "DEF"}  # no consensus values; take them with your last picks
+LATE_ONLY = {"K", "DEF"}
 DEFAULT_LINEUP = ("QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF")
-NOISE = 0.15  # how far other managers stray from consensus
-LOOKAHEAD = 8  # other managers choose among the best few players left
-STARTER_BONUS = 0.25  # filling an empty starting spot is worth a quarter of the player's value
-TIER_GAP = 0.12  # a 12% value drop between neighbours starts a new tier
+NOISE = 0.15
+LOOKAHEAD = 8
+STARTER_BONUS = 0.25
+TIER_GAP = 0.12
 SIMS = 300
 
 
@@ -35,7 +26,7 @@ class DraftSetup:
     rounds: int
     slot: int
     lineup: tuple[str, ...] = DEFAULT_LINEUP
-    kind: str = "snake"  # or "linear"
+    kind: str = "snake"
     reversal_round: int = 0
     dynasty: bool = False
     superflex: bool = False
@@ -156,7 +147,7 @@ class _Sim:
     def _allowed(self, roster: _Roster, picks_left: int) -> set[str]:
         allowed = {pos for pos in CORE if roster.count(pos) < self.caps[pos]}
         must = {s for s in _open_slots(self.setup.lineup, roster.players) if s in CORE}
-        return must if must and picks_left <= len(must) else allowed  # last chance to fill a starting spot
+        return must if must and picks_left <= len(must) else allowed
 
     def mine(self, avail: list[Prospect], roster: _Roster, picks_left: int) -> Prospect | None:
         allowed = self._allowed(roster, picks_left)
@@ -180,8 +171,7 @@ class _Sim:
 def simulate(
     pool: list[Prospect], setup: DraftSetup, taken: set[str], rosters: dict[int, list[Prospect]], start: int, sims: int, seed: int
 ) -> tuple[dict[int, Counter], dict[int, Counter], dict[str, list[int]]]:
-    """Returns, per your overall pick: how often each player was available, and how often you took each;
-    plus every player's draft position in each simulation."""
+    """Returns, per your overall pick."""
     order = pick_order(setup, setup.value_rounds)
     repl = replacement_levels(pool, setup)
     available, chosen, drafted_at = defaultdict(Counter), defaultdict(Counter), defaultdict(list)
@@ -211,8 +201,7 @@ def simulate(
 def advance_to_my_pick(
     pool: list[Prospect], setup: DraftSetup, gone: set[str], rosters: dict[int, list[Prospect]], seed: int | None = None
 ) -> list[tuple[int, int, Prospect]]:
-    """Mock draft: the other managers pick (like the simulation) until you're on the clock.
-    Returns their picks as (overall pick, slot, player)."""
+    """Mock draft: the other managers pick (like the simulation) until you're on the clock."""
     order = pick_order(setup, setup.value_rounds)
     rng = random.Random(seed)
     sim = _Sim(pool, setup, replacement_levels(pool, setup), rng)

@@ -1,5 +1,4 @@
-"""Building blocks shared by every entry point (posts, trade and draft tools, chat):
-connect to a league, write a message with the AI, and explain failures plainly."""
+"""Building blocks shared by every entry point (posts, trade and draft tools, chat)."""
 
 from __future__ import annotations
 
@@ -60,9 +59,7 @@ def usable_writers(cfg: Config, args) -> list[str]:
 
 
 def fact_check(write, league: str, writer: str, facts: dict, text: str) -> str:
-    """A second pass by the same model in a different role: an editor who reads the post next to the data and makes the small
-    corrections itself, removing or fixing only what the data doesn't support. If the edit looks too big to trust, or the
-    reviewer fails, the post goes out as it is (the cheaper deterministic checks have already run)."""
+    """A second pass by the same model in a different role."""
     system, ask = build_review_request(facts, text)
     try:
         changes, edited = parse_review(write(ask, system=system), text)
@@ -111,18 +108,14 @@ def feedback_for(found: dict[str, list[str]]) -> str:
 
 
 def finalize(text: str, facts: dict) -> str:
-    """The last line of defence, applied to every post (AI or template): strip pings, links, emails and dashes, turn leftover field names into plain
-    words, and cut any sentence that still breaks a hard rule."""
+    """The last line of defence, applied to every post (AI or template)."""
     text = humanize_fields(strip_filler(strip_em_dashes(sanitize(text))), facts)
     text = last_resort(text, facts)
     return re.sub(r"\n{3,}", "\n\n", split_long_paragraphs(text)).strip()
 
 
 def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str]:
-    """Try each AI writer in order, then the plain template. Returns (text with tables, writer used).
-
-    The draft is checked, and sent back up to twice with exactly what is wrong; a failed retry keeps the draft already in hand. A second AI
-    pass then fact-checks it, and finalize() removes anything that still breaks a hard rule."""
+    """Try each AI writer in order, then the plain template."""
     if writers:
         system, user = build_request(cfg.prompt_for(lg, report, (facts.get("league") or {}).get("dynasty")), facts)
     last_error = ""
@@ -137,7 +130,7 @@ def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, write
                 print(f"[{lg.name}] {name} draft problems: " + ", ".join(f"{len(v)} {k}" for k, v in found.items() if v) + "; asking it to fix them", file=sys.stderr)
                 try:
                     text = write(user + feedback_for(found) + "\n\nRewrite the whole post.\n\nPrevious draft:\n" + text)
-                except Exception as e:  # keep the draft we have rather than fall back to the template
+                except Exception as e:
                     print(redact(f"[{lg.name}] {name} retry failed, keeping the draft: {e}"), file=sys.stderr)
                     break
             text = fact_check(write, lg.name, name, facts, text)

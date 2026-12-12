@@ -2,6 +2,7 @@ from datetime import datetime
 from types import SimpleNamespace as NS
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pytest
 
 from fantasybot.analysis import title_race as tr
@@ -9,22 +10,22 @@ from fantasybot.config import Config, LeagueConfig
 from fantasybot.daily import _week_span, briefing, format_briefing
 
 
-# --- the title race ----------------------------------------------------------------------------------
-
 def test_the_bracket_keeps_the_top_two_seeds_apart_and_gives_byes():
     assert tr.bracket_order(8) == [1, 8, 4, 5, 2, 7, 3, 6]
     met = []
+    seeds = np.array([[1, 2, 3, 4, 5, 6]])
 
     def play(a, b, r):
-        met.append((r, *sorted((a, b))))
-        return min(a, b)  # the better seed (a lower number) always wins
+        met.extend((r, *sorted((int(x), int(y)))) for x, y in zip(a.ravel(), b.ravel()) if x >= 0 and y >= 0)
+        return np.minimum(a, b)
 
-    assert tr.play_bracket([1, 2, 3, 4, 5, 6], 3, play) == 1
-    assert sorted(m for m in met if m[0] == 0) == [(0, 3, 6), (0, 4, 5)]  # seeds 1 and 2 have byes
+    assert tr.play_bracket(seeds, 3, play)[0] == 1
+    assert sorted(m for m in met if m[0] == 0) == [(0, 3, 6), (0, 4, 5)]
     assert (1, 1, 4) in met and (1, 2, 3) in met and (2, 1, 2) in met
     met.clear()
-    assert tr.play_bracket([1, 2, 3, 4, 5, 6], 3, lambda a, b, r: max(a, b), reseed=True) == 6
-    assert tr.play_bracket([1, 2, 3, 4, 5, 6], 3, play, reseed=True) == 1
+    assert tr.play_bracket(seeds, 3, lambda a, b, r: np.maximum(a, b), reseed=True)[0] == 6
+    assert tr.play_bracket(seeds, 3, play, reseed=True)[0] == 1
+    assert (1, 1, 4) in met and (1, 2, 3) in met
 
 
 def _season(strong=1600.0):
@@ -38,8 +39,8 @@ def _season(strong=1600.0):
 def test_a_much_better_team_wins_the_league_most_often():
     odds = tr.simulate(_season(), n=3000)
     assert sum(o.title for o in odds.values()) == pytest.approx(1.0)
-    assert odds[1].title > 0.6 and odds[1].playoffs == 1.0  # four teams, four playoff spots
-    assert tr.simulate(_season(), n=3000) == odds  # the same seed plays the same seasons
+    assert odds[1].title > 0.6 and odds[1].playoffs == 1.0
+    assert tr.simulate(_season(), n=3000) == odds
     even = tr.simulate(_season(1300), n=3000)
     assert all(0.15 < o.title < 0.35 for o in even.values())
 
@@ -50,31 +51,29 @@ def test_stars_are_worth_more_than_their_points_to_other_managers():
     assert tr.perceived(15) == 0
     mine = {1: (36, 0), 2: (35, 0), 3: (34, 0), 4: (25, 0)}
     found = tr.offers(mine, {9: {50: (45, 0), 51: (30, 0)}}, min_star=40)
-    assert found and all(o.get == 50 for o in found)  # 30 a game isn't a star
+    assert found and all(o.get == 50 for o in found)
     for o in found:
         v = sum(tr.perceived(*mine[p]) for p in o.give)
         assert tr.FAIR_LOW * tr.perceived(45) <= v <= tr.FAIR_HIGH * tr.perceived(45)
-    assert all(len(o.give) == 3 for o in found)  # no two of these add up to a 45 in a non-streamer's eyes
+    assert all(len(o.give) == 3 for o in found)
 
 
 def test_calibration_and_what_an_acquisition_is_worth():
     actual = {1: [800, 900], 2: [850, 750], 3: [1200, 1300]}
     model = {1: 1000, 2: 1000, 3: 1000}
-    assert tr.calibrate(actual, model, streams={3}) == pytest.approx(0.825)  # the streamer's scores don't count
+    assert tr.calibrate(actual, model, streams={3}) == pytest.approx(0.825)
     assert tr.calibrate({}, model, set()) == tr.DEFAULT_RATIO
     assert tr.acquisition_worth([1200, 1300], 1000, 4) == pytest.approx(62.5)
-    assert tr.acquisition_worth([900], 1000, 4) == 0  # his moves don't show in his scores
+    assert tr.acquisition_worth([900], 1000, 4) == 0
     assert tr.acquisition_worth([2000], 1000, 1) == tr.MAX_PER_ACQUISITION
     assert tr.acquisition_worth([], 1000, 3) == tr.PER_ACQUISITION
 
 
 def test_fantasy_weeks_run_monday_to_sunday_from_the_first_day():
-    assert _week_span(1, 1) == [1, 2, 3, 4, 5, 6]  # the live league: day 1 is a Tuesday
-    assert _week_span(6, 1) == list(range(35, 42))  # days 40 and 41 (Sat, Sun) end week 6
+    assert _week_span(1, 1) == [1, 2, 3, 4, 5, 6]
+    assert _week_span(6, 1) == list(range(35, 42))
     assert _week_span(2, 0) == list(range(8, 15))
 
-
-# --- the briefing, on a small league ---------------------------------------------------------------------
 
 def raw(pid, name, team, rate, owner=0, mins=30, status=None, played=True):
     split = lambda prefix, games: {"id": f"{prefix}2026", "appliedAverage": rate * mins, "appliedTotal": rate * mins * games,  # noqa: E731
@@ -88,7 +87,7 @@ def raw(pid, name, team, rate, owner=0, mins=30, status=None, played=True):
 
 
 def league():
-    """Four teams, three regular-season weeks (now week 2, day 10), a two-team final in week 4. Everyone plays every day."""
+    """Four teams, three regular-season weeks (now week 2, day 10), a two-team final in week 4."""
     teams = {1: "Cade n em", 2: "Rival", 3: "Middling", 4: "Sleepy"}
     players = []
     for tid in teams:
@@ -117,7 +116,7 @@ def league():
     def league_get(params, headers=None):
         return {"players": players} if params["view"] == "kona_player_info" else data
 
-    game = lambda d: {"date": int(datetime(2026, 11, 1 + d, 19, 30, tzinfo=ZoneInfo("America/New_York")).timestamp() * 1000)}  # noqa: E731  day 1 = Mon Nov 2
+    game = lambda d: {"date": int(datetime(2026, 11, 1 + d, 19, 30, tzinfo=ZoneInfo("America/New_York")).timestamp() * 1000)}  # noqa: E731
     return NS(espn_request=NS(league_get=league_get), teams=[NS(team_id=t, team_name=n) for t, n in teams.items()],
               pro_schedule={t: {str(d): [game(d)] for d in range(1, 29)} for t in (1, 2, 3, 4)})
 
@@ -133,8 +132,8 @@ def test_the_briefing_has_the_plan_the_odds_and_what_to_watch(hoops):
     assert b["streaming"]["team"] == "cade" and b["team"] == "Cade n em"
     assert sum(o["title"] for o in b["odds"]) == pytest.approx(1.0, abs=0.005)
     favourite = b["odds"][0]
-    assert favourite["team"] == "Rival"  # the star-heavy roster
-    assert isinstance(b["trades"], list) and b["inactive_managers"] == ["Sleepy"]  # no moves all season: not asked
+    assert favourite["team"] == "Rival"
+    assert isinstance(b["trades"], list) and b["inactive_managers"] == ["Sleepy"]
     assert all(t["partner"] != "Sleepy" for t in b["trades"])
     assert [p["name"] for p in b["stash"]["players"]] == ["Hurt Star"] and b["stash"]["players"][0]["projection_only"]
     assert b["stash"]["ir_spots_free"] == 1

@@ -21,7 +21,7 @@ def test_live_recap(sleeper):
     assert f["transactions"] == ["Team 1 added Player 12, dropped Player 32 ($17 FAAB)"]
     assert f["injured_starters"][0]["player"] == "Player 20"
     assert len(f["next_week_matchups"]) == 2
-    json.dumps(f)  # must be serializable for the LLM
+    json.dumps(f)
 
 
 def test_backfilled_week_uses_records_as_of_that_week(sleeper):
@@ -29,26 +29,25 @@ def test_backfilled_week_uses_records_as_of_that_week(sleeper):
     assert f["league"]["historical"] is True
     records = {s["team"]: s["record"] for s in f["standings"]}
     assert records == {"Team 1": "1-0", "Team 2": "0-1", "Team 3": "0-1", "Team 4": "1-0"}
-    assert "injured_starters" not in f  # today's injuries would leak into the past
+    assert "injured_starters" not in f
     assert "reminders" not in f
 
 
 def test_playoff_odds_sum(sleeper):
     f = build_facts(sleeper, "recap")
     total = sum(r["playoff_pct"] for r in f["standings"])
-    assert abs(total - 200) < 0.5  # 2 playoff spots
+    assert abs(total - 200) < 0.5
     assert all(0 <= r["playoff_pct"] <= 100 for r in f["standings"])
 
 
 def test_standings_show_movement(sleeper):
     rows = {r["team"]: r for r in build_facts(sleeper, "recap")["standings"]}
-    # After week 2 all four were 1-1 (order by points: 1, 4, 3, 2); after week 3: 1, 3, 2, 4.
     assert [rows[f"Team {n}"]["rank_change"] for n in (1, 2, 3, 4)] == [0, 1, 1, -2]
 
 
 def test_all_play(sleeper):
     ap = all_play(sleeper.schedule(), 3)
-    assert ap["1"] == (7, 2)  # lost to 130 (wk 1) and 111 (wk 2)
+    assert ap["1"] == (7, 2)
 
 
 def test_preview(sleeper):
@@ -60,10 +59,9 @@ def test_preview(sleeper):
 
 def test_a_rematch_lists_the_earlier_meeting(sleeper):
     games = {frozenset((g["home"]["team"], g["away"]["team"])): g for g in build_facts(sleeper, "preview")["matchups"]}
-    # week 4 repeats the week 1 pairings
     assert games[frozenset(("Team 1", "Team 2"))]["earlier_meetings"] == [{"week": 1, "result": "Team 1 beat Team 2 120.5 to 100.0"}]
     assert games[frozenset(("Team 3", "Team 4"))]["earlier_meetings"] == [{"week": 1, "result": "Team 4 beat Team 3 130.0 to 90.0"}]
-    recap = build_facts(sleeper, "recap", week=3)  # next week's games in a recap carry it too
+    recap = build_facts(sleeper, "recap", week=3)
     assert all(g.get("earlier_meetings") for g in recap["next_week_matchups"])
 
 
@@ -89,9 +87,9 @@ def test_tables_fill_placeholders_and_fit_on_a_phone(sleeper):
     import re
 
     assert "{{" not in text and re.search(r"Team 1\s+140\.0 - 70\.0", text)
-    assert "## 📊 Standings" in text  # standings appended even when the writer forgot it
+    assert "## 📊 Standings" in text
     table_lines = [l for l in text.splitlines() if l and not l.startswith(("#", "Intro", "More", "```"))]
-    assert max(map(len, table_lines)) <= 38  # a phone in portrait shows about 38 monospace columns
+    assert max(map(len, table_lines)) <= 38
 
 
 def test_banter_facts():

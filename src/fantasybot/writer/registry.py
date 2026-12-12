@@ -1,4 +1,4 @@
-"""AI writers by config name. Each module provides available(), write(system, user, model, temperature) and DEFAULT_MODEL."""
+"""AI writers by config name."""
 
 from __future__ import annotations
 

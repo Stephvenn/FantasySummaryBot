@@ -1,4 +1,4 @@
-"""Every kind of slip an adversarial QA pass found: each string below must be caught, cleaned or cut before a post reaches Discord."""
+"""Every kind of slip an adversarial QA pass found."""
 
 import pytest
 
@@ -174,8 +174,6 @@ def test_personal_briefings_may_talk_about_values_and_your_team():
     assert guard_problems("The data says you are thin.", f)
 
 
-# ---------------------------------------------------------------- data and rendering fixes from the QA pass
-
 def test_tables_survive_hostile_names_and_never_round_up_certainty():
     from fantasybot.writer.tables import _width, standings_table, scoreboard_table, render_tables
 
@@ -184,11 +182,11 @@ def test_tables_survive_hostile_names_and_never_round_up_certainty():
             {"rank": 3, "team": "Cats", "owner": "o", "record": "3-3", "points_for": 80.0, "power_rank": 3, "playoff_pct": 50.0, "playoff_status": "clinched"},
             {"rank": 4, "team": "Dogs", "owner": "o", "record": "1-5", "points_for": 70.0, "power_rank": 4, "playoff_pct": 0.0, "playoff_status": "eliminated"}]
     table = standings_table({"standings": rows})
-    assert table.count("```") == 2  # a team name can't close the code block
+    assert table.count("```") == 2
     assert ">99%" in table and "<1%" in table and "100%" not in table
     assert "✓" in table and "✗" in table
     body = table.split("\n")[1:-1]
-    assert max(_width(line) for line in body) <= 38  # fits a phone in portrait
+    assert max(_width(line) for line in body) <= 38
     games = [{"home": {"team": "A very long losing team name here", "score": 90.0}, "away": {"team": "Cats", "score": 100.0}, "winner": "away"}]
     assert "…" in scoreboard_table({"games": games})
     assert "{{SECRET}}" not in render_tables("x\n{{SECRET}}", {"standings": rows, "league": {}})
@@ -199,10 +197,10 @@ def test_ties_are_not_the_closest_game_and_trades_are_not_drops():
     from fantasybot.models import Matchup, PlayerLine, Side, Team, Transaction
 
     teams = {str(i): Team(str(i), n, "o") for i, n in enumerate(["Aces", "Bees", "Cats", "Dogs"], 1)}
-    games = [Matchup(week=1, home=Side(team_id="1", score=100.0), away=Side(team_id="2", score=100.0)),  # a tie
+    games = [Matchup(week=1, home=Side(team_id="1", score=100.0), away=Side(team_id="2", score=100.0)),
              Matchup(week=1, home=Side(team_id="3", score=110.0), away=Side(team_id="4", score=90.0))]
     out = awards(games, teams, {})
-    assert out["closest_game"]["winner"] == "Cats" and out["biggest_blowout"]["winner"] == "Cats"  # the tie is neither
+    assert out["closest_game"]["winner"] == "Cats" and out["biggest_blowout"]["winner"] == "Cats"
     where = Matchup(week=1, home=Side(team_id="2", score=1.0, lineup=[PlayerLine(name="Star", position="RB", points=20.0)]), away=Side(team_id="1", score=1.0))
     trade = Transaction(kind="trade", team_ids=["1", "2"], drops=[("Star", "1")], adds=[("Star", "2")])
     moves = move_impact([trade], [where], teams)
@@ -217,8 +215,8 @@ def test_a_basketball_week_still_in_play_is_not_recapped_or_counted():
     info = LeagueInfo(name="L", platform="espn", sport="nba", season=2027, current_week=3, reg_season_weeks=20, playoff_teams=6, scoring="points")
     done = [Matchup(week=2, home=Side(team_id="1", score=300.0), away=Side(team_id="2", score=280.0))]
     live = [Matchup(week=3, home=Side(team_id="1", score=120.0), away=Side(team_id="2", score=90.0), final=False)]
-    assert default_week("recap", info, done + live) == 2  # the live week isn't finished
-    assert played(done + live, 3) == done  # and it doesn't count toward records yet
+    assert default_week("recap", info, done + live) == 2
+    assert played(done + live, 3) == done
     finished = [Matchup(week=3, home=Side(team_id="1", score=320.0), away=Side(team_id="2", score=290.0))]
     assert default_week("recap", info, done + finished) == 3
 
@@ -254,12 +252,10 @@ def test_personal_briefing_facts_carry_the_dynasty_flag(monkeypatch):
 
 def test_streaks_are_judged_per_clause_and_tables_are_ignored():
     f = facts()
-    # "Big D" isn't a full team name, so the first clause names no team; each streak is pinned to the team in its own clause
     assert unsupported_claims("Big D has lost two straight, BearsFan27 has lost two straight.", f) == []
-    assert unsupported_claims("Big D has lost two straight, BearsFan27 has lost five straight.", f)  # BearsFan27 is L2
-    # a parenthetical belongs to the team before it, not the team named after it
+    assert unsupported_claims("Big D has lost two straight, BearsFan27 has lost five straight.", f)
     assert unsupported_claims("Hawk Tua (5-1, won 3 straight) faces Ethical Ball (1-5, lost 5 straight), a mismatch.", f) == []
-    assert unsupported_claims("```\nHawk Tua   4-2  vs  5-1   ThugJug\n```\nAll good here.", f) == []  # a table row isn't a claim
+    assert unsupported_claims("```\nHawk Tua   4-2  vs  5-1   ThugJug\n```\nAll good here.", f) == []
 
 
 def test_team_names_used_as_data_keys_are_not_field_names():
@@ -324,8 +320,6 @@ def test_cutting_a_first_sentence_leaves_no_leading_space():
     assert out == "Intro line.\n\nPatriots 2 sat Aaron Jones. Third one.\n\nKeep this."
 
 
-# ---------------------------------------------------------------- story angles for the weekly posts
-
 def _row(rank, team, record, power, odds, **kw):
     return {"rank": rank, "team": team, "record": record, "power_rank": power, "playoff_pct": odds, "streak": kw.pop("streak", "W1"),
             "streak_plain": kw.pop("streak_plain", "won the last game (not a streak)"), **kw}
@@ -344,7 +338,7 @@ def test_recap_story_hooks_find_the_swings_and_mismatches():
     assert {"odds swing", "record vs power rank", "a streak", "the unlucky team", "the bad beat"} <= angles
     swing = next(h for h in hooks if h["angle"] == "odds swing")
     assert "rose by about 15 points" in swing["evidence"] and "won by 20.0 over Cats" in swing["evidence"]
-    assert all(h["evidence"] and h["question"] for h in hooks) and "playoff_pct" not in " ".join(h["evidence"] for h in hooks)  # plain words only
+    assert all(h["evidence"] and h["question"] for h in hooks) and "playoff_pct" not in " ".join(h["evidence"] for h in hooks)
 
 
 def test_preview_story_hooks_find_the_stakes_and_the_traps():
@@ -389,8 +383,7 @@ def test_the_writers_own_notes_are_cut_but_football_talk_is_not():
 
 
 def test_a_football_week_with_an_early_game_is_still_this_weeks_preview():
-    """Week 12 of 2026 had a Wednesday game: its scores must not finish the week, move the preview to week 13,
-    or count toward records and head-to-head history."""
+    """Week 12 of 2026 had a Wednesday game."""
     from datetime import datetime, timezone
 
     from fantasybot.analysis.weekly import played
@@ -400,8 +393,8 @@ def test_a_football_week_with_an_early_game_is_still_this_weeks_preview():
 
     wednesday = datetime(2026, 11, 25, 23, 0, tzinfo=timezone.utc)
     assert not nfl_games_over(2026, 12, now=wednesday)
-    assert not nfl_games_over(2026, 12, now=datetime(2026, 12, 1, 5, 0, tzinfo=timezone.utc))  # Monday night may still be on
-    assert nfl_games_over(2026, 12, now=datetime(2026, 12, 1, 7, 17, tzinfo=timezone.utc))  # the Tuesday recap run
+    assert not nfl_games_over(2026, 12, now=datetime(2026, 12, 1, 5, 0, tzinfo=timezone.utc))
+    assert nfl_games_over(2026, 12, now=datetime(2026, 12, 1, 7, 17, tzinfo=timezone.utc))
     assert nfl_games_over(2026, 11, now=wednesday)
 
     info = LeagueInfo(name="L", platform="sleeper", sport="nfl", season=2026, current_week=12, reg_season_weeks=14, playoff_teams=6)
@@ -412,4 +405,4 @@ def test_a_football_week_with_an_early_game_is_still_this_weeks_preview():
     assert finished_weeks(done + early, 12) == [11]
     assert played(done + early, 12) == done
     over = [Matchup(week=12, home=Side(team_id="1", score=114.2), away=Side(team_id="2", score=90.0))]
-    assert default_week("preview", info, done + over) == 13  # once the week is over (platform not flipped yet), preview the next one
+    assert default_week("preview", info, done + over) == 13

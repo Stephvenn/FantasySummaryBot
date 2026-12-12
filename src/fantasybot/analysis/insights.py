@@ -1,6 +1,4 @@
-"""Extra talking points for the league posts: lineup efficiency, records, matchup edges.
-
-Nothing here quotes player values; it's all points, scores and results."""
+"""Extra talking points for the league posts: lineup efficiency, records, matchup edges."""
 
 from __future__ import annotations
 
@@ -16,19 +14,18 @@ CORE = ("QB", "RB", "WR", "TE")
 
 
 def optimal_points(side: Side) -> float | None:
-    """The most this lineup could have scored with the same players and slots, or None if the
-    slots aren't known (basketball, or a platform that doesn't say which slot each starter filled)."""
+    """The most this lineup could have scored with the same players and slots, or None if the slots aren't known (basketball, or a platform that doesn't say which slot each starter filled)."""
     slots = [ALIASES.get(p.slot, p.slot) for p in side.lineup if p.starter]
     if not slots or any(s not in SLOT_ELIGIBLE for s in slots):
         return None
     pool = sorted((p for p in side.lineup if p.position), key=lambda p: -p.points)
     total = 0.0
-    for slot in sorted(slots, key=lambda s: len(SLOT_ELIGIBLE[s])):  # tightest slots first
+    for slot in sorted(slots, key=lambda s: len(SLOT_ELIGIBLE[s])):
         pick = next((p for p in pool if can_fill(slot, p.position)), None)
         if pick:
             pool.remove(pick)
             total += pick.points
-    return max(total, sum(p.points for p in side.lineup if p.starter))  # never less than what the starters actually scored
+    return max(total, sum(p.points for p in side.lineup if p.starter))
 
 
 def lineup_efficiency(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
@@ -117,12 +114,11 @@ def position_edges(m: Matchup, teams: dict[str, Team]) -> dict | None:
             "edges": [f"{pos}: {teams[a if d > 0 else b].name} by {abs(d):.1f} projected" for pos, d in edges[:3]]}
 
 
-MAX_BELOW = 2  # a fraud beat at most this many teams' scores: its opponent and one other
+MAX_BELOW = 2
 
 
 def fraud_alerts(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
-    """Winners whose score was among the three lowest of the week: they would have lost to nearly every other team, and won only
-    because of who they drew. (Strictly, "would have lost to everyone" means being second lowest; this allows one more.)"""
+    """Winners whose score was among the three lowest of the week."""
     done = [m for m in games if m.away and m.started]
     scores = [s.score for m in done for s in m.sides]
     if len(scores) < 6:
@@ -132,7 +128,7 @@ def fraud_alerts(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
         win, lose = m.winner_side(), m.loser_side()
         if not win or not lose:
             continue
-        below = sum(sc < win.score for sc in scores)  # teams that scored less, including the opponent
+        below = sum(sc < win.score for sc in scores)
         if below <= MAX_BELOW:
             out.append({"team": teams[win.team_id].name.strip(), "score": round(win.score, 2), "beat": teams[lose.team_id].name.strip(),
                         "beat_score": round(lose.score, 2), "teams_that_outscored_them": len(scores) - 1 - below,
@@ -143,9 +139,7 @@ def fraud_alerts(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
 
 
 def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int, reg_weeks: int, strength: dict | None = None) -> dict:
-    """Every team's luck from its schedule (actual wins vs the wins an average schedule would give) and strength of schedule (1 = toughest).
-    Opponents already faced are judged by how they scored. Opponents still to face are judged by their current rosters when `strength`
-    (the roster outlook) is given: each opponent's expected score that week vs the league's average team, so injuries, byes and trades count."""
+    """Every team's luck from its schedule (actual wins vs the wins an average schedule would give) and strength of schedule (1 = toughest)."""
     ratio = (strength or {}).get("ratio") or {}
     avg = {tid: mean(v) for tid, v in scores_by_team(schedule, through).items()}
     results = results_by_team(schedule, through)
@@ -167,7 +161,6 @@ def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int,
         coming = [avg[o] for o in ahead.get(tid, []) if o in avg]
         rows.append({**r, "team": r["team"].strip(), "record": f"{sum(x.outcome == 'W' for x in rs)}-{sum(x.outcome == 'L' for x in rs)}",
                      "faced_avg": round(mean(faced), 1) if faced else None, "ahead_avg": round(mean(coming), 1) if coming else None})
-        # Only when every game still to play has a roster reading, so no team is judged on a different footing from the rest
         if len(ahead_roster.get(tid, [])) == len(ahead.get(tid, [])) and ahead_roster.get(tid):
             rows[-1]["ahead_strength_pct"] = round(100 * mean(ahead_roster[tid]))
     use_roster = bool(rows) and all("ahead_strength_pct" in r for r in rows if r["ahead_avg"] is not None) and any("ahead_strength_pct" in r for r in rows)

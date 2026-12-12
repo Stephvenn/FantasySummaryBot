@@ -1,4 +1,4 @@
-"""Draft recap facts. Uses only draft-day information (no hindsight)."""
+"""Draft recap facts."""
 
 from __future__ import annotations
 
@@ -47,7 +47,6 @@ def draft_facts(draft: Draft, teams: dict[str, Team]) -> dict:
             first_at_pos[p.position] = f"#{p.overall} {p.player} by {name(p.team_id)}"
     facts["first_player_at_each_position"] = first_at_pos
 
-    # Positional runs: 3+ consecutive picks at the same position.
     runs, i = [], 0
     picks = draft.picks
     while i < len(picks):

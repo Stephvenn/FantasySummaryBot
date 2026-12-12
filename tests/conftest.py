@@ -10,8 +10,7 @@ from fantasybot.providers.sleeper import SleeperProvider
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
-    """Every test: fresh call budget with no pacing delays, and a temp working dir
-    so history/ and .cache/ never land in the repo."""
+    """Every test: fresh call budget with no pacing delays, and a temp working dir so history/ and .cache/ never land in the repo."""
     budget.configure({k: {"min_interval": 0} for k in DEFAULT_LIMITS})
     monkeypatch.chdir(tmp_path)
     for var in ("GEMINI_API_KEY", "DISCORD_WEBHOOK_URL"):
@@ -24,7 +23,7 @@ def no_real_injury_feed(monkeypatch):
 
 
 PAIRS = {1: [(1, 2), (3, 4)], 2: [(1, 3), (2, 4)], 3: [(1, 4), (2, 3)], 4: [(1, 2), (3, 4)], 5: [(1, 3), (2, 4)]}
-SCORES = {  # week -> roster_id -> points
+SCORES = {
     1: {1: 120.5, 2: 100.0, 3: 90.0, 4: 130.0},
     2: {1: 110.0, 2: 95.0, 3: 111.0, 4: 80.0},
     3: {1: 140.0, 2: 99.5, 3: 100.0, 4: 70.0},

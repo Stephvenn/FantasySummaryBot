@@ -1,9 +1,4 @@
-"""Injury notes for the personal chat only: why a player is hurt and for how long, from Sleeper's public players list.
-
-Posts never use this. The summaries are written from the league's own data so they stay the same for everyone; this is
-only an extra the chat can look up when you ask. The notes are free text written by someone else, so they are shown to
-the chat as quoted data, shortened, and never as instructions.
-"""
+"""Injury notes for the personal chat only: why a player is hurt and for how long, from Sleeper's public players list."""
 
 from __future__ import annotations
 
@@ -37,7 +32,7 @@ def injured_players(cache: DiskCache, fetch: Callable[[], dict] = _fetch) -> dic
 
 
 def injury_news(names: list[str], cache: DiskCache, fetch: Callable[[], dict] = _fetch) -> dict[str, Any]:
-    """Injury status, body part and note for each named player. A name matches if it contains, or is contained in, a listed name."""
+    """Injury status, body part and note for each named player."""
     injured = injured_players(cache, fetch)
     results = []
     for raw in list(names)[:MAX_PLAYERS]:

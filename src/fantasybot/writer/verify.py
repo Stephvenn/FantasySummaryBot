@@ -1,8 +1,4 @@
-"""A second AI pass that reviews a finished post against the data and makes the small corrections itself.
-
-The writer is good at tone and sometimes invents small things: a reason, a bye week, a streak. A separate call, with a
-different job (check and edit, don't write), reads the post next to the facts and fixes or removes only what the data doesn't
-support, leaving everything else exactly as written."""
+"""A second AI pass that reviews a finished post against the data and makes the small corrections itself."""
 
 from __future__ import annotations
 
@@ -36,10 +32,7 @@ def build_review_request(facts: dict, text: str) -> tuple[str, str]:
 
 
 def parse_review(raw: str, original: str) -> tuple[list[str], str | None]:
-    """(changes made, corrected post), or ([], None) when nothing changed or the edit can't be trusted.
-
-    An edit is rejected if it drops a table placeholder or a section heading, or shrinks the post by more than a third:
-    the reviewer is only allowed to make small corrections."""
+    """(changes made, corrected post), or ([], None) when nothing changed or the edit can't be trusted."""
     if SEPARATOR not in raw or raw.strip().startswith("NO_CHANGES"):
         return [], None
     head, post = raw.split(SEPARATOR, 1)

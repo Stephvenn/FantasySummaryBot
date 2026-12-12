@@ -1,10 +1,4 @@
-"""A live draft board for an ESPN basketball league.
-
-The football tools run on NFL data (FantasyCalc, nflverse), which has no basketball equivalent, so
-this board uses ESPN's own season projections instead. ESPN scores them with the league's scoring
-settings, so a steal or a missed shot counts exactly as it does in this league. Each player's value
-is his projected season total above a replacement player: the best player left once every team has
-filled its roster. Picks made so far come off the board as the draft goes (refresh to update)."""
+"""A live draft board for an ESPN basketball league."""
 
 from __future__ import annotations
 
@@ -19,8 +13,7 @@ HIDDEN = ("BE", "IR", "UTIL", "UT")
 
 
 def _fetch_players(league_obj, season: int, limit: int = 500, extra: tuple = (), ids: list[int] | None = None) -> list[dict]:
-    """Every player ESPN knows about, most-owned first, with this and last season's stats scored by the league.
-    `extra` adds stat splits (the weekly streaming planner asks for the last 7 and 15 days); `ids` limits it to those players."""
+    """Every player ESPN knows about, most-owned first, with this and last season's stats scored by the league."""
     stats = [f"00{season}", f"10{season}", f"00{season - 1}", *extra]
     players = {"filterSlotIds": {"value": list(range(0, 20))}, "limit": limit,
                "sortPercOwned": {"sortPriority": 1, "sortAsc": False},
@@ -95,7 +88,7 @@ def order(team_ids: list[int], rounds: int) -> list[int]:
     return [t for r in range(rounds) for t in (team_ids if r % 2 == 0 else team_ids[::-1])]
 
 
-_leagues: dict[str, object] = {}  # one ESPN connection per league: setting it up takes ~3s, and only the team list is used from it
+_leagues: dict[str, object] = {}
 
 
 def nba_board(cfg: Config, league: str | None) -> dict:
@@ -117,12 +110,11 @@ def nba_board(cfg: Config, league: str | None) -> dict:
     for r in rows:
         r["available"] = r["available"] and r["id"] not in taken
 
-    n, slots = len(teams), 13  # 10 starters + 3 bench; IR spots aren't counted
+    n, slots = len(teams), 13
     rows.sort(key=lambda r: -r["total"])
     replacement = rows[min(n * slots, len(rows)) - 1]["total"] if rows else 0
     for i, r in enumerate(rows):
         r["value"], r["rank"] = r["total"] - replacement, i + 1
-        # Positive: drafters take him later (higher ADP) than his projection says he's worth, so he should come cheap.
         r["gap"] = round(r["adp"] - r["rank"]) if r["adp"] else None
         r["flags"] = _flags(r)
 

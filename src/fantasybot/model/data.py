@@ -1,22 +1,20 @@
-"""nflverse data (free, https://github.com/nflverse/nflverse-data): weekly player stats, week-1
-rosters, preseason depth charts and the schedule. Each file is downloaded once, slimmed to what
-the model uses and cached on disk; finished seasons never change, so they're kept forever."""
+"""nflverse data (free, https://github.com/nflverse/nflverse-data)."""
 
 from __future__ import annotations
 
 import csv
 import gzip
 import io
-from datetime import date
+import time
+from datetime import date, datetime, timedelta
 
 from ..net import DiskCache, client
 
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
 POSITIONS = {"QB", "RB", "WR", "TE"}
-CURRENT_MAX_AGE = 20 * 3600  # this season's files change weekly
-STAT_FIELDS = ("receptions", "fantasy_points")  # all the model uses
-# One code per franchise across every file and era: older roster files use their own codes
-# (ARZ, BLT, ...), and relocated teams keep their identity (a move isn't a "team change").
+CURRENT_MAX_AGE = 20 * 3600
+STAT_FIELDS = ("receptions", "fantasy_points")
+# nflverse's older files use their own codes (ARZ, BLT, ...); a relocated franchise keeps one code.
 TEAM_CODES = {"ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU", "SL": "LA", "STL": "LA", "LAR": "LA",
               "OAK": "LV", "SD": "LAC", "JAC": "JAX"}
 
@@ -33,7 +31,7 @@ def _rows(path: str) -> list[dict]:
     if r.status_code == 200:
         try:
             raw = gzip.decompress(r.content)
-        except (EOFError, OSError):  # truncated download: take the plain file instead
+        except (EOFError, OSError):
             raw = None
     if raw is None:
         r = http.get(f"{BASE}/{path}")
@@ -54,8 +52,7 @@ def _max_age(season: int) -> float | None:
 
 
 def weekly_stats(season: int, cache: DiskCache) -> list[dict]:
-    """Regular-season player-weeks for offensive players, and for anyone else who scored fantasy
-    points (a player listed at cornerback who also caught passes still scored them)."""
+    """Regular-season player-weeks for offensive players, and for anyone else who scored fantasy points (a player listed at cornerback who also caught passes still scored them)."""
     def fetch() -> list[dict]:
         out = []
         for r in _rows(f"stats_player/stats_player_week_{season}.csv"):
@@ -69,18 +66,13 @@ def weekly_stats(season: int, cache: DiskCache) -> list[dict]:
 
 
 def week1_rosters(season: int, cache: DiskCache) -> dict[str, dict]:
-    """Each player's team and roster status going into the season, plus bio and draft info, by player id.
-
-    The status is NFL's code for his first week: ACT (active), RES (injured reserve), PUP, SUS, CUT,
-    DEV (practice squad) and so on. A player who joined a roster only after his team's first game
-    was a free agent going into the season: his status is "FA" and his team is left blank, since
-    where he signed later wasn't known yet."""
+    """Each player's team and roster status going into the season, plus bio and draft info, by player id."""
     def fetch() -> dict[str, dict]:
         rows = [r for r in _rows(f"weekly_rosters/roster_weekly_{season}.csv")
                 if r["gsis_id"] and r["position"] in POSITIONS | {"FB"} and r.get("game_type", "REG") == "REG"]
         for r in rows:
             r["team"] = team_code(r["team"])
-        opener: dict[str, int] = {}  # each team's first week (later than 1 after a postponed opener)
+        opener: dict[str, int] = {}
         for r in rows:
             opener[r["team"]] = min(opener.get(r["team"], 99), int(_num(r["week"])))
         out: dict[str, dict] = {}
@@ -110,17 +102,14 @@ def games(cache: DiskCache) -> list[dict]:
 
 
 def depth_chart(season: int, kickoff: str, cache: DiskCache) -> dict[str, int]:
-    """Each offensive player's spot on his team's depth chart going into the season (1 = starter),
-    by player id. Older seasons have a week-1 chart; newer ones dated snapshots, so the last
-    snapshot on or before the first game (`kickoff`, YYYY-MM-DD) is used, and none at all if there
-    isn't one: a later snapshot would leak the season."""
+    """Each offensive player's spot on his team's depth chart going into the season (1 = starter), by player id."""
     if season < 2001:
         return {}
 
     def fetch() -> dict[str, int]:
         rows = _rows(f"depth_charts/depth_charts_{season}.csv")
         out: dict[str, int] = {}
-        if rows and "dt" in rows[0]:  # snapshot format
+        if rows and "dt" in rows[0]:
             before = sorted({r["dt"][:10] for r in rows if r["dt"][:10] <= kickoff})
             if not before:
                 return out
@@ -134,7 +123,9 @@ def depth_chart(season: int, kickoff: str, cache: DiskCache) -> dict[str, int]:
             if int(_num(r["week"])) == weeks[0] and r["gsis_id"] and r.get("formation", "Offense") == "Offense":
                 out[r["gsis_id"]] = min(out.get(r["gsis_id"], 9), int(_num(r["depth_team"]) or 9))
         return out
-    return cache.get_or_fetch(f"nflverse-depth-v2-{season}", fetch, max_age=_max_age(season), service="nflverse")
+    settled = (datetime.fromisoformat(kickoff) + timedelta(days=7)).timestamp()
+    max_age = time.time() - settled if time.time() > settled else _max_age(season)
+    return cache.get_or_fetch(f"nflverse-depth-v2-{season}", fetch, max_age=max_age, service="nflverse")
 
 
 def latest_status(season: int, cache: DiskCache) -> dict[str, dict]:

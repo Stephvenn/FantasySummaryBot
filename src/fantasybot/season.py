@@ -16,8 +16,7 @@ def started_weeks(schedule: list[Matchup], up_to: int) -> list[int]:
 
 
 def finished_weeks(schedule: list[Matchup], up_to: int) -> list[int]:
-    """Weeks <= `up_to` that have scores and are over. A football week with a Wednesday or Thursday game already
-    played has scores but isn't over, so it doesn't count yet (its games aren't `final` until the calendar says so)."""
+    """Weeks <= `up_to` that have scores and are over."""
     weeks = started_weeks(schedule, up_to)
     return [w for w in weeks if all(m.final for m in schedule if m.week == w)]
 
@@ -26,16 +25,16 @@ def default_week(report: str, info: LeagueInfo, schedule: list[Matchup]) -> int:
     """Recap the most recent finished week; preview the next unplayed week."""
     cur = info.current_week
     started = cur in started_weeks(schedule, cur)
-    finished = cur in finished_weeks(schedule, cur)  # a basketball week spans days: don't recap one still in play
+    finished = cur in finished_weeks(schedule, cur)
     if report == "recap":
         return cur if finished else max(cur - 1, 1)
-    if info.sport == "nfl":  # an early game (Wednesday, Thursday) doesn't make this week's preview next week's
+    if info.sport == "nfl":
         return cur + 1 if finished else cur
     return cur + 1 if started else cur
 
 
 def resolve_week(provider: Provider, report: str, week: int | None = None) -> int | None:
-    """The week a report is about (None for once-a-season reports). Cheap: finished weeks come from cache."""
+    """The week a report is about (None for once-a-season reports)."""
     if report in SEASON_REPORTS:
         return None
     return week or default_week(report, provider.info(), provider.schedule())
@@ -47,12 +46,7 @@ def past_weeks(info: LeagueInfo, schedule: list[Matchup]) -> list[int]:
 
 
 def as_of(teams: list[Team], schedule: list[Matchup], last_week: int, median_wins: bool = False) -> list[Team]:
-    """Team records rebuilt from game scores through `last_week` (regular season only).
-
-    Used for every report, so records never depend on when the platform finishes
-    "processing" a week, and past-week reports don't leak later results.
-    With last_week=0 this gives everyone a clean 0-0 (draft day).
-    """
+    """Team records rebuilt from game scores through `last_week` (regular season only)."""
     results = results_by_team(schedule, last_week)
     medians: dict[str, list[str]] = {}
     if median_wins:

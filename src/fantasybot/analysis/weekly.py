@@ -1,4 +1,4 @@
-"""Deterministic weekly stats. Everything here is pure python over models."""
+"""Deterministic weekly stats."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ class Result:
     score: float
     opp_score: float
     opp_id: str
-    outcome: str  # W / L / T
+    outcome: str
 
 
 def played(schedule: list[Matchup], through_week: int) -> list[Matchup]:
@@ -112,7 +112,7 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
     out["high_score"] = {"team": name(hi.team_id), "score": round(hi.score, 2)}
     out["low_score"] = {"team": name(lo.team_id), "score": round(lo.score, 2)}
 
-    decided_games = [m for m in games if m.winner_side()] or games  # a tie is neither the closest game nor a blowout
+    decided_games = [m for m in games if m.winner_side()] or games
     close, blow = min(decided_games, key=lambda m: m.margin), max(decided_games, key=lambda m: m.margin)
     for key, m in (("closest_game", close), ("biggest_blowout", blow)):
         w, l = m.winner_side(), m.loser_side()
@@ -132,7 +132,6 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
         lw = min(winners, key=lambda s: s.score)
         out["lucky_win"] = {"team": name(lw.team_id), "score": round(lw.score, 2), "note": "lowest score in a win"}
 
-    # How many teams would each score have beaten this week (all-play)?
     median = sorted(s.score for s in sides)[len(sides) // 2]
     out["league_median"] = round(median, 2)
 
@@ -155,7 +154,7 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
 
 
 def upsets(decided: list[Matchup], teams: dict[str, Team], prior: dict[str, list[Result]]) -> list[dict]:
-    """Winners who were underdogs: by projection when the platform has one, else by season average. Biggest first."""
+    """Winners who were underdogs: by projection when the platform has one, else by season average."""
     out = []
     for m in decided:
         w, l = m.winner_side(), m.loser_side()

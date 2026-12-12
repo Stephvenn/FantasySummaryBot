@@ -1,5 +1,3 @@
-
-
 def test_espn_transactions_survive_a_record_with_no_status():
     """ESPN once returned a transaction without `status`; the library crashed and the whole period's moves were lost."""
     from fantasybot.providers.espn import EspnProvider
@@ -13,12 +11,12 @@ def test_espn_transactions_survive_a_record_with_no_status():
 
         def transactions(self, **kw):
             data = self.espn_request.league_get()
-            return [t["status"] for t in data["transactions"]]  # KeyError on the incomplete record, like the library
+            return [t["status"] for t in data["transactions"]]
 
     p = EspnProvider.__new__(EspnProvider)
     p.__dict__["league"] = League()
     assert p._transactions(6) == ["EXECUTED"]
-    assert "league_get" not in League.espn_request.__dict__  # the library's own method is restored
+    assert "league_get" not in League.espn_request.__dict__
 
 
 def test_a_failed_transactions_fetch_is_not_cached_as_no_moves(tmp_path):
@@ -44,9 +42,9 @@ def test_a_failed_transactions_fetch_is_not_cached_as_no_moves(tmp_path):
             return [Transaction(kind="waiver", team_ids=["1"], adds=[("A Player", "1")])]
 
     p = Fake()
-    assert p.transactions(6) == []  # the failure is survived...
+    assert p.transactions(6) == []
     p.broken = False
-    assert [t.adds for t in p.transactions(6)] == [[("A Player", "1")]]  # ...but not remembered
-    assert [t.adds for t in p.transactions(6)] == [[("A Player", "1")]]  # and the good answer is then cached
+    assert [t.adds for t in p.transactions(6)] == [[("A Player", "1")]]
+    assert [t.adds for t in p.transactions(6)] == [[("A Player", "1")]]
     p.broken = True
     assert len(p.transactions(6)) == 1
