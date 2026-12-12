@@ -6,7 +6,7 @@ import bisect
 import difflib
 import re
 
-DECIMAL = re.compile(r"(?<![\w.])(\d{1,4}\.\d{1,2})(?!\d)(?!\.\d)")
+DECIMAL = re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,4}\.\d{1,2})(?!\d)(?!\.\d)")
 PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
 
 
@@ -16,7 +16,7 @@ def _numbers_in(value, out: set[float]) -> None:
     if isinstance(value, (int, float)):
         out.add(round(abs(float(value)), 2))
     elif isinstance(value, str):
-        out.update(round(float(x), 2) for x in DECIMAL.findall(value))
+        out.update(round(float(x.replace(",", "")), 2) for x in DECIMAL.findall(value))
     elif isinstance(value, dict):
         for v in value.values():
             _numbers_in(v, out)
@@ -32,7 +32,7 @@ def unsupported_numbers(text: str, facts: dict) -> list[str]:
     known = sorted(found)
     wrong = []
     for raw in DECIMAL.findall(PLACEHOLDER.sub("", text)):
-        x = float(raw)
+        x = float(raw.replace(",", ""))
         half_unit = 0.5 * 10 ** -len(raw.split(".")[1]) + 1e-9
         i = bisect.bisect_left(known, x - half_unit)
         if not (i < len(known) and known[i] <= x + half_unit) and raw not in wrong:
