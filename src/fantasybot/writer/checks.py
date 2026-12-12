@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import difflib
 import re
 
@@ -13,7 +14,7 @@ def _numbers_in(value, out: set[float]) -> None:
     if isinstance(value, bool):
         return
     if isinstance(value, (int, float)):
-        out.add(round(float(value), 2))
+        out.add(round(abs(float(value)), 2))
     elif isinstance(value, str):
         out.update(round(float(x), 2) for x in DECIMAL.findall(value))
     elif isinstance(value, dict):
@@ -25,14 +26,16 @@ def _numbers_in(value, out: set[float]) -> None:
 
 
 def unsupported_numbers(text: str, facts: dict) -> list[str]:
-    """Decimal numbers in `text` that don't match any number in `facts` (allowing for rounding)."""
-    known: set[float] = set()
-    _numbers_in(facts, known)
+    """Decimal numbers in `text` that don't match the size of any number in `facts` (allowing for rounding): posts drop the sign, as in "a 13.9-point drop"."""
+    found: set[float] = set()
+    _numbers_in(facts, found)
+    known = sorted(found)
     wrong = []
     for raw in DECIMAL.findall(PLACEHOLDER.sub("", text)):
         x = float(raw)
         half_unit = 0.5 * 10 ** -len(raw.split(".")[1]) + 1e-9
-        if not any(abs(k - x) <= half_unit for k in known) and raw not in wrong:
+        i = bisect.bisect_left(known, x - half_unit)
+        if not (i < len(known) and known[i] <= x + half_unit) and raw not in wrong:
             wrong.append(raw)
     return wrong
 
