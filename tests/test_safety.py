@@ -193,10 +193,30 @@ def test_claude_code_runs_locked_down():
         return NS(returncode=0, stdout="  the post \n", stderr="")
 
     assert claude_code.write("SYS", "DATA", "sonnet", sleep=lambda s: None, run=fake_run) == "the post"
+    assert cmd_value(seen["cmd"], "--output-format") == "json"
     cmd = seen["cmd"]
     assert cmd[:2] == ["claude", "-p"] and cmd[cmd.index("--tools") + 1] == ""
     assert "--strict-mcp-config" in cmd and cmd[cmd.index("--system-prompt") + 1] == "SYS"
     assert seen["input"] == "DATA" and "FantasySummaryBot" not in seen["cwd"]
+
+
+def cmd_value(cmd, flag):
+    return cmd[cmd.index(flag) + 1]
+
+
+def test_claude_code_reads_the_post_and_its_model_from_json(capsys):
+    import json
+
+    from fantasybot.writer import claude_code
+
+    usage = {"claude-haiku-5-5": {"inputTokens": 900, "outputTokens": 40}, "claude-sonnet-5-5": {"inputTokens": 2, "cacheReadInputTokens": 30000, "outputTokens": 9}}
+    ok = json.dumps({"is_error": False, "result": " the post \n", "modelUsage": usage})
+    run = lambda cmd, **kw: NS(returncode=0, stdout=ok, stderr="")  # noqa: E731
+    assert claude_code.write("s", "u", "sonnet", sleep=lambda s: None, run=run) == "the post"
+    assert "writing with claude-sonnet-5-5" in capsys.readouterr().err
+    failed = json.dumps({"is_error": True, "result": "usage limit reached"})
+    with pytest.raises(WriterError, match="usage limit reached"):
+        claude_code.write("s", "u", "sonnet", sleep=lambda s: None, run=lambda cmd, **kw: NS(returncode=0, stdout=failed, stderr=""))
 
 
 def test_claude_token_line_breaks_are_removed(monkeypatch):
