@@ -51,10 +51,26 @@ BOX_SCORE_WORDS = (r"minutes", r"assists?", r"shooting", r"games this week", r"f
                    r"rebounds?", r"three-pointers?", r"3-pointers?", r"double-doubles?", r"triple-doubles?", r"free throws?")
 
 
+PLAYER_KEYS = {"player", "name", "free_agent"}
+
+
 def _team_names(facts: dict) -> list[str]:
+    """Team, owner and player names, longest first: the rules judge the words around them, so "Tank Dell" is not tanking."""
     rows = (facts.get("standings") or []) + (facts.get("outlook") or []) + (facts.get("team_cards") or [])
     names = {r["team"].strip() for r in rows if isinstance(r, dict) and r.get("team")}
     names |= {(r.get("owner") or "").strip() for r in rows if isinstance(r, dict) and len(r.get("owner") or "") >= 5}
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k in PLAYER_KEYS and isinstance(x, str) and len(x.strip()) >= 5:
+                    names.add(x.strip())
+                walk(x)
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+
+    walk(facts)
     return sorted(names, key=len, reverse=True)
 
 
@@ -132,12 +148,12 @@ def key_leaks(text: str, facts: dict) -> list[str]:
                 walk(x, parent)
 
     walk(facts)
-    from .checks import PLAIN_NAMES
+    from .checks import PLAIN_NAMES, english_compound
 
     keys |= {re.sub(r"[^a-z0-9]", "", k.lower()) for k in PLAIN_NAMES}
     keys = {k for k in keys if len(k) >= 7}
     p = prose(text)
-    found = [m.group(0) for m in re.finditer(r"[A-Za-z][A-Za-z0-9_\-]{6,}", p) if re.sub(r"[^a-z0-9]", "", m.group(0).lower()) in keys]
+    found = [m.group(0) for m in re.finditer(r"[A-Za-z][A-Za-z0-9_\-]{6,}", p) if not english_compound(m.group(0)) and re.sub(r"[^a-z0-9]", "", m.group(0).lower()) in keys]
     found += re.findall(r"\b[a-z_]+\[\d+\](?:\.\w+)?", p)
     return list(dict.fromkeys(found))[:8]
 
