@@ -112,7 +112,31 @@ def luck_table(facts: dict) -> str:
     return _block(lines) if rows else ""
 
 
+def losers_table(facts: dict) -> str:
+    """The loser's bracket round by round: each game's two teams and scores, who is safe and who advances."""
+    lb = facts.get("losers_bracket") or {}
+    lines = []
+    for i, g in enumerate(lb.get("games") or []):
+        if i == 0 or g["round"] != lb["games"][i - 1]["round"]:
+            lines.append(f"Round {g['round']} · Wk {g['week']}" + (" · Final" if g.get("is_final_round") else ""))
+        if i == 0:
+            lines += [f"{e['seed']:>3} {_name(e['team'])}    bye" for e in lb.get("round_one_byes") or []]
+        if lines and not lines[-1].startswith("Round"):
+            lines.append("")
+        for side in g["teams"]:
+            if "team" not in side:
+                lines.append(f"    {side['short']}")
+                continue
+            mark = ""
+            if g.get("status") == "final":
+                mark = "safe" if side["team"] == g["safe"] else ("LAST" if g.get("is_final_round") else "▼ adv")
+            score = f"{side['score']:>6.1f}" if "score" in side else " " * 6
+            lines.append(f"{side['seed']:>3} {_name(side['team'])} {score} {mark}".rstrip())
+    return _block(lines)
+
+
 PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
+    "{{LOSERS_TABLE}}": losers_table,
     "{{LUCK_TABLE}}": luck_table,
     "{{STANDINGS_TABLE}}": standings_table,
     "{{SCOREBOARD_TABLE}}": scoreboard_table,
@@ -125,10 +149,13 @@ def render_tables(text: str, facts: dict) -> str:
     """Swap placeholders for real tables; a report's main table is added even if the writer forgot it."""
     main = "{{DYNASTY_TABLE}}" if facts.get("report") == "dynasty" else "{{STANDINGS_TABLE}}"
     heading = "## 🔮 Dynasty Outlook" if facts.get("report") == "dynasty" else "## 📊 Standings"
+    losers_placed = "{{LOSERS_TABLE}}" in text
     for token, build in PLACEHOLDERS.items():
         table = build(facts) if token in text or token == main else ""
         if token in text:
             text = text.replace(token, table)
         elif token == main and table:
             text = text.rstrip() + f"\n\n{heading}\n" + table
+    if not losers_placed and facts.get("losers_bracket") and (table := losers_table(facts)):
+        text = text.rstrip() + "\n\n## 🚽 Loser's Bracket\n" + table
     return re.sub(r"\{\{[A-Z_]+\}\}", "", text)

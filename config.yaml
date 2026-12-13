@@ -51,6 +51,9 @@ leagues:
     reports: [recap, preview, wrapped, personal]
     my_team: Trevor trevor lawrence Lawrence
     season: 2026
+    losers_bracket: true       # the non-playoff teams play a loser-advances bracket; the bot runs it (ESPN's consolation games don't count)
+    context: |
+      The loser's bracket decides last place, and last place wears a shock collar.
     # prompts: { recap: prompts/recap_spicy.md }   # per-league prompt override
 
   - name: ESPN Basketball
