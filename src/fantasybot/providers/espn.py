@@ -130,7 +130,7 @@ class EspnProvider(CachingMixin):
             in_season=lg.scoringPeriodId <= lg.finalScoringPeriod,
             faab=bool(getattr(st, "faab", False)),
             median_wins=bool(getattr(st, "median_scoring", False)),
-            final_week=max((m["matchupPeriodId"] for m in self._raw_schedule), default=0) if self._is_football else 0,
+            final_week=max((int(k) for k in getattr(st, "matchup_periods", None) or {}), default=0) or max((m["matchupPeriodId"] for m in self._raw_schedule), default=0) if self._is_football else 0,
             faab_budget=int(getattr(st, "acquisition_budget", 0) or 0) if getattr(st, "faab", False) else 0,
             **self._lineup_format(st),
         )
