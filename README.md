@@ -86,6 +86,16 @@ Why two: the AI calls count against your Claude plan's usage limits (they reset 
 - **Number check:** if the AI quotes a score or average that isn't in the data, it's asked once to fix it before posting.
 - **Roster moves land in the week they happened.** Moves are matched to NFL game weeks (Tuesday to Tuesday) by timestamp, so a trade made the Tuesday after week 2 shows up in week 3. Traded draft picks are included.
 
+## Loser's bracket
+
+Set `losers_bracket: true` on a football league and the bot runs a last-place bracket for the teams that missed the playoffs, for platforms that can't do one themselves.
+
+- **Shape:** the same as the winners bracket, mirrored. The teams are seeded worst first from the final regular-season standings (L1 finished last), the worst seeds get the round-one byes, and the bracket is fixed with no reseeding. With 6 teams: L3 vs L6 and L4 vs L5 in round 1; L1 and L2 play those games' losers in round 2; the two round-2 losers meet in the final.
+- **The loser advances.** The winner of each game is safe, and the loser of the final finishes last. On an exact tie the worse seed advances.
+- **Scores:** each team's weekly total. The platform's own consolation pairings are ignored. A team the platform gives no matchup that week (an ESPN playoff bye) is scored from its starting lineup.
+- **Where it shows:** the recap and preview from the last regular-season week's recap on, as `{{LOSERS_TABLE}}` (added at the end if the writer leaves it out). The bracket is rebuilt from the standings and scores on every run, so a missed or rerun post can't leave it out of step.
+- Put the stakes for last place in the league's `context`, so the writer can use them.
+
 ## Season Wrapped
 
 After the championship week's recap, leagues with `wrapped` in their `reports` get one more post: the season with hindsight. You can also run it any time with `--report wrapped` (it covers the season so far).

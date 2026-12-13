@@ -70,6 +70,7 @@ def _team_id(raw) -> str | None:
 
 
 ESPN_BENCH_SLOTS = {"BE", "IR"}
+ESPN_BENCH_SLOT_IDS = {20, 21}
 ESPN_SLOT_NAMES = {"RB/WR/TE": "FLEX", "OP": "SUPER_FLEX", "RB/WR": "WRRB_FLEX", "WR/TE": "REC_FLEX", "D/ST": "DEF"}
 
 
@@ -182,6 +183,21 @@ class EspnProvider(CachingMixin):
             return float((side.get("cumulativeScore") or {}).get("wins", 0))
         # totalPoints only counts finished scoring periods; the live total includes today, like the box scores do
         return float(max(side.get("totalPointsLive") or 0, side.get("totalPoints") or 0))
+
+    def lineup_scores(self, week: int) -> dict[str, float]:
+        """Each team's points from its starters in football week `week`, for teams ESPN gave no matchup (a playoff bye)."""
+        def fetch() -> dict[str, float]:
+            data = self.league.espn_request.league_get(params={"view": "mRoster", "scoringPeriodId": week})
+            out = {}
+            for t in data.get("teams", []):
+                out[str(t["id"])] = round(sum(
+                    s.get("appliedTotal", 0)
+                    for e in t.get("roster", {}).get("entries", []) if e.get("lineupSlotId") not in ESPN_BENCH_SLOT_IDS
+                    for s in e.get("playerPoolEntry", {}).get("player", {}).get("stats", [])
+                    if s.get("scoringPeriodId") == week and s.get("statSourceId") == 0 and s.get("statSplitTypeId") == 1
+                ), 2)
+            return out
+        return self.cached_week("lineup-scores", week, fetch)
 
     def schedule(self) -> list[Matchup]:
         out = []

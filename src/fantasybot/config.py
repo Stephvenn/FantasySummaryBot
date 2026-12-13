@@ -32,6 +32,7 @@ class LeagueConfig:
     reserve_moves: int = 1
     long_term: float = 0.0
     values: str = "fantasycalc"
+    losers_bracket: bool = False
     shared_webhook_ok: bool = True
 
     @property
