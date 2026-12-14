@@ -16,7 +16,7 @@ CURRENT_MAX_AGE = 20 * 3600
 STAT_FIELDS = ("receptions", "fantasy_points")
 # nflverse's older files use their own codes (ARZ, BLT, ...); a relocated franchise keeps one code.
 TEAM_CODES = {"ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU", "SL": "LA", "STL": "LA", "LAR": "LA",
-              "OAK": "LV", "SD": "LAC", "JAC": "JAX"}
+              "OAK": "LV", "SD": "LAC", "JAC": "JAX", "WSH": "WAS"}
 
 
 def team_code(code: str) -> str:

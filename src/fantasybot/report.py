@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import date
 from statistics import mean
 
 from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
-from .analysis import losers_bracket
+from .analysis import bracket
+from .gameday_report import brackets, gameday_facts
 from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
 from .analysis.pickups import free_agent_heroes
 from .analysis.statline import last_player_needs
@@ -196,6 +198,7 @@ def build_facts(
     reminders: list[str] | None = None,
     dynasty: bool = False,
     league: LeagueConfig | None = None,
+    day: date | None = None,
 ) -> dict:
     if report == "personal":
         if league is None:
@@ -206,6 +209,10 @@ def build_facts(
         facts = _draft_facts(provider)
     elif report == "wrapped":
         facts = wrapped_facts(provider)
+    elif report == "gameday":
+        if day is None:
+            raise LookupError("a game-day post needs its day")
+        facts = gameday_facts(provider, league, resolve_week(provider, report, week), day)
     elif report == "dynasty":
         facts = dynasty_facts(provider, resolve_week(provider, report, week), source)
     else:
@@ -221,20 +228,9 @@ def build_facts(
 
 
 def _losers_bracket(provider: Provider, info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup]) -> dict:
-    reg = info.reg_season_weeks
-    final = ordered(as_of(raw_teams, schedule, reg, info.median_wins))
-    seeds = final[info.playoff_teams:][::-1]
-    weeks = range(reg + 1, min(info.last_week, info.current_week) + 1)
-    lineup_scores = getattr(provider, "lineup_scores", None)
-    scores: dict[tuple[int, str], float] = {}
-    for w in weeks:
-        got = {s.team_id: s.score for m in schedule if m.week == w for s in m.sides}
-        if lineup_scores and any(t.id not in got for t in seeds):
-            got = {**lineup_scores(w), **got}
-        scores.update({(w, tid): pts for tid, pts in got.items()})
-    over = {w for w in weeks if w in finished_weeks(schedule, w)}
-    bracket = losers_bracket.play([t.id for t in seeds], reg + 1, scores, over)
-    return losers_bracket.facts(bracket, {t.id: t.name for t in raw_teams}, {t.id: t.record for t in final})
+    losers = brackets(provider, info, raw_teams, schedule, losers=True)[-1]
+    records = {t.id: t.record for t in as_of(raw_teams, schedule, info.reg_season_weeks, info.median_wins)}
+    return bracket.facts(losers, {t.id: t.name for t in raw_teams}, records)
 
 
 def _week_facts(provider: Provider, report: str, week: int, reminders: list[str] | None, source: str = "fantasycalc",

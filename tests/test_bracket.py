@@ -1,4 +1,4 @@
-from fantasybot.analysis import losers_bracket as lb
+from fantasybot.analysis import bracket as lb
 from fantasybot.writer.tables import render_tables
 
 SEEDS = ["t12", "t11", "t10", "t9", "t8", "t7"]
@@ -7,7 +7,7 @@ NAMES = {t: f"Team {t[1:]}" for t in SEEDS}
 
 def run(scores: dict[int, dict[str, float]], over: set[int]) -> dict:
     flat = {(w, t): s for w, row in scores.items() for t, s in row.items()}
-    b = lb.play(SEEDS, 15, flat, over)
+    b = lb.play("losers", SEEDS, 15, flat, over)
     return lb.facts(b, NAMES, {t: "3-10" for t in SEEDS})
 
 
@@ -66,3 +66,26 @@ def test_the_final_names_the_seeds_each_side_can_still_be():
     final = run({}, set())["games"][-1]
     assert [s["short"] for s in final["teams"]] == ["loser L1/L4/L5", "loser L2/L3/L6"]
     assert final["teams"][0]["from"] == "loser of week 16: L1 Team 12 vs (loser of week 15: L4 Team 9 vs L5 Team 8)"
+
+
+def winners(scores: dict[int, dict[str, float]], over: set[int]) -> lb.Bracket:
+    flat = {(w, t): s for w, row in scores.items() for t, s in row.items()}
+    return lb.play("winners", ["t1", "t2", "t3", "t4", "t5", "t6"], 15, flat, over)
+
+
+def test_the_winners_bracket_gives_the_top_seeds_byes_and_moves_the_winner_on():
+    b = winners({15: {"t4": 100, "t5": 120, "t3": 90, "t6": 90}}, {15})
+    r1 = b.games_in(15)
+    assert [g.moves_on.team for g in r1] == ["t5", "t3"]  # t3 and t6 tied: the better seed goes through
+    assert [[e.team for e in g.teams] for g in b.games_in(16)] == [["t1", "t5"], ["t2", "t3"]]
+    assert {e.team for e in b.done} == {"t4", "t6"} and b.end is None
+
+
+def test_title_odds_follow_the_live_game_and_a_finished_game_stays_finished():
+    b = winners({15: {"t4": 100, "t5": 120, "t3": 90, "t6": 80}}, {15})
+    even = {t: 100.0 for t in ["t1", "t2", "t3", "t4", "t5", "t6"]}
+    odds = lb.end_odds(b, lambda g: None, even, 20)
+    assert odds["t4"] == odds["t6"] == 0 and abs(sum(odds.values()) - 100) < 0.5
+    assert all(20 < odds[t] < 30 for t in ["t1", "t2", "t3", "t5"])
+    sure = lb.end_odds(b, lambda g: 1.0 if g.week == 16 else None, even, 20)  # side a (the bye teams) wins week 16
+    assert sure["t5"] == sure["t3"] == 0 and abs(sure["t1"] - 50) < 2

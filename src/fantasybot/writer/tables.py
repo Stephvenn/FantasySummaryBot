@@ -112,15 +112,19 @@ def luck_table(facts: dict) -> str:
     return _block(lines) if rows else ""
 
 
-def losers_table(facts: dict) -> str:
-    """The loser's bracket round by round: each game's two teams and scores, who is safe and who advances."""
-    lb = facts.get("losers_bracket") or {}
+MARKS = {"bracket": ("▲ adv", "out", "CHAMP", "eliminated"), "losers_bracket": ("▼ adv", "safe", "LAST", "safe")}
+
+
+def _bracket_table(facts: dict, key: str) -> str:
+    """A bracket round by round: each game's two teams and scores, and who moved on."""
+    br = facts.get(key) or {}
+    on, off, end, done_key = MARKS[key]
     lines = []
-    for i, g in enumerate(lb.get("games") or []):
-        if i == 0 or g["round"] != lb["games"][i - 1]["round"]:
+    for i, g in enumerate(br.get("games") or []):
+        if i == 0 or g["round"] != br["games"][i - 1]["round"]:
             lines.append(f"Round {g['round']} · Wk {g['week']}" + (" · Final" if g.get("is_final_round") else ""))
         if i == 0:
-            lines += [f"{e['seed']:>3} {_name(e['team'])}    bye" for e in lb.get("round_one_byes") or []]
+            lines += [f"{e['seed']:>3} {_name(e['team'])}    bye" for e in br.get("round_one_byes") or []]
         if lines and not lines[-1].startswith("Round"):
             lines.append("")
         for side in g["teams"]:
@@ -129,13 +133,58 @@ def losers_table(facts: dict) -> str:
                 continue
             mark = ""
             if g.get("status") == "final":
-                mark = "safe" if side["team"] == g["safe"] else ("LAST" if g.get("is_final_round") else "▼ adv")
+                moved = side["team"] == g["advances"]
+                mark = (end if moved else "") if g.get("is_final_round") else (on if moved else off)
             score = f"{side['score']:>6.1f}" if "score" in side else " " * 6
             lines.append(f"{side['seed']:>3} {_name(side['team'])} {score} {mark}".rstrip())
     return _block(lines)
 
 
+def bracket_table(facts: dict) -> str:
+    return _bracket_table(facts, "bracket")
+
+
+def losers_table(facts: dict) -> str:
+    return _bracket_table(facts, "losers_bracket")
+
+
+def gameday_table(facts: dict) -> str:
+    """Each bracket game so far: points banked, starters still to play and the chance to win."""
+    lines = []
+    for m in facts.get("matchups") or []:
+        if lines:
+            lines.append("")
+        lines.append(("Loser's bracket" if m["bracket"] != "playoffs" else "Playoffs") + f" · Round {m['round']}")
+        for t in m["teams"]:
+            pct = m["chance_to_win_pct"][t["team"]]
+            if (done := m.get("decided")):
+                odds = "won" if done["winner"] == t["team"] else "lost"
+            else:
+                odds = ">99%" if pct == 100 else "<1%" if pct == 0 else f"{pct}%"
+            lines.append(f"{_name(t['team'])} {t['points_so_far']:>5.1f} {t['starters_left']:>2} left {odds:>4}")
+    return _block(lines)
+
+
+def odds_table(facts: dict) -> str:
+    """Title odds, and last-place odds when the league plays a loser's bracket."""
+    lines = []
+    for key, field, title in (("bracket", "title_odds_pct", "Title odds"), ("losers_bracket", "last_place_odds_pct", "Last-place odds")):
+        rows = (facts.get(key) or {}).get(field) or []
+        if not rows:
+            continue
+        if lines:
+            lines.append("")
+        lines.append(title)
+        for r in rows:
+            pct = r["pct"]
+            lines.append(f"{_name(r['team'])} {'<1%' if isinstance(pct, str) else f'{pct}%':>5}")
+    return _block(lines)
+
+
 PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
+    "{{GAMEDAY_TABLE}}": gameday_table,
+    "{{BRACKET_TABLE}}": bracket_table,
+    "{{ODDS_TABLE}}": odds_table,
     "{{LOSERS_TABLE}}": losers_table,
     "{{LUCK_TABLE}}": luck_table,
     "{{STANDINGS_TABLE}}": standings_table,
@@ -145,17 +194,21 @@ PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
 }
 
 
+REQUIRED = {
+    "dynasty": [("{{DYNASTY_TABLE}}", "## 🔮 Dynasty Outlook")],
+    "gameday": [("{{GAMEDAY_TABLE}}", "## 📍 Where It Stands")],
+}
+DEFAULT_REQUIRED = [("{{STANDINGS_TABLE}}", "## 📊 Standings")]
+
+
 def render_tables(text: str, facts: dict) -> str:
-    """Swap placeholders for real tables; a report's main table is added even if the writer forgot it."""
-    main = "{{DYNASTY_TABLE}}" if facts.get("report") == "dynasty" else "{{STANDINGS_TABLE}}"
-    heading = "## 🔮 Dynasty Outlook" if facts.get("report") == "dynasty" else "## 📊 Standings"
-    losers_placed = "{{LOSERS_TABLE}}" in text
+    """Swap placeholders for real tables; a report's required tables are added at the end if the writer left them out."""
+    required = REQUIRED.get(facts.get("report"), DEFAULT_REQUIRED + [("{{LOSERS_TABLE}}", "## 🚽 Loser's Bracket")])
+    missing = [(token, heading) for token, heading in required if token not in text]
     for token, build in PLACEHOLDERS.items():
-        table = build(facts) if token in text or token == main else ""
         if token in text:
-            text = text.replace(token, table)
-        elif token == main and table:
+            text = text.replace(token, build(facts))
+    for token, heading in missing:
+        if (table := PLACEHOLDERS[token](facts)):
             text = text.rstrip() + f"\n\n{heading}\n" + table
-    if not losers_placed and facts.get("losers_bracket") and (table := losers_table(facts)):
-        text = text.rstrip() + "\n\n## 🚽 Loser's Bracket\n" + table
     return re.sub(r"\{\{[A-Z_]+\}\}", "", text)

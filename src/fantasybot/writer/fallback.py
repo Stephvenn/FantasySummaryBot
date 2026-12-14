@@ -72,6 +72,12 @@ def write_fallback(facts: dict) -> str:
         _section(lines, "Best pickups", (f"{a['player']} ({a['team']}): {a['points_started']}" for a in (facts.get("waivers") or {}).get("best_adds") or []))
         return "\n".join(x for x in lines if x)
 
+    if facts["report"] == "gameday":
+        lines = [f"# ⏱️ {facts['day']['name']} Check-In", "\n## 📍 Where It Stands", "{{GAMEDAY_TABLE}}"]
+        _section(lines, "🚨 Lineup Alarms", (f"{t['team']}: {a}" for m in facts.get("matchups") or [] for t in m["teams"] for a in t.get("lineup_alarms") or []))
+        lines += ["\n## 🏆 Title Odds", "{{ODDS_TABLE}}", "\n## 🗺️ Bracket", "{{BRACKET_TABLE}}"]
+        return "\n".join(lines)
+
     lines = [f"# {lg['name']}: Week {lg['week']} {facts['report'].title()}"]
     if lg.get("historical"):
         lines.append(f"📼 Throwback: Week {lg['week']}")

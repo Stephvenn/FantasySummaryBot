@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+from datetime import date
 from pathlib import Path
 
+from .analysis import gameday
 from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
+from .gameday_report import nfl_games, skip_reason, upcoming_day
 from .delivery.discord import DiscordError, post_to_discord, validate_webhook
 from .history import HistoryStore, facts_hash, label_for, now, slug
 from .net import budget
@@ -40,7 +46,14 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     store.bind(lg)
     provider = provider or make_provider(lg)
     week = resolve_week(provider, report, week or args.week)
-    season, label = provider.info().season, label_for(report, week)
+    day = None
+    if report == "gameday":
+        kicks = gameday.kickoffs(nfl_games(provider), provider.info().season, week)
+        day = args.day or upcoming_day(kicks)
+        if (why := skip_reason(provider.info(), week, day, kicks)):
+            print(f"[{lg.name}] no game-day post: {why}")
+            return
+    season, label = provider.info().season, label_for(report, week, day)
     if report == "recap" and not args.force and any(not m.final for m in provider.schedule() if m.week == week):
         print(f"[{lg.name}] week {week} is still being played; skipping the recap (use --force to write it anyway)")
         return
@@ -69,7 +82,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         send_saved(cfg, lg, report, label, record, args, store)
         return
 
-    facts = build_facts(provider, report, week, lg.context, lg.reminders, dynasty=lg.is_dynasty(provider), league=lg)
+    facts = build_facts(provider, report, week, lg.context, lg.reminders, dynasty=lg.is_dynasty(provider), league=lg, day=day)
     if args.dump_facts:
         print(json.dumps(facts, indent=2))
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
@@ -80,10 +93,10 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         message = record["message"]
         print(f"[{lg.name}] {label}: data unchanged, reusing saved text (no AI call)")
     else:
-        context = store.context(lg.name, season, report, week, cfg.previous_posts, facts)
+        context = store.context(lg.name, season, report, week, cfg.previous_posts, facts, day)
         message, used = write_message(cfg, lg, report, {**facts, "history": context} if context else facts, writers)
         record = {
-            "league": lg.name, "league_id": str(lg.league_id), "platform": lg.platform, "season": season, "report": report, "week": week, "label": label,
+            "league": lg.name, "league_id": str(lg.league_id), "platform": lg.platform, "season": season, "report": report, "week": week, "day": day.isoformat() if day else None, "label": label,
             "facts": facts, "facts_hash": digest, "message": message, "writer": used,
             "model": cfg.model_for(used) if used in WRITERS else None, "written_at": now(),
             "posted_at": (record or {}).get("posted_at"),
@@ -157,6 +170,10 @@ def run_league(cfg: Config, lg: LeagueConfig, args, store: HistoryStore) -> None
         return
     check_webhook(lg, args, args.report)
     provider = make_provider(lg)
+    if args.playoffs_after:
+        rehearsed = dataclasses.replace(provider.info(), reg_season_weeks=args.playoffs_after,
+                                        final_week=args.playoffs_after + max(1, (provider.info().playoff_teams - 1).bit_length()))
+        provider.info = lambda: rehearsed
     if args.report == "dynasty" and not lg.is_dynasty(provider):
         print(f"[{lg.name}] not a dynasty league; skipping the dynasty outlook (set dynasty: true in config to force)")
         return
@@ -203,8 +220,9 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="fantasybot", description="Weekly fantasy league updates for Discord")
     p.add_argument("--config", default="config.yaml")
     p.add_argument("--league", default="all", help="league name from config, or 'all'")
-    p.add_argument("--report", help="report type: recap, preview, draft, dynasty, wrapped, personal (matches prompts/<style>/<report>.md)")
+    p.add_argument("--report", help="report type: recap, preview, gameday, draft, dynasty, wrapped, personal (matches prompts/<style>/<report>.md)")
     p.add_argument("--week", type=int, help="override the week (default: auto-detect)")
+    p.add_argument("--day", type=date.fromisoformat, help="gameday only: the game day it is for, YYYY-MM-DD (default: the next one)")
     p.add_argument("--dry-run", action="store_true", help="print instead of posting")
     p.add_argument("--write-only", action="store_true", help="write the post and save it in the history, but don't post it (the overnight job: no Discord webhook needed)")
     p.add_argument("--parallel", action="store_true", help="with --write-only and several leagues: write each league in its own process, all at once")
@@ -224,6 +242,9 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--history-dir", help="where reports are saved (default: history, or history.dir in config)")
     h.add_argument("--repost", action="store_true", help="post again even if this report was already posted")
     h.add_argument("--regenerate", action="store_true", help="write new text even if the data hasn't changed")
+    r = p.add_argument_group("rehearsal (see the playoff posts before the playoffs)")
+    r.add_argument("--playoffs-after", type=int, metavar="WEEK",
+                   help="pretend the regular season ended after WEEK; needs --test, --dry-run or --out-dir, and saves nothing to the history")
     h.add_argument("--if-missing", action="store_true", help="skip any league whose post is already written, even if the data changed since (the backup write runs)")
     args = p.parse_args(argv)
     if sum(map(bool, (args.write_only, args.post_only, args.review_only))) > 1:
@@ -238,6 +259,13 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config(args.config)
     budget.configure(cfg.limits)
     store = HistoryStore(args.history_dir or cfg.history_dir)
+    if args.playoffs_after:
+        if not (args.test or args.dry_run or args.out_dir) or args.write_only or args.post_only or args.parallel:
+            p.error("--playoffs-after only works with --test, --dry-run or --out-dir, and not with --write-only, --post-only or --parallel")
+        scratch = Path(tempfile.mkdtemp(prefix="rehearsal-")) / "history"
+        if store.root.is_dir():
+            shutil.copytree(store.root, scratch)
+        store = HistoryStore(scratch)
     try:
         leagues = cfg.leagues if args.league == "all" else [cfg.league(args.league)]
     except LookupError as e:
