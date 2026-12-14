@@ -33,13 +33,13 @@ Read-only. It reports the Python version, the leagues in `config.yaml`, the bran
 .claude/skills/verify/fb run <name> -- <python -m fantasybot args...>
 ```
 
-- `fb` adds `--history-dir <run>/scratch/history`, so a run never reads or writes the real history store. It refuses `--history-dir`, `--out-dir`, `--write-only`, `--post-only`, `--review-only`, `--repost` and `--parallel`.
+- `fb` adds `--history-dir <run>/scratch/history`, so a run never reads or writes the real history store, and points `TMPDIR` at `<run>/scratch/tmp`, so temporary files (a rehearsal's own history store included) go away with the run's scratch. It refuses `--history-dir`, `--out-dir`, `--write-only`, `--post-only`, `--review-only`, `--repost` and `--parallel`.
 - With neither `--dry-run` nor `--test`, `fb` adds `--out-dir <run>/evidence/posts`: the post is saved as a file and nothing is sent.
 - `--test` posts to the user's test server (`DISCORD_WEBHOOK_TEST`, else `DISCORD_WEBHOOK_PERSONAL`). Use it only when the user asked for posts in their test server.
 - Add `--dump-facts` to keep the facts JSON as evidence. Add `--no-llm` for a fast run with the plain template (no AI call); drop it to verify the writer and editor.
 - Always name the league (`--league "7G ESPN Fantasy Football"`); the default `all` also runs the basketball league.
 
-Timing checks use a copy of the real history store, if there is one:
+Timing checks use a copy of the real history store. Without one (`git worktree add history origin/history` makes it; `git worktree remove history` undoes it) every preview counts as missing, so check it exists first:
 
 ```bash
 .claude/skills/verify/fb kickoff <name>
@@ -52,7 +52,7 @@ Each run writes `.verify/runs/<UTC time>-<name>/evidence/` (git-ignored):
 - `command.txt`, `stdout.txt`, `stderr.txt`, `exit_code`: the exact command and what it printed.
 - `facts-<n>-<platform>-<report>-w<week>.json`: each `--dump-facts` block, one per league.
 - `posts/<league>/<label>.md`: the finished post, tables filled in.
-- `records/<league>/<season>/<label>.json`: the history record the run saved (not for `--playoffs-after` rehearsals, which save to their own temporary copy).
+- `records/<league>/<season>/<label>.json`: the history record the run saved, including a `--playoffs-after` rehearsal's, which goes to its own temporary store.
 - `history_check.txt`: a digest of the real `history/` before and after. They must match.
 
 Proof standards:
@@ -68,7 +68,7 @@ Proof standards:
 .claude/skills/verify/fb cleanup <run-dir>    # one run
 ```
 
-It deletes each run's `scratch/` (the isolated history) and keeps `evidence/`. Runs leave no processes behind. `.cache/` holds API responses for finished weeks; it is shared, safe to keep, and only deleted when a stale cache is the suspect.
+It deletes each run's `scratch/` (the isolated history and temp files) and keeps `evidence/`. Runs leave no processes behind. `.cache/` holds API responses for finished weeks; it is shared, safe to keep, and only deleted when a stale cache is the suspect.
 
 ## Helpers
 
