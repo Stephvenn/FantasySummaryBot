@@ -10,16 +10,20 @@ on:
       report:
         description: Report type to send
         type: choice
-        options: [recap, preview, dynasty]
+        options: [recap, preview, gameday, dynasty]
         default: recap
       league:
         description: League name from config.yaml, or "all"
         default: all
+      day:
+        description: Game day for a gameday post, YYYY-MM-DD (blank = the next one)
+        required: false
   # The preview workflow calls this one right after it writes the preview.
   workflow_call:
     inputs:
       report: { type: string, required: true }
       league: { type: string, default: all }
+      day: { type: string, default: "" }
 
 # Read-only: this job only sends saved posts to your private server and saves nothing.
 permissions:
@@ -68,10 +72,12 @@ jobs:
           WRITE_RUN: ${{ github.event.workflow_run.run_number }}
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
+          IN_DAY: ${{ inputs.day }}
         run: |
           args=(--review-only)
           if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
             args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
+            if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
           elif [ "$EVENT" = "workflow_run" ]; then
             # A backup write that found everything already written saves nothing: no new review copy either (you already have it).
             if ! git -C history log --format=%s 2>/dev/null | grep -qxF "Written posts from Write posts (overnight) run $WRITE_RUN"; then

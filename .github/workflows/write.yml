@@ -19,7 +19,7 @@ on:
       report:
         description: Report type (ignored when backfill is on, except recap/preview picks the weekly type)
         type: choice
-        options: [recap, preview, draft, dynasty, wrapped]
+        options: [recap, preview, gameday, draft, dynasty, wrapped]
         default: recap
       league:
         description: League name from config.yaml, or "all"
@@ -27,16 +27,20 @@ on:
       week:
         description: Week number (blank = auto)
         required: false
+      day:
+        description: Game day for a gameday post, YYYY-MM-DD (blank = the next one)
+        required: false
       regenerate:
         description: Write new text even if the data hasn't changed (uses AI calls)
         type: boolean
         default: false
-  # The preview workflow calls this one to write the preview when its kickoff timing says so.
+  # The preview workflow calls this one to write the preview or a playoff game-day post when its kickoff timing says so.
   workflow_call:
     inputs:
       report: { type: string, required: true }
       league: { type: string, default: all }
       week: { type: string, default: "" }
+      day: { type: string, default: "" }
       regenerate: { type: boolean, default: false }
       if_missing: { type: boolean, default: false }
 
@@ -112,6 +116,7 @@ jobs:
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
+          IN_DAY: ${{ inputs.day }}
           IN_REGENERATE: ${{ inputs.regenerate }}
           IN_IF_MISSING: ${{ inputs.if_missing }}
         run: |
@@ -119,6 +124,7 @@ jobs:
           if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
             args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+            if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
             if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
             if [ "$IN_IF_MISSING" = "true" ]; then args+=(--if-missing); fi
           elif [ "$EVENT" = "schedule" ]; then

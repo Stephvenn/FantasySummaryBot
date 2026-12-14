@@ -45,7 +45,7 @@ Writing and posting are two separate GitHub workflows, so the AI work happens ov
 |---|---|---|
 | [write.yml](.github/workflows/write.yml) | Tue 07:17 UTC (recap) and the first Wed 05:03 UTC (dynasty outlook), both just after midnight EST | Writes the recap, dynasty outlook or preview with the AI and saves it on the `history` branch. It holds the AI token and no Discord secrets. About 3 to 5 minutes per post. |
 | [post.yml](.github/workflows/post.yml) | Tue 16:00 UTC (11am EST), first Wed 22:00; also right after a late write finishes | Sends the saved text to Discord. No AI, no Node, about a minute of runner time. It holds the Discord webhooks and no AI token. |
-| [preview.yml](.github/workflows/preview.yml) | Every 3 hours Tue–Thu, and hourly on Wed–Fri afternoons and evenings (UTC) | Times the football preview to the week's first kickoff (see below): checks whether it's time, then calls the write, review and post workflows. A check that finds nothing to do is about a minute of runner time. |
+| [preview.yml](.github/workflows/preview.yml) | Every 3 hours Tue–Thu, and hourly on Wed–Fri afternoons and evenings (UTC); hourly Fri–Mon in December and January | Times the football preview, and in the playoffs each game-day post, to kickoff (see below): checks whether it's time, then calls the write, review and post workflows. A check that finds nothing to do is about a minute of runner time. |
 | [manual.yml](.github/workflows/manual.yml) | When you click Run | Writes and posts in one go: backfills, a one-off post, or a dry run printed in the log. |
 
 Why two: the AI calls count against your Claude plan's usage limits (they reset on a rolling window), so running them overnight keeps them out of your daytime limit. A third workflow, [review.yml](.github/workflows/review.yml), sends each saved post to your private server the moment the write finishes. The post workflow posts at 16:00 UTC (11am EST), or as soon as the write finishes if that was later. GitHub often starts scheduled jobs hours late, so the writing starts early enough to survive that. It also keeps the GitHub Actions minutes small and means the Discord secrets and the AI token never sit in the same job.
@@ -54,6 +54,7 @@ Why two: the AI calls count against your Claude plan's usage limits (they reset 
 |---|---|---|
 | `recap`: scoreboard, awards, Hall of Shame, storylines, luck and schedule chart, moves, standings & playoff odds, next week | Tue 07:17 UTC | Tue 16:00 UTC (11am EST, fixed) |
 | `preview`: matchups, game of the week, injured starters, playoff stakes, reminders | About 20 hours before the week's first kickoff | 1 hour before the week's first kickoff |
+| `gameday`: playoff check-in (see [Game-day posts](#game-day-posts-playoffs)) | Within 12 hours of posting, once the previous game day is over | 1 hour before each later game day's first kickoff, playoffs only |
 | `dynasty`: Dynasty Outlook (dynasty leagues only, see below) | First Wed 05:03 UTC | First Wed 22:00 |
 | `wrapped`: the season in review (see [Season Wrapped](#season-wrapped)) | With the championship recap | With the championship recap |
 
@@ -95,6 +96,31 @@ Set `losers_bracket: true` on a football league and the bot runs a last-place br
 - **Scores:** each team's weekly total. The platform's own consolation pairings are ignored. A team the platform gives no matchup that week (an ESPN playoff bye) is scored from its starting lineup.
 - **Where it shows:** the recap and preview from the last regular-season week's recap on, as `{{LOSERS_TABLE}}` (added at the end if the writer leaves it out). The bracket is rebuilt from the standings and scores on every run, so a missed or rerun post can't leave it out of step.
 - Put the stakes for last place in the league's `context`, so the writer can use them.
+
+## Game-day posts (playoffs)
+
+In the playoffs, add `gameday` to a football league's `reports` and the bot posts a check-in an hour before the first kickoff of every game day after the week's first. The preview covers the first. In a typical week that means Saturday (when there are Saturday games), Sunday and Monday night.
+
+- **Where it stands:** a table with each playoff and loser's-bracket game: points banked, starters left to play and the chance to win. A game the trailing team can no longer change is marked won or lost.
+- **What moved:** each game's chance before and after the last game day, and the starters who beat or missed their projection by the most.
+- **Game to watch:** the NFL game on the day with the most at stake: projected points of starters in close matchups, weighted by how close.
+- **Lineup alarms:** starters still to play who are listed out, doubtful or questionable; starters with no game; empty slots.
+- **Title odds:** each team's chance to win it all, and with a loser's bracket each team's chance of last place.
+- **The Monday cliffhanger:** on the week's last game day, what the trailing team needs from its players left.
+
+How it works:
+- **The chance to win** uses a normal approximation. Each team's expected final score is its points banked plus its starters' projections; a starter listed out counts zero and a doubtful one a quarter. The spread is scaled so a full lineup varies as much as the league's teams did week to week. The title and last-place odds simulate the rest of the bracket 20,000 times.
+- **The post describes the day, not the moment it ran.** Points count only for games that kicked off before this game day, so a rerun or a late write gives the same facts.
+- **Only for leagues in their playoffs.** The regular-season length comes from the league's saved posts; a league whose `regular_season_weeks` isn't in a saved post yet gets no game-day post.
+- **Platform consolation games are left out.** ESPN and Sleeper play consolation matchups that aren't part of either bracket; the bot builds both brackets itself from the final standings.
+
+Rehearse before the playoffs: `--playoffs-after WEEK` pretends the regular season ended after WEEK, so you can see game-day posts on a current week. It must be combined with `--test`, `--dry-run` or `--out-dir`, and it uses a scratch copy of the history, so nothing is saved:
+
+```
+python -m fantasybot --report gameday --league "7G ESPN Fantasy Football" --week 14 --day 2026-12-14 --playoffs-after 13 --test
+```
+
+From GitHub: Actions → *Write and post now (manual)* → report `gameday`, week, day and *playoffs_after*. A rehearsal always posts to your test server (`DISCORD_WEBHOOK_TEST`, or your private server if that isn't set).
 
 ## Season Wrapped
 
@@ -499,7 +525,8 @@ Options: `--from-week 3` (skips the draft), `--to-week 5`, `--skip-draft`.
 ## CLI
 
 ```
-python -m fantasybot --report recap|preview|draft|dynasty|wrapped|personal [--league NAME|all] [--week N]
+python -m fantasybot --report recap|preview|gameday|draft|dynasty|wrapped|personal [--league NAME|all] [--week N]
+                     [--day YYYY-MM-DD] [--playoffs-after WEEK]
                      [--dry-run] [--no-llm] [--dump-facts] [--out-dir DIR] [--force]
                      [--repost] [--regenerate] [--history-dir DIR]
                      [--backfill [--from-week N] [--to-week N] [--skip-draft]]

@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "0 16 * * 2"   # Tuesday 16:00 UTC = 11am EST (fixed: GitHub cron is UTC and ignores daylight saving, so 12pm during Eastern Daylight Time): last week's recap
     - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
-    # The football preview isn't here: preview.yml posts it an hour before each week's first kickoff.
+    # The football preview and playoff game-day posts aren't here: preview.yml posts them an hour before kickoff.
   # If the write finished after the times above (GitHub starts scheduled jobs hours late), post right then, but never before 11am EST.
   workflow_run:
     workflows: ["Write posts (overnight)"]
@@ -14,13 +14,16 @@ on:
       report:
         description: Report type to post
         type: choice
-        options: [recap, preview, draft, dynasty, wrapped]
+        options: [recap, preview, gameday, draft, dynasty, wrapped]
         default: recap
       league:
         description: League name from config.yaml, or "all"
         default: all
       week:
         description: Week number (blank = auto)
+        required: false
+      day:
+        description: Game day for a gameday post, YYYY-MM-DD (blank = the next one)
         required: false
       repost:
         description: Post again even if this report was already posted
@@ -32,6 +35,7 @@ on:
       report: { type: string, required: true }
       league: { type: string, default: all }
       week: { type: string, default: "" }
+      day: { type: string, default: "" }
       repost: { type: boolean, default: false }
 
 # Write access is only so the final step can save to the `history` branch. The token is
@@ -103,12 +107,14 @@ jobs:
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
+          IN_DAY: ${{ inputs.day }}
           IN_REPOST: ${{ inputs.repost }}
         run: |
           args=(--post-only)
           if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
             args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+            if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
             if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
           elif [ "$EVENT" = "workflow_run" ]; then
             # The write just finished. Post now if it is already past the usual time; otherwise the scheduled run will do it.
