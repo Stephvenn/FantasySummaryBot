@@ -351,9 +351,6 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["move_analysis"] = analysis
         lineups_for_injuries = lambda: week_games  # noqa: E731
 
-    facts["story_hooks"] = recap_hooks(facts) if report == "recap" else preview_hooks(facts)
-    if not facts["story_hooks"]:
-        del facts["story_hooks"]
     if not historical:
         try:
             facts["injured_starters"] = injured_starters(lineups_for_injuries(), teams)
@@ -361,6 +358,10 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["injured_starters"] = injured_starters(week_games, teams)
         if reminders:
             facts["reminders"] = reminders
+    # After the injuries: a preview hook counts a favorite's questionable starters.
+    facts["story_hooks"] = recap_hooks(facts) if report == "recap" else preview_hooks(facts)
+    if not facts["story_hooks"]:
+        del facts["story_hooks"]
     return facts
 
 

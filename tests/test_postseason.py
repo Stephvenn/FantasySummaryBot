@@ -69,3 +69,16 @@ def test_a_post_about_a_week_never_sees_a_later_weeks_scores():
     provider = SimpleNamespace(lineups=lambda w: {"a": Side("a", score=100.0 + w)})
     scores, over = bracket_scores(provider, info, through=15)
     assert scores == {(15, "a"): 115.0} and over == {15}
+
+
+def test_the_draft_order_section_is_required_only_when_it_is_set_and_when_it_is_final():
+    order = {"lottery_picks": "1-2", "lottery_teams": [], "playoff_picks": "3-3", "playoff_order": [], "champion_pick": 4}
+    def post(playoffs, final):
+        facts = {"report": "recap", "league": {"is_playoffs": playoffs}, "standings": [],
+                 "rookie_draft_order": {**order, **({"champion": "A"} if final else {})}}
+        return render_tables("# Recap", facts)
+    assert "Draft Order" in post(False, False)
+    assert "Draft Order" not in post(True, False)
+    assert "Draft Order" in post(True, True)
+    facts = {"report": "recap", "league": {"is_playoffs": True}, "rookie_draft_order": order}
+    assert "Lottery" in render_tables("# Recap\n{{DRAFT_TABLE}}", facts)

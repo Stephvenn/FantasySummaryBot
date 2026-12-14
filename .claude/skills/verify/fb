@@ -79,7 +79,9 @@ PY
     # Posts are saved as evidence instead of sent, unless the run asked to print them (--dry-run) or post to the test server (--test).
     printf '%s\n' "${args[@]}" | grep -qxE -- '--dry-run|--test' || full+=(--out-dir "$dir/evidence/posts")
     printf '%q ' "${full[@]}" > "$dir/evidence/command.txt"; echo >> "$dir/evidence/command.txt"
-    "${full[@]}" > "$dir/evidence/stdout.txt" 2> "$dir/evidence/stderr.txt"
+    # Temp files, the rehearsal's own history store included, stay in the run's scratch so cleanup removes them.
+    mkdir -p "$dir/scratch/tmp"
+    TMPDIR="$dir/scratch/tmp" "${full[@]}" > "$dir/evidence/stdout.txt" 2> "$dir/evidence/stderr.txt"
     code=$?
     echo "$code" > "$dir/evidence/exit_code"
     after="$(history_digest)"
@@ -99,10 +101,12 @@ while (i := text.find("{\n", i)) != -1:  # every --dump-facts block
         lg = facts.get("league") or {}
         (ev / f"facts-{n}-{lg.get('platform', 'league')}-{facts['report']}-w{lg.get('week', '')}.json").write_text(json.dumps(facts, indent=2)); n += 1
     i = end
-for rec in (run / "scratch" / "history").rglob("*.json"):
-    if rec.name != "league.json":
-        dest = ev / "records" / rec.relative_to(run / "scratch" / "history")
-        dest.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(rec, dest)
+# The run's history store, or the temporary one a --playoffs-after rehearsal saves to instead.
+for store in [run / "scratch" / "history", *(run / "scratch" / "tmp").glob("rehearsal-*/history")]:
+    for rec in store.rglob("*.json"):
+        if rec.name != "league.json":
+            dest = ev / "records" / rec.relative_to(store)
+            dest.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(rec, dest)
 print(f"facts dumps: {n}, saved records: {len(list((ev / 'records').rglob('*.json'))) if (ev / 'records').exists() else 0}")
 PY
     echo "real history store: $before -> $after" | tee "$dir/evidence/history_check.txt"
