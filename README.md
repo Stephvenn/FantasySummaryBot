@@ -138,7 +138,7 @@ From GitHub: Actions → *Write and post now (manual)* → report `gameday`, wee
 
 After the championship week's recap, leagues with `wrapped` in their `reports` get one more post: the season with hindsight. You can also run it any time with `--report wrapped` (it covers the season so far).
 
-- **Champion and final standings.**
+- **Champion and final standings.** With `losers_bracket: true`, also who lost the Toilet Bowl and finished last, and their punishment from the league's `context`. With `draft_lottery: true`, the final rookie draft order.
 - **Awards:**
   - MVP, best single game, highest and lowest score, blowout and closest game;
   - luckiest and unluckiest team (wins compared with an average schedule);
