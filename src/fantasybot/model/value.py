@@ -306,7 +306,6 @@ def pick_values(vals: list[dict], teams: int, season: int, top: float) -> dict[s
 
 
 def margin_sd(team_scores: list[float]) -> float:
-    """Spread of a game's winning margin."""
     if len(team_scores) < 8:
         return 25.0 * math.sqrt(2)
     mean = sum(team_scores) / len(team_scores)

@@ -170,7 +170,6 @@ def tier(ppg: float, replacement: float) -> str:
 
 
 def roles(ppgs: dict[int, float], replacement: float, bar: float, spots: int, protected: set[int] = frozenset()) -> dict[int, str]:
-    """Each rostered player's role."""
     out = {pid: tier(ppg, replacement) for pid, ppg in ppgs.items()}
     for pid in [pid for pid, role in out.items() if role == "stream" and pid in protected]:
         out[pid] = "bubble"
