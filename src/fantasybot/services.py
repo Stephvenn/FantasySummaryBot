@@ -117,7 +117,7 @@ def finalize(text: str, facts: dict) -> str:
 def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str]:
     """Try each AI writer in order, then the plain template."""
     if writers:
-        system, user = build_request(cfg.prompt_for(lg, report, (facts.get("league") or {}).get("dynasty")), facts)
+        system, user = build_request(cfg.prompt_for(lg, report, (facts.get("league") or {}).get("dynasty"), facts), facts)
     last_error = ""
     for name in writers:
         try:

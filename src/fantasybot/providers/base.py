@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
-from ..models import Draft, DraftBoard, FuturePick, LeagueInfo, Matchup, RosterPlayer, Team, Transaction
+from ..models import Draft, DraftBoard, FuturePick, LeagueInfo, Matchup, RosterPlayer, Side, Team, Transaction
 from ..net import DiskCache
 from ..weeks import in_nfl_week
 
@@ -22,6 +22,11 @@ class Provider(Protocol):
 
     def matchups(self, week: int) -> list[Matchup]:
         """Matchups for one week with full lineups (starters + bench) where available."""
+        ...
+
+    def lineups(self, week: int) -> dict[str, Side]:
+        """Every team's side in week `week` with its lineup, keyed by team id, whether or not the platform gave it a matchup
+        (a playoff bye has none)."""
         ...
 
     def transactions(self, week: int) -> list[Transaction]: ...

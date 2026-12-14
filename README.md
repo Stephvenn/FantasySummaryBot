@@ -87,13 +87,25 @@ Why two: the AI calls count against your Claude plan's usage limits (they reset 
 - **Number check:** if the AI quotes a score or average that isn't in the data, it's asked once to fix it before posting.
 - **Roster moves land in the week they happened.** Moves are matched to NFL game weeks (Tuesday to Tuesday) by timestamp, so a trade made the Tuesday after week 2 shows up in week 3. Traded draft picks are included.
 
+## Playoffs in the recap and preview (football)
+
+From the last regular-season recap on, the recap and preview follow the brackets the bot builds from the final regular-season standings (a fixed bracket, top seeds on byes, no reseeding), not the platform's own matchups:
+
+- **Only bracket games:** in a playoff week the scoreboard, matchups, awards and lineup roasts cover only playoff and loser's-bracket games, each labelled with its round (Quarterfinals, Semifinals, Championship). ESPN's and Sleeper's consolation games are left out, and teams on a bye are named as resting.
+- **The Bracket** replaces the standings section: the bracket round by round (`{{BRACKET_TABLE}}`) and each team's title odds (`{{ODDS_TABLE}}`), from 20,000 simulations of the rest of the bracket using each team's regular-season scoring.
+- **The last regular-season recap** keeps the standings and adds the bracket: seeds, byes, the first-round games and the title odds.
+- **A post never sees a later week:** the bracket uses scores through the week the post is about, so a rerun or a late write says the same thing.
+- **Rookie draft order (dynasty):** set `draft_lottery: true` and the posts show next season's rookie draft from the last regular-season recap on: the teams that missed the playoffs are in a lottery for the top picks (the bot never guesses the draw), and the playoff teams pick after them in reverse order of seed, so the 1 seed picks last. The order is set by the regular season, so playoff results don't change it.
+
+The playoff rules for the writer are in [prompts/_playoffs.md](prompts/_playoffs.md), added to the recap and preview prompts whenever there is a bracket.
+
 ## Loser's bracket
 
 Set `losers_bracket: true` on a football league and the bot runs a last-place bracket for the teams that missed the playoffs, for platforms that can't do one themselves.
 
 - **Shape:** the same as the winners bracket, mirrored. The teams are seeded worst first from the final regular-season standings (L1 finished last), the worst seeds get the round-one byes, and the bracket is fixed with no reseeding. With 6 teams: L3 vs L6 and L4 vs L5 in round 1; L1 and L2 play those games' losers in round 2; the two round-2 losers meet in the final.
 - **The loser advances.** The winner of each game is safe, and the loser of the final finishes last. On an exact tie the worse seed advances.
-- **Scores:** each team's weekly total. The platform's own consolation pairings are ignored. A team the platform gives no matchup that week (an ESPN playoff bye) is scored from its starting lineup.
+- **Scores:** each team's weekly total, from its starting lineup. The platform's own consolation pairings are ignored.
 - **Where it shows:** the recap and preview from the last regular-season week's recap on, as `{{LOSERS_TABLE}}` (added at the end if the writer leaves it out). The bracket is rebuilt from the standings and scores on every run, so a missed or rerun post can't leave it out of step.
 - Put the stakes for last place in the league's `context`, so the writer can use them.
 

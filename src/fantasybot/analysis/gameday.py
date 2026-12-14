@@ -182,6 +182,3 @@ def alarms(side: Side, now: Standing, starter_slots: int | None) -> list[str]:
         out.append(f"{starter_slots - len(starters)} empty starting spot(s)")
     return out
 
-
-def team_means(team_scores: dict[str, list[float]]) -> dict[str, float]:
-    return {t: mean(s) for t, s in team_scores.items() if s}

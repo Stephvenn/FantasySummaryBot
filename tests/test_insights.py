@@ -232,7 +232,7 @@ def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypat
             return "# Recap\n\n\n\nAces won 100.0 to 90.0 \u2014 a close one."
 
     monkeypatch.setitem(services.WRITERS, "claude", Fake)
-    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None: "PROMPT")
+    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None, facts=None: "PROMPT")
     text, used = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
     assert used == "claude" and "Aces won 100.0 to 90.0, a close one." in text and "\n\n\n" not in text
     assert Fake.calls >= 2
@@ -256,7 +256,7 @@ def test_a_flagged_draft_is_fixed_by_one_editor_pass_of_edits(cfg, monkeypatch):
             return f"CHANGES:\n- dropped a banned word\n{SEPARATOR}\n<<<<\na pivotal result\n====\na big result\n>>>>"
 
     monkeypatch.setitem(services.WRITERS, "claude", Fake)
-    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None: "PROMPT")
+    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None, facts=None: "PROMPT")
     facts = {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}, {"rank": 2, "team": "Bees", "record": "0-1", "points_for": 90.0}], "league": {}}
     text, used = services.write_message(cfg, cfg.leagues[0], "recap", facts, ["claude"])
     assert "a big result" in text and "pivotal" not in text

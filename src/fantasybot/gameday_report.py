@@ -2,18 +2,16 @@
 
 from __future__ import annotations
 
-import math
 from datetime import date, datetime, timezone
-from statistics import mean, pstdev
 
+from . import postseason
 from .analysis import bracket
 from .analysis import gameday as gd
 from .analysis.weekly import scores_by_team
 from .config import LeagueConfig
-from .models import LeagueInfo, Matchup, Side, Team
+from .models import LeagueInfo, Side
 from .providers.base import Provider
 from .report_common import league_facts
-from .season import as_of, finished_weeks, ordered
 
 
 def nfl_games(provider: Provider) -> list[dict]:
@@ -42,47 +40,6 @@ def skip_reason(info: LeagueInfo, week: int, day: date | None, kicks: dict[str, 
     if day == days[0]:
         return "the week's first game day has the preview"
     return None
-
-
-def bracket_scores(provider: Provider, info: LeagueInfo, schedule: list[Matchup], team_ids: list[str]) -> tuple[dict, set[int]]:
-    """Each team's score in each playoff week so far, and the weeks that are over."""
-    reg = info.reg_season_weeks
-    weeks = range(reg + 1, min(info.last_week, info.current_week) + 1)
-    lineups = getattr(provider, "lineups", None)
-    scores: dict[tuple[int, str], float] = {}
-    for w in weeks:
-        got = {s.team_id: s.score for m in schedule if m.week == w for s in m.sides}
-        if lineups and any(t not in got for t in team_ids):
-            got = {**{tid: side.score for tid, side in lineups(w).items()}, **got}
-        scores.update({(w, tid): pts for tid, pts in got.items()})
-    return scores, {w for w in weeks if w in finished_weeks(schedule, w)}
-
-
-def brackets(provider: Provider, info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup], losers: bool,
-             as_of_week: tuple[int, dict[str, float]] | None = None) -> list[bracket.Bracket]:
-    """The winners bracket, then the loser's bracket when the league plays one. `as_of_week` replaces one week's scores
-    (and leaves that week unfinished), for a post written part-way through it."""
-    reg = info.reg_season_weeks
-    final = ordered(as_of(raw_teams, schedule, reg, info.median_wins))
-    winners = [t.id for t in final[:info.playoff_teams]]
-    rest = [t.id for t in final[info.playoff_teams:]][::-1] if losers else []
-    scores, over = bracket_scores(provider, info, schedule, winners + rest)
-    if as_of_week:
-        week, banked = as_of_week
-        scores = {key: v for key, v in scores.items() if key[0] != week} | {(week, t): v for t, v in banked.items()}
-        over = {w for w in over if w < week}
-    out = [bracket.play("winners", winners, reg + 1, scores, over)]
-    if rest:
-        out.append(bracket.play("losers", rest, reg + 1, scores, over))
-    return out
-
-
-def _sides(provider: Provider, week: int) -> dict[str, Side]:
-    sides = {s.team_id: s for m in provider.matchups(week) for s in m.sides}
-    lineups = getattr(provider, "lineups", None)
-    if lineups:
-        sides = {**lineups(week), **sides}
-    return sides
 
 
 def _side_facts(side: Side, now: gd.Standing, before: gd.Standing | None, kicks, day: date, names, seed: str,
@@ -120,10 +77,9 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
     schedule = provider.schedule()
     raw_teams = provider.teams()
     names = {t.id: t.name for t in raw_teams}
-    team_scores = scores_by_team(schedule, info.reg_season_weeks)
-    k = gd.spread_factor(team_scores)
-    sd = mean(pstdev(s) for s in team_scores.values() if len(s) >= 3) if any(len(s) >= 3 for s in team_scores.values()) else 25.0
-    sides = _sides(provider, week)
+    k = gd.spread_factor(scores_by_team(schedule, info.reg_season_weeks))
+    sides = provider.lineups(week)
+    final = postseason.final_standings(info, raw_teams, schedule)
     opp = gd.opponents(games, info.season, week)
 
     facts: dict = {
@@ -133,14 +89,14 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
                 "previous_game_day": f"{prev_day:%A}", "game_day_of_week": f"{days.index(day) + 1} of {len(days)}",
                 "is_last_game_day": day == days[-1]},
         "standings": [{"rank": i, "team": t.name, "owner": t.owner, "record": t.record, "points_for": round(t.points_for, 2)}
-                      for i, t in enumerate(ordered(as_of(raw_teams, schedule, info.reg_season_weeks, info.median_wins)), 1)],
+                      for i, t in enumerate(final, 1)],
         "standings_note": "Final regular-season standings, which set the seeds.",
         "nfl_games_today": sorted({f"{a} vs {b} ({gd.when(kicks[a])})" for a, b in opp.items() if a < b and kicks[a].astimezone(gd.EASTERN).date() == day}),
     }
     pairs, matchups = [], []
     standings: dict[str, gd.Standing] = {}
     banked = {tid: gd.stand(side, kicks, cutoff, k).banked for tid, side in sides.items()}
-    brackets_now = brackets(provider, info, raw_teams, schedule, bool(league and league.losers_bracket), (week, banked))
+    brackets_now = postseason.brackets(provider, info, raw_teams, schedule, bool(league and league.losers_bracket), week, (week, banked))
     for br in brackets_now:
         prefix = bracket.LABELS[br.kind]["prefix"]
         for g in br.games_in(week):
@@ -175,19 +131,11 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
     if (watch := gd.watch_game(pairs, kicks, opp, day, names)):
         facts["game_to_watch"] = watch
 
-    means = gd.team_means(team_scores)
-
     def now_chance(g: bracket.Game) -> float | None:
         a, b = g.teams
         if g.week != week or a.team not in standings or b.team not in standings:
             return None
         return gd.chance(standings[a.team], standings[b.team])
 
-    records = {t.id: t.record for t in as_of(raw_teams, schedule, info.reg_season_weeks, info.median_wins)}
-    for br in brackets_now:
-        key = "bracket" if br.kind == "winners" else "losers_bracket"
-        facts[key] = bracket.facts(br, names, records)
-        odds = bracket.end_odds(br, now_chance, means, sd if math.isfinite(sd) else 25.0)
-        facts[key]["title_odds_pct" if br.kind == "winners" else "last_place_odds_pct"] = [
-            {"team": names[t], "pct": round(pct) if pct >= 1 else "under 1"} for t, pct in sorted(odds.items(), key=lambda x: -x[1]) if pct > 0]
+    facts.update(postseason.sections(brackets_now, names, {t.id: t.record for t in final}, postseason.spread(info, schedule), now_chance))
     return facts
