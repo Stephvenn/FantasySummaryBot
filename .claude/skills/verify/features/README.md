@@ -7,6 +7,7 @@ This directory is the maintained source for verifying what league members see in
 - `.claude/skills/verify/fb setup` has printed `ready`.
 - `.claude/skills/verify/fb doctor` ends with `doctor: usable`, and reaches the host of the league being driven: `lm-api-reads.fantasy.espn.com` for `7G ESPN Fantasy Football`, `api.sleeper.app` for `7G Dynasty League`.
 - `ESPN_S2` and `ESPN_SWID` are set for the ESPN league, which is private.
+- `github.com` answers, or `.cache/` has a copy of the nflverse schedule under 20 hours old, for the game-day and kickoff journeys.
 - The `claude` CLI is on `PATH` for any run without `--no-llm`.
 - Every run goes through `fb run`, never a bare `python -m fantasybot`, so the real history store is never touched.
 
