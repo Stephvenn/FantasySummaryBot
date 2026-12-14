@@ -99,7 +99,6 @@ def game_summaries(matchups: list[Matchup], teams: dict[str, Team]) -> list[dict
 
 
 def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, list[Result]]) -> dict:
-    """Weekly superlatives for a completed week."""
     games = [m for m in matchups if m.away and m.started]
     if not games:
         return {}

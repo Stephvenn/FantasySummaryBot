@@ -151,8 +151,6 @@ def write_json_atomic(path: Path, obj: Any, **dump_kwargs) -> None:
 
 
 class DiskCache:
-    """JSON file cache."""
-
     def __init__(self, root: str | Path = ".cache"):
         self.root = Path(root)
 

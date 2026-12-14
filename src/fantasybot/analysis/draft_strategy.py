@@ -171,7 +171,6 @@ class _Sim:
 def simulate(
     pool: list[Prospect], setup: DraftSetup, taken: set[str], rosters: dict[int, list[Prospect]], start: int, sims: int, seed: int
 ) -> tuple[dict[int, Counter], dict[int, Counter], dict[str, list[int]]]:
-    """Returns, per your overall pick."""
     order = pick_order(setup, setup.value_rounds)
     repl = replacement_levels(pool, setup)
     available, chosen, drafted_at = defaultdict(Counter), defaultdict(Counter), defaultdict(list)
