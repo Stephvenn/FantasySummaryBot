@@ -166,9 +166,10 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
                 row["decided"] = {"winner": names[win.team], "loser": names[lose.team]}
             else:
                 lead, trail = (na, nb) if na.banked >= nb.banked else (nb, na)
-                row["needs"] = {"trailing": names[trail.team], "behind_by": round(lead.banked - trail.banked, 1),
+                behind = round(round(lead.banked, 1) - round(trail.banked, 1), 1)  # from the scores the post shows
+                row["needs"] = {"trailing": names[trail.team], "behind_by": behind,
                                 "leader_projected_left": round(lead.expected_left, 1), "trailing_projected_left": round(trail.expected_left, 1),
-                                "trailing_needs_from_players_left": round(lead.banked - trail.banked + lead.expected_left, 1)}
+                                "trailing_needs_from_players_left": round(behind + round(lead.expected_left, 1), 1)}
             matchups.append(row)
     facts["matchups"] = matchups
     if (watch := gd.watch_game(pairs, kicks, opp, day, names)):
