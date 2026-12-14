@@ -249,7 +249,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         except LookupError as e:
             return self._json({"error": str(e).strip("'")}, HTTPStatus.BAD_REQUEST)
         if lg.sport != "nfl":
-            return self._json({"error": f"{lg.name} is a {lg.sport.upper()} league, and the dashboard is for football leagues. Use its Weekly Plan or Draft board page."},
+            return self._json({"error": f"{lg.name} is an {lg.sport.upper()} league, and the dashboard is for football leagues. Use its Weekly Plan or Draft board page."},
                               HTTPStatus.BAD_REQUEST)
         budget.new_run()
         try:
