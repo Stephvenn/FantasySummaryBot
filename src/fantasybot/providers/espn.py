@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 import json
 import sys
-from dataclasses import replace
+from dataclasses import asdict, replace
 from functools import cached_property
 from pathlib import Path
 from types import SimpleNamespace
@@ -184,20 +184,31 @@ class EspnProvider(CachingMixin):
         # totalPoints only counts finished scoring periods; the live total includes today, like the box scores do
         return float(max(side.get("totalPointsLive") or 0, side.get("totalPoints") or 0))
 
-    def lineup_scores(self, week: int) -> dict[str, float]:
-        """Each team's points from its starters in football week `week`, for teams ESPN gave no matchup (a playoff bye)."""
-        def fetch() -> dict[str, float]:
+    def lineups(self, week: int) -> dict[str, Side]:
+        """Every team's lineup in football week `week`, whether or not ESPN gave it a matchup (a playoff bye has none)."""
+        from espn_api.football.player import Player
+
+        def fetch() -> dict[str, Side]:
             data = self.league.espn_request.league_get(params={"view": "mRoster", "scoringPeriodId": week})
             out = {}
             for t in data.get("teams", []):
-                out[str(t["id"])] = round(sum(
-                    s.get("appliedTotal", 0)
-                    for e in t.get("roster", {}).get("entries", []) if e.get("lineupSlotId") not in ESPN_BENCH_SLOT_IDS
-                    for s in e.get("playerPoolEntry", {}).get("player", {}).get("stats", [])
-                    if s.get("scoringPeriodId") == week and s.get("statSourceId") == 0 and s.get("statSplitTypeId") == 1
-                ), 2)
+                players = []
+                for e in t.get("roster", {}).get("entries", []):
+                    p = Player(e, self.league.year)
+                    totals = {s.get("statSourceId"): s.get("appliedTotal", 0)
+                              for s in e.get("playerPoolEntry", {}).get("player", {}).get("stats", [])
+                              if s.get("scoringPeriodId") == week and s.get("statSplitTypeId") == 1}
+                    players.append(PlayerLine(
+                        name=p.name, position=p.position, pro_team=p.proTeam if p.proTeam != "None" else "",
+                        points=float(totals.get(0) or 0), projected=round(x, 2) if (x := _real_projection(totals.get(1))) is not None else None,
+                        injury_status=None if p.injuryStatus in HEALTHY else p.injuryStatus,
+                        starter=e.get("lineupSlotId") not in ESPN_BENCH_SLOT_IDS,
+                        slot=ESPN_SLOT_NAMES.get(p.lineupSlot, p.lineupSlot),
+                    ))
+                out[str(t["id"])] = Side(team_id=str(t["id"]), score=round(sum(x.points for x in players if x.starter), 2), lineup=players)
             return out
-        return self.cached_week("lineup-scores", week, fetch)
+        return self.cached_week("lineups", week, fetch, lambda d: {k: asdict(v) for k, v in d.items()},
+                                lambda raw: {k: Side.from_dict(v) for k, v in raw.items()})
 
     def schedule(self) -> list[Matchup]:
         out = []

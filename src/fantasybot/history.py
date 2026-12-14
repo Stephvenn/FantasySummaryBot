@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from .analysis.insights import records_watch, season_efficiency
@@ -13,7 +13,7 @@ from .analysis.variety import plan_week
 from .config import PRIVATE_REPORTS
 from .net import write_json_atomic
 
-REPORT_ORDER = {"draft": 0, "preview": 1, "recap": 2}
+REPORT_ORDER = {"draft": 0, "preview": 1, "gameday": 2, "recap": 3}
 MAX_TREND_WEEKS = 10
 MAX_POST_CHARS = 4000
 
@@ -25,15 +25,15 @@ def slug(name: str) -> str:
 SEASON_REPORTS = {"draft": "draft", "wrapped": "season-wrapped"}
 
 
-def label_for(report: str, week: int | None) -> str:
+def label_for(report: str, week: int | None, day: date | None = None) -> str:
     if report in SEASON_REPORTS:
         return SEASON_REPORTS[report]
-    return f"week{week:02d}-{report}"
+    return f"week{week:02d}-{report}" + (f"-{day:%a}".lower() if day else "")
 
 
-def sort_key(report: str, week: int | None) -> tuple[int, int]:
-    """Chronological order: draft, then week 1 preview, week 1 recap, week 2 preview..."""
-    return (0 if report == "draft" else 999 if report == "wrapped" else week or 0, REPORT_ORDER.get(report, 1))
+def sort_key(report: str, week: int | None, day: str | None = None) -> tuple[int, int, str]:
+    """Chronological order: draft, then week 1 preview, its game-day posts, week 1 recap, week 2 preview..."""
+    return (0 if report == "draft" else 999 if report == "wrapped" else week or 0, REPORT_ORDER.get(report, 1), day or "")
 
 
 def facts_hash(facts: dict) -> str:
@@ -92,12 +92,14 @@ class HistoryStore:
                 out.append(json.loads(p.read_text()))
             except ValueError:
                 continue
-        out.sort(key=lambda r: sort_key(r["report"], r.get("week")))
+        out.sort(key=lambda r: sort_key(r["report"], r.get("week"), r.get("day")))
         return out
 
-    def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2, facts: dict | None = None) -> dict:
+    def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2, facts: dict | None = None,
+                day: date | None = None) -> dict:
         """History the AI sees: trends from earlier weeks plus the most recent posts."""
-        before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week")) < sort_key(report, week) and r["report"] not in PRIVATE_REPORTS]
+        here = sort_key(report, week, day.isoformat() if day else None)
+        before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week"), r.get("day")) < here and r["report"] not in PRIVATE_REPORTS]
         ctx: dict = {}
         if not before:
             return self._with_variety(ctx, report, week, facts, before, league, season)

@@ -35,7 +35,7 @@ leagues:
     sport: nfl                 # nfl | nba | mlb | nhl | wnba (ESPN); nfl | nba (Sleeper)
     # Scheduled reports: wrapped = end-of-season post (after the championship recap);
     # personal = your private briefing; runs only on your own computer (fantasybot --report personal).
-    reports: [recap, preview, dynasty, wrapped, personal]
+    reports: [recap, preview, gameday, dynasty, wrapped, personal]
     my_team: Ethical Ball      # your team: the default for the trade tool, chat and personal briefing
     # watchlist: [Jahmyr Gibbs, Puka Nacua]   # players tracked in your personal briefing
     # values: model             # player values from our own model instead of FantasyCalc (the market); see README
@@ -48,7 +48,7 @@ leagues:
     platform: espn
     league_id: "792227136"
     sport: nfl
-    reports: [recap, preview, wrapped, personal]
+    reports: [recap, preview, gameday, wrapped, personal]
     my_team: Trevor trevor lawrence Lawrence
     season: 2026
     losers_bracket: true       # the non-playoff teams play a loser-advances bracket; the bot runs it (ESPN's consolation games don't count)
