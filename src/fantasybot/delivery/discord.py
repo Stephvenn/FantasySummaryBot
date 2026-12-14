@@ -21,6 +21,12 @@ class DiscordError(RuntimeError):
 FENCE = "```"
 
 
+def _size(text: str) -> int:
+    """A message's length as Discord may count it: in UTF-16 units, where an emoji can count as two. Never under the
+    character count, so a chunk that fits by this measure fits either way."""
+    return len(text.encode("utf-16-le")) // 2
+
+
 def _units(text: str) -> list[str]:
     """The paragraphs a message may be split between: a code block (blank lines and all) is one unit, and a heading stays
     with the paragraph or table under it."""
@@ -37,13 +43,14 @@ def _units(text: str) -> list[str]:
 def _split_lines(text: str, limit: int) -> list[str]:
     """One unit too long for a message, cut between lines. A code block cut in two is closed and reopened, so each message
     renders on its own."""
-    lines = [line[i : i + limit - 8] for line in text.split("\n") for i in range(0, max(len(line), 1), limit - 8)]
+    step = limit // 2 - 8  # a line longer than a message is cut so each piece fits even if every character counts as two
+    lines = [line[i : i + step] for line in text.split("\n") for i in range(0, max(len(line), 1), step)]
     chunks: list[str] = []
     current, inside = "", False
     for line in lines:
         after = inside != line.lstrip().startswith(FENCE)
         candidate = f"{current}\n{line}" if current else line
-        if len(candidate) + (len(FENCE) + 1 if after else 0) > limit and current:
+        if _size(candidate) + (len(FENCE) + 1 if after else 0) > limit and current:
             chunks.append(current + (f"\n{FENCE}" if inside else ""))
             candidate = f"{FENCE}\n{line}" if inside else line
         current, inside = candidate, after
@@ -52,18 +59,18 @@ def _split_lines(text: str, limit: int) -> list[str]:
 
 def split_message(text: str, limit: int = LIMIT) -> list[str]:
     """Pack text into chunks <= limit, splitting between paragraphs, never inside a code block or right after a heading."""
-    if len(text) <= limit:
+    if _size(text) <= limit:
         return [text]
     chunks: list[str] = []
     current = ""
     for unit in _units(text):
         candidate = f"{current}\n\n{unit}" if current else unit
-        if len(candidate) <= limit:
+        if _size(candidate) <= limit:
             current = candidate
             continue
         if current:
             chunks.append(current)
-        pieces = [unit] if len(unit) <= limit else _split_lines(unit, limit)
+        pieces = [unit] if _size(unit) <= limit else _split_lines(unit, limit)
         chunks += pieces[:-1]
         current = pieces[-1]
     if current:
@@ -96,7 +103,7 @@ def post_to_discord(
     chunks = split_message(text)
     if len(chunks) > MAX_MESSAGES:
         chunks = chunks[:MAX_MESSAGES]
-        last = chunks[-1][: LIMIT - 40]
+        last = chunks[-1][:-40] if _size(chunks[-1]) > LIMIT - 40 else chunks[-1]
         chunks[-1] = last + (f"\n{FENCE}" if last.count(FENCE) % 2 else "") + "\n\n*(post truncated)*"
 
     for i, chunk in enumerate(chunks):

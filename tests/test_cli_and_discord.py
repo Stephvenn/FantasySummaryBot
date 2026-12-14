@@ -38,3 +38,14 @@ def test_backfill_writes_draft_and_every_past_week(cli_main, tmp_path):
 def test_backfill_week_range(cli_main, tmp_path):
     cli_main("--backfill", "--from-week", "2", "--to-week", "2", "--no-llm", "--out-dir", "out")
     assert sorted(p.name for p in (tmp_path / "out" / "test-league").iterdir()) == ["week02-recap.md"]
+
+
+def test_messages_fit_even_when_discord_counts_an_emoji_as_two():
+    from fantasybot.delivery.discord import LIMIT, split_message
+
+    text = "\n\n".join(f"## 🏆 Section {i}\n" + "🔥 hot take " * 60 for i in range(12))
+    chunks = split_message(text)
+    assert len(chunks) > 1 and "".join(chunks).count("🔥") == text.count("🔥")
+    assert max(len(c.encode("utf-16-le")) // 2 for c in chunks) <= LIMIT
+    long_line = split_message("😈" * 3000)
+    assert max(len(c.encode("utf-16-le")) // 2 for c in long_line) <= LIMIT and "".join(long_line) == "😈" * 3000
