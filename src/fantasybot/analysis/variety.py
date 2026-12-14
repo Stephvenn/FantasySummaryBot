@@ -128,10 +128,16 @@ def _pick(seed: str, options: list):
     return options[int(hashlib.sha256(seed.encode()).hexdigest(), 16) % len(options)]
 
 
+# Once the bracket is set, The Bracket and Next Week already walk through every game, and the playoff race is over.
+BRACKET_COVERS = {"rematch", "hot_seat"}
+
+
 def choose_feature(report: str, facts: dict, ctx: dict, recent: list[str], seed: str) -> dict | None:
     """The one bonus segment for this post: one the data supports and the league hasn't had in its last few posts of this kind."""
     fits = []
     for name, heading, how, test in FEATURES.get(report, []):
+        if name in BRACKET_COVERS and "bracket" in facts:
+            continue
         evidence = test(facts, ctx)
         if evidence is not None:
             fits.append({"name": name, "heading": heading, "how": how, "evidence": evidence})

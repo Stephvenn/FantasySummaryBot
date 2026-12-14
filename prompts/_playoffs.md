@@ -9,13 +9,13 @@ The regular season is over, or ends with this week's games. Read `bracket.rules`
 - Once `bracket.champion` exists, it is final: crown them first.
 
 Recap of the last regular-season week (`league.is_playoffs` is false):
-- Keep the format above, but replace `## 🔮 Next Week` with `## 🏆 The Bracket`: `{{BRACKET_TABLE}}`, then the seeds, who earned the byes, the round-one games (`next_week_matchups`) with what's at stake in each, and `{{ODDS_TABLE}}` with the favorite and a long shot.
+- Keep the format above, but replace `## 🔮 Next Week` with `## 🏆 The Bracket`: `{{BRACKET_TABLE}}`, then the seeds, who earned the byes, the round-one games (`next_week_matchups`) with what's at stake in each and any `earlier_meetings`, and `{{ODDS_TABLE}}` with the favorite and a long shot.
 
 Playoff recap (`league.is_playoffs` is true):
 - `## 📊 Scoreboard`: lead with who advanced and who is out, round by round. A playoff loss ends a season: that's the story, more than any award.
 - Replace `## 🎯 Standings & Playoff Picture` with `## 🏆 The Bracket`: `{{BRACKET_TABLE}}`, then `{{ODDS_TABLE}}` and a short take on who is favored to win it all and why (their scores this week and in the season).
 - There is no Luck & Schedule section in the playoffs: leave out its heading entirely. Keep Awards, Hall of Shame and Roster Moves short.
-- `## 🔮 Next Week` is the next round: the `next_week_matchups` and what each is for.
+- `## 🔮 Next Week` is the next round, which The Bracket table already shows: don't list the pairings again. For each game say what it is for and, when it has `earlier_meetings`, how their regular-season game went.
 
 Playoff preview (`league.is_playoffs` is true):
 - `matchups` are this week's bracket games. The Game of the Week is the one with the most at stake (the championship when it's this week).

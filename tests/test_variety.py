@@ -133,3 +133,11 @@ def test_repeated_long_phrases_are_flagged_but_reminders_and_tables_are_not():
     only_reminders = "# 🔮 W6\nA new hook.\n\n## 🔥 G\nFresh words entirely here.\n\n## ⏰ Reminders\nSet your lineups before the first game of the week starts."
     assert not repetition_problems(only_reminders, facts)
     assert not repetition_problems(new, {"standings": []})
+
+
+def test_once_the_bracket_is_set_no_bonus_section_repeats_the_bracket_games():
+    rematch = [{"summary": "A vs B", "earlier_meetings": [{"week": 6, "result": "A won 119.2-117.8"}]}]
+    facts = recap_facts(next_week_matchups=rematch)
+    assert choose_feature("recap", facts, {}, [], "s")["name"] == "rematch"
+    picked = {choose_feature("recap", {**facts, "bracket": {"games": []}}, {}, [], f"s{i}")["name"] for i in range(30)}
+    assert not picked & {"rematch", "hot_seat"}
