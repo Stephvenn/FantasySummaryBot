@@ -95,7 +95,7 @@ From the last regular-season recap on, the recap and preview follow the brackets
 - **The Bracket** replaces the standings section: the bracket round by round (`{{BRACKET_TABLE}}`) and each team's title odds (`{{ODDS_TABLE}}`), from 20,000 simulations of the rest of the bracket using each team's regular-season scoring.
 - **The last regular-season recap** keeps the standings and adds the bracket: seeds, byes, the first-round games and the title odds.
 - **A post never sees a later week:** the bracket uses scores through the week the post is about, so a rerun or a late write says the same thing.
-- **Rookie draft order (dynasty):** set `draft_lottery: true` and the posts show next season's rookie draft from the last regular-season recap on: the teams that missed the playoffs are in a lottery for the top picks (the bot never guesses the draw), and the playoff teams pick after them in reverse order of seed, so the 1 seed picks last. The order is set by the regular season, so playoff results don't change it.
+- **Rookie draft order (dynasty):** set `draft_lottery: true` and the posts show next season's rookie draft from the last regular-season recap on: the teams that missed the playoffs are in a lottery for the top picks (the bot never guesses the draw), the champion picks last, and the other playoff teams pick in between, worst regular-season record first. Until the title is decided, the posts list those teams without pick numbers.
 
 The playoff rules for the writer are in [prompts/_playoffs.md](prompts/_playoffs.md), added to the recap and preview prompts whenever there is a bracket.
 

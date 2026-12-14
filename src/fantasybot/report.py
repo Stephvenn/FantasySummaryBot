@@ -266,7 +266,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         brs = postseason.brackets(provider, info, raw_teams, schedule, losers, through)
         facts.update(postseason.sections(brs, names, {t.id: t.record for t in final}, postseason.spread(info, schedule)))
         if draft_lottery:
-            facts["rookie_draft_order"] = postseason.rookie_draft_order(final, info.playoff_teams)
+            facts["rookie_draft_order"] = postseason.rookie_draft_order(final, info.playoff_teams, (champ := brs[0].end) and champ.team)
     playoff_week = bool(brs) and week > info.reg_season_weeks
     if historical:
         facts["league"]["historical"] = True

@@ -212,12 +212,16 @@ def odds_table(facts: dict) -> str:
 
 
 def draft_table(facts: dict) -> str:
-    """Next season's rookie draft: the lottery teams, then the playoff teams' set picks."""
+    """Next season's rookie draft: the lottery teams, the other playoff teams worst record first, and the champion last."""
     order = facts.get("rookie_draft_order")
     if not order:
         return ""
-    lines = [f"Lottery for picks {order['lottery_picks']}"] + [f"   {_name(t['team'])} {t['record']:>5}" for t in order["lottery_teams"]]
-    lines += ["", "Set picks"] + [f"{p['pick']:>2} {_name(p['team'])} {p['seed']} seed" for p in order["set_picks"]]
+    lines = [f"Lottery · picks {order['lottery_picks']}"] + [f"   {_name(t['team'])} {t['record']:>5}" for t in order["lottery_teams"]]
+    lines += ["", f"Picks {order['playoff_picks']} · worst record first"] + ["   (all but the champion)"] * (not order.get("champion"))
+    lines += [f"{p.get('pick', ''):>2} {_name(p['team'])} {p['record']:>5}" for p in order["playoff_order"]]
+    lines += ["", f"Pick {order['champion_pick']} · the champion"]
+    if order.get("champion"):
+        lines.append(f"{order['champion_pick']:>2} {_name(order['champion'])}")
     return _block(lines)
 
 
