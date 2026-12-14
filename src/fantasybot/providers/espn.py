@@ -301,7 +301,6 @@ class EspnProvider(CachingMixin):
         return [p for p in (week - 1, week, week + 1) if 1 <= p <= self.info().current_week]
 
     def _transactions(self, scoring_period: int) -> list:
-        """The period's transactions."""
         kwargs = dict(scoring_period=scoring_period, types={"FREEAGENT", "WAIVER", "TRADE_ACCEPT"}, fill_trade_items=True)
         try:
             # fill_trade_items: ESPN omits the players in trades between *other* teams unless asked.

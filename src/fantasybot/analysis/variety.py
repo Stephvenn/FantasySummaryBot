@@ -194,7 +194,6 @@ def _spotlight_of(message: str, names: list[str]) -> list[str]:
 
 
 def plan_week(report: str, week: int | None, facts: dict, before: list[dict], league: str, season: int, ctx: dict) -> dict:
-    """The variety plan for this post."""
     if report not in FEATURES or not facts:
         return {}
     posted = [r for r in before if r.get("posted_at") and r.get("message") and r.get("writer") != "template" and r["report"] in FEATURES]

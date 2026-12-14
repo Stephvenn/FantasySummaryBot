@@ -222,8 +222,7 @@ def build_facts(
             add_dynasty_watch(provider, facts, source)
     if extra_context:
         facts["commissioner_notes"] = extra_context
-    if isinstance(facts.get("league"), dict):
-        facts["league"]["dynasty"] = bool(dynasty)
+    facts["league"]["dynasty"] = bool(dynasty)
     return facts
 
 

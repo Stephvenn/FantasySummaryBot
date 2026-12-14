@@ -290,7 +290,6 @@ def _known_keys(facts: dict | None) -> set[str]:
 
 
 def field_name_leaks(text: str, facts: dict | None = None) -> list[str]:
-    """Data field names in the prose."""
     from .guards import key_leaks
 
     p = prose(text)

@@ -59,7 +59,6 @@ class LeagueConfig:
         return self.dynasty if self.dynasty is not None else provider.info().dynasty
 
     def webhook_url(self, report: str | None = None) -> str | None:
-        """Where a report posts."""
         if report in PRIVATE_REPORTS:
             return self.secret("DISCORD_WEBHOOK_PERSONAL")
         if os.environ.get("FANTASYBOT_TEST") == "1":
@@ -98,7 +97,6 @@ class Config:
         return self.models.get(writer) or WRITERS[writer].DEFAULT_MODEL
 
     def prompt_path(self, league: LeagueConfig, report: str, dynasty: bool | None = None) -> Path:
-        """The prompt file for this league's style."""
         if league.prompts.get(report):
             return Path(league.prompts[report])
         root = Path(self.prompt_dir)
