@@ -31,7 +31,7 @@ The teams that missed the playoffs play their own bracket, the Toilet Bowl (alwa
 - Format: `## 🚽 Toilet Bowl`, `{{LOSERS_TABLE}}`, then a few sentences, right after The Bracket.
 
 ## Rookie draft order (`rookie_draft_order`, when present)
-Read `rookie_draft_order.rules`. The non-playoff teams are in a lottery for the top picks, which hasn't been drawn; the champion picks last and the other playoff teams pick in between, worst record first. In the last regular-season recap give it a short `## 🎟️ Draft Order` section: `{{DRAFT_TABLE}}` and a line or two (the lottery teams' consolation prize, and that the title is worth the last pick). Once `champion` exists, the order is final: say who picks where. In later posts, one line at most, or skip it, and put `{{DRAFT_TABLE}}` in only if you write about it.
+Read `rookie_draft_order.rules`. The non-playoff teams are in a lottery for the top picks, which hasn't been drawn; the champion picks last and the other playoff teams pick in between, worst record first. In the last regular-season recap give it a short `## 🎟️ Draft Order` section: `{{DRAFT_TABLE}}` and a line or two (the lottery teams' consolation prize, and that the title is worth the last pick). Once `champion` exists, the order is final: give the section again, with `{{DRAFT_TABLE}}` and who picks where. In the posts in between, one line at most, or skip it, and put `{{DRAFT_TABLE}}` in only if you write about it.
 
 ## Playoff tables
 - `{{BRACKET_TABLE}}`: the playoff bracket drawn round by round: each game joins its two teams (with scores once it starts) and points to the team that moved on; it ends with the champion.
