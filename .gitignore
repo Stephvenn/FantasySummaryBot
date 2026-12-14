@@ -7,3 +7,4 @@ backfill/
 .pytest_cache/
 history/
 *.egg-info/
+.verify/
