@@ -42,3 +42,12 @@ def test_a_dynasty_wrapped_carries_the_final_rookie_draft_order():
     assert order["champion"] == "Team 2" and order["champion_pick"] == 4
     out = render_tables("# Wrapped", facts)
     assert "## 📊 Final Standings" in out and "## 🎟️ Rookie Draft Order" in out and "Team 2" in out.split("Rookie Draft Order")[1]
+
+
+def test_the_template_wrapped_names_last_place_and_has_no_empty_power_column():
+    from fantasybot.writer.fallback import write_fallback
+
+    facts = wrapped_facts(provider(), losers=True)
+    out = render_tables(write_fallback(facts), facts)
+    assert "🏆 Champion: **Team 2**" in out and "🚽 Last place: **Team 3**" in out
+    assert "Pwr" not in out

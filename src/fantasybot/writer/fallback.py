@@ -64,7 +64,8 @@ def write_fallback(facts: dict) -> str:
 
     if facts["report"] == "wrapped":
         champ = lg.get("champion")
-        lines = [f"# {lg['name']}: {lg['season']} Wrapped", f"🏆 Champion: **{champ}**" if champ else "", "{{STANDINGS_TABLE}}"]
+        lines = [f"# {lg['name']}: {lg['season']} Wrapped", f"🏆 Champion: **{champ}**" if champ else "",
+                 f"🚽 Last place: **{lg['last_place']}**" if lg.get("last_place") else "", "{{STANDINGS_TABLE}}"]
         _section(lines, "Season highlights", (f"{_label(k)}: {v}" for k, v in (facts.get("season_highlights") or {}).items()))
         _section(lines, "Player awards", (f"{_label(k)}: {v}" for k, v in (facts.get("player_awards") or {}).items()))
         _section(lines, "Luck", (f"{r['team']}: {r['luck']:+} wins vs expected" for r in (facts.get("luck") or [])[:1] + (facts.get("luck") or [])[-1:]))

@@ -61,10 +61,13 @@ def _odds(r: dict) -> str:
 def standings_table(facts: dict) -> str:
     rows = facts.get("standings") or []
     with_odds = any("playoff_pct" in r for r in rows)
-    lines = [f"{'#':>2} {'Team':<{NAME_WIDTH}} {'Rec':>5} {'PF':>6} {'Pwr':>4}" + (" Odds" if with_odds else "")]
+    with_power = any(r.get("power_rank") for r in rows)  # the season's Wrapped has no power ranking
+    lines = [f"{'#':>2} {'Team':<{NAME_WIDTH}} {'Rec':>5} {'PF':>6}" + (f" {'Pwr':>4}" if with_power else "") + (" Odds" if with_odds else "")]
     for r in rows:
-        power = f"{r.get('power_rank') or ''}{_move(r.get('power_change')).strip()}"
-        line = f"{r['rank']:>2} {_name(r['team'])} {r['record']:>5} {r['points_for']:>6.1f} {power:>4}"
+        line = f"{r['rank']:>2} {_name(r['team'])} {r['record']:>5} {r['points_for']:>6.1f}"
+        if with_power:
+            power = f"{r.get('power_rank') or ''}{_move(r.get('power_change')).strip()}"
+            line += f" {power:>4}"
         if with_odds:
             line += " " + _odds(r)
         elif STATUS_MARK.get(r.get("playoff_status")):
