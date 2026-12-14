@@ -63,7 +63,7 @@ def _injury_feed() -> dict[str, dict] | None:
     try:
         feed = DiskCache().get_or_fetch("espn-nba-injuries", lambda: client("espn").get(INJURY_FEED).json(), max_age=1800, service="espn")
         return _parse_injuries(feed)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
 
 
