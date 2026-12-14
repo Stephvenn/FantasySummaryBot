@@ -123,32 +123,50 @@ def luck_table(facts: dict) -> str:
     return _block(lines) if rows else ""
 
 
-MARKS = {"bracket": ("▲ adv", "out", "CHAMP", "eliminated"), "losers_bracket": ("▼ adv", "safe", "LAST", "safe")}
+END_LINE = {"bracket": "CHAMPION", "losers_bracket": "LAST PLACE"}
+ROUND_SHORT = {"Quarterfinals": "QF", "Semifinals": "semi", "Championship": "final"}
+SLOT_WIDTH = 21  # seed, name and score: "  4 San Antoni… 110.3"
+
+
+def _pad(text: str, width: int) -> str:
+    return text + " " * max(width - _width(text), 0)
+
+
+def _slot(side: dict, round_names: dict[int, str]) -> str:
+    """One side of a bracket game: the team with its score, or who can still fill the spot."""
+    if "team" in side:
+        score = f"{side['score']:>5.1f}" if "score" in side else ""
+        return _pad(f"{side['seed']:>3} {_name(side['team'])} {score}", SLOT_WIDTH)
+    names = side.get("candidates") or []
+    if len(names) == 2:
+        return _pad(f" {_fit(names[0], 8)} or {_fit(names[1], 8)}", SLOT_WIDTH)
+    f = side["feeder"]
+    where = ("top", "bottom")[f["game"] - 1] if f["games_in_round"] == 2 else f"#{f['game']}"
+    name = round_names.get(f["round"], "").removeprefix("Toilet Bowl ")
+    return _pad(f" {where} {ROUND_SHORT.get(name, 'rd ' + str(f['round']))} {f['verb']}", SLOT_WIDTH)
 
 
 def _bracket_table(facts: dict, key: str) -> str:
-    """A bracket round by round: each game's two teams and scores, and who moved on."""
+    """A bracket drawn round by round: each game joins its two teams and points to the one who moves on."""
     br = facts.get(key) or {}
-    on, off, end, done_key = MARKS[key]
+    games = br.get("games") or []
+    round_names = {g["round"]: g.get("round_name") or f"Round {g['round']}" for g in games}
     lines: list[str] = []
-    for i, g in enumerate(br.get("games") or []):
-        new_round = i == 0 or g["round"] != br["games"][i - 1]["round"]
-        if new_round:
-            lines.append(f"{g.get('round_name') or 'Round ' + str(g['round'])} · Wk {g['week']}")
-        if i == 0:
-            lines += [f"{e['seed']:>3} {_name(e['team'])}    bye" for e in br.get("round_one_byes") or []]
-        if not new_round or i == 0 and br.get("round_one_byes"):
+    for i, g in enumerate(games):
+        if i == 0 or g["round"] != games[i - 1]["round"]:
+            if lines:
+                lines.append("")
+            lines.append(f"{round_names[g['round']].removeprefix('Toilet Bowl ').upper()} · WK {g['week']}")
+            if i == 0:
+                byes = [f"{_slot(e, round_names)} ─── bye" for e in br.get("round_one_byes") or []]
+                lines += byes + [""] * bool(byes)
+        else:
             lines.append("")
-        for side in g["teams"]:
-            if "team" not in side:
-                lines.append(f"    {side['short']}")
-                continue
-            mark = ""
-            if g.get("status") == "final":
-                moved = side["team"] == g["advances"]
-                mark = (end if moved else "") if g.get("is_final_round") else (on if moved else off)
-            score = f"{side['score']:>6.1f}" if "score" in side else " " * 6
-            lines.append(f"{side['seed']:>3} {_name(side['team'])} {score} {mark}".rstrip())
+        a, b = g["teams"]
+        moved = _fit(g["advances"]) if g.get("status") == "final" else ""
+        lines += [f"{_slot(a, round_names)} ─┐", f"{_slot(b, round_names)} ─┴─ {moved}".rstrip()]
+        if g.get("is_final_round") and moved:
+            lines += ["", f"{END_LINE[key]}: {_fit(g['advances'], 36 - len(END_LINE[key]))}"]
     return _block(lines)
 
 
@@ -166,7 +184,7 @@ def gameday_table(facts: dict) -> str:
     for m in facts.get("matchups") or []:
         if lines:
             lines.append("")
-        lines.append(("Loser's bracket" if m["bracket"] != "playoffs" else "Playoffs") + f" · Round {m['round']}")
+        lines.append(("Toilet Bowl" if m["bracket"] != "playoffs" else "Playoffs") + f" · Round {m['round']}")
         for t in m["teams"]:
             pct = m["chance_to_win_pct"][t["team"]]
             if (done := m.get("decided")):
@@ -178,7 +196,7 @@ def gameday_table(facts: dict) -> str:
 
 
 def odds_table(facts: dict) -> str:
-    """Title odds, and last-place odds when the league plays a loser's bracket."""
+    """Title odds, and last-place odds when the league plays a Toilet Bowl."""
     lines = []
     for key, field, title in (("bracket", "title_odds_pct", "Title odds"), ("losers_bracket", "last_place_odds_pct", "Last-place odds")):
         rows = (facts.get(key) or {}).get(field) or []
@@ -228,7 +246,7 @@ def _required(facts: dict) -> list[tuple[str, str]]:
         return REQUIRED[facts["report"]]
     playoffs = (facts.get("league") or {}).get("is_playoffs")
     return ([] if playoffs else [("{{STANDINGS_TABLE}}", "## 📊 Standings")]) + [
-        ("{{BRACKET_TABLE}}", "## 🏆 The Bracket"), ("{{LOSERS_TABLE}}", "## 🚽 Loser's Bracket"), ("{{DRAFT_TABLE}}", "## 🎟️ Draft Order")]
+        ("{{BRACKET_TABLE}}", "## 🏆 The Bracket"), ("{{LOSERS_TABLE}}", "## 🚽 Toilet Bowl"), ("{{DRAFT_TABLE}}", "## 🎟️ Draft Order")]
 
 
 def render_tables(text: str, facts: dict) -> str:

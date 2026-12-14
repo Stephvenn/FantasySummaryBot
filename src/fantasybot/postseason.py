@@ -90,7 +90,7 @@ def sections(brs: list[bracket.Bracket], names: dict[str, str], records: dict[st
 def round_name(br: bracket.Bracket, g: bracket.Game) -> str:
     to_go = br.games[-1].round - g.round
     if br.kind == "losers":
-        return "Last-place game" if to_go == 0 else f"Loser's bracket round {g.round}"
+        return "Toilet Bowl final" if to_go == 0 else f"Toilet Bowl round {g.round}"
     return {0: "Championship", 1: "Semifinals", 2: "Quarterfinals"}.get(to_go, f"Round {g.round}")
 
 

@@ -176,13 +176,22 @@ def _describe(g: Game, side: Entry | Game, names: dict[str, str], prefix: str, v
     return f"({verb} of week {side.week}: {_describe(side, side.a, names, prefix, verb)} vs {_describe(side, side.b, names, prefix, verb)})"
 
 
-def _side(g: Game, side: Entry | Game, names: dict[str, str]) -> dict:
+def _candidates(g: Game, side: Entry | Game) -> list[str]:
+    """The teams a slot can still hold, in bracket order."""
+    e = g.team(side)
+    return [e.team] if e else _candidates(side, side.a) + _candidates(side, side.b)
+
+
+def _side(g: Game, side: Entry | Game, names: dict[str, str], position: dict[int, tuple[int, int]]) -> dict:
     prefix = LABELS[g.kind]["prefix"]
     verb = "winner" if g.kind == "winners" else "loser"
     e = g.team(side)
     if e is None:
+        n, of = position[id(side)]
         return {"from": _describe(g, side, names, prefix, verb)[1:-1],
-                "short": f"{verb} " + "/".join(f"{prefix}{s}" for s in _seeds(g, side))}
+                "short": f"{verb} " + "/".join(f"{prefix}{s}" for s in _seeds(g, side)),
+                "candidates": [names[t] for t in _candidates(g, side)],
+                "feeder": {"round": side.round, "game": n, "games_in_round": of, "verb": verb}}
     out = {"seed": f"{prefix}{e.seed}", "team": names[e.team]}
     if g.started and (s := g.score(e)) is not None:
         out["score"] = round(s, 2)
@@ -193,10 +202,10 @@ RULES = {
     "winners": "The playoff bracket, seeded best first. The winner of each game advances and the loser is eliminated. The top seeds "
                "get the round-one byes, and the bracket is fixed (no reseeding). The winner of the final is the champion. On an exact "
                "tie, the better seed (lower number) advances.",
-    "losers": "The teams that missed the playoffs play this bracket, seeded worst first (L1 finished last in the regular season). "
+    "losers": "The Toilet Bowl. The teams that missed the playoffs play this bracket, seeded worst first (L1 finished last in the regular season). "
               "The LOSER of each game advances; the winner is safe and out of it. The worst seeds get the round-1 byes. "
               "The loser of the final round finishes last in the league. On an exact tie, the worse seed (lower L number) advances. "
-              "These are the only loser's-bracket games: ignore ESPN's own consolation matchups, which don't count.",
+              "These are the only Toilet Bowl games: ignore the platform's own consolation matchups, which don't count.",
 }
 
 
@@ -205,9 +214,11 @@ def facts(bracket: Bracket, names: dict[str, str], records: dict[str, str]) -> d
     labels = LABELS[bracket.kind]
     prefix = labels["prefix"]
     games = []
+    rounds = [g.round for g in bracket.games]
+    position = {id(g): (rounds[:i].count(g.round) + 1, rounds.count(g.round)) for i, g in enumerate(bracket.games)}
     for g in bracket.games:
         row = {"round": g.round, "week": g.week, "is_final_round": g is bracket.games[-1],
-               "teams": [_side(g, s, names) for s in (g.a, g.b)]}
+               "teams": [_side(g, s, names, position) for s in (g.a, g.b)]}
         known = all(t is not None for t in g.teams)
         if g.final:
             row["status"] = "final"
