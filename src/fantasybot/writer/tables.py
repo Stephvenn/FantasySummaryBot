@@ -249,8 +249,12 @@ def _required(facts: dict) -> list[tuple[str, str]]:
     if facts.get("report") in REQUIRED:
         return REQUIRED[facts["report"]]
     playoffs = (facts.get("league") or {}).get("is_playoffs")
+    # The draft order gets its own section when it is first set and when the champion makes it final; in between the
+    # writer adds it only if it writes about it.
+    draft = not playoffs or "champion" in (facts.get("rookie_draft_order") or {})
     return ([] if playoffs else [("{{STANDINGS_TABLE}}", "## 📊 Standings")]) + [
-        ("{{BRACKET_TABLE}}", "## 🏆 The Bracket"), ("{{LOSERS_TABLE}}", "## 🚽 Toilet Bowl"), ("{{DRAFT_TABLE}}", "## 🎟️ Draft Order")]
+        ("{{BRACKET_TABLE}}", "## 🏆 The Bracket"), ("{{LOSERS_TABLE}}", "## 🚽 Toilet Bowl")] + (
+        [("{{DRAFT_TABLE}}", "## 🎟️ Draft Order")] if draft else [])
 
 
 def render_tables(text: str, facts: dict) -> str:

@@ -24,6 +24,13 @@ def test_live_recap(sleeper):
     json.dumps(f)
 
 
+def test_preview_story_hooks_see_the_injured_starters(sleeper, monkeypatch):
+    seen = []
+    monkeypatch.setattr("fantasybot.report.preview_hooks", lambda facts: seen.append(facts.get("injured_starters")) or [])
+    build_facts(sleeper, "preview")
+    assert seen and seen[0], "the hooks were built before the injury list"
+
+
 def test_backfilled_week_uses_records_as_of_that_week(sleeper):
     f = build_facts(sleeper, "recap", week=1)
     assert f["league"]["historical"] is True
