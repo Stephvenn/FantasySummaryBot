@@ -127,7 +127,8 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
     """Streaks, records, superlatives and invented specifics in `text` that contradict the data, one plain sentence each."""
     teams = [s["team"].strip() for s in facts.get("standings", [])]
     streaks = {s["team"].strip(): s.get("streak") for s in facts.get("standings", [])}
-    luck = [r["team"].strip() for r in (facts.get("schedule_luck") or facts.get("luck") or {}).get("teams", [])]
+    luck_rows = facts.get("schedule_luck") or facts.get("luck") or []  # weekly posts: {"teams": [...]}; Wrapped: the rows
+    luck = [r["team"].strip() for r in (luck_rows.get("teams", []) if isinstance(luck_rows, dict) else luck_rows)]
     records = {s["team"].strip(): s.get("record", "") for s in facts.get("standings", [])}
     standings_rows = [r for r in facts.get("standings", []) if r.get("team")]
     wrong = [f'"{w}" is not something the data says anything about; remove it' for w in ungrounded_terms(text, facts)]

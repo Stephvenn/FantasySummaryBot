@@ -51,3 +51,13 @@ def test_the_template_wrapped_names_last_place_and_has_no_empty_power_column():
     out = render_tables(write_fallback(facts), facts)
     assert "🏆 Champion: **Team 2**" in out and "🚽 Last place: **Team 3**" in out
     assert "Pwr" not in out
+
+
+def test_the_fact_checker_reads_wrapped_luck():
+    from fantasybot.writer.checks import unsupported_claims
+
+    facts = wrapped_facts(provider(), losers=True)
+    luckiest = facts["luck"][0]["team"]
+    other = next(r["team"] for r in facts["luck"] if r["team"] != luckiest)
+    assert unsupported_claims(f"{luckiest} was the luckiest team all year.", facts) == []
+    assert any("luckiest team, not" in w for w in unsupported_claims(f"{other} was the luckiest team all year.", facts))
