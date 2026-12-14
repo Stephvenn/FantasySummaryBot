@@ -24,7 +24,7 @@ def test_the_last_regular_season_recap_sets_up_the_bracket_and_the_draft(sleeper
     f = build_facts(sleeper, "recap", 5, dynasty=True, league=lg)
     assert not f["league"]["is_playoffs"]
     assert [(g["round"], g["home"]["team"], g["away"]["team"]) for g in f["next_week_matchups"]] == [
-        ("Championship", "Team 1", "Team 3"), ("Last-place game", "Team 4", "Team 2")]
+        ("Championship", "Team 1", "Team 3"), ("Toilet Bowl final", "Team 4", "Team 2")]
     assert f["rookie_draft_order"]["lottery_picks"] == "1-2"
     assert [p["team"] for p in f["rookie_draft_order"]["set_picks"]] == ["Team 3", "Team 1"]
 

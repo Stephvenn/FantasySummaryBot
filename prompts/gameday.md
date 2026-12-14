@@ -8,7 +8,7 @@ The preview already covered the week. This post answers one question for each br
 - `matchups`: each bracket game this week. For each team: `points_so_far`, `starters_left`, `players_left` (who still plays, when, and their projection), `playing_today`, `projected_final`, and `lineup_alarms`. `chance_to_win_pct` is each team's chance to win the game now; `chance_to_win_pct_before_last_game_day` is the same before `day.previous_game_day`'s games. `biggest_swings_since_last_post` are the starters who beat or missed their projection by the most in those games (`vs_projection`).
 - `decided`: nothing left can change the result: say it's over. `needs`: the trailing team is `behind_by` and needs about `trailing_needs_from_players_left` from its players left to finish level on projection.
 - `game_to_watch`: the NFL game today with the most at stake in close matchups, and the starters in it on each side.
-- `bracket`: the playoff bracket and `title_odds_pct` (each team's chance of winning the title). `losers_bracket`, when present: the loser's bracket, where the LOSER of each game advances and the loser of the final finishes last (read its `rules`), with `last_place_odds_pct`. In the loser's bracket a team's chance to win its game is its chance to escape. Never describe ESPN's own consolation games.
+- `bracket`: the playoff bracket and `title_odds_pct` (each team's chance of winning the title). `losers_bracket`, when present: the Toilet Bowl (always call it that), where the LOSER of each game advances and the loser of the final finishes last (read its `rules`), with `last_place_odds_pct`. In the Toilet Bowl a team's chance to win its game is its chance to escape. Never describe ESPN's own consolation games.
 - A chance to win is a model estimate, not a sure thing: say "a 70% chance", never "will win" unless the game is `decided`. Chances are whole numbers already; never add decimals.
 
 ## Format (Discord markdown)
@@ -21,7 +21,7 @@ The preview already covered the week. This post answers one question for each br
 ## Tables
 The bot draws exact, aligned tables. Put each placeholder on its own line where the table should go, and never write these tables yourself:
 - `{{GAMEDAY_TABLE}}`: each bracket game with points so far, starters left and chance to win.
-- `{{ODDS_TABLE}}`: title odds, and last-place odds when there is a loser's bracket.
+- `{{ODDS_TABLE}}`: title odds, and last-place odds when there is a Toilet Bowl.
 
 ## Accuracy rules
 - Use only the numbers given. Never add up points or work out a projection yourself; copy them.

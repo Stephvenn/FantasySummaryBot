@@ -110,7 +110,7 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
             p, p_before = gd.chance(na, nb), gd.chance(ba, bb)
             pairs.append((sa, sb, p))
             row = {
-                "bracket": "playoffs" if br.kind == "winners" else "loser's bracket",
+                "bracket": "playoffs" if br.kind == "winners" else "toilet bowl",
                 "round": g.round,
                 "teams": [_side_facts(sa, na, ba, kicks, day, names, f"{prefix}{a.seed}", info.starter_slots, prev_start, cutoff),
                           _side_facts(sb, nb, bb, kicks, day, names, f"{prefix}{b.seed}", info.starter_slots, prev_start, cutoff)],

@@ -56,10 +56,10 @@ def test_table_fits_a_phone_and_is_added_once_when_the_writer_forgets_it():
     f = {"report": "recap", "losers_bracket": run({15: {"t9": 90, "t8": 110, "t10": 120, "t7": 80}}, {15})}
     for text in ("Post body", "Body\n{{LOSERS_TABLE}}\nmore"):
         out = render_tables(text, f)
-        assert out.count("Round 1 · Wk 15") == 1
+        assert out.count("ROUND 1 · WK 15") == 1
         block = out.split("```")[1]
         assert max(len(line) for line in block.splitlines()) <= 38
-        assert "▼ adv" in block and "safe" in block and "bye" in block
+        assert "─── bye" in block and "─┐" in block and "─┴─ Team 9" in block
 
 
 def test_the_final_names_the_seeds_each_side_can_still_be():

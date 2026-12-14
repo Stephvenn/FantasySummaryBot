@@ -91,7 +91,7 @@ Why two: the AI calls count against your Claude plan's usage limits (they reset 
 
 From the last regular-season recap on, the recap and preview follow the brackets the bot builds from the final regular-season standings (a fixed bracket, top seeds on byes, no reseeding), not the platform's own matchups:
 
-- **Only bracket games:** in a playoff week the scoreboard, matchups, awards and lineup roasts cover only playoff and loser's-bracket games, each labelled with its round (Quarterfinals, Semifinals, Championship). ESPN's and Sleeper's consolation games are left out, and teams on a bye are named as resting.
+- **Only bracket games:** in a playoff week the scoreboard, matchups, awards and lineup roasts cover only playoff and Toilet Bowl games, each labelled with its round (Quarterfinals, Semifinals, Championship). ESPN's and Sleeper's consolation games are left out, and teams on a bye are named as resting.
 - **The Bracket** replaces the standings section: the bracket round by round (`{{BRACKET_TABLE}}`) and each team's title odds (`{{ODDS_TABLE}}`), from 20,000 simulations of the rest of the bracket using each team's regular-season scoring.
 - **The last regular-season recap** keeps the standings and adds the bracket: seeds, byes, the first-round games and the title odds.
 - **A post never sees a later week:** the bracket uses scores through the week the post is about, so a rerun or a late write says the same thing.
@@ -99,9 +99,9 @@ From the last regular-season recap on, the recap and preview follow the brackets
 
 The playoff rules for the writer are in [prompts/_playoffs.md](prompts/_playoffs.md), added to the recap and preview prompts whenever there is a bracket.
 
-## Loser's bracket
+## The Toilet Bowl (loser's bracket)
 
-Set `losers_bracket: true` on a football league and the bot runs a last-place bracket for the teams that missed the playoffs, for platforms that can't do one themselves.
+Set `losers_bracket: true` on a football league and the bot runs a last-place bracket for the teams that missed the playoffs, for platforms that can't do one themselves. The posts call it the Toilet Bowl.
 
 - **Shape:** the same as the winners bracket, mirrored. The teams are seeded worst first from the final regular-season standings (L1 finished last), the worst seeds get the round-one byes, and the bracket is fixed with no reseeding. With 6 teams: L3 vs L6 and L4 vs L5 in round 1; L1 and L2 play those games' losers in round 2; the two round-2 losers meet in the final.
 - **The loser advances.** The winner of each game is safe, and the loser of the final finishes last. On an exact tie the worse seed advances.
@@ -113,11 +113,11 @@ Set `losers_bracket: true` on a football league and the bot runs a last-place br
 
 In the playoffs, add `gameday` to a football league's `reports` and the bot posts a check-in an hour before the first kickoff of every game day after the week's first. The preview covers the first. In a typical week that means Saturday (when there are Saturday games), Sunday and Monday night.
 
-- **Where it stands:** a table with each playoff and loser's-bracket game: points banked, starters left to play and the chance to win. A game the trailing team can no longer change is marked won or lost.
+- **Where it stands:** a table with each playoff and Toilet Bowl game: points banked, starters left to play and the chance to win. A game the trailing team can no longer change is marked won or lost.
 - **What moved:** each game's chance before and after the last game day, and the starters who beat or missed their projection by the most.
 - **Game to watch:** the NFL game on the day with the most at stake: projected points of starters in close matchups, weighted by how close.
 - **Lineup alarms:** starters still to play who are listed out, doubtful or questionable; starters with no game; empty slots.
-- **Title odds:** each team's chance to win it all, and with a loser's bracket each team's chance of last place.
+- **Title odds:** each team's chance to win it all, and with a Toilet Bowl each team's chance of last place.
 - **The Monday cliffhanger:** on the week's last game day, what the trailing team needs from its players left.
 
 How it works:
