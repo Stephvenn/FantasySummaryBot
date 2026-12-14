@@ -89,3 +89,13 @@ def test_title_odds_follow_the_live_game_and_a_finished_game_stays_finished():
     assert all(20 < odds[t] < 30 for t in ["t1", "t2", "t3", "t5"])
     sure = lb.end_odds(b, lambda g: 1.0 if g.week == 16 else None, even, 20)  # side a (the bye teams) wins week 16
     assert sure["t5"] == sure["t3"] == 0 and abs(sure["t1"] - 50) < 2
+
+
+def test_a_spot_not_yet_filled_names_the_game_that_fills_it_never_its_teams():
+    """Two cut-off names in one slot read as if a team had already advanced; the slot names the feeding game instead."""
+    f = {"report": "recap", "losers_bracket": run({}, set())}
+    block = render_tables("", f).split("```")[1]
+    lines = [" ".join(line.split()) for line in block.splitlines()]
+    assert "L4 Team 9 ─┐ rd 1 game 1" in lines and "L3 Team 10 ─┐ rd 1 game 2" in lines
+    assert "Loser of rd 1 game 1 ─┴─" in lines and "Loser of rd 2 game 2 ─┴─" in lines
+    assert " or " not in block and max(len(line) for line in block.splitlines()) <= 38

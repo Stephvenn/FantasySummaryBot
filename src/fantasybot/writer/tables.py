@@ -127,7 +127,7 @@ def luck_table(facts: dict) -> str:
 
 
 END_LINE = {"bracket": "CHAMPION", "losers_bracket": "LAST PLACE"}
-ROUND_SHORT = {"Quarterfinals": "QF", "Semifinals": "semi", "Championship": "final"}
+ROUND_SHORT = {"Quarterfinals": "QF", "Semifinals": "SF"}
 SLOT_WIDTH = 21  # seed, name and score: "  4 San Antoni… 110.3"
 
 
@@ -135,18 +135,18 @@ def _pad(text: str, width: int) -> str:
     return text + " " * max(width - _width(text), 0)
 
 
+def _round_short(round_names: dict[int, str], rnd: int) -> str:
+    return ROUND_SHORT.get(round_names.get(rnd, ""), f"rd {rnd}")
+
+
 def _slot(side: dict, round_names: dict[int, str]) -> str:
-    """One side of a bracket game: the team with its score, or who can still fill the spot."""
+    """One side of a bracket game: the team with its score, or the earlier game that fills the spot (never the teams
+    that might, which would read as if one had already advanced)."""
     if "team" in side:
         score = f"{side['score']:>5.1f}" if "score" in side else ""
         return _pad(f"{side['seed']:>3} {_name(side['team'])} {score}", SLOT_WIDTH)
-    names = side.get("candidates") or []
-    if len(names) == 2:
-        return _pad(f" {_fit(names[0], 8)} or {_fit(names[1], 8)}", SLOT_WIDTH)
     f = side["feeder"]
-    where = ("top", "bottom")[f["game"] - 1] if f["games_in_round"] == 2 else f"#{f['game']}"
-    name = round_names.get(f["round"], "").removeprefix("Toilet Bowl ")
-    return _pad(f" {where} {ROUND_SHORT.get(name, 'rd ' + str(f['round']))} {f['verb']}", SLOT_WIDTH)
+    return _pad(f" {f['verb'].capitalize()} of {_round_short(round_names, f['round'])} game {f['game']}", SLOT_WIDTH)
 
 
 def _bracket_table(facts: dict, key: str) -> str:
@@ -167,7 +167,8 @@ def _bracket_table(facts: dict, key: str) -> str:
             lines.append("")
         a, b = g["teams"]
         moved = _fit(g["advances"]) if g.get("status") == "final" else ""
-        lines += [f"{_slot(a, round_names)} ─┐", f"{_slot(b, round_names)} ─┴─ {moved}".rstrip()]
+        number = "" if g.get("is_final_round") else f" {_round_short(round_names, g['round'])} game {sum(x['round'] == g['round'] for x in games[:i + 1])}"
+        lines += [f"{_slot(a, round_names)} ─┐{number}", f"{_slot(b, round_names)} ─┴─ {moved}".rstrip()]
         if g.get("is_final_round") and moved:
             lines += ["", f"{END_LINE[key]}: {_fit(g['advances'], 36 - len(END_LINE[key]))}"]
     return _block(lines)
