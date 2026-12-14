@@ -164,7 +164,9 @@ class Tools:
 
     def season_wrapped(self, league: str | None = None) -> Any:
         data = self._league(league)
-        return self._cached(f"wrapped:{data.lg.name}", lambda: wrapped_facts(data.provider))
+        return self._cached(f"wrapped:{data.lg.name}", lambda: wrapped_facts(
+            data.provider, losers=data.lg.losers_bracket,
+            draft_lottery=data.lg.draft_lottery and data.lg.is_dynasty(data.provider)))
 
 
 SPECS: dict[str, tuple[str, dict]] = {

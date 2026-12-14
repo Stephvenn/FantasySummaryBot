@@ -208,7 +208,8 @@ def build_facts(
     if report == "draft":
         facts = _draft_facts(provider)
     elif report == "wrapped":
-        facts = wrapped_facts(provider)
+        facts = wrapped_facts(provider, losers=bool(league and league.losers_bracket),
+                              draft_lottery=bool(dynasty and league and league.draft_lottery))
     elif report == "gameday":
         if day is None:
             raise LookupError("a game-day post needs its day")

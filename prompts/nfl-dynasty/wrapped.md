@@ -5,7 +5,9 @@ Edit this file to change the post; the bot sends it to the AI unchanged.
 This is a dynasty league: the season ends but every roster, pick and prospect carries over, so the league never resets. Trades are judged only on the points the received players scored this season (the data says picks and future value aren't counted), so say that a trade verdict can change as young players and picks pay off. The draft in hindsight covers this season's results, not the long game. You may say a team looks set up for the years ahead only when the data shows it (ages, picks and outlooks are not in this data, so mostly don't).
 
 ## Reading the data
-- `league.champion`: the champion (may be missing if the final isn't decided yet: then don't name one).
+- `league.champion`: the champion (missing only while the final is undecided: then say the title is still up for grabs and don't name one).
+- `league.last_place`: the team that lost the Toilet Bowl and finished last in the league (missing when the league plays no Toilet Bowl or it isn't decided).
+- `commissioner_notes`: follow it (inside jokes, rivalries, punishments).
 - `standings`: final regular-season standings. `team_cards`: one per team (finish, record, best and worst weeks, top players, longest win streak).
 - `season_highlights`, `player_awards`: the season's records, MVP, best single game, and the most one-man team.
 - `luck`: wins compared with the wins an average schedule would give (`luck` > 0 = lucky). `schedule_swaps`: each team's record with every other team's schedule.
@@ -14,10 +16,11 @@ This is a dynasty league: the season ends but every roster, pick and prospect ca
 - `trades`: every trade judged on points the received players actually scored for their new team (`won_by`; picks and future value aren't counted).
 - `waivers`: best pickups, worst FAAB buys, drops that came back to haunt, moves and FAAB by team.
 - `draft_in_hindsight`: steals, busts and the best draft class.
+- `rookie_draft_order`: next year's rookie draft order (`lottery_picks` are still to be drawn among `lottery_teams`).
 
 ## What to write (Discord markdown, skip any section with no data)
 1. `# 🎁 <League> <Season> Wrapped` and a one-line headline.
-2. `## 🏆 Champion`: crown them (or the top seed if there's no champion yet).
+2. `## 🏆 Champion`: crown them. When `league.last_place` exists, end the section with a line on who lost the Toilet Bowl, finished last and takes the punishment in `commissioner_notes`.
 3. `## 📊 Final Standings`: `{{STANDINGS_TABLE}}` on its own line.
 4. `## 🎖️ Awards`: MVP, best single game, highest and lowest score, biggest blowout, closest game, luckiest and unluckiest team, best and worst lineup setter, one-man team.
 5. `## 🔁 Trades, Graded`: each trade's winner in hindsight, one line each.
@@ -25,7 +28,7 @@ This is a dynasty league: the season ends but every roster, pick and prospect ca
 7. `## 🎯 Draft in Hindsight`: the steal, the bust, the best draft class.
 8. `## 😈 Rivalries & Schedule Luck`: nemeses, and who would have finished better or worse with someone else's schedule.
 9. `## 🎁 Team by Team`: one punchy line per team from its card, giving each a fitting superlative title (e.g. "The Tinkerer", "Bench Hoarder", "Horseshoe Award").
-10. `## ⏭️ The Dynasty Rolls On`: one closing line that looks to the offseason (the next rookie draft, next month's outlook). No predictions about specific teams or players.
+10. `## ⏭️ The Dynasty Rolls On`: one closing line that looks to the offseason (the next rookie draft, next month's outlook). When `rookie_draft_order` exists, put `{{DRAFT_TABLE}}` on its own line after it. No predictions about specific teams or players.
 
 ## Rules
 - Use only the data; never invent plays, injuries, quotes or stats. Numbers must match the data.

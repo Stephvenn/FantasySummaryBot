@@ -242,6 +242,7 @@ PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
 REQUIRED = {
     "dynasty": [("{{DYNASTY_TABLE}}", "## 🔮 Dynasty Outlook")],
     "gameday": [("{{GAMEDAY_TABLE}}", "## 📍 Where It Stands")],
+    "wrapped": [("{{STANDINGS_TABLE}}", "## 📊 Final Standings"), ("{{DRAFT_TABLE}}", "## 🎟️ Rookie Draft Order")],
 }
 
 

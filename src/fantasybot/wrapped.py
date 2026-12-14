@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import postseason
 from .analysis.season_review import (
     appearances,
     draft_review,
@@ -28,7 +29,7 @@ def season_over(provider: Provider, week: int) -> bool:
     return bool(info.final_week) and week >= info.final_week
 
 
-def wrapped_facts(provider: Provider) -> dict:
+def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool = False) -> dict:
     info = provider.info()
     schedule = provider.schedule()
     reg = info.reg_season_weeks
@@ -47,6 +48,13 @@ def wrapped_facts(provider: Provider) -> dict:
         champion = provider.champion()
     except Exception:
         champion = None
+    # The bot's own brackets: the champion when the platform has none yet, and last place, which only the Toilet Bowl decides.
+    brs = []
+    if info.sport == "nfl" and info.playoff_teams and info.reg_season_weeks < info.last_week:
+        brs = postseason.brackets(provider, info, raw_teams, schedule, losers, info.last_week)
+    if champion not in teams and brs and brs[0].end:
+        champion = brs[0].end.team
+    last_place = brs[1].end.team if len(brs) > 1 and brs[1].end else None
     try:
         draft = provider.draft()
     except Exception:
@@ -55,7 +63,8 @@ def wrapped_facts(provider: Provider) -> dict:
     return {
         "report": "wrapped",
         "league": league_facts(info, teams=len(teams), weeks_played=max(m.week for m in games),
-                               champion=teams[champion].name if champion in teams else None),
+                               champion=teams[champion].name if champion in teams else None,
+                               last_place=teams[last_place].name if last_place in teams else None),
         "standings": [
             {"rank": final_rank[t.id], "team": t.name, "owner": t.owner, "record": t.record,
              "points_for": round(t.points_for, 2), "points_against": round(t.points_against, 2)}
@@ -71,4 +80,5 @@ def wrapped_facts(provider: Provider) -> dict:
         "trades": trade_review(txs, apps, teams),
         "waivers": waiver_review(txs, apps, teams),
         "draft_in_hindsight": draft_review(draft, apps, teams),
-    }
+    } | ({"rookie_draft_order": postseason.rookie_draft_order(
+        postseason.final_standings(info, raw_teams, schedule), info.playoff_teams, champion)} if draft_lottery and brs else {})

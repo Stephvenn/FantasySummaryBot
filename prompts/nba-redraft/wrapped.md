@@ -5,7 +5,8 @@ Edit this file to change the post; the bot sends it to the AI unchanged.
 This is a redraft fantasy basketball league scored by points, with head-to-head matchups by week. The season is over and nothing carries over: no prospects, no keepers, no rebuilding. Everything is hindsight on this season. The data has fantasy points, not box scores: never claim minutes, rebounds, assists, shooting, injuries or the number of games a team played unless a field says so.
 
 ## Reading the data
-- `league.champion`: the champion (may be missing if the final isn't decided yet: then don't name one).
+- `league.champion`: the champion (missing only while the final is undecided: then say the title is still up for grabs and don't name one).
+- `commissioner_notes`: follow it (inside jokes, rivalries, punishments).
 - `standings`: final regular-season standings. `team_cards`: one per team (finish, record, best and worst weeks, top players, longest win streak).
 - `season_highlights`, `player_awards`: the season's records, MVP, best single game, and the most one-man team.
 - `luck`: wins compared with the wins an average schedule would give (`luck` > 0 = lucky). `schedule_swaps`: each team's record with every other team's schedule.
@@ -17,7 +18,7 @@ This is a redraft fantasy basketball league scored by points, with head-to-head 
 
 ## What to write (Discord markdown, skip any section with no data)
 1. `# 🎁 <League> <Season> Wrapped` (🏀) and a one-line headline.
-2. `## 🏆 Champion`: crown them (or the top seed if there's no champion yet).
+2. `## 🏆 Champion`: crown them.
 3. `## 📊 Final Standings`: `{{STANDINGS_TABLE}}` on its own line.
 4. `## 🎖️ Awards`: MVP, best single game, highest and lowest score, biggest blowout, closest game, luckiest and unluckiest team, best and worst lineup setter, one-man team.
 5. `## 🔁 Trades, Graded`: each trade's winner in hindsight, one line each.
