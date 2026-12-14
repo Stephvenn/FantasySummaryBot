@@ -1,14 +1,17 @@
-name: Preview (timed to kickoff)
+name: Preview and game-day posts (timed to kickoff)
 
-# The football preview is posted an hour before the week's first kickoff and written about 20 hours before it
-# (src/fantasybot/kickoff.py works out when, from the NFL schedule). GitHub drops or delays most scheduled runs,
-# so any check in the 5.5 hours before the post time waits on its runner for the minute, and none posts after the
-# first kickoff. The writing and posting themselves are the write, review and post workflows, called from here.
+# The football preview is posted an hour before the week's first kickoff and written about 20 hours before it. In the
+# playoffs, a game-day post also goes out an hour before the first kickoff of each later game day, written within the
+# 12 hours before that once the previous day's games are over (src/fantasybot/kickoff.py works out when, from the NFL
+# schedule). GitHub drops or delays most scheduled runs, so any check in the 5.5 hours before the post time waits on its
+# runner for the minute, and none posts after the kickoff. The writing and posting themselves are the write, review and
+# post workflows, called from here.
 on:
   schedule:
     - cron: "41 */3 * * 2-4"    # every 3 hours, Tuesday to Thursday UTC: time to write?
     - cron: "11 14-23 * * 3-5"  # hourly, Wednesday to Friday afternoons and evenings UTC: time to post?
     - cron: "11 0-1 * * 4-6"    # and just after midnight UTC, when Thursday night games kick off
+    - cron: "23 * * 12,1 0,1,5,6"  # hourly Friday to Monday (UTC) in December and January: playoff game-day posts
   workflow_dispatch:  # check now (it still only writes or posts when it's time)
 
 permissions:
@@ -24,6 +27,8 @@ jobs:
       write: ${{ steps.check.outputs.write }}
       post: ${{ steps.check.outputs.post }}
       week: ${{ steps.check.outputs.week }}
+      report: ${{ steps.check.outputs.report }}
+      day: ${{ steps.check.outputs.day }}
       post_at: ${{ steps.check.outputs.post_at }}
       kickoff: ${{ steps.check.outputs.kickoff }}
     steps:
@@ -54,9 +59,10 @@ jobs:
     if: needs.timing.outputs.write == 'true'
     uses: ./.github/workflows/write.yml
     with:
-      report: preview
+      report: ${{ needs.timing.outputs.report }}
       week: ${{ needs.timing.outputs.week }}
-      if_missing: true  # a league whose preview is already written is left alone
+      day: ${{ needs.timing.outputs.day }}
+      if_missing: true  # a league whose post is already written is left alone
     secrets: inherit
 
   review:
@@ -65,7 +71,8 @@ jobs:
     permissions:
       contents: read
     with:
-      report: preview
+      report: ${{ needs.timing.outputs.report }}
+      day: ${{ needs.timing.outputs.day }}
     secrets: inherit
 
   # Waits here, outside the history lock the write and post jobs share, so a wait never holds up or cancels another run.
@@ -82,13 +89,14 @@ jobs:
         run: |
           wait=$(( POST_AT - $(date +%s) ))
           if [ "$wait" -gt 0 ]; then echo "Posting at $(date -u -d "@$POST_AT" +%H:%M) UTC; waiting $wait seconds"; sleep "$wait"; fi
-          if [ "$(date +%s)" -ge "$KICKOFF" ]; then echo "::error::The first game has kicked off; not posting a stale preview"; exit 1; fi
+          if [ "$(date +%s)" -ge "$KICKOFF" ]; then echo "::error::The first game has kicked off; not posting a stale post"; exit 1; fi
 
   post:
     needs: [timing, wait]
     if: always() && needs.wait.result == 'success'  # a skipped write upstream would otherwise skip this too
     uses: ./.github/workflows/post.yml
     with:
-      report: preview
+      report: ${{ needs.timing.outputs.report }}
       week: ${{ needs.timing.outputs.week }}
+      day: ${{ needs.timing.outputs.day }}
     secrets: inherit

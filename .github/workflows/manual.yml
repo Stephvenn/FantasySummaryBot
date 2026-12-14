@@ -6,13 +6,19 @@ on:
       report:
         description: Report type (ignored when backfill is on, except recap/preview picks the weekly type)
         type: choice
-        options: [recap, preview, draft, dynasty, wrapped]
+        options: [recap, preview, gameday, draft, dynasty, wrapped]
         default: recap
       league:
         description: League name from config.yaml, or "all"
         default: all
       week:
         description: Week number (blank = auto)
+        required: false
+      day:
+        description: Game day for a gameday post, YYYY-MM-DD (blank = the next one)
+        required: false
+      playoffs_after:
+        description: "Rehearsal: pretend the regular season ended after this week (posts to your test server, saves nothing)"
         required: false
       backfill:
         description: Post the draft + a recap for every week that already happened
@@ -100,6 +106,9 @@ jobs:
           DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE }}
           DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL }}
           DISCORD_WEBHOOK_ESPN_BASKETBALL: ${{ secrets.DISCORD_WEBHOOK_ESPN_BASKETBALL }}
+          # Your test server, for rehearsals (DISCORD_WEBHOOK_TEST, else your private server).
+          DISCORD_WEBHOOK_TEST: ${{ secrets.DISCORD_WEBHOOK_TEST }}
+          DISCORD_WEBHOOK_PERSONAL: ${{ secrets.DISCORD_WEBHOOK_PERSONAL }}
           # An ESPN league on a different ESPN account would add, e.g.:
           # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
           # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
@@ -108,6 +117,8 @@ jobs:
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
+          IN_DAY: ${{ inputs.day }}
+          IN_PLAYOFFS_AFTER: ${{ inputs.playoffs_after }}
           IN_BACKFILL: ${{ inputs.backfill }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
           IN_REPOST: ${{ inputs.repost }}
@@ -123,6 +134,8 @@ jobs:
               args+=(--report "$IN_REPORT")
             fi
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
+            if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
+            if [ -n "$IN_PLAYOFFS_AFTER" ]; then args+=(--playoffs-after "$IN_PLAYOFFS_AFTER" --test); fi
             if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
             if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
             if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi

@@ -1,4 +1,4 @@
-"""When the football preview is written and posted: timed to the week's first kickoff, not to a fixed weekday."""
+"""When the football preview and the playoff game-day posts are written and posted: timed to kickoffs, not to fixed weekdays."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ SETUP_TIME = timedelta(minutes=2)
 WRITE_UNTIL = timedelta(hours=12)
 FALLBACK = time(17, 0)
 LAST_WEEK = 18
+GAME_LENGTH = timedelta(hours=4)
+DAY_WRITE_LEAD = timedelta(hours=12)
 
 
 @dataclass
@@ -81,10 +83,68 @@ def plan(season: int, week: int, games: list[dict] | None) -> Plan:
 
 
 @dataclass
+class DayPlan:
+    """A playoff game-day post: written within DAY_WRITE_LEAD of posting (so injury news is fresh) but never before the previous
+    game day's games are over, and posted an hour before this day's first kickoff."""
+    season: int
+    week: int
+    day: date
+    kickoff: datetime
+    write_at: datetime
+
+    @property
+    def post_at(self) -> datetime:
+        return self.kickoff - POST_LEAD
+
+
+def day_plans(season: int, week: int, games: list[dict] | None) -> list[DayPlan]:
+    """Every game day of `week` after its first (the first has the preview)."""
+    by_day: dict[date, list[datetime]] = {}
+    for g in games or []:
+        if str(g.get("season")) != str(season) or g.get("game_type") != "REG" or str(g.get("week")) != str(week) or not g.get("gameday"):
+            continue
+        try:
+            hh, mm = (int(x) for x in (g.get("gametime") or "13:00").split(":")[:2])
+            kick = datetime.combine(date.fromisoformat(g["gameday"]), time(hh, mm), EASTERN)
+        except ValueError:
+            continue
+        by_day.setdefault(kick.date(), []).append(kick.astimezone(timezone.utc))
+    days = sorted(by_day)
+    return [DayPlan(season, week, d, min(by_day[d]), max(max(by_day[prev]) + GAME_LENGTH, min(by_day[d]) - POST_LEAD - DAY_WRITE_LEAD))
+            for prev, d in zip(days, days[1:])]
+
+
+@dataclass
 class Decision:
     write: bool
     post: bool
     reason: str
+    report: str = "preview"
+    day: date | None = None
+
+
+def decide_day(p: DayPlan, now: datetime, states: dict[str, str]) -> Decision:
+    """`states` maps each league that wants this game-day post to 'missing', 'written' or 'posted'."""
+    when = f"week {p.week} game day {p.day:%a %b %d}: first kickoff {p.kickoff:%H:%M} UTC"
+    if not states:
+        return Decision(False, False, f"{when}; no league wants a game-day post", "gameday", p.day)
+    missing = [lg for lg, s in states.items() if s == "missing"]
+    written = [lg for lg, s in states.items() if s == "written"]
+    write = bool(missing) and p.write_at <= now < p.kickoff
+    pending = written + (missing if write else [])
+    post = bool(pending) and p.post_at - WAIT_MAX <= now < p.kickoff
+    parts = [when, f"write from {p.write_at:%a %H:%M}, post at {p.post_at:%a %H:%M} UTC"]
+    if write:
+        parts.append(f"writing for {', '.join(missing)}")
+    elif missing:
+        parts.append(f"too early to write ({', '.join(missing)})")
+    if post:
+        parts.append(f"posting for {', '.join(pending)}")
+    elif pending:
+        parts.append("not time to post yet")
+    if not missing and not written:
+        parts.append("every game-day post is already posted")
+    return Decision(write, post, "; ".join(parts), "gameday", p.day)
 
 
 def decide(p: Plan, now: datetime, states: dict[str, str]) -> Decision:
@@ -130,7 +190,32 @@ def league_states(cfg, store, season: int, week: int) -> dict[str, str]:
     return out
 
 
-def check(cfg, store, now: datetime | None = None, games: list[dict] | None = None) -> tuple[Plan | None, Decision]:
+def regular_season_weeks(store, league: str, season: int) -> int | None:
+    """The league's regular-season length, from its most recent saved post."""
+    for r in reversed(store.records(league, season)):
+        weeks = ((r.get("facts") or {}).get("league") or {}).get("regular_season_weeks")
+        if weeks:
+            return int(weeks)
+    return None
+
+
+def gameday_states(cfg, store, season: int, week: int, day: date) -> dict[str, str]:
+    """Each football league in its playoffs that posts game-day updates: has this day's post been written, posted, or neither?"""
+    from .history import SEASON_REPORTS, label_for
+
+    out = {}
+    for lg in cfg.leagues:
+        if lg.sport != "nfl" or "gameday" not in lg.reports or store.load(lg.name, season, SEASON_REPORTS["wrapped"]):
+            continue
+        reg = regular_season_weeks(store, lg.name, season)
+        if reg is None or week <= reg:
+            continue
+        record = store.load(lg.name, season, label_for("gameday", week, day)) or {}
+        out[lg.name] = "posted" if record.get("posted_at") else "written" if record.get("message") else "missing"
+    return out
+
+
+def check(cfg, store, now: datetime | None = None, games: list[dict] | None = None) -> tuple[Plan | DayPlan | None, Decision]:
     now = now or datetime.now(timezone.utc)
     season = nfl_season(now)
     week = game_week(season, now)
@@ -145,11 +230,20 @@ def check(cfg, store, now: datetime | None = None, games: list[dict] | None = No
             print(f"[kickoff] schedule unavailable: {type(e).__name__}: {e}")
             games = []
     p = plan(season, week, games)
-    return p, decide(p, now, league_states(cfg, store, season, week))
+    d = decide(p, now, league_states(cfg, store, season, week))
+    if d.write or d.post:
+        return p, d
+    upcoming = next((x for x in day_plans(season, week, games) if now < x.kickoff), None)
+    if upcoming is None:
+        return p, d
+    dd = decide_day(upcoming, now, gameday_states(cfg, store, season, week, upcoming.day))
+    if dd.write or dd.post:
+        return upcoming, dd
+    return p, Decision(False, False, f"{d.reason} | {dd.reason}")
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(prog="fantasybot.kickoff", description="Is it time to write or post this week's football preview?")
+    ap = argparse.ArgumentParser(prog="fantasybot.kickoff", description="Is it time to write or post this week's football preview or a playoff game-day post?")
     ap.add_argument("--config", default="config.yaml")
     ap.add_argument("--history-dir", help="where reports are saved (default: history, or history.dir in config)")
     args = ap.parse_args(argv)
@@ -160,7 +254,7 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config(args.config)
     p, d = check(cfg, HistoryStore(args.history_dir or cfg.history_dir))
     print(d.reason)
-    out = {"write": str(d.write).lower(), "post": str(d.post).lower(),
+    out = {"write": str(d.write).lower(), "post": str(d.post).lower(), "report": d.report, "day": d.day.isoformat() if d.day else "",
            "week": str(p.week) if p else "", "post_at": str(int((p.post_at - SETUP_TIME).timestamp())) if p else "0",
            "kickoff": str(int(p.kickoff.timestamp())) if p else "0"}
     if os.environ.get("GITHUB_OUTPUT"):
