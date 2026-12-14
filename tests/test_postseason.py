@@ -26,14 +26,21 @@ def test_the_last_regular_season_recap_sets_up_the_bracket_and_the_draft(sleeper
     assert [(g["round"], g["home"]["team"], g["away"]["team"]) for g in f["next_week_matchups"]] == [
         ("Championship", "Team 1", "Team 3"), ("Toilet Bowl final", "Team 4", "Team 2")]
     assert f["rookie_draft_order"]["lottery_picks"] == "1-2"
-    assert [p["team"] for p in f["rookie_draft_order"]["set_picks"]] == ["Team 3", "Team 1"]
+    assert [p["team"] for p in f["rookie_draft_order"]["playoff_order"]] == ["Team 3", "Team 1"]
+    assert "champion" not in f["rookie_draft_order"]
 
 
-def test_lottery_teams_draw_for_the_top_picks_and_playoff_teams_follow_by_reverse_seed():
+def test_lottery_for_the_top_picks_then_the_playoff_teams_by_worst_record_and_the_champion_last():
     final = [Team(id=str(i), name=f"T{i}", owner="", wins=12 - i, losses=i) for i in range(1, 11)]
-    order = rookie_draft_order(final, 6)
-    assert order["lottery_picks"] == "1-4" and [t["team"] for t in order["lottery_teams"]] == ["T7", "T8", "T9", "T10"]
-    assert [(p["pick"], p["team"], p["seed"]) for p in order["set_picks"]] == [(5, "T6", 6), (6, "T5", 5), (7, "T4", 4), (8, "T3", 3), (9, "T2", 2), (10, "T1", 1)]
+    before = rookie_draft_order(final, 6, None)
+    assert before["lottery_picks"] == "1-4" and [t["team"] for t in before["lottery_teams"]] == ["T7", "T8", "T9", "T10"]
+    assert [p["team"] for p in before["playoff_order"]] == ["T6", "T5", "T4", "T3", "T2", "T1"]
+    assert all("pick" not in p for p in before["playoff_order"]) and before["champion_pick"] == 10
+    after = rookie_draft_order(final, 6, "3")
+    assert after["champion"] == "T3" and after["champion_pick"] == 10
+    assert [(p["pick"], p["team"]) for p in after["playoff_order"]] == [(5, "T6"), (6, "T5"), (7, "T4"), (8, "T2"), (9, "T1")]
+    table = render_tables("{{DRAFT_TABLE}}", {"report": "recap", "rookie_draft_order": after})
+    assert " 8 T2" in table and "Pick 10 · the champion\n10 T3" in table
 
 
 def test_a_playoff_post_shows_the_bracket_instead_of_the_frozen_standings():

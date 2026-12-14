@@ -120,17 +120,28 @@ def resting(brs: list[bracket.Bracket], week: int, names: dict[str, str]) -> dic
 
 
 DRAFT_RULES = ("The teams that missed the playoffs draw a lottery for the top picks (the lottery hasn't been drawn, so their "
-               "order is unknown: never guess it or give odds). The playoff teams pick after them in reverse order of their "
-               "regular-season seed, so the 1 seed picks last. Playoff results don't change the order.")
+               "order is unknown: never guess it or give odds). The champion picks last. The other playoff teams pick in "
+               "between, worst regular-season record first, so the playoffs decide only who picks last. Until `champion` is "
+               "known, `playoff_order` lists every playoff team without pick numbers: the champion will leave the list for "
+               "`champion_pick`, and each team after it moves up one.")
 
 
-def rookie_draft_order(final: list[Team], playoff_teams: int) -> dict:
-    """Next season's rookie draft: a lottery among the non-playoff teams, then the playoff teams by reverse seed."""
-    lottery = final[playoff_teams:]
-    seeded = list(enumerate(final[:playoff_teams], 1))[::-1]
-    return {
+def rookie_draft_order(final: list[Team], playoff_teams: int, champion: str | None) -> dict:
+    """Next season's rookie draft: a lottery among the non-playoff teams, the other playoff teams worst record first, then
+    the champion (a team id, None until the title is decided)."""
+    lottery, playoffs = final[playoff_teams:], final[:playoff_teams]
+    order = [(seed, t) for seed, t in reversed(list(enumerate(playoffs, 1))) if t.id != champion]
+    first = len(lottery) + 1
+    out = {
         "rules": DRAFT_RULES,
         "lottery_picks": f"1-{len(lottery)}" if len(lottery) > 1 else "1",
         "lottery_teams": [{"team": t.name, "record": t.record} for t in lottery],
-        "set_picks": [{"pick": len(lottery) + i, "team": t.name, "seed": seed} for i, (seed, t) in enumerate(seeded, 1)],
+        "playoff_picks": f"{first}-{len(final) - 1}",
+        "playoff_order": [{"team": t.name, "record": t.record, "seed": seed} for seed, t in order],
+        "champion_pick": len(final),
     }
+    if champion:
+        out["champion"] = next(t.name for t in playoffs if t.id == champion)
+        for pick, row in enumerate(out["playoff_order"], first):
+            row["pick"] = pick
+    return out
