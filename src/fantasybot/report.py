@@ -7,8 +7,8 @@ from statistics import mean
 
 from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
-from .analysis import bracket
-from .gameday_report import brackets, gameday_facts
+from . import postseason
+from .gameday_report import gameday_facts
 from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
 from .analysis.pickups import free_agent_heroes
 from .analysis.statline import last_player_needs
@@ -217,7 +217,7 @@ def build_facts(
         facts = dynasty_facts(provider, resolve_week(provider, report, week), source)
     else:
         facts = _week_facts(provider, report, resolve_week(provider, report, week), reminders, source, dynasty,
-                            losers=bool(league and league.losers_bracket))
+                            losers=bool(league and league.losers_bracket), draft_lottery=bool(dynasty and league and league.draft_lottery))
         if dynasty and report == "recap" and not facts["league"].get("historical"):
             add_dynasty_watch(provider, facts, source)
     if extra_context:
@@ -227,14 +227,13 @@ def build_facts(
     return facts
 
 
-def _losers_bracket(provider: Provider, info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup]) -> dict:
-    losers = brackets(provider, info, raw_teams, schedule, losers=True)[-1]
-    records = {t.id: t.record for t in as_of(raw_teams, schedule, info.reg_season_weeks, info.median_wins)}
-    return bracket.facts(losers, {t.id: t.name for t in raw_teams}, records)
+def _labeled(rows: list[dict], labels: list[dict] | None) -> list[dict]:
+    """Bracket games carry their round and seeds."""
+    return rows if labels is None else [{**label, **row} for row, label in zip(rows, labels, strict=True)]
 
 
 def _week_facts(provider: Provider, report: str, week: int, reminders: list[str] | None, source: str = "fantasycalc",
-                dynasty: bool | None = None, losers: bool = False) -> dict:
+                dynasty: bool | None = None, losers: bool = False, draft_lottery: bool = False) -> dict:
     info = provider.info()
     schedule = provider.schedule()
     through = week if report == "recap" else week - 1
@@ -259,8 +258,17 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         ),
         "standings": standings,
     }
-    if losers and through >= info.reg_season_weeks and week <= info.last_week and info.sport == "nfl":
-        facts["losers_bracket"] = _losers_bracket(provider, info, raw_teams, schedule)
+    # From the last regular-season recap on, football posts follow the brackets; in a playoff week the week's games are the
+    # bracket games alone, never the platform's consolation games.
+    brs: list = []
+    names = {t.id: t.name for t in raw_teams}
+    if info.sport == "nfl" and info.reg_season_weeks <= through and week <= info.last_week:
+        final = postseason.final_standings(info, raw_teams, schedule)
+        brs = postseason.brackets(provider, info, raw_teams, schedule, losers, through)
+        facts.update(postseason.sections(brs, names, {t.id: t.record for t in final}, postseason.spread(info, schedule)))
+        if draft_lottery:
+            facts["rookie_draft_order"] = postseason.rookie_draft_order(final, info.playoff_teams)
+    playoff_week = bool(brs) and week > info.reg_season_weeks
     if historical:
         facts["league"]["historical"] = True
         facts["league"]["note"] = (
@@ -268,7 +276,16 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             "Only use facts up to that point."
         )
     txs = provider.transactions(week)
-    week_games = apply_to_matchups(provider.matchups(week), txs) if not historical and week >= info.current_week else provider.matchups(week)
+    labels: list[dict] | None = None
+    if playoff_week:
+        pairs = postseason.week_games(brs, week, provider.lineups(week), names)
+        week_games, labels = [m for m, _ in pairs], [label for _, label in pairs]
+        if (idle := postseason.resting(brs, week, names)):
+            facts["on_bye_this_week"] = idle
+    elif not historical and week >= info.current_week:
+        week_games = apply_to_matchups(provider.matchups(week), txs)
+    else:
+        week_games = provider.matchups(week)
     moves = [_describe(t, teams) for t in txs]
     analysis = None
     if info.sport == "nfl" and not historical and txs:
@@ -278,7 +295,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             print(f"[moves] analysis unavailable: {type(e).__name__}: {e}")
     if report == "recap":
         played = [m for m in week_games if m.away and m.started]
-        facts["games"] = game_summaries(week_games, teams)
+        facts["games"] = _labeled(game_summaries(week_games, teams), labels)
         facts["awards"] = awards(week_games, teams, results_by_team(schedule, week - 1))
         facts["what_decided_each_game"] = swing_factors(played, teams)
         facts["lineup_blunders"] = lineup_blunders(played, teams)
@@ -318,10 +335,14 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             if alerts:
                 facts["playoff_alerts"] = alerts
         facts["roster_move_impact"] = move_impact(txs, week_games, teams)
-        facts["next_week_matchups"] = _upcoming([m for m in schedule if m.week == week + 1], teams, results, by_name)
+        if brs and week + 1 <= info.last_week:
+            nxt = postseason.week_games(brs, week + 1, {}, names)
+            facts["next_week_matchups"] = _labeled(_upcoming([m for m, _ in nxt], teams, results, by_name), [x for _, x in nxt])
+        else:
+            facts["next_week_matchups"] = _upcoming([m for m in schedule if m.week == week + 1], teams, results, by_name)
         lineups_for_injuries = lambda: provider.matchups(week + 1)  # noqa: E731
     else:
-        facts["matchups"] = _upcoming(week_games, teams, results, by_name)
+        facts["matchups"] = _labeled(_upcoming(week_games, teams, results, by_name), labels)
         if info.sport == "nfl":
             edges = [e for m in week_games if (e := position_edges(m, teams))]
             if edges:

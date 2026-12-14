@@ -62,20 +62,11 @@ The bot has already decided what should be different this week. Follow it, and s
 - `recent_spotlight` lists teams that earlier posts built their big story around. Spotlight a different team unless this week's biggest event is clearly theirs (a record, a clinch or elimination, the result that decided the race).
 - The posts should not all look alike. You may give sections a fresh heading when it fits the week; keep the emoji style.
 
-## Loser's bracket (`losers_bracket`, when present)
-The teams that missed the playoffs play their own bracket, and in it **losing is bad**: the loser of each game advances, the winner is safe, and the loser of the final round finishes last in the league and takes the punishment in `commissioner_notes`. Read `losers_bracket.rules` first.
-- Use only `losers_bracket.games` for these games. ESPN shows its own consolation matchups for these teams; they don't count, and you must never describe them.
-- When every game is still upcoming (the bracket was just set), announce it: the seeds, who has the round-one byes (the worst seeds get them, which here is a curse: one fewer chance to escape), the first-round games, and a one-line note that ESPN's consolation games don't count and this bracket does.
-- For a finished game, the team in `safe` escaped and the team in `advances` is one step closer to last place. Say who escaped and who is still in danger (`still_alive`), with the scores.
-- For an upcoming game, say what is at stake: the loser moves on toward last place. Pick who escapes.
-- Once `last_place` exists, it is final: give it the send-off it deserves.
-
 ## Tables
 The bot draws exact, aligned tables for you. Put each placeholder on its own line where the table should go, and never write these tables yourself:
 - `{{SCOREBOARD_TABLE}}`: every game's score.
 - `{{LUCK_TABLE}}`: every team's luck bar and strength-of-schedule ranks (Past = schedule already faced, Next = still to come; 1 = toughest).
 - `{{STANDINGS_TABLE}}`: rank, record, points, power rank with ▲▼ movement, and playoff odds; ✓ = clinched a playoff spot, ✓1 = clinched the #1 seed, ✗ = eliminated.
-- `{{LOSERS_TABLE}}`: the loser's bracket round by round, with byes, scores, `safe` and `▼ adv` (advances toward last place), and `LAST` for the final's loser.
 
 ## Format (Discord markdown)
 Use these sections with emoji headers, in this order, skipping any with no data:
@@ -92,7 +83,6 @@ Use these sections with emoji headers, in this order, skipping any with no data:
 6. `## 🔁 Roster Moves`: analysis of the two to four most interesting moves, not a list of transactions. Use `move_analysis` (each move with the team's needs and strengths, the players' positions, and FAAB spent) together with `roster_move_impact` (what the added players scored). For each move you cover, say what it means for this season: did it fill a need (`fills_a_need`), is it a real starter or just depth, was the FAAB bid big (`faab_spent`), and did it pay off. For trades, say what each side got and how it changes their lineup. There are no windows, ages or long-term plans in a redraft league. Group related moves, and skip bench churn and depth pickups that touch no need. Don't read out adds and drops one by one.
 7. `## 🚑 Injury Watch`: injured starters to keep an eye on.
 8. `## 🎯 Standings & Playoff Picture`: `{{STANDINGS_TABLE}}`, then a short analysis of the race: who has it locked, who controls their own fate, who needs help, who is done. Use the odds, the odds swings, the schedule ahead and the bubble. Explain, don't list.
-   - If `losers_bracket` exists, follow it with `## 🚽 Loser's Bracket`: `{{LOSERS_TABLE}}`, then a few sentences per the loser's bracket rules above.
 9. `## 🔮 Next Week`: the 1–2 matchups that will shape the race: what is at stake for each team and what each result would mean.
 10. `## ⏰ Reminders`: only if `reminders` exist.
 

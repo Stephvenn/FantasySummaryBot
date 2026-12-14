@@ -33,6 +33,7 @@ class LeagueConfig:
     long_term: float = 0.0
     values: str = "fantasycalc"
     losers_bracket: bool = False
+    draft_lottery: bool = False  # dynasty: non-playoff teams draw for the top rookie picks, playoff teams follow by reverse seed
     shared_webhook_ok: bool = True
 
     @property
@@ -108,12 +109,17 @@ class Config:
                 return candidate
         return root / f"{report}.md"
 
-    def prompt_for(self, league: LeagueConfig, report: str, dynasty: bool | None = None) -> str:
+    def prompt_for(self, league: LeagueConfig, report: str, dynasty: bool | None = None, facts: dict | None = None) -> str:
+        """The report's prompt, then the postseason rules when the facts have a bracket, then the house style."""
         path = self.prompt_path(league, report, dynasty)
         if not path.exists():
             raise SystemExit(f"Prompt file not found: {path}")
         text = path.read_text()
-        style = Path(self.prompt_dir) / "_style.md"
+        root = Path(self.prompt_dir)
+        playoffs = root / "_playoffs.md"
+        if report in ("recap", "preview") and "bracket" in (facts or {}) and playoffs.exists():
+            text += playoffs.read_text()
+        style = root / "_style.md"
         return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan") else "")
 
 

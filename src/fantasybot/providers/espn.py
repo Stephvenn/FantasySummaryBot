@@ -205,7 +205,9 @@ class EspnProvider(CachingMixin):
                         starter=e.get("lineupSlotId") not in ESPN_BENCH_SLOT_IDS,
                         slot=ESPN_SLOT_NAMES.get(p.lineupSlot, p.lineupSlot),
                     ))
-                out[str(t["id"])] = Side(team_id=str(t["id"]), score=round(sum(x.points for x in players if x.starter), 2), lineup=players)
+                starters = [x for x in players if x.starter]
+                out[str(t["id"])] = Side(team_id=str(t["id"]), score=round(sum(x.points for x in starters), 2), lineup=players,
+                                         projected=round(sum(x.projected or 0 for x in starters), 1))
             return out
         return self.cached_week("lineups", week, fetch, lambda d: {k: asdict(v) for k, v in d.items()},
                                 lambda raw: {k: Side.from_dict(v) for k, v in raw.items()})

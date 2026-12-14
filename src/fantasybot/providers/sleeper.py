@@ -228,12 +228,15 @@ class SleeperProvider(CachingMixin):
     def schedule(self) -> list[Matchup]:
         info = self.info()
         out = []
-        for week in range(1, info.reg_season_weeks + 1):
+        for week in range(1, info.last_week + 1):
             out.extend(self._pair(week, self._matchups_raw(week), with_lineups=False))
         return out
 
     def matchups(self, week: int) -> list[Matchup]:
         return self._pair(week, self._matchups_raw(week), with_lineups=True)
+
+    def lineups(self, week: int) -> dict[str, Side]:
+        return {str(e["roster_id"]): self._side(e, True, week) for e in self._matchups_raw(week)}
 
     def _fetch_period(self, leg: int) -> list[Transaction]:
         out = []

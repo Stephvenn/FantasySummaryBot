@@ -80,6 +80,10 @@ def fake_routes() -> dict:
                 })
         routes[f"/league/111/matchups/{week}"] = entries
         routes[f"/league/111/transactions/{week}"] = []
+    for week in range(max(PAIRS) + 1, 7):  # the playoffs (week 6): Sleeper answers before the bracket is set, with no matchup ids
+        routes[f"/league/111/matchups/{week}"] = [{"roster_id": r, "matchup_id": None, "points": 0, "starters": [f"p{r}0", f"p{r}1"],
+                                                   "players": [f"p{r}0", f"p{r}1", f"p{r}2"], "players_points": {}} for r in range(1, 5)]
+        routes[f"/league/111/transactions/{week}"] = []
     routes["/league/111/transactions/3"] = [
         {"type": "waiver", "status": "complete", "roster_ids": [1], "adds": {"p12": 1}, "drops": {"p32": 1}, "settings": {"waiver_bid": 17}},
         {"type": "free_agent", "status": "failed", "roster_ids": [2], "adds": {"p22": 2}},
