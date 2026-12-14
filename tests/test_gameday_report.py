@@ -77,3 +77,14 @@ def test_the_where_it_stands_table_marks_the_decided_games(facts):
     assert "Playoffs · Round 1" in block and "Toilet Bowl · Round 1" in block
     assert "Team 8" in block and next(line for line in block.splitlines() if line.startswith("Team 8")).endswith("lost")
     assert max(len(line) for line in block.split("```")[1].splitlines()) <= 38
+
+
+def test_the_recap_says_who_a_tied_bracket_game_sent_on():
+    from fantasybot import postseason
+
+    lg = league()
+    brs = postseason.brackets(lg, lg.info(), lg.teams(), lg.schedule(), True, 2)
+    labels = {tuple(sorted(label["seeds"])): label for _, label in postseason.week_games(brs, 2, lg.lineups(2), {t.id: t.name for t in lg.teams()})}
+    assert labels[("Team 2", "Team 3")]["tie_goes_to"] == "Team 2 moves on (the better seed)"
+    assert labels[("Team 5", "Team 8")]["tie_goes_to"] == "Team 8 moves on (the worse seed)"
+    assert "tie_goes_to" not in labels[("Team 1", "Team 4")]

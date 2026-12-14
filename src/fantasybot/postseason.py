@@ -105,7 +105,10 @@ def week_games(brs: list[bracket.Bracket], week: int, sides: dict[str, Side], na
             if a is None or b is None:
                 continue
             m = Matchup(week, home=sides.get(a.team) or Side(a.team), away=sides.get(b.team) or Side(b.team), is_playoff=True, final=g.final)
-            out.append((m, {"round": round_name(br, g), "seeds": {names[a.team]: f"{prefix}{a.seed}", names[b.team]: f"{prefix}{b.seed}"}}))
+            label = {"round": round_name(br, g), "seeds": {names[a.team]: f"{prefix}{a.seed}", names[b.team]: f"{prefix}{b.seed}"}}
+            if (on := g.moves_on) and g.score(a) == g.score(b):
+                label["tie_goes_to"] = f"{names[on.team]} moves on (the {'better' if br.kind == 'winners' else 'worse'} seed)"
+            out.append((m, label))
     return out
 
 
