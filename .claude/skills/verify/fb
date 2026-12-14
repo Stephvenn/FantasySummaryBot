@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Drive FantasySummaryBot's real CLI for verification, with history isolated per run and evidence kept.
+# Usage: fb setup | fb doctor | fb run <name> -- <fantasybot args...> | fb kickoff <name> | fb cleanup [run-dir]
+set -uo pipefail
+ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+PY="$ROOT/.venv/bin/python"
+RUNS="$ROOT/.verify/runs"
+cd "$ROOT"
+export PYTHONPATH="$ROOT/src"
+
+die() { echo "fb: $*" >&2; exit 2; }
+
+new_run() {  # prints a fresh run dir: evidence/ survives cleanup, scratch/ does not
+  local dir="$RUNS/$(date -u +%Y%m%dT%H%M%SZ)-$1"
+  mkdir -p "$dir/evidence" "$dir/scratch/history" && echo "$dir"
+}
+
+history_digest() {  # the real history store, so a run can prove it never touched it
+  if [ -d "$ROOT/history" ]; then find "$ROOT/history" -type f -exec sha1sum {} + | sort | sha1sum | cut -c1-12; else echo "absent"; fi
+}
+
+case "${1:-}" in
+  setup)
+    [ -x "$PY" ] || python3 -m venv "$ROOT/.venv" || die "could not create .venv"
+    "$PY" -m pip install -q -r "$ROOT/requirements-dev.txt" || die "pip install failed"
+    "$PY" -c "import fantasybot, espn_api, numpy" && echo "ready: $("$PY" --version), fantasybot imports"
+    ;;
+
+  doctor)
+    "$PY" - <<'PY'
+import os, shutil, socket, subprocess, sys
+ok = True
+def line(name, good, detail):
+    global ok
+    ok &= good or name.startswith("~")
+    print(f"{'ok ' if good else 'BAD'} {name.lstrip('~')}: {detail}")
+line("python", sys.version_info >= (3, 10), sys.version.split()[0])
+try:
+    import fantasybot  # noqa: F401
+    from fantasybot.config import load_config
+    cfg = load_config("config.yaml")
+    line("config", bool(cfg.leagues), ", ".join(f"{l.name} ({l.platform} {l.sport})" for l in cfg.leagues))
+except Exception as e:
+    line("config", False, f"{type(e).__name__}: {e}")
+rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+branch = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
+line("build", bool(rev), f"{branch or 'detached'} @ {rev}")
+line("~espn login", bool(os.environ.get("ESPN_S2") and os.environ.get("ESPN_SWID")), "ESPN_S2/ESPN_SWID set" if os.environ.get("ESPN_S2") else "unset: private ESPN leagues will fail")
+line("~claude writer", bool(shutil.which("claude")), shutil.which("claude") or "not on PATH: only --no-llm runs work")
+line("~test webhook", bool(os.environ.get("DISCORD_WEBHOOK_TEST") or os.environ.get("DISCORD_WEBHOOK_PERSONAL")), "set" if os.environ.get("DISCORD_WEBHOOK_TEST") else "unset: --test posting will fail")
+for host in ("lm-api-reads.fantasy.espn.com", "api.sleeper.app", "github.com", "discord.com"):
+    import urllib.request
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"https://{host}/", method="HEAD"), timeout=8)
+        line(f"~net {host}", True, "reachable")
+    except urllib.error.HTTPError as e:
+        blocked = "allowlist" in str(e.read()[:400]).lower() or e.code in (403, 407) and "agent proxy" in str(e.headers)
+        line(f"~net {host}", not blocked, f"HTTP {e.code}" + (" (blocked by this environment's proxy)" if blocked else " (host answers)"))
+    except Exception as e:
+        line(f"~net {host}", False, f"unreachable: {type(e).__name__}")
+print("doctor:", "usable" if ok else "NOT usable")
+sys.exit(0 if ok else 1)
+PY
+    ;;
+
+  run)
+    name="${2:-}"; [ -n "$name" ] && [ "${3:-}" = "--" ] || die "usage: fb run <name> -- <fantasybot args...>"
+    shift 3
+    args=("$@")
+    for a in "${args[@]}"; do
+      case "$a" in
+        --history-dir|--out-dir) die "$a is set by fb: history goes to the run's scratch, posts to its evidence" ;;
+        --write-only|--post-only|--review-only|--repost|--parallel) die "$a is not allowed: it reads or writes real history or posts to a league channel" ;;
+      esac
+    done
+    dir="$(new_run "$name")"
+    before="$(history_digest)"
+    full=("$PY" -m fantasybot "${args[@]}" --history-dir "$dir/scratch/history")
+    # Posts are saved as evidence instead of sent, unless the run asked to print them (--dry-run) or post to the test server (--test).
+    printf '%s\n' "${args[@]}" | grep -qxE -- '--dry-run|--test' || full+=(--out-dir "$dir/evidence/posts")
+    printf '%q ' "${full[@]}" > "$dir/evidence/command.txt"; echo >> "$dir/evidence/command.txt"
+    "${full[@]}" > "$dir/evidence/stdout.txt" 2> "$dir/evidence/stderr.txt"
+    code=$?
+    echo "$code" > "$dir/evidence/exit_code"
+    after="$(history_digest)"
+    "$PY" - "$dir" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+run = Path(sys.argv[1]); ev = run / "evidence"
+text = (ev / "stdout.txt").read_text()
+dec, i, n = json.JSONDecoder(), 0, 0
+while (i := text.find("{\n", i)) != -1:  # every --dump-facts block
+    try:
+        facts, end = dec.raw_decode(text, i)
+    except ValueError:
+        i += 1
+        continue
+    if isinstance(facts, dict) and "report" in facts:
+        lg = facts.get("league") or {}
+        (ev / f"facts-{n}-{lg.get('platform', 'league')}-{facts['report']}-w{lg.get('week', '')}.json").write_text(json.dumps(facts, indent=2)); n += 1
+    i = end
+for rec in (run / "scratch" / "history").rglob("*.json"):
+    if rec.name != "league.json":
+        dest = ev / "records" / rec.relative_to(run / "scratch" / "history")
+        dest.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(rec, dest)
+print(f"facts dumps: {n}, saved records: {len(list((ev / 'records').rglob('*.json'))) if (ev / 'records').exists() else 0}")
+PY
+    echo "real history store: $before -> $after" | tee "$dir/evidence/history_check.txt"
+    [ "$before" = "$after" ] || echo "fb: WARNING: the real history/ changed during this run" >&2
+    echo "exit code: $code"; echo "evidence: $dir/evidence"
+    exit "$code"
+    ;;
+
+  kickoff)
+    name="${2:-kickoff}"; dir="$(new_run "$name")"
+    [ -d "$ROOT/history" ] && cp -r "$ROOT/history/." "$dir/scratch/history/"
+    "$PY" -m fantasybot.kickoff --history-dir "$dir/scratch/history" > "$dir/evidence/stdout.txt" 2> "$dir/evidence/stderr.txt"
+    code=$?; echo "$code" > "$dir/evidence/exit_code"; cat "$dir/evidence/stdout.txt"
+    echo "evidence: $dir/evidence"; exit "$code"
+    ;;
+
+  cleanup)
+    target="${2:-$RUNS}"; [ -d "$target" ] || die "no such run dir: $target"
+    find "$target" -type d -name scratch -prune -exec rm -rf {} + ; echo "removed scratch state under $target; evidence kept"
+    ;;
+
+  *) sed -n '2,3p' "$0" | sed 's/^# //'; exit 2 ;;
+esac
