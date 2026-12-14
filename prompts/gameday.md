@@ -16,7 +16,7 @@ The preview already covered the week. This post answers one question for each br
 2. `## 📍 Where It Stands`: `{{GAMEDAY_TABLE}}`, then one short paragraph per bracket game: the score so far, who has more left, the chance to win and how it moved since the last game day (name the player behind the swing when there is one). On `day.is_last_game_day`, make it the cliffhanger: name the players each side has left and what the trailing team needs from them.
 3. `## 📺 Game to Watch`: the NFL game in `game_to_watch`, when it kicks off, and the starters in it on each side. Skip it if absent.
 4. `## 🚨 Lineup Alarms`: every `lineup_alarms` entry, one bullet each, naming the team: a starter ruled out, doubtful or questionable, with no game, or an empty spot. Tell those managers to check before kickoff. Skip the section if there are none.
-5. `## 🏆 Title Odds`: `{{ODDS_TABLE}}`, then one or two lines on the favorite and the long shot, and who the winners of this week's games would face next (from `bracket`). When `losers_bracket` exists, add who is closest to last place and its punishment from `commissioner_notes`.
+5. `## 🏆 Title Odds`: `{{ODDS_TABLE}}`, then one or two lines on the favorite and the long shot, and who the winners of this week's games would face next (from `bracket`), naming the teams ("the Spurs/St. Brown Town winner"), never seed shorthand like "the 4/5 winner". When `losers_bracket` exists, add who is closest to last place and its punishment from `commissioner_notes`.
 
 ## Tables
 The bot draws exact, aligned tables. Put each placeholder on its own line where the table should go, and never write these tables yourself:
