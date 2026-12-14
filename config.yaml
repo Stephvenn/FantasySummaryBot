@@ -37,12 +37,14 @@ leagues:
     # personal = your private briefing; runs only on your own computer (fantasybot --report personal).
     reports: [recap, preview, gameday, dynasty, wrapped, personal]
     draft_lottery: true        # non-playoff teams draw for the top rookie picks; then the other playoff teams, worst record first; the champion picks last
+    losers_bracket: true       # the non-playoff teams play a loser-advances bracket, the Toilet Bowl, run by the bot
     my_team: Ethical Ball      # your team: the default for the trade tool, chat and personal briefing
     # watchlist: [Jahmyr Gibbs, Puka Nacua]   # players tracked in your personal briefing
     # values: model             # player values from our own model instead of FantasyCalc (the market); see README
     # season: 2026             # ESPN only; defaults to the current season
-    # context: |                # inside jokes or rules for the writer (it sees this as commissioner notes)
-    #   ...
+    context: |                 # inside jokes or rules for the writer (it sees this as commissioner notes)
+      The Toilet Bowl decides last place, and last place has to do the 4-8-12-16 challenge. Call it exactly that and never
+      describe what the challenge involves.
     # reminders: ["Set your lineups before Thursday"]
 
   - name: 7G ESPN Fantasy Football
