@@ -97,7 +97,7 @@ def recap_hooks(facts: dict, limit: int = 8) -> list[dict]:
             add(35, "a lineup mistake that cost a game", [b["team"]], f"{b['team']} benched {b['benched']} for {b['started_instead']}, leaving {b['points_left']:.1f} points on the bench in a loss they could have won",
                 "How much does one decision like this matter to their playoff chances?")
     for a in facts.get("playoff_alerts") or []:
-        add(40, "a playoff milestone", [], a if isinstance(a, str) else str(a), "What does it change for everyone else?")
+        add(40, "a playoff milestone", [], str(a), "What does it change for everyone else?")
 
     return [h for _, h in sorted(hooks, key=lambda x: -x[0])][:limit]
 

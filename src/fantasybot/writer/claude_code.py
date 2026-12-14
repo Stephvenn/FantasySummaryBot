@@ -24,7 +24,6 @@ def available() -> bool:
 
 
 def _env() -> dict[str, str]:
-    """The environment Claude Code runs with."""
     env = env_without_secrets(keep=("CLAUDE_CODE_OAUTH_TOKEN",))
     if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
         env["CLAUDE_CODE_OAUTH_TOKEN"] = "".join(env["CLAUDE_CODE_OAUTH_TOKEN"].split())

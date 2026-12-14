@@ -22,6 +22,7 @@ from urllib.parse import parse_qs
 from ..config import Config, load_config
 from ..history import slug
 from ..net import budget, redact
+from ..services import friendly_error
 from ..writer.claude_code import _env
 from .tools import SYNCED_HISTORY, Scope, Tools, handle
 
@@ -201,7 +202,6 @@ class ChatHandler(BaseHTTPRequestHandler):
         if not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
         from ..nba import nba_board
-        from ..services import friendly_error
 
         budget.new_run()
         try:
@@ -213,8 +213,6 @@ class ChatHandler(BaseHTTPRequestHandler):
         """This week's add/drop plan for one basketball league (stream.py); cached like the chat's data."""
         if not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
-        from ..services import friendly_error
-
         budget.new_run()
         try:
             self._json(self.tools.streaming_plan(league, refresh=refresh))
@@ -227,8 +225,6 @@ class ChatHandler(BaseHTTPRequestHandler):
         """The dashboard's data (dashboard.py), one league at a time; boards are cached like the chat's data."""
         if not self._authorized():
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
-        from ..services import friendly_error
-
         league = params.pop("league", None) or None
         team = params.pop("team", None) or None
         handlers = {
@@ -270,8 +266,6 @@ class ChatHandler(BaseHTTPRequestHandler):
         try:
             data = self.tools._league(name or None)
         except Exception as e:
-            from ..services import friendly_error
-
             return self._json({"error": friendly_error(e)}, HTTPStatus.BAD_REQUEST)
         self._json({
             "league": data.lg.name,

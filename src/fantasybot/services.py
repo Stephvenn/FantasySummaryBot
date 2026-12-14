@@ -81,7 +81,7 @@ def _safely(fn, *args) -> list:
     try:
         return fn(*args)
     except Exception as e:
-        print(redact(f"[checks] {getattr(fn, '__name__', 'check')} failed: {type(e).__name__}: {e}"), file=sys.stderr)
+        print(redact(f"[checks] {fn.__name__} failed: {type(e).__name__}: {e}"), file=sys.stderr)
         return []
 
 

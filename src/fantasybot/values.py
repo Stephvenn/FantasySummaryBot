@@ -67,7 +67,6 @@ def load_values(
     info: LeagueInfo, teams: int, cache: DiskCache, fetch: Callable[[dict], list[dict]] | None = None, dynasty: bool = True,
     source: str = "fantasycalc", rostered: dict[str, int] | None = None,
 ) -> ValueBook:
-    """Player and pick values for a league format."""
     if source == "model":
         from .model.value import model_book
 

@@ -40,8 +40,6 @@ def _schema(required: list[str] = (), **props) -> dict:
 
 
 class Tools:
-    """The chat's tools."""
-
     def __init__(self, cfg: Config, clock: Callable[[], float] = time.monotonic):
         self.cfg, self.clock = cfg, clock
         self._cache: dict[str, tuple[float, Any]] = {}
