@@ -105,10 +105,14 @@ def test_league_lookup_is_forgiving(tmp_path):
 
 
 def test_env_file(tmp_path, monkeypatch):
-    (tmp_path / ".env").write_text('# comment\nESPN_S2="abc"\nexport ESPN_SWID={x}\nlower=no\nGEMINI_API_KEY=keep\n')
-    monkeypatch.setenv("GEMINI_API_KEY", "already-set")
-    load_env_file(tmp_path / ".env")
     import os
+
+    # A private copy: the run's own secrets don't change the result, and the file's values don't leak into later tests.
+    env = {k: v for k, v in os.environ.items() if k not in ("ESPN_S2", "ESPN_SWID")}
+    monkeypatch.setattr(os, "environ", env)
+    (tmp_path / ".env").write_text('# comment\nESPN_S2="abc"\nexport ESPN_SWID={x}\nlower=no\nGEMINI_API_KEY=keep\n')
+    env["GEMINI_API_KEY"] = "already-set"
+    load_env_file(tmp_path / ".env")
 
     assert os.environ["ESPN_S2"] == "abc" and os.environ["ESPN_SWID"] == "{x}"
     assert os.environ["GEMINI_API_KEY"] == "already-set" and "lower" not in os.environ

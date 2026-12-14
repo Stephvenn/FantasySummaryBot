@@ -20,6 +20,10 @@ def isolated(tmp_path, monkeypatch):
 def no_real_injury_feed(monkeypatch):
     """The streaming plan reads ESPN's public injuries feed: tests never reach it (they say what it returns when they need it)."""
     monkeypatch.setattr("fantasybot.stream._injury_feed", lambda: {})
+    # Nor Sleeper's full players list, which the trade tool reads for injury notes.
+    import fantasybot.news as news
+    real = news.injured_players
+    monkeypatch.setattr(news, "injured_players", lambda cache, fetch=news._fetch: {} if fetch is news._fetch else real(cache, fetch))
 
 
 PAIRS = {1: [(1, 2), (3, 4)], 2: [(1, 3), (2, 4)], 3: [(1, 4), (2, 3)], 4: [(1, 2), (3, 4)], 5: [(1, 3), (2, 4)]}

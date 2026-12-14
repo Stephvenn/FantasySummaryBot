@@ -118,7 +118,10 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
                 "chance_to_win_pct_before_last_game_day": {names[a.team]: round(100 * p_before), names[b.team]: 100 - round(100 * p_before)},
             }
             if gd.decided(na, nb):
-                win, lose = (a, b) if na.banked > nb.banked or (na.banked == nb.banked and a.seed < b.seed) else (b, a)
+                # On a tie the bracket sends the lower seed number on: the better seed in the playoffs, the worse one
+                # (toward last place, so it loses) in the Toilet Bowl.
+                a_wins = na.banked > nb.banked if na.banked != nb.banked else (a.seed < b.seed) == (br.kind == "winners")
+                win, lose = (a, b) if a_wins else (b, a)
                 row["decided"] = {"winner": names[win.team], "loser": names[lose.team]}
             else:
                 lead, trail = (na, nb) if na.banked >= nb.banked else (nb, na)
