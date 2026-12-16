@@ -55,6 +55,18 @@ def test_redraft_posts_cannot_talk_dynasty(text):
     assert not guard_problems(text, facts(dynasty=True)) or "value" in text
 
 
+@pytest.mark.parametrize("text", [
+    "They have the lowest win-now rank on that list, so bench churn is not the fix.", "Ethical Ball is last of this list.",
+    "The win handed BearsFan27 momentum and a confidence boost heading into the quarterfinal.", "Team morale is at a low.",
+])
+def test_unseen_lists_and_team_moods_are_caught(text):
+    assert guard_problems(text, facts())
+
+
+def test_ordinary_lists_and_opinions_are_not_mistaken_for_unseen_ones():
+    assert not guard_problems("Ethical Ball tops the list of teams that need a win, and I have no confidence in that 5-1 record.", facts())
+
+
 def test_team_names_are_not_mistaken_for_vocabulary():
     f = facts(dynasty=False)
     f["standings"] = standings(("Tank for Jeremiah", "Tim", "1-5", "L5"), ("Window Shoppers", "Wendy", "3-3", "W1"))
@@ -349,6 +361,18 @@ def test_recap_story_hooks_find_the_swings_and_mismatches():
     swing = next(h for h in hooks if h["angle"] == "odds swing")
     assert "rose by about 15 points" in swing["evidence"] and "won by 20.0 over Cats" in swing["evidence"]
     assert all(h["evidence"] and h["question"] for h in hooks) and "playoff_pct" not in " ".join(h["evidence"] for h in hooks)
+
+
+def test_the_last_regular_season_recap_names_the_points_leader():
+    from fantasybot.analysis.stories import recap_hooks
+
+    rows = [{"rank": 1, "team": "Aces", "record": "11-3", "points_for": 1829.0, "playoff_status": "clinched_top_seed"},
+            {"rank": 9, "team": "Bees ", "record": "5-9", "points_for": 1838.3, "playoff_status": "eliminated"}]
+    final = {"standings": rows, "league": {"weeks_left_in_regular_season": 0, "is_playoffs": False}}
+    hook = next(h for h in recap_hooks(final) if h["angle"] == "the regular season's points leader")
+    assert hook["teams"] == ["Bees"] and "1838.3" in hook["evidence"] and "5-9" in hook["evidence"] and "out of the playoffs" in hook["evidence"]
+    for league in ({"weeks_left_in_regular_season": 1, "is_playoffs": False}, {"weeks_left_in_regular_season": 0, "is_playoffs": True}):
+        assert not any(h["angle"] == "the regular season's points leader" for h in recap_hooks({**final, "league": league}))
 
 
 def test_preview_story_hooks_find_the_stakes_and_the_traps():

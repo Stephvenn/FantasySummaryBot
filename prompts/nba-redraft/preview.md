@@ -8,7 +8,7 @@ Teams play different numbers of NBA games in a week. Never claim a team had more
 ## Tell the story, don't list the week
 A preview that restates matchups and records has failed. Tell the reader what to watch, who to worry about and why.
 - `story_hooks` are the most promising angles for the week, each with its evidence and the question it raises. Build the hook and the Game of the Week from them, and add your own angles from the rest of the data.
-- Every game you discuss gets a pick, the reason in numbers (power rank, roster strength, streaks, lineup edges, injuries) and what is at stake (playoff odds, seeding, momentum). Don't repeat records the table already shows.
+- Every game you discuss gets a pick, the reason in numbers (power rank, roster strength, streaks, lineup edges, injuries) and what is at stake (playoff odds, seeding, a streak). Don't repeat records the table already shows.
 - Make the Game of the Week a story: the stakes, the position battle or player that decides it, and how you see it going.
 - In the all-matchups list, give each game a pick with a one-sentence take, and group the obvious blowouts into one line instead of one line each.
 - Mention a roster move or an injury only when it changes a matchup or a team's season.

@@ -99,6 +99,16 @@ def recap_hooks(facts: dict, limit: int = 8) -> list[dict]:
     for a in facts.get("playoff_alerts") or []:
         add(40, "a playoff milestone", [], str(a), "What does it change for everyone else?")
 
+    league = facts.get("league") or {}
+    scored = [r for r in rows if r.get("points_for") is not None]
+    if scored and league.get("weeks_left_in_regular_season") == 0 and not league.get("is_playoffs"):
+        top = max(scored, key=lambda r: r["points_for"])
+        out = top.get("playoff_status") == "eliminated"
+        add(45 if out else 20, "the regular season's points leader", [top["team"].strip()],
+            f"{top['team'].strip()} scored the most points of the regular season ({top['points_for']:.1f}) and finished {top['record']}, #{top['rank']} in the standings"
+            + (", out of the playoffs" if out else ""),
+            "Did the record or the points tell the truth about this team?")
+
     return [h for _, h in sorted(hooks, key=lambda x: -x[0])][:limit]
 
 
