@@ -2,17 +2,13 @@ name: Write posts (overnight)
 
 on:
   schedule:
-    # Early, so a late start doesn't matter: GitHub often runs scheduled jobs hours late (the last two weeks they started 7-8 hours
-    # behind). When a write finishes, the review workflow sends you the review copy at once, and the post workflow posts it if it's
-    # already 11am EST (16:00 UTC) or later; otherwise the post workflow's own 16:00 UTC run picks it up.
-    # An odd minute also dodges GitHub's busy top of the hour.
-    - cron: "17 7 * * 2"   # Tuesday 07:17 UTC: last week's recap. Not earlier: Monday Night Football ends about 05:30 UTC, and a recap waits for the week to finish
+    # Only the monthly dynasty outlook is scheduled here. The recap, preview and game-day posts are written by preview.yml when
+    # src/fantasybot/kickoff.py says they're due, because GitHub starts scheduled jobs hours late (19 hours on 2026-12-15).
+    # When a write finishes, the review workflow sends you the review copy at once, and the post workflow posts it if it's past
+    # 22:00 UTC on its Wednesday; otherwise the post workflow's own 22:00 UTC run picks it up.
     - cron: "3 5 * * 3"   # Wednesday 05:03 UTC = 12:03am EST: monthly dynasty outlook (first Wednesday only; posted that evening)
-    # The football preview isn't here: preview.yml writes it ahead of each week's first kickoff (some weeks open on a Wednesday).
-    # Backups, four hours after each write above, because GitHub sometimes skips a scheduled run entirely (it dropped the Tuesday
-    # 07:17 run on 2026-11-24). They run with --if-missing (see Run below): any league whose post the first run already wrote is
-    # skipped, so a backup only costs AI usage when the first run failed or never started.
-    - cron: "17 11 * * 2"  # Tuesday 11:17 UTC = 6:17am EST: backup recap
+    # Backup, four hours later, because GitHub sometimes skips a scheduled run entirely. It runs with --if-missing (see Run
+    # below), so it only costs AI usage when the first run failed or never started.
     - cron: "3 9 * * 3"   # Wednesday 09:03 UTC = 4:03am EST: backup dynasty outlook (first Wednesday only)
   workflow_dispatch:
     inputs:
@@ -128,15 +124,11 @@ jobs:
             if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
             if [ "$IN_IF_MISSING" = "true" ]; then args+=(--if-missing); fi
           elif [ "$EVENT" = "schedule" ]; then
-            case "$SCHEDULE" in
-              "3 5 * * 3"|"3 9 * * 3")
-                # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
-                if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
-                args+=(--report dynasty) ;;
-              *) args+=(--report recap) ;;
-            esac
-            # The backup runs: only write what the first run didn't.
-            case "$SCHEDULE" in "17 11 * * 2"|"3 9 * * 3") args+=(--if-missing) ;; esac
+            # cron can't say "first Wednesday of the month", and a late run can start on Thursday.
+            if [ -z "$(python -m fantasybot.kickoff --outlook-day)" ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
+            args+=(--report dynasty)
+            # The backup run: only write what the first run didn't.
+            if [ "$SCHEDULE" = "3 9 * * 3" ]; then args+=(--if-missing); fi
           fi
           python -m fantasybot --history-dir history "${args[@]}"
       - name: Save history

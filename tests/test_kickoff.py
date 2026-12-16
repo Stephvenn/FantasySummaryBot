@@ -86,3 +86,56 @@ def test_which_leagues_still_need_this_weeks_preview(tmp_path):
     p, d = check(cfg, store, now=utc(2026, 11, 25, 23, 11), games=GAMES)
     assert p.week == 12 and d.write and d.post
     assert "writing for Missing" in d.reason and "posting for Written, Missing" in d.reason
+
+
+WEEK15 = [{"season": "2026", "game_type": "REG", "week": "15", "gameday": "2026-12-17", "gametime": "20:15"}]
+
+
+def test_last_weeks_recap_is_written_once_monday_night_is_over_and_posted_tuesday_at_16_utc():
+    from fantasybot.kickoff import decide_recap, finished_week, recap_plan
+
+    assert finished_week(2026, utc(2026, 12, 15, 5)) == 13 and finished_week(2026, utc(2026, 12, 15, 7)) == 14
+    assert finished_week(2026, utc(2026, 12, 17)) == 14 and finished_week(2026, utc(2026, 9, 12)) is None
+    p = recap_plan(2026, 14, WEEK15)
+    assert (p.write_at, p.post_at, p.kickoff) == (utc(2026, 12, 15, 6), utc(2026, 12, 15, 16), utc(2026, 12, 18, 1, 15))
+    assert not decide_recap(p, utc(2026, 12, 15, 5, 59), {"A": "missing"}).write
+    early = decide_recap(p, utc(2026, 12, 15, 7, 17), {"A": "missing"})
+    assert early.write and not early.post and early.report == "recap"
+    assert decide_recap(p, utc(2026, 12, 15, 10, 41), {"A": "written"}).post
+    stale = decide_recap(p, p.kickoff, {"A": "written", "B": "missing"})
+    assert not stale.write and not stale.post and "kicked off" in stale.reason
+
+
+def test_a_late_tuesday_still_gets_its_recap_from_whichever_check_runs(tmp_path):
+    from types import SimpleNamespace
+
+    from fantasybot.history import HistoryStore
+    from fantasybot.kickoff import check
+
+    lg = lambda name, reports=("recap", "preview", "gameday"): SimpleNamespace(name=name, sport="nfl", reports=list(reports))  # noqa: E731
+    cfg = SimpleNamespace(leagues=[lg("Dynasty"), lg("Redraft"), lg("Over"), lg("Previews only", ("preview",))])
+    store = HistoryStore(tmp_path)
+    store.save({"league": "Over", "season": 2026, "report": "wrapped", "label": "season-wrapped", "message": "gg"})
+    p, d = check(cfg, store, now=utc(2026, 12, 15, 14, 8), games=WEEK15)
+    assert d.report == "recap" and p.week == 14 and d.write and d.post and p.post_at == utc(2026, 12, 15, 16)
+    assert "writing for Dynasty, Redraft" in d.reason and "Over" not in d.reason and "Previews only" not in d.reason
+    for name in ("Dynasty", "Redraft"):
+        store.save({"league": name, "season": 2026, "report": "recap", "week": 14, "label": "week14-recap", "message": "hi"})
+    p, d = check(cfg, store, now=utc(2026, 12, 16, 2, 57), games=WEEK15)
+    assert d.report == "recap" and p.week == 14 and d.post and not d.write and p.post_at < utc(2026, 12, 16, 2, 57)
+    for name in ("Dynasty", "Redraft"):
+        store.save({"league": name, "season": 2026, "report": "recap", "week": 14, "label": "week14-recap", "message": "hi",
+                    "posted_at": "2026-12-16T03:00:00+00:00"})
+    d = check(cfg, store, now=utc(2026, 12, 16, 9, 37), games=WEEK15)[1]
+    assert not d.write and not d.post
+
+
+def test_a_dynasty_outlook_run_belongs_to_the_wednesday_it_was_scheduled_for():
+    from datetime import date
+
+    from fantasybot.kickoff import outlook_wednesday
+
+    assert outlook_wednesday(utc(2026, 12, 2, 5, 3)) == date(2026, 12, 2)
+    assert outlook_wednesday(utc(2026, 10, 8, 2, 0)) == date(2026, 10, 7)
+    assert outlook_wednesday(utc(2026, 12, 16, 15, 50)) is None and outlook_wednesday(utc(2026, 12, 3, 1)) == date(2026, 12, 2)
+    assert outlook_wednesday(utc(2026, 12, 9, 22)) is None

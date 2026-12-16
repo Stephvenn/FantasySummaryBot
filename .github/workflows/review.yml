@@ -23,6 +23,7 @@ on:
     inputs:
       report: { type: string, required: true }
       league: { type: string, default: all }
+      week: { type: string, default: "" }
       day: { type: string, default: "" }
 
 # Read-only: this job only sends saved posts to your private server and saves nothing.
@@ -72,24 +73,21 @@ jobs:
           WRITE_RUN: ${{ github.event.workflow_run.run_number }}
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
+          IN_WEEK: ${{ inputs.week }}
           IN_DAY: ${{ inputs.day }}
         run: |
           args=(--review-only)
           if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
             args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
+            if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
             if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
           elif [ "$EVENT" = "workflow_run" ]; then
             # A backup write that found everything already written saves nothing: no new review copy either (you already have it).
             if ! git -C history log --format=%s 2>/dev/null | grep -qxF "Written posts from Write posts (overnight) run $WRITE_RUN"; then
               echo "Write run $WRITE_RUN saved nothing new; no review copy"; exit 0
             fi
-            # Which write was it? Recap on Tuesday, dynasty outlook on the first Wednesday (previews come from the preview workflow).
-            case "$(date -u -d "$RUN_CREATED" +%u)" in
-              4) echo "The preview workflow sends preview review copies"; exit 0 ;;
-              3)
-                if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; nothing to review"; exit 0; fi
-                args+=(--report dynasty) ;;
-              *) args+=(--report recap) ;;
-            esac
+            # The only scheduled write is the dynasty outlook (the preview workflow sends the other review copies itself).
+            if [ -z "$(python -m fantasybot.kickoff --outlook-day "$RUN_CREATED")" ]; then echo "Not the first Wednesday; nothing to review"; exit 0; fi
+            args+=(--report dynasty)
           fi
           python -m fantasybot --history-dir history "${args[@]}"

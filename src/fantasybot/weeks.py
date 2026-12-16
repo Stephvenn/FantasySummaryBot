@@ -19,12 +19,16 @@ def nfl_week_end_ms(season: int, week: int) -> float:
     return end.timestamp() * 1000
 
 
+def nfl_games_end(season: int, week: int) -> datetime:
+    """When every game of NFL week `week` is over (Tuesday 06:00 UTC, after Monday night)."""
+    return nfl_kickoff(season) + timedelta(days=5 + 7 * (week - 1), hours=6)
+
+
 def nfl_games_over(season: int, week: int, now: datetime | None = None) -> bool:
     """True once every game of NFL week `week` is over."""
     if season < 1 or week < 1:
         return True
-    over = nfl_kickoff(season) + timedelta(days=5 + 7 * (week - 1), hours=6)
-    return (now or datetime.now(timezone.utc)) >= over
+    return (now or datetime.now(timezone.utc)) >= nfl_games_end(season, week)
 
 
 def in_nfl_week(timestamp_ms: float | None, season: int, week: int) -> bool:

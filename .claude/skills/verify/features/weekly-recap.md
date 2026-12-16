@@ -12,7 +12,7 @@ After each week's games, league members get a recap: a headline, the scoreboard,
 
 ## How to get to it (user POV)
 
-- The scheduled post in the league's Discord channel, Tuesday 16:00 UTC (written at 07:17 UTC).
+- The scheduled post in the league's Discord channel, Tuesday 16:00 UTC, written and posted by the timed workflow (see kickoff-timing `kt-recap`).
 - A manual run: GitHub Actions, workflow *Write and post now (manual)*, report `recap`.
 
 ## Driving it with fb

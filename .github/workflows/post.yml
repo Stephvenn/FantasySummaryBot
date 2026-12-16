@@ -2,10 +2,9 @@ name: Post saved posts
 
 on:
   schedule:
-    - cron: "0 16 * * 2"   # Tuesday 16:00 UTC = 11am EST (fixed: GitHub cron is UTC and ignores daylight saving, so 12pm during Eastern Daylight Time): last week's recap
     - cron: "0 22 * * 3"   # Wednesday 22:00 UTC: monthly dynasty outlook (first Wednesday only; see Run)
-    # The football preview and playoff game-day posts aren't here: preview.yml posts them an hour before kickoff.
-  # If the write finished after the times above (GitHub starts scheduled jobs hours late), post right then, but never before 11am EST.
+    # The recap, preview and playoff game-day posts aren't here: preview.yml posts them when src/fantasybot/kickoff.py says they're due.
+  # If the dynasty outlook was written after 22:00 UTC (GitHub starts scheduled jobs hours late), post it right then.
   workflow_run:
     workflows: ["Write posts (overnight)"]
     types: [completed]
@@ -102,7 +101,6 @@ jobs:
           # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}
           # ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_SWID_7G_ESPN_FANTASY_FOOTBALL }}
           EVENT: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           RUN_CREATED: ${{ github.event.workflow_run.created_at }}
           IN_REPORT: ${{ inputs.report }}
           IN_LEAGUE: ${{ inputs.league }}
@@ -117,23 +115,16 @@ jobs:
             if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
             if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
           elif [ "$EVENT" = "workflow_run" ]; then
-            # The write just finished. Post now if it is already past the usual time; otherwise the scheduled run will do it.
-            case "$(date -u -d "$RUN_CREATED" +%u)" in
-              4) echo "The preview workflow posts previews"; exit 0 ;;
-              3)
-                if [ "$(date -u -d "$RUN_CREATED" +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
-                args+=(--report dynasty); earliest=22 ;;
-              *) args+=(--report recap); earliest=16 ;;
-            esac
-            if [ "$(date -u +%-H)" -lt "$earliest" ]; then echo "Written early; it will post at ${earliest}:00 UTC"; exit 0; fi
+            # The scheduled write (only ever the dynasty outlook) just finished. Post now if 22:00 UTC on its Wednesday has passed;
+            # otherwise the scheduled run will do it.
+            wednesday=$(python -m fantasybot.kickoff --outlook-day "$RUN_CREATED")
+            if [ -z "$wednesday" ]; then echo "Not the first Wednesday; no dynasty outlook"; exit 0; fi
+            if [ "$(date -u +%s)" -lt "$(date -u -d "$wednesday 22:00" +%s)" ]; then echo "Written early; it will post at 22:00 UTC"; exit 0; fi
+            args+=(--report dynasty)
           elif [ "$EVENT" = "schedule" ]; then
-            case "$SCHEDULE" in
-              "0 22 * * 3")
-                # cron can't say "first Wednesday of the month", so skip the other Wednesdays here.
-                if [ "$(date -u +%-d)" -gt 7 ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
-                args+=(--report dynasty) ;;
-              *) args+=(--report recap) ;;
-            esac
+            # cron can't say "first Wednesday of the month", and a late run can start on Thursday.
+            if [ -z "$(python -m fantasybot.kickoff --outlook-day)" ]; then echo "Not the first Wednesday; no dynasty outlook today"; exit 0; fi
+            args+=(--report dynasty)
           fi
           python -m fantasybot --history-dir history "${args[@]}"
       - name: Save history
