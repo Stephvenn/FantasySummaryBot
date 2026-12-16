@@ -118,11 +118,13 @@ def dynasty_table(facts: dict) -> str:
 def luck_table(facts: dict) -> str:
     """Luck bars and strength of schedule for every team."""
     rows = (facts.get("schedule_luck") or {}).get("teams") or []
-    lines = [f"{'Team':<{NAME_WIDTH}} {'Rec':>4} {'Luck':>4} {'':7} {'Pst':>3} {'Nxt':>3}"]
+    ahead = any(r.get("ahead_rank") for r in rows)
+    lines = [f"{'Team':<{NAME_WIDTH}} {'Rec':>4} {'Luck':>4} {'':7} {'Pst':>3}" + (f" {'Nxt':>3}" if ahead else "")]
     for r in rows:
         n = min(3, round(abs(r["luck"]) * 2))
         bar = ("░" * n).rjust(3) + "|" + ("█" * n if r["luck"] > 0 else "").ljust(3) if r["luck"] < 0 else "   |" + ("█" * n).ljust(3)
-        lines.append(f"{_name(r['team'])} {r['record']:>4} {r['luck']:>+4.1f} {bar} {r.get('faced_rank') or '':>3} {r.get('ahead_rank') or '':>3}".rstrip())
+        nxt = f" {r.get('ahead_rank') or '':>3}" if ahead else ""
+        lines.append(f"{_name(r['team'])} {r['record']:>4} {r['luck']:>+4.1f} {bar} {r.get('faced_rank') or '':>3}{nxt}".rstrip())
     return _block(lines) if rows else ""
 
 
@@ -220,7 +222,7 @@ def draft_table(facts: dict) -> str:
     order = facts.get("rookie_draft_order")
     if not order:
         return ""
-    lines = [f"Lottery · picks {order['lottery_picks']}"] + [f"   {_name(t['team'])} {t['record']:>5}" for t in order["lottery_teams"]]
+    lines = [f"Lottery · picks {order['lottery_picks']}", "   (order drawn later)"] + [f"   {_name(t['team'])} {t['record']:>5}" for t in order["lottery_teams"]]
     lines += ["", f"Picks {order['playoff_picks']} · worst record first"] + ["   (all but the champion)"] * (not order.get("champion"))
     lines += [f"{p.get('pick', ''):>2} {_name(p['team'])} {p['record']:>5}" for p in order["playoff_order"]]
     lines += ["", f"Pick {order['champion_pick']} · the champion"]

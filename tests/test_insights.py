@@ -146,6 +146,11 @@ def test_schedule_luck_and_strength_of_schedule():
     assert abs(rows["Aces"]["faced_avg"] - (92.5 + 115.0) / 2) < 0.06
     assert sorted(r["faced_rank"] for r in out["teams"]) == [1, 2, 3, 4]
     assert rows["Aces"]["ahead_avg"] is not None
+    assert out["easiest_ahead"] in rows and out["toughest_ahead"] in rows
+
+    over = schedule_luck(teams, sched, 3, 3)
+    assert all(r["ahead_avg"] is None for r in over["teams"])
+    assert over["easiest_ahead"] is None and over["toughest_ahead"] is None
 
 
 def test_free_agent_heroes_pick_obscure_unrostered_players_who_flip_the_loss(monkeypatch):
@@ -171,7 +176,14 @@ def test_luck_table_draws_every_team():
 
     t = luck_table({"schedule_luck": {"teams": [{"team": "Aces", "record": "5-1", "luck": 1.1, "faced_rank": 6, "ahead_rank": 3},
                                                  {"team": "Bees", "record": "1-5", "luck": -1.9, "faced_rank": 2, "ahead_rank": 1}]}})
-    assert "Aces" in t and "+1.1" in t and "░░░|" in t and "|██" in t and t.startswith("```")
+    assert "Aces" in t and "+1.1" in t and "░░░|" in t and "|██" in t and t.startswith("```") and "Nxt" in t
+
+
+def test_luck_table_drops_the_next_schedule_column_once_no_games_are_left():
+    from fantasybot.writer.tables import luck_table
+
+    t = luck_table({"schedule_luck": {"teams": [{"team": "Aces", "record": "9-5", "luck": 1.1, "faced_rank": 6, "ahead_rank": None}]}})
+    assert "Pst" in t and "Nxt" not in t and t.splitlines()[2].endswith(" 6")
 
 
 def test_ungrounded_terms_flag_things_the_data_cannot_know():

@@ -176,5 +176,5 @@ def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int,
             "toughest_faced": next((r["team"] for r in rows if r.get("faced_rank") == 1), None),
             "easiest_faced": max(rows, key=lambda r: r.get("faced_rank") or 0)["team"] if rows else None,
             "toughest_ahead": next((r["team"] for r in rows if r.get("ahead_rank") == 1), None),
-            "easiest_ahead": max(rows, key=lambda r: r.get("ahead_rank") or 0)["team"] if rows else None,
+            "easiest_ahead": max(ranked, key=lambda r: r["ahead_rank"])["team"] if (ranked := [r for r in rows if r.get("ahead_rank")]) else None,
             "luckiest": rows[0]["team"] if rows else None, "unluckiest": rows[-1]["team"] if rows else None, "teams": rows}

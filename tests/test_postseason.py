@@ -82,3 +82,4 @@ def test_the_draft_order_section_is_required_only_when_it_is_set_and_when_it_is_
     assert "Draft Order" in post(True, True)
     facts = {"report": "recap", "league": {"is_playoffs": True}, "rookie_draft_order": order}
     assert "Lottery" in render_tables("# Recap\n{{DRAFT_TABLE}}", facts)
+    assert "order drawn later" in render_tables("# Recap\n{{DRAFT_TABLE}}", facts)
