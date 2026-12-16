@@ -33,7 +33,7 @@ Each feature file starts with an H1 title and one paragraph describing what leag
 ## Features
 
 - [Weekly recap](./weekly-recap.md): Tuesday's recap with scoreboard, awards, standings and the playoff race.
-- [Weekly preview](./weekly-preview.md): the matchups preview an hour before the week's first kickoff.
+- [Weekly preview](./weekly-preview.md): the matchups preview on the morning of the week's first kickoff.
 - [Playoffs in the recap and preview](./playoffs.md): brackets, title and last-place odds, round names, byes, the Toilet Bowl and the dynasty draft order.
 - [Game-day check-in](./gameday-checkin.md): the playoff post before each later game day.
 - [Kickoff timing](./kickoff-timing.md): when the preview and game-day posts are written and posted.

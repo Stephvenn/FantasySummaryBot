@@ -1,11 +1,11 @@
 # Kickoff timing
 
-Members get last week's recap Tuesday at 16:00 UTC, the preview an hour before the week's first kickoff and, in the playoffs, each game-day check-in an hour before that day's first kickoff. The timing check decides whether a scheduled run writes, posts, or does nothing.
+Members get last week's recap Tuesday at 16:00 UTC, the preview at 10am Eastern on the day of the week's first kickoff and, in the playoffs, each game-day check-in at 10am Eastern on its day (each an hour before kickoff instead when that is earlier, `post_time`). The timing check decides whether a scheduled run writes, posts, or does nothing.
 
 ## Sub-features
 
-- `kt-preview` writes the preview from 20 hours before the first kickoff (no earlier than Tuesday 12:00 UTC, when the week starts) and keeps retrying until 12 hours after it, then gives up. It posts an hour before kickoff, and never after kickoff.
-- `kt-gameday` writes each game-day post within 12 hours of posting, once the previous game day is over (its last kickoff plus 4 hours), and stops writing at kickoff. It posts an hour before kickoff. The week's first game day never gets one, and game days are checked only when the preview has nothing to do.
+- `kt-preview` writes the preview from 20 hours before its post time (no earlier than Tuesday 12:00 UTC, when the week starts) and keeps retrying until 12 hours after it, then gives up. It posts at its post time, and never after kickoff.
+- `kt-gameday` writes each game-day post within 12 hours of posting, once the previous game day is over (its last kickoff plus 4 hours), and stops writing at kickoff. It posts at its post time. The week's first game day never gets one, and game days are checked only when the preview has nothing to do.
 - `kt-recap` writes the latest finished week's recap from Tuesday 06:00 UTC (`nfl_games_end`) and posts it at 16:00 UTC (`RECAP_POST`), or at once when a late check finds it written after that. It does neither once the next week's first game has kicked off, and it is checked only when the preview and the game day have nothing to do.
 - `kt-outlook` (`--outlook-day [STARTED]`) prints the first Wednesday a dynasty-outlook run belongs to, counting back from when it started, or nothing. write.yml, post.yml and review.yml use it instead of the run's own date.
 - `kt-states` covers football leagues with `preview`, `gameday` or `recap` in their `reports` that haven't saved `season-wrapped` (a recap already saved still counts after Wrapped is saved); a game-day post also needs the league's latest saved record to show it is past `regular_season_weeks`. Posted leagues are counted but not acted on.

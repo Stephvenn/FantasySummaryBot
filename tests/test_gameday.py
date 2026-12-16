@@ -67,9 +67,9 @@ def test_each_game_day_after_the_first_is_posted_an_hour_before_kickoff_and_writ
     plans = day_plans(2026, 15, GAMES)
     assert [p.day for p in plans] == [date(2026, 12, 19), date(2026, 12, 20), date(2026, 12, 21)]
     sat, sun, mon = plans
-    assert sat.post_at == utc(2026, 12, 19, 20, 30) and sat.write_at == utc(2026, 12, 19, 8, 30)  # 12h before posting
-    assert sun.write_at == utc(2026, 12, 20, 5)  # Saturday night's game kicks off 01:00 UTC; four hours later
-    assert mon.post_at == utc(2026, 12, 22, 0, 15) and mon.write_at == utc(2026, 12, 21, 12, 15)
+    assert sat.post_at == utc(2026, 12, 19, 15) and sat.write_at == utc(2026, 12, 19, 3)  # 10am EST; written 12h before posting
+    assert sun.post_at == utc(2026, 12, 20, 15) and sun.write_at == utc(2026, 12, 20, 5)  # four hours after Saturday's 01:00 UTC game
+    assert mon.post_at == utc(2026, 12, 21, 15) and mon.write_at == utc(2026, 12, 21, 5, 20)
 
 
 def test_a_game_day_post_is_written_and_posted_in_its_window_and_never_after_kickoff():

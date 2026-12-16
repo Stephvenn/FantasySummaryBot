@@ -21,6 +21,7 @@ LAST_WEEK = 18
 GAME_LENGTH = timedelta(hours=4)
 DAY_WRITE_LEAD = timedelta(hours=12)
 RECAP_POST = time(16, 0)
+MORNING_POST = time(10, 0)
 
 
 @dataclass
@@ -34,11 +35,17 @@ class Plan:
 
     @property
     def post_at(self) -> datetime:
-        return self.kickoff - POST_LEAD
+        return post_time(self.kickoff)
 
     @property
     def write_at(self) -> datetime:
-        return max(self.kickoff - WRITE_LEAD, self.week_start)
+        return max(self.post_at - WRITE_LEAD, self.week_start)
+
+
+def post_time(kickoff: datetime) -> datetime:
+    """10am Eastern on the day of `kickoff`, or an hour before it when it starts earlier than 11am."""
+    morning = datetime.combine(kickoff.astimezone(EASTERN).date(), MORNING_POST, EASTERN).astimezone(timezone.utc)
+    return min(morning, kickoff - POST_LEAD)
 
 
 def _utc(ms: float) -> datetime:
@@ -85,8 +92,7 @@ def plan(season: int, week: int, games: list[dict] | None) -> Plan:
 
 @dataclass
 class DayPlan:
-    """A playoff game-day post: written within DAY_WRITE_LEAD of posting (so injury news is fresh) but never before the previous
-    game day's games are over, and posted an hour before this day's first kickoff."""
+    """A playoff game-day post: written within DAY_WRITE_LEAD of posting but never before the previous game day's games are over."""
     season: int
     week: int
     day: date
@@ -95,7 +101,7 @@ class DayPlan:
 
     @property
     def post_at(self) -> datetime:
-        return self.kickoff - POST_LEAD
+        return post_time(self.kickoff)
 
 
 def day_plans(season: int, week: int, games: list[dict] | None) -> list[DayPlan]:
@@ -111,7 +117,7 @@ def day_plans(season: int, week: int, games: list[dict] | None) -> list[DayPlan]
             continue
         by_day.setdefault(kick.date(), []).append(kick.astimezone(timezone.utc))
     days = sorted(by_day)
-    return [DayPlan(season, week, d, min(by_day[d]), max(max(by_day[prev]) + GAME_LENGTH, min(by_day[d]) - POST_LEAD - DAY_WRITE_LEAD))
+    return [DayPlan(season, week, d, min(by_day[d]), max(max(by_day[prev]) + GAME_LENGTH, post_time(min(by_day[d])) - DAY_WRITE_LEAD))
             for prev, d in zip(days, days[1:])]
 
 

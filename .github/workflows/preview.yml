@@ -1,9 +1,9 @@
 name: Recap, preview and game-day posts (timed)
 
 # Last week's recap is written once Monday night's game is over and posted Tuesday at 16:00 UTC (11am EST). The football
-# preview is posted an hour before the week's first kickoff and written about 20 hours before it. In the playoffs, a
-# game-day post also goes out an hour before the first kickoff of each later game day, written within the 12 hours before
-# that once the previous day's games are over. src/fantasybot/kickoff.py works out which post is due from the saved posts and
+# preview is posted at 10am Eastern on the day of the week's first kickoff (an hour before kickoff if that's earlier) and
+# written about 20 hours before that. In the playoffs, a game-day post also goes out at 10am Eastern on each later game day,
+# written within the 12 hours before that once the previous day's games are over. src/fantasybot/kickoff.py works out which post is due from the saved posts and
 # the NFL schedule, so every check below is just another chance to catch it: GitHub drops or delays most scheduled runs
 # (it started Tuesday's runs 19 hours late on 2026-12-15). Any check in the 5.5 hours before the post time waits on its
 # runner for the minute, and none posts once the next games have kicked off. The writing and posting themselves are the

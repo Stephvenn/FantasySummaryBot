@@ -10,7 +10,7 @@ Before each week's first kickoff, league members get a preview: a hook, the game
 
 ## How to get to it (user POV)
 
-- The scheduled post an hour before the week's first kickoff (usually Thursday evening, US Eastern).
+- The scheduled post at 10am Eastern on the day of the week's first kickoff (usually Thursday).
 - A manual run: workflow *Write and post now (manual)*, report `preview`.
 
 ## Driving it with fb

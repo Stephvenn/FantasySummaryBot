@@ -28,7 +28,7 @@ on:
         description: Post again even if this report was already posted
         type: boolean
         default: false
-  # The preview workflow calls this one to post the preview an hour before kickoff.
+  # The preview workflow calls this one to post the preview or a game-day post on the morning of its first kickoff.
   workflow_call:
     inputs:
       report: { type: string, required: true }

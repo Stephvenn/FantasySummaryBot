@@ -1,6 +1,6 @@
 # Game-day check-in
 
-In the playoffs, an hour before the first kickoff of each game day after the week's first, members get a check-in: where every bracket game stands, how the last game day moved it, the NFL game to watch, lineup alarms, title odds and, on the last game day, what the trailing team needs.
+In the playoffs, at 10am Eastern on each game day after the week's first (an hour before kickoff if that's earlier), members get a check-in: where every bracket game stands, how the last game day moved it, the NFL game to watch, lineup alarms, title odds and, on the last game day, what the trailing team needs.
 
 ## Sub-features
 

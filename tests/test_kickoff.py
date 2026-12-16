@@ -22,12 +22,12 @@ GAMES = [
 def test_the_first_kickoff_sets_the_post_and_write_times():
     normal = plan(2026, 11, GAMES)
     assert normal.kickoff == utc(2026, 11, 20, 1, 15) and normal.known
-    assert normal.post_at == utc(2026, 11, 20, 0, 15)
-    assert normal.write_at == utc(2026, 11, 19, 5, 15)
+    assert normal.post_at == utc(2026, 11, 19, 15, 0)  # 10am EST on game day
+    assert normal.write_at == utc(2026, 11, 18, 19, 0)
 
     early = plan(2026, 12, GAMES)
     assert early.kickoff == utc(2026, 11, 26, 1, 0)
-    assert early.post_at == utc(2026, 11, 26, 0, 0) and early.write_at == utc(2026, 11, 25, 5, 0)
+    assert early.post_at == utc(2026, 11, 25, 15, 0) and early.write_at == utc(2026, 11, 24, 19, 0)
 
     assert plan(2026, 1, GAMES).kickoff == utc(2026, 9, 10, 0, 20)
 
@@ -40,7 +40,13 @@ def test_writing_never_starts_before_the_week_does():
 
 def test_without_the_schedule_the_old_thursday_timing_is_used():
     p = plan(2026, 12, [])
-    assert not p.known and p.post_at == utc(2026, 11, 26, 16, 0)
+    assert not p.known and p.post_at == utc(2026, 11, 26, 15, 0)
+
+
+def test_a_morning_kickoff_still_gets_its_post_an_hour_ahead():
+    london = [{"season": "2026", "game_type": "REG", "week": "6", "gameday": "2026-10-11", "gametime": "09:30"}]
+    p = plan(2026, 6, london)
+    assert p.kickoff == utc(2026, 10, 11, 13, 30) and p.post_at == utc(2026, 10, 11, 12, 30)
 
 
 def test_the_week_follows_the_tuesday_to_tuesday_calendar():
@@ -52,11 +58,11 @@ def test_the_week_follows_the_tuesday_to_tuesday_calendar():
 def test_when_to_write_and_post():
     p = plan(2026, 12, GAMES)
     both = {"A": "missing", "B": "missing"}
-    assert not decide(p, utc(2026, 11, 25, 3, 41), both).write
-    d = decide(p, utc(2026, 11, 25, 5, 41), both)
+    assert not decide(p, utc(2026, 11, 24, 18, 41), both).write
+    d = decide(p, utc(2026, 11, 24, 19, 41), both)
     assert d.write and not d.post
-    assert not decide(p, utc(2026, 11, 25, 18, 11), {"A": "written", "B": "written"}).post
-    assert decide(p, utc(2026, 11, 25, 19, 11), {"A": "written", "B": "written"}).post
+    assert not decide(p, utc(2026, 11, 25, 9, 11), {"A": "written", "B": "written"}).post
+    assert decide(p, utc(2026, 11, 25, 9, 41), {"A": "written", "B": "written"}).post
     assert decide(p, p.kickoff - timedelta(minutes=1), {"A": "written"}).post
     late = decide(p, p.kickoff, {"A": "written", "B": "posted"})
     assert not late.post and not late.write and "kicked off" in late.reason
