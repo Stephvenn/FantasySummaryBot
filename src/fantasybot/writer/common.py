@@ -26,6 +26,6 @@ def build_request(prompt: str, facts: dict) -> tuple[str, str]:
     """(system prompt, user message) for any model."""
     user = (
         "Here are the league facts as JSON. Use only these facts for any "
-        "numbers, names, scores or percentages.\n\n" + json.dumps(facts, indent=1)
+        "numbers, names, scores or percentages.\n\n" + json.dumps(facts)
     )
     return prompt + DATA_GUARD, user
