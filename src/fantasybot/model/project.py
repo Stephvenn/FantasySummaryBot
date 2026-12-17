@@ -113,7 +113,7 @@ def _age_now(birth: str) -> float | None:
     return round((date.today() - date(y, m, d)).days / 365.25, 1)
 
 
-def projections(rec: float, cache: DiskCache, season: int | None = None) -> list[dict]:
+def projections(rec: float, cache: DiskCache) -> list[dict]:
     """Cached for a day: training takes a few seconds and the data changes weekly."""
-    season = season or current_season()
+    season = current_season()
     return cache.get_or_fetch(f"model-projections-v7-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)

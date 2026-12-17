@@ -19,6 +19,7 @@ import sys
 from dataclasses import dataclass
 
 from .services import friendly_error, make_provider, usable_writers, write_message
+from .values import SOURCES
 from .analysis.dynasty import TeamAssets, outlook
 from .analysis.trade import DYNASTY_FIELDS, REDRAFT_FIELDS, evaluate_trade, find_team, suggest_trades
 from .config import Config, LeagueConfig, load_config
@@ -160,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--find", action="store_true", help="suggest fair trades that fill your needs")
     p.add_argument("--no-llm", action="store_true", help="numbers only, no AI verdict")
     p.add_argument("--json", action="store_true", help="print the raw analysis as JSON")
-    p.add_argument("--values", choices=("fantasycalc", "model"), help="value source (default: the league's `values` setting)")
+    p.add_argument("--values", choices=SOURCES, help="value source (default: the league's `values` setting)")
     args = p.parse_args(argv)
 
     cfg = load_config(args.config)

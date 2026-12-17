@@ -27,7 +27,7 @@ from .config import Config, load_config
 from .models import LeagueInfo
 from .net import DiskCache, budget
 from .trade import split_list
-from .values import load_values
+from .values import SOURCES, load_values
 
 
 def plan_facts(
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--rookies", action="store_true", help="rookie draft: only the newest rookie class")
     p.add_argument("--taken", help="players already drafted by other teams, comma-separated")
     p.add_argument("--mine", help="players you've already drafted, comma-separated")
-    p.add_argument("--values", choices=("fantasycalc", "model"), help="value source (default: the league's `values` setting)")
+    p.add_argument("--values", choices=SOURCES, help="value source (default: the league's `values` setting)")
     p.add_argument("--no-llm", action="store_true")
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)

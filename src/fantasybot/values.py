@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 from .models import FuturePick, LeagueInfo, RosterPlayer
 from .net import DiskCache, client
@@ -64,17 +64,15 @@ SOURCES = ("fantasycalc", "model")
 
 
 def load_values(
-    info: LeagueInfo, teams: int, cache: DiskCache, fetch: Callable[[dict], list[dict]] | None = None, dynasty: bool = True,
-    source: str = "fantasycalc", rostered: dict[str, int] | None = None,
+    info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = True, source: str = "fantasycalc", rostered: dict[str, int] | None = None,
 ) -> ValueBook:
     if source == "model":
         from .model.value import model_book
 
         return model_book(info, teams, cache, dynasty, rostered)
-    fetch = fetch or _http_values
     params = _query(info, teams, dynasty)
     key = "fantasycalc-" + "-".join(f"{k}{v}" for k, v in sorted(params.items()))
-    rows = cache.get_or_fetch(key, lambda: fetch(params), max_age=MAX_AGE, service="fantasycalc")
+    rows = cache.get_or_fetch(key, lambda: _http_values(params), max_age=MAX_AGE, service="fantasycalc")
     id_field = ID_FIELDS.get(info.platform, "sleeperId")
     book = ValueBook()
     for row in rows:

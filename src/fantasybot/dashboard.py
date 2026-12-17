@@ -13,9 +13,7 @@ from .personal import Personal
 from .report import build_facts
 from .services import make_provider
 from .trade import LeagueData, idea_facts, load_league, pick_league, trade_facts
-from .values import load_values
-
-SOURCES = ("fantasycalc", "model")
+from .values import SOURCES, load_values
 
 
 class Board:

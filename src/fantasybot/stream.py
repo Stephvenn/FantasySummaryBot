@@ -325,7 +325,7 @@ def _future_games(p: Player, status: str | None, has_date: bool, weeks: list[lis
     return out
 
 
-def streaming_plan(cfg: Config, league: str | None = None, today: int | None = None, fetched: tuple[dict, list[dict]] | None = None) -> dict:
+def streaming_plan(cfg: Config, league: str | None = None, fetched: tuple[dict, list[dict]] | None = None) -> dict:
     """`fetched`: (league data, most-owned players) when the caller already downloaded them."""
     lg = pick_league(cfg, league)
     if lg.platform != "espn" or lg.sport != "nba":
@@ -343,7 +343,7 @@ def streaming_plan(cfg: Config, league: str | None = None, today: int | None = N
         raise LookupError(f"no team matching {lg.my_team!r} in {lg.name}")
 
     period = (data.get("status") or {}).get("currentMatchupPeriod") or _full(league_obj).currentMatchupPeriod
-    first = today or data.get("scoringPeriodId") or _full(league_obj).scoringPeriodId
+    first = data.get("scoringPeriodId") or _full(league_obj).scoringPeriodId
     schedule = getattr(league_obj, "pro_schedule", {})
     days = _days_to_sunday(schedule, first)
     week_note = None
