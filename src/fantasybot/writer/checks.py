@@ -264,7 +264,7 @@ PLAIN_NAMES = {
     "ahead_avg": "average opponent score ahead", "ahead_strength_pct": "opponent roster strength ahead", "points_left": "points left on the bench", "efficiency_pct": "lineup efficiency",
     "fills_a_need": "fills a need", "age_move": "age move", "faab_spent": "FAAB spent", "all_play": "all-play record",
     "expected_wins": "expected wins", "last3_avg": "last-three-week average", "points_for": "points for", "points_against": "points against",
-    "rank_change": "standings move", "power_change": "power rank move", "streak_plain": "streak", "playoff_status": "playoff status",
+    "power_change": "power rank move", "streak_plain": "streak", "playoff_status": "playoff status",
     "rank_in_3_years": "rank in three years", "change_in_3_years_pct": "three-year change", "aging_share_pct": "share of the roster past its prime",
 }
 

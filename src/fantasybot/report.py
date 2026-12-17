@@ -76,8 +76,7 @@ def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup],
         if pw.get("roster_strength_pct"):
             row["roster_strength_pct"] = pw["roster_strength_pct"]
         if t.name in prev_rank:
-            row["rank_change"] = prev_rank[t.name] - i
-            row["standing_move"] = _move(row["rank_change"], "standings")
+            row["standing_move"] = _move(prev_rank[t.name] - i, "standings")
         if t.name in prev_power and pw.get("rank"):
             row["power_change"] = prev_power[t.name] - pw["rank"]
             row["power_move"] = _move(row["power_change"], "power rank")

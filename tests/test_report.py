@@ -49,7 +49,8 @@ def test_playoff_odds_sum(sleeper):
 
 def test_standings_show_movement(sleeper):
     rows = {r["team"]: r for r in build_facts(sleeper, "recap")["standings"]}
-    assert [rows[f"Team {n}"]["rank_change"] for n in (1, 2, 3, 4)] == [0, 1, 1, -2]
+    assert [rows[f"Team {n}"]["standing_move"] for n in (1, 2, 3, 4)] == [
+        "no change in standings", "up 1 in standings", "up 1 in standings", "down 2 in standings"]
 
 
 def test_all_play(sleeper):
