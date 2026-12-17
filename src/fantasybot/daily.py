@@ -63,7 +63,8 @@ def _world(lg: LeagueConfig, fetched: tuple[dict, list[dict]] | None = None) -> 
         cur = next((x for x in r["player"].get("stats", []) if x.get("id") == f"00{season}"), None) or {}
         if cur.get("appliedAverage"):
             espn[r["player"]["id"]] = {"avg": cur["appliedAverage"], "games": round(cur["appliedTotal"] / cur["appliedAverage"])}
-    _settle(rows, games, first)
+    for team in _settle(rows, games, first):
+        games[team] = games[team] - {first}
     _apply_returns(rows, _stream._injury_feed() or {}, schedule, first)
     weekday = _first_weekday(schedule, first)
     return {"data": data, "rows": {r["id"]: r for r in rows}, "players": _players(rows, first, first + 7), "games": games, "first": first,

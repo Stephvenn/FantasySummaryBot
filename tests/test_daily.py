@@ -7,7 +7,7 @@ import pytest
 
 from fantasybot.analysis import title_race as tr
 from fantasybot.config import Config, LeagueConfig
-from fantasybot.daily import _week_span, briefing, format_briefing
+from fantasybot.daily import _week_span, _world, briefing, format_briefing
 
 
 def test_the_bracket_keeps_the_top_two_seeds_apart_and_gives_byes():
@@ -142,6 +142,19 @@ def test_the_briefing_has_the_plan_the_odds_and_what_to_watch(hoops):
     text = format_briefing(b)
     assert "The title race" in text and "Worth stashing" in text and "Hurt Star" in text
     assert "Not asked" in text and "Sleepy" in text
+
+
+def test_a_team_that_already_played_today_has_no_game_left_today(monkeypatch, hoops):
+    lg = league()
+    for r in lg.espn_request.league_get({"view": "kona_player_info"})["players"]:
+        if r["player"]["proTeamId"] == 1:
+            for s in r["player"]["stats"]:
+                if s.get("statSplitTypeId") == 5:
+                    s["scoringPeriodId"] += 1
+    monkeypatch.setattr("fantasybot.stream._connect", lambda _: lg)
+    games = _world(hoops.leagues[0])["games"]
+    assert 10 not in games[1] and 11 in games[1]
+    assert 10 in games[2]
 
 
 def test_the_trade_search_can_be_skipped(hoops):
