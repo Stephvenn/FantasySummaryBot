@@ -81,16 +81,16 @@ class CachingMixin:
     def info(self) -> LeagueInfo: ...
 
     def cached_week(self, kind: str, week: int, fetch: Callable[[], Any], encode=None, decode=None) -> Any:
-        info = self.info()
-        if week >= info.current_week:
-            live = self.__dict__.setdefault("_live", {})
-            if (kind, week) not in live:
-                value = fetch()
-                live[(kind, week)] = encode(value) if encode else value
-            return decode(live[(kind, week)]) if decode else live[(kind, week)]
-        key = f"v{CACHE_VERSION}-{self.platform}-{getattr(self, 'sport', '') or ''}-{self.league_id}-{info.season}-{kind}-w{week}"
-        raw = self.cache.get_or_fetch(key, lambda: encode(fetch()) if encode else fetch(), service=self.platform)
-        return decode(raw) if decode else raw
+        memo = self.__dict__.setdefault("_week_memo", {})
+        if (kind, week) not in memo:
+            info = self.info()
+            get = (lambda: encode(fetch())) if encode else fetch
+            if week >= info.current_week:
+                memo[(kind, week)] = get()
+            else:
+                key = f"v{CACHE_VERSION}-{self.platform}-{getattr(self, 'sport', '') or ''}-{self.league_id}-{info.season}-{kind}-w{week}"
+                memo[(kind, week)] = self.cache.get_or_fetch(key, get, service=self.platform)
+        return decode(memo[(kind, week)]) if decode else memo[(kind, week)]
 
     def cached_matchups(self, week: int, fetch: Callable[[], list[Matchup]]) -> list[Matchup]:
         return self.cached_week("matchups", week, fetch, lambda ms: [asdict(m) for m in ms], lambda raw: [Matchup.from_dict(d) for d in raw])

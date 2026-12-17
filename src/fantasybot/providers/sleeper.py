@@ -38,7 +38,6 @@ class SleeperProvider(CachingMixin):
         self.league_id = str(league_id)
         self._get = get
         self._init_cache(cache_dir)
-        self._matchup_memo: dict[int, list[dict]] = {}
         self._projection_memo: dict[int, dict[str, float]] = {}
 
 
@@ -111,11 +110,7 @@ class SleeperProvider(CachingMixin):
         return self._projection_memo[week]
 
     def _matchups_raw(self, week: int) -> list[dict]:
-        if week not in self._matchup_memo:
-            self._matchup_memo[week] = self.cached_week(
-                "matchups-raw", week, lambda: self._get(f"/league/{self.league_id}/matchups/{week}") or []
-            )
-        return self._matchup_memo[week]
+        return self.cached_week("matchups-raw", week, lambda: self._get(f"/league/{self.league_id}/matchups/{week}") or [])
 
 
     def info(self) -> LeagueInfo:
