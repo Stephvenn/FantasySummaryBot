@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .checks import _norm, prose, split_sentences
+from .checks import PLACEHOLDER, _norm, outside_fences, prose_sentences, split_sentences
 
 
 VALUE_PATTERNS = (
@@ -95,20 +95,16 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
     out = []
     if _any(META_TALK, s.strip()):
         out.append("talks about the writer's own instructions or settings")
+    if re.search(HOME_AWAY, s, re.I):
+        out.append("invents a home field (there is none)")
+    if _any(SOURCE_TALK, s):
+        out.append("talks about the data itself")
     if report == "personal":
-        if re.search(HOME_AWAY, s, re.I):
-            out.append("invents a home field (there is none)")
-        if _any(SOURCE_TALK, s):
-            out.append("talks about the data itself")
         return out
     if _any(VALUE_PATTERNS, s):
         out.append("states a player or trade value")
     if _any(IDENTITY_PATTERNS, s):
         out.append("hints at whose team is whose, or who built the bot")
-    if re.search(HOME_AWAY, s, re.I):
-        out.append("invents a home field (there is none)")
-    if _any(SOURCE_TALK, s):
-        out.append("talks about the data itself")
     if _any(MOOD_TALK, s):
         out.append("claims a team's momentum or mood (no field says that)")
     if dynasty is False:
@@ -125,46 +121,10 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
     return out
 
 
-def prose_sentences(text: str) -> list[str]:
-    return [x.strip() for line in re.split(r"\n+", prose(text)) for x in split_sentences(line) if x.strip()]
-
-
 def guard_problems(text: str, facts: dict) -> list[str]:
     """Every sentence that breaks a hard rule, with the rule, for the writer to fix."""
     names = _team_names(facts)
     return [f'"{s[:140]}" ({", ".join(p)})' for s in prose_sentences(text) if (p := sentence_problems(s, facts, names))]
-
-
-def key_leaks(text: str, facts: dict) -> list[str]:
-    """The data's snake_case or camelCase keys written out in any form."""
-    keys = set()
-
-    from .checks import NAME_KEYED
-
-    def walk(v, parent=""):
-        if isinstance(v, dict):
-            for k, x in v.items():
-                if isinstance(k, str) and parent not in NAME_KEYED and ("_" in k or (re.search(r"[a-z][A-Z]", k) and k[0].islower())):
-                    keys.add(re.sub(r"[^a-z0-9]", "", k.lower()))
-                walk(x, k)
-        elif isinstance(v, (list, tuple)):
-            for x in v:
-                walk(x, parent)
-
-    walk(facts)
-    from .checks import PLAIN_NAMES, english_compound
-
-    keys |= {re.sub(r"[^a-z0-9]", "", k.lower()) for k in PLAIN_NAMES}
-    keys = {k for k in keys if len(k) >= 7}
-    p = prose(text)
-    found = [m.group(0) for m in re.finditer(r"[A-Za-z][A-Za-z0-9_\-]{6,}", p) if not english_compound(m.group(0)) and re.sub(r"[^a-z0-9]", "", m.group(0).lower()) in keys]
-    found += re.findall(r"\b[a-z_]+\[\d+\](?:\.\w+)?", p)
-    return list(dict.fromkeys(found))[:8]
-
-
-def _outside_fences(text: str, fn) -> str:
-    parts = re.split(r"(```.*?```)", text, flags=re.S)
-    return "".join(x if x.startswith("```") else fn(x) for x in parts)
 
 
 def sanitize(text: str, max_bold: int = 6) -> str:
@@ -182,10 +142,10 @@ def sanitize(text: str, max_bold: int = 6) -> str:
         part = re.sub(r"<@[!&]?\d+>|<#\d+>", "", part)
         part = re.sub(r"@(everyone|here)\b", r"\1", part, flags=re.I)
         part = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "", part)
-        part = re.sub(r"\{\{[A-Z_]+\}\}", lambda m: m.group(0) if m.group(0) in PLACEHOLDERS else "", part)
+        part = PLACEHOLDER.sub(lambda m: m.group(0) if m.group(0) in PLACEHOLDERS else "", part)
         return part
 
-    t = _outside_fences(t, clean)
+    t = outside_fences(t, clean)
     count = 0
 
     def cap(m: re.Match) -> str:
@@ -193,7 +153,7 @@ def sanitize(text: str, max_bold: int = 6) -> str:
         count += 1
         return m.group(0) if count <= max_bold else m.group(1)
 
-    return _outside_fences(t, lambda part: re.sub(r"\*\*([^*\n]+)\*\*", cap, part))
+    return outside_fences(t, lambda part: re.sub(r"\*\*([^*\n]+)\*\*", cap, part))
 
 
 def cut_sentences(text: str, sentences: list[str]) -> str:
@@ -231,4 +191,4 @@ def split_long_paragraphs(text: str, limit: int = 380) -> str:
             out.append("\n\n".join(chunks))
         return "\n\n".join(out)
 
-    return _outside_fences(text, fix)
+    return outside_fences(text, fix)

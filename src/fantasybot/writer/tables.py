@@ -6,6 +6,8 @@ import re
 import unicodedata
 from typing import Callable
 
+from .checks import PLACEHOLDER
+
 NAME_WIDTH = 11  # tables stay under ~38 columns: a phone in portrait shows about that many monospace characters before scrolling
 
 
@@ -275,4 +277,4 @@ def render_tables(text: str, facts: dict) -> str:
     for token, heading in missing:
         if (table := PLACEHOLDERS[token](facts)):
             text = text.rstrip() + f"\n\n{heading}\n" + table
-    return re.sub(r"\{\{[A-Z_]+\}\}", "", text)
+    return PLACEHOLDER.sub("", text)

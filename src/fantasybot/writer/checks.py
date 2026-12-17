@@ -44,19 +44,19 @@ WORD_NUMBERS = {w: i for i, w in enumerate("zero one two three four five six sev
 _N = r"(\d+|" + "|".join(w for w in WORD_NUMBERS if w != "zero") + r")"
 _WIN, _LOSS = r"(?:win(?:ning)?|heater|hot streak)", r"(?:los(?:ing|s)|skid|slide|slump|cold streak)"
 STREAK_PATTERNS = (
-    (re.compile(_N + r"[- ]game (?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r"))(?: streak)?", re.I), None),
-    (re.compile(r"(?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r")) streak of " + _N, re.I), None),
-    (re.compile(r"\b(?:(?P<w>won|winning|wins)|(?P<l>lost|dropped|losing|losses))\s+" + _N + r"\s+(?:straight|consecutive|in a row|games in a row)", re.I), None),
-    (re.compile(_N + r"\s+(?:straight|consecutive)\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))", re.I), None),
-    (re.compile(_N + r"\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))\s+in a row", re.I), None),
-    (re.compile(r"(?<!won )(?<!lost )(?<!dropped )\b" + _N + r"\s+(?:straight|in a row)\b", re.I), None),
+    re.compile(_N + r"[- ]game (?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r"))(?: streak)?", re.I),
+    re.compile(r"(?:(?P<w>" + _WIN + r")|(?P<l>" + _LOSS + r")) streak of " + _N, re.I),
+    re.compile(r"\b(?:(?P<w>won|winning|wins)|(?P<l>lost|dropped|losing|losses))\s+" + _N + r"\s+(?:straight|consecutive|in a row|games in a row)", re.I),
+    re.compile(_N + r"\s+(?:straight|consecutive)\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))", re.I),
+    re.compile(_N + r"\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))\s+in a row", re.I),
+    re.compile(r"(?<!won )(?<!lost )(?<!dropped )\b" + _N + r"\s+(?:straight|in a row)\b", re.I),
 )
 
 
 def streak_mentions(sentence: str) -> list[tuple[int, str | None]]:
     """(length, 'W'/'L'/None) for every streak a sentence claims, from digits or number words."""
     out = []
-    for rx, _ in STREAK_PATTERNS:
+    for rx in STREAK_PATTERNS:
         for m in rx.finditer(sentence):
             num = next((g for g in m.groups() if g and (g.isdigit() or g.lower() in WORD_NUMBERS)), None)
             if num is None:
@@ -91,8 +91,8 @@ def split_sentences(text: str) -> list[str]:
     return out
 
 
-def _sentences(text: str) -> list[str]:
-    return [s for line in re.split(r"\n+", prose(text)) for s in split_sentences(line) if s.strip()]
+def prose_sentences(text: str) -> list[str]:
+    return [x.strip() for line in re.split(r"\n+", prose(text)) for x in split_sentences(line) if x.strip()]
 
 
 UNGROUNDED = ("bye week", "bye weeks", "on a bye", "bye", "weather", "snow", "rain", "windy", "touchdown", "touchdowns", "fumble", "fumbled",
@@ -132,7 +132,7 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
     records = {s["team"].strip(): s.get("record", "") for s in facts.get("standings", [])}
     standings_rows = [r for r in facts.get("standings", []) if r.get("team")]
     wrong = [f'"{w}" is not something the data says anything about; remove it' for w in ungrounded_terms(text, facts)]
-    for sentence in _sentences(text):
+    for sentence in prose_sentences(text):
         for clause in CLAUSE_SPLIT.split(sentence):
             named = _teams_in(clause, teams)
             if len(named) != 1 or PRONOUN.search(clause):
@@ -206,6 +206,11 @@ def prose(text: str) -> str:
     return PLACEHOLDER.sub("", FENCE.sub("", text))
 
 
+def outside_fences(text: str, fn) -> str:
+    """`fn` applied to the prose between code blocks; the blocks (tables) are left alone."""
+    return "".join(x if x.startswith("```") else fn(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
+
+
 def style_tells(text: str, facts: dict | None = None) -> list[str]:
     """Plain descriptions of AI-sounding patterns found in the prose (not in the tables)."""
     p, found = _norm(prose(text)), []
@@ -237,7 +242,7 @@ def strip_em_dashes(text: str) -> str:
         part = re.sub(r"(?<=\s)\u2212(?=\d)", "-", part)
         return re.sub(r"([.!?,;:])?[ \t]*(?:[\u2014\u2015]|\u2013|--)[ \t]*", lambda m: (m.group(1) + " ") if m.group(1) else ", ", part)
 
-    return "".join(x if x.startswith("```") else fix(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
+    return outside_fences(text, fix)
 
 
 FILLER = re.compile(r"\b(quietly|genuinely|truly|deeply|incredibly)\b,?[ \t]*", re.I)
@@ -246,12 +251,10 @@ FILLER = re.compile(r"\b(quietly|genuinely|truly|deeply|incredibly)\b,?[ \t]*", 
 def strip_filler(text: str) -> str:
     """Safety net: the empty intensifiers the style rules ban are removed, and the next word keeps a capital if one started the sentence."""
     def fix(part: str) -> str:
-        def drop(m: re.Match) -> str:
-            return ""
-        out = FILLER.sub(drop, part)
+        out = FILLER.sub("", part)
         return re.sub(r"(^|[.!?]\s+|\n)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out) if out != part else out
 
-    return "".join(x if x.startswith("```") else fix(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
+    return outside_fences(text, fix)
 
 
 FIELD_NAME = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
@@ -272,13 +275,14 @@ PLAIN_NAMES = {
 NAME_KEYED = {"picks_by_team", "trends_by_team", "moves_by_team"}
 
 
-def _known_keys(facts: dict | None) -> set[str]:
+def _fact_keys(facts: dict | None) -> set[str]:
+    """The facts' snake_case and camelCase keys, plus the names in PLAIN_NAMES."""
     keys = set(PLAIN_NAMES)
 
     def walk(v, parent=""):
         if isinstance(v, dict):
             for k, x in v.items():
-                if isinstance(k, str) and "_" in k and parent not in NAME_KEYED:
+                if isinstance(k, str) and parent not in NAME_KEYED and ("_" in k or (re.search(r"[a-z][A-Z]", k) and k[0].islower())):
                     keys.add(k)
                 walk(x, k)
         elif isinstance(v, (list, tuple)):
@@ -290,9 +294,24 @@ def _known_keys(facts: dict | None) -> set[str]:
     return keys
 
 
-def field_name_leaks(text: str, facts: dict | None = None) -> list[str]:
-    from .guards import key_leaks
+def _known_keys(facts: dict | None) -> set[str]:
+    return {k for k in _fact_keys(facts) if "_" in k}
 
+
+def _squash(word: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", word.lower())
+
+
+def key_leaks(text: str, facts: dict) -> list[str]:
+    """The data's snake_case or camelCase keys written out in any form."""
+    keys = {k for k in map(_squash, _fact_keys(facts)) if len(k) >= 7}
+    p = prose(text)
+    found = [m.group(0) for m in re.finditer(r"[A-Za-z][A-Za-z0-9_\-]{6,}", p) if not english_compound(m.group(0)) and _squash(m.group(0)) in keys]
+    found += re.findall(r"\b[a-z_]+\[\d+\](?:\.\w+)?", p)
+    return list(dict.fromkeys(found))[:8]
+
+
+def field_name_leaks(text: str, facts: dict | None = None) -> list[str]:
     p = prose(text)
     known = _known_keys(facts)
     found = [m.group(0) for m in FIELD_NAME.finditer(p) if m.group(0) in known]
@@ -308,21 +327,13 @@ def english_compound(word: str) -> bool:
 
 def humanize_fields(text: str, facts: dict | None = None) -> str:
     """Safety net: any data field name left in the prose, in any shape (snake_case, camelCase, SCREAMING_CASE, hyphenated), becomes plain words, and backticks are dropped (tables are untouched)."""
-    squash = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())  # noqa: E731
-    known = {squash(k): k for k in _known_keys(facts) if len(squash(k)) >= 7}
+    known = {_squash(k): k for k in _known_keys(facts) if len(_squash(k)) >= 7}
 
     def plain(m: re.Match) -> str:
-        key = None if english_compound(m.group(0)) else known.get(squash(m.group(0)))
+        key = None if english_compound(m.group(0)) else known.get(_squash(m.group(0)))
         return PLAIN_NAMES.get(key, key.replace("_", " ")) if key else m.group(0)
 
-    out = []
-    for part in re.split(r"(```.*?```)", text, flags=re.S):
-        if part.startswith("```"):
-            out.append(part)
-            continue
-        part = BACKTICKED.sub(lambda m: m.group(1), part)
-        out.append(re.sub(r"[A-Za-z][A-Za-z0-9_\-]{6,}", plain, part))
-    return "".join(out)
+    return outside_fences(text, lambda part: re.sub(r"[A-Za-z][A-Za-z0-9_\-]{6,}", plain, BACKTICKED.sub(lambda m: m.group(1), part)))
 
 
 REPEAT_FILLER = {"t", "n", "the", "a", "an", "of", "to", "and", "in", "on", "at", "for", "is", "are", "was", "were", "has", "have", "it", "its", "that", "this", "with", "by", "as", "from", "but", "vs", "their", "they"}

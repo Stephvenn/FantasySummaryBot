@@ -3,8 +3,8 @@
 import pytest
 
 from fantasybot.services import finalize, post_problems
-from fantasybot.writer.checks import field_name_leaks, humanize_fields, strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
-from fantasybot.writer.guards import guard_problems, key_leaks, sanitize
+from fantasybot.writer.checks import field_name_leaks, humanize_fields, key_leaks, strip_em_dashes, style_tells, unsupported_claims, unsupported_numbers
+from fantasybot.writer.guards import guard_problems, sanitize
 
 
 def standings(*rows):
@@ -324,7 +324,8 @@ def test_long_paragraphs_are_split_for_phones_but_bullets_and_tables_are_not():
 
 
 def test_abbreviations_and_initials_do_not_end_a_sentence():
-    from fantasybot.writer.guards import prose_sentences, split_long_paragraphs
+    from fantasybot.writer.checks import prose_sentences
+    from fantasybot.writer.guards import split_long_paragraphs
 
     text = "Trevor won it all. St. Brown Town faces Deebo Samuel Sr. and A.B Lucas next, led by D.J. Moore. Final line here."
     assert prose_sentences(text) == ["Trevor won it all.", "St. Brown Town faces Deebo Samuel Sr. and A.B Lucas next, led by D.J. Moore.", "Final line here."]

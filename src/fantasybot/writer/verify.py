@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import re
 
-PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
+from .checks import PLACEHOLDER
+
 SEPARATOR = "===EDITS==="
 EDIT = re.compile(r"^<<<<\n(.*?)\n====\n(.*?)^>>>>[ \t]*$", re.M | re.S)
 
