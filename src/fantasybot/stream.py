@@ -188,6 +188,21 @@ def _slot_counts(settings: dict) -> dict[str, int]:
     return {POSITION_MAP[int(k)]: n for k, n in counts.items() if n and POSITION_MAP.get(int(k)) not in NOT_SLOTS}
 
 
+def _name(team: dict) -> str:
+    return team.get("name") or f"{team.get('location', '')} {team.get('nickname', '')}".strip()
+
+
+def _extra(season: int) -> tuple[str, str]:
+    return f"01{season}", f"02{season}"
+
+
+def _schedule(data: dict) -> tuple[dict[int, list[int]], int]:
+    """The league's matchup periods (period -> its scoring days) and how many are regular season."""
+    sched = data["settings"]["scheduleSettings"]
+    periods = {int(k): sorted(v) for k, v in (sched.get("matchupPeriods") or {}).items()}
+    return periods, sched.get("matchupPeriodCount") or max(periods, default=0)
+
+
 def _ir_slots(settings: dict) -> int:
     """How many injured-reserve spots the league has (they don't count toward the roster limit)."""
     return int(settings["settings"]["rosterSettings"]["lineupSlotCounts"].get("13", 0))
@@ -305,10 +320,8 @@ def _season_weeks(data: dict, week: int, next_days: list[int]) -> tuple[list[lis
     """The weeks after next until the fantasy season ends (playoffs included), as lists of scoring periods, and the index of the first playoff week among them (0 once the playoffs have started; None if the league has none)."""
     if not next_days:
         return [], None
-    sched = data["settings"]["scheduleSettings"]
-    periods = {int(k): v for k, v in (sched.get("matchupPeriods") or {}).items()}
+    periods, regular = _schedule(data)
     last = max((w for v in periods.values() for w in v), default=week)
-    regular = sched.get("matchupPeriodCount") or max(periods, default=0)
     after = next_days[-1] + 1
     weeks = [list(range(after + 7 * i, after + 7 * i + 7)) for i in range(max(0, last - week - 1))]
     playoff_week = min(periods.get(regular + 1) or [0]) or None
@@ -335,7 +348,7 @@ def streaming_plan(cfg: Config, league: str | None = None, fetched: tuple[dict, 
     league_obj = _connect(lg)
     season = lg.resolved_season()
     data = fetched[0] if fetched else league_obj.espn_request.league_get(params={"view": ["mSettings", "mRoster", "mTeam", "mMatchupScore"]})
-    me = next((t for t in data["teams"] if lg.my_team.lower() in (t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}").lower()), None)
+    me = next((t for t in data["teams"] if lg.my_team.lower() in _name(t).lower()), None)
     if me is None:
         me = next((t for t in _full(league_obj).teams if lg.my_team.lower() in t.team_name.lower()), None)
         me = next((t for t in data["teams"] if me and t["id"] == me.team_id), None)
@@ -355,7 +368,7 @@ def streaming_plan(cfg: Config, league: str | None = None, fetched: tuple[dict, 
         days += list(range(days[-1] + 1, days[-1] + 1 + 7 * (last_week - this_week)))
 
     games = {team: {int(d) for d in sched} for team, sched in schedule.items()}
-    extra = (f"01{season}", f"02{season}")
+    extra = _extra(season)
     rows = [_parse(r, season) for r in (fetched[1][:PLAN_POOL] if fetched else _fetch_players(league_obj, season, limit=PLAN_POOL, extra=extra))]
     roster = me["roster"]["entries"]
     matchup = _opponent(data, me, period)
@@ -452,7 +465,7 @@ def streaming_plan(cfg: Config, league: str | None = None, fetched: tuple[dict, 
                         next_days=next_days, lookahead=lookahead, reserve=reserve, reserve_gain=RESERVE_GAIN, this_weight=this_weight, keeper=keeper, move_cost=move_cost)
     if matchup and days:
         win_plan = win_chance(my_score + result["after"]["points"], their_final, side_spread(my_noise, result["after"]["points"]), their_sd)
-        versus = {"opponent": opp.get("name") or f"{opp.get('location', '')} {opp.get('nickname', '')}".strip(), "score": {"you": my_score, "them": their_score},
+        versus = {"opponent": _name(opp), "score": {"you": my_score, "them": their_score},
                   "expected_final": {"you": round(my_score + my_expected), "them": round(their_score + their_expected), "you_with_plan": round(my_score + result["after"]["points"])},
                   "win_chance": {"now": round(win_now, 4), "with_plan": round(win_plan, 4)}, "decided": win_now >= DECIDED,
                   "this_week_weight": round(this_weight, 2)}

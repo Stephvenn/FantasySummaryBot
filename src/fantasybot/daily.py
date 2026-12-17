@@ -14,7 +14,8 @@ from .analysis.streaming import CORE_MARGIN, Player, Stint, day_lineup, replacem
 from .config import Config, LeagueConfig, load_config
 from .nba import _fetch_players
 from . import stream as _stream
-from .stream import IR_STATUSES, _apply_returns, _first_weekday, _parse, _players, _settle, _slot_counts, format_plan, streaming_plan
+from .stream import (DEFAULT_MOVES, IR_STATUSES, _apply_returns, _extra, _first_weekday, _ir_slots, _name, _parse, _players, _schedule, _settle,
+                     _slot_counts, format_plan, streaming_plan)
 from .trade import pick_league
 
 STREAMER = 2.0
@@ -23,10 +24,6 @@ TRADE_EVALS = 150
 TRADE_SIMS = 10
 MIN_GAMES = 8
 SHOW_TRADES = 5
-
-
-def _name(t: dict) -> str:
-    return t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}".strip()
 
 
 def _week_span(week: int, day_one: int) -> list[int]:
@@ -39,10 +36,6 @@ def _abbr(team: int) -> str:
     from espn_api.basketball.constant import PRO_TEAM_MAP
 
     return PRO_TEAM_MAP.get(team, str(team))
-
-
-def _extra(season: int) -> tuple[str, str]:
-    return f"01{season}", f"02{season}"
 
 
 def _fetch(lg: LeagueConfig) -> tuple[dict, list[dict]]:
@@ -99,12 +92,11 @@ def _season(w: dict, lg: LeagueConfig, my_gain_now: float = 0.0) -> dict:
     """The league as the title race sees it, with everything needed to try trades on it."""
     data, rows, players, games, first, slots = w["data"], w["rows"], w["players"], w["games"], w["first"], w["slots"]
     sched = data["settings"]["scheduleSettings"]
-    periods = {int(k): sorted(v) for k, v in (sched.get("matchupPeriods") or {}).items()}
-    regular = sched.get("matchupPeriodCount") or max(periods, default=0)
+    periods, regular = _schedule(data)
     period = (data.get("status") or {}).get("currentMatchupPeriod") or 1
     days_of = {m: [d for wk in weeks for d in _week_span(wk, w["day_one"])] for m, weeks in periods.items()}
     rest_now = [d for d in days_of.get(period, []) if d >= first]
-    limit = int(data["settings"].get("acquisitionSettings", {}).get("matchupAcquisitionLimit") or 4)
+    limit = int(data["settings"].get("acquisitionSettings", {}).get("matchupAcquisitionLimit") or DEFAULT_MOVES)
     me = next((t for t in data["teams"] if lg.my_team and lg.my_team.lower() in _name(t).lower()), None)
     if me is None:
         raise LookupError(f"no team matching {lg.my_team!r} in {lg.name}")
@@ -319,7 +311,7 @@ def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: 
 
     data = w["data"]
     me_t = next(t for t in data["teams"] if t["id"] == me)
-    ir_slots = int(data["settings"]["rosterSettings"]["lineupSlotCounts"].get("13", 0))
+    ir_slots = _ir_slots(data)
     on_ir = [e["playerId"] for e in me_t["roster"]["entries"] if e.get("lineupSlotId") == 13]
     stash = []
     for pid, p in players.items():
@@ -353,7 +345,7 @@ def briefing(cfg: Config, league: str | None = None, trades: bool = True, sims: 
         top = count[best[0]] if best else 0
         rounds.append({"round": i + 1, "weeks": s["periods"][m], "days": [min(days), max(days)],
                        "most_games": [f"{_abbr(t)} {count[t]}" for t in best if count[t] >= top - 1][:10],
-                       "fewest_games": [f"{_abbr(t)} {count[t]}" for t in best[::-1] if count[t] <= count[best[-1]] + 0][:5],
+                       "fewest_games": [f"{_abbr(t)} {count[t]}" for t in best[::-1] if count[t] <= count[best[-1]]][:5],
                        "yours": sorted(({"name": players[pid].name, "team": _abbr(players[pid].team), "games": count.get(players[pid].team, 0)}
                                         for pid in mine_ids), key=lambda x: x["games"])})
     out["playoff_schedule"] = rounds
