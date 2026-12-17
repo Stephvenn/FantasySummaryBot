@@ -26,6 +26,11 @@ def played(schedule: list[Matchup], through_week: int) -> list[Matchup]:
     return sorted((m for m in schedule if m.week <= through_week and m.started and m.final), key=lambda m: m.week)
 
 
+def remaining_games(schedule: list[Matchup], through_week: int, last_week: int) -> list[Matchup]:
+    """Regular-season games with two sides still to play after `through_week`, up to `last_week`."""
+    return [m for m in schedule if m.away and through_week < m.week <= last_week and not m.is_playoff]
+
+
 def scores_by_week(schedule: list[Matchup], through_week: int) -> dict[int, dict[str, float]]:
     out: dict[int, dict[str, float]] = defaultdict(dict)
     for m in played(schedule, through_week):
@@ -114,7 +119,8 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
     out["high_score"] = {"team": name(hi.team_id), "score": round(hi.score, 2)}
     out["low_score"] = {"team": name(lo.team_id), "score": round(lo.score, 2)}
 
-    decided_games = [m for m in games if m.winner_side()] or games
+    decided = [m for m in games if m.winner_side()]
+    decided_games = decided or games
     close, blow = min(decided_games, key=lambda m: m.margin), max(decided_games, key=lambda m: m.margin)
     for key, m in (("closest_game", close), ("biggest_blowout", blow)):
         w, l = m.winner_side(), m.loser_side()
@@ -124,7 +130,6 @@ def awards(matchups: list[Matchup], teams: dict[str, Team], prior: dict[str, lis
             "margin": round(m.margin, 2),
         }
 
-    decided = [m for m in games if m.winner_side()]
     losers = [m.loser_side() for m in decided]
     winners = [m.winner_side() for m in decided]
     if losers:

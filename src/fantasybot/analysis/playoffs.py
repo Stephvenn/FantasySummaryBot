@@ -9,7 +9,7 @@ import numpy as np
 
 from ..models import LeagueInfo, Matchup, Team
 from .sim import incidence
-from .weekly import scores_by_team
+from .weekly import remaining_games, scores_by_team
 
 
 ROSTER_WEIGHT = 0.25
@@ -48,9 +48,8 @@ def playoff_odds(
     start_wins = [t.wins + 0.5 * t.ties for t in teams]
     start_pf = [t.points_for for t in teams]
     by_week: dict[int, list[tuple[int, int]]] = defaultdict(list)
-    for m in schedule:
-        if m.away and through_week < m.week <= info.reg_season_weeks and not m.is_playoff:
-            by_week[m.week].append((at[m.home.team_id], at[m.away.team_id]))
+    for m in remaining_games(schedule, through_week, info.reg_season_weeks):
+        by_week[m.week].append((at[m.home.team_id], at[m.away.team_id]))
     weeks = list(by_week.items())
     n_teams = min(info.playoff_teams, len(teams))
     rng = np.random.default_rng(SEED)
@@ -101,10 +100,9 @@ def playoff_odds(
 def clinch_status(info: LeagueInfo, teams: list[Team], schedule: list[Matchup], through_week: int) -> dict[str, str]:
     """Mathematical (not simulated) playoff status by team id: "clinched_top_seed", "clinched", "eliminated" or ""."""
     remaining = defaultdict(int)
-    for m in schedule:
-        if m.away and through_week < m.week <= info.reg_season_weeks and not m.is_playoff:
-            remaining[m.home.team_id] += 1
-            remaining[m.away.team_id] += 1
+    for m in remaining_games(schedule, through_week, info.reg_season_weeks):
+        remaining[m.home.team_id] += 1
+        remaining[m.away.team_id] += 1
     weeks_left = max(info.reg_season_weeks - through_week, 0)
     spots = min(info.playoff_teams, len(teams))
     if not weeks_left:

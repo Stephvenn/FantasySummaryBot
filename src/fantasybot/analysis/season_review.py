@@ -229,7 +229,6 @@ def team_cards(teams: dict[str, Team], final_rank: dict[str, int], games: list[M
                results: dict[str, list[Result]], champion: str | None) -> list[dict]:
     cards = []
     for tid, t in teams.items():
-        mine = [s for m in games if m.started for s in m.sides if s.team_id == tid]
         weeks = {m.week: s.score for m in games if m.started for s in m.sides if s.team_id == tid}
         top: dict[str, float] = defaultdict(float)
         for a in apps:
@@ -247,7 +246,7 @@ def team_cards(teams: dict[str, Team], final_rank: dict[str, int], games: list[M
             "record": t.record,
             "points_for": round(t.points_for, 1),
             "points_against": round(t.points_against, 1),
-            "avg_score": round(mean(s.score for s in mine), 1) if mine else None,
+            "avg_score": round(mean(weeks.values()), 1) if weeks else None,
             "best_week": f"week {max(weeks, key=weeks.get)}: {max(weeks.values()):.1f}" if weeks else None,
             "worst_week": f"week {min(weeks, key=weeks.get)}: {min(weeks.values()):.1f}" if weeks else None,
             "top_players": [f"{n} {p:.1f}" for n, p in sorted(top.items(), key=lambda x: -x[1])[:3]],

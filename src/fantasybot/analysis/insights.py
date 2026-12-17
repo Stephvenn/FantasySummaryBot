@@ -8,7 +8,7 @@ from statistics import mean
 from ..models import Matchup, Side, Team
 from .positions import best_lineup, known_slots
 from .season_review import luck
-from .weekly import results_by_team, scores_by_team
+from .weekly import remaining_games, results_by_team, scores_by_team
 
 CORE = ("QB", "RB", "WR", "TE")
 
@@ -139,13 +139,12 @@ def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int,
     results = results_by_team(schedule, through)
     ahead: dict[str, list[str]] = defaultdict(list)
     ahead_roster: dict[str, list[float]] = defaultdict(list)
-    for m in schedule:
-        if m.away and through < m.week <= reg_weeks and not m.is_playoff:
-            ahead[m.home.team_id].append(m.away.team_id)
-            ahead[m.away.team_id].append(m.home.team_id)
-            for me, opp in ((m.home.team_id, m.away.team_id), (m.away.team_id, m.home.team_id)):
-                if (r := ratio.get(opp, {}).get(m.week)) is not None:
-                    ahead_roster[me].append(r)
+    for m in remaining_games(schedule, through, reg_weeks):
+        ahead[m.home.team_id].append(m.away.team_id)
+        ahead[m.away.team_id].append(m.home.team_id)
+        for me, opp in ((m.home.team_id, m.away.team_id), (m.away.team_id, m.home.team_id)):
+            if (r := ratio.get(opp, {}).get(m.week)) is not None:
+                ahead_roster[me].append(r)
     by_name = {t.name: tid for tid, t in teams.items()}
     rows = []
     for r in luck(teams, schedule, through):
