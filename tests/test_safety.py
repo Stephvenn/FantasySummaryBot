@@ -280,7 +280,7 @@ def test_falls_through_writers_to_template(sleeper, monkeypatch):
         monkeypatch.setattr(mod, "write", broken)
     lg = LeagueConfig(name="x", platform="sleeper", league_id="111")
     cfg = Config(leagues=[lg], writers=["claude", "gemini"], prompt_dir=str(Path(__file__).parents[1] / "prompts"), fallback="template")
-    text, used = cli.write_message(cfg, lg, "recap", build_facts(sleeper, "recap"), ["claude", "gemini"])
+    text, used, _ = cli.write_message(cfg, lg, "recap", build_facts(sleeper, "recap"), ["claude", "gemini"])
     assert used == "template" and "```" in text
     import pytest as _pytest
 

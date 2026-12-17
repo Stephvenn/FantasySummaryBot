@@ -119,6 +119,9 @@ class Config:
         playoffs = root / "_playoffs.md"
         if report in ("recap", "preview") and "bracket" in (facts or {}) and playoffs.exists():
             text += playoffs.read_text()
+        notebook = root / "_notebook.md"
+        if report in ("recap", "preview") and notebook.exists():
+            text += notebook.read_text()
         style = root / "_style.md"
         return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan") else "")
 

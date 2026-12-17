@@ -97,13 +97,14 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         print(f"[{lg.name}] {label}: data unchanged, reusing saved text (no AI call)")
     else:
         context = store.context(lg.name, season, report, week, cfg.previous_posts, facts, day)
-        message, used = write_message(cfg, lg, report, {**facts, "history": context} if context else facts, writers)
+        message, used, notebook = write_message(cfg, lg, report, {**facts, "history": context} if context else facts, writers)
         record = {
             "league": lg.name, "league_id": str(lg.league_id), "platform": lg.platform, "season": season, "report": report, "week": week, "day": day.isoformat() if day else None, "label": label,
             "facts": facts, "facts_hash": digest, "message": message, "writer": used,
             "model": cfg.model_for(used) if used in WRITERS else None, "written_at": now(),
             "posted_at": (record or {}).get("posted_at"),
             "variety": (context or {}).get("variety"),
+            "notebook": notebook or ((context or {}).get("notebook") or {}).get("text"),
         }
         store.save(record)
 

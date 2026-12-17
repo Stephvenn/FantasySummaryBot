@@ -11,6 +11,7 @@ from .positions import can_fill
 SKILL = ("QB", "RB", "WR", "TE")
 UNHEARD_OF_POINTS = 40.0
 LATE_PICK = 100
+CLOSE_LOSS = 10.0
 
 
 def free_agent_heroes(games: list[Matchup], teams: dict[str, Team], week: int, season: int, ppr: float, platform: str,

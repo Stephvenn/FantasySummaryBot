@@ -395,7 +395,7 @@ def test_every_weekly_prompt_tells_the_writer_to_analyse_not_list():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1] / "prompts"
-    for f in [root / "recap.md", root / "preview.md", *root.glob("*/recap.md"), *root.glob("*/preview.md")]:
+    for f in [*root.glob("*/recap.md"), *root.glob("*/preview.md")]:
         text = f.read_text()
         assert "Tell the story, don't list the week" in text and "story_hooks" in text, f
         if f.name == "recap.md":
@@ -441,3 +441,41 @@ def test_a_football_week_with_an_early_game_is_still_this_weeks_preview():
     assert played(done + early, 12) == done
     over = [Matchup(week=12, home=Side(team_id="1", score=114.2), away=Side(team_id="2", score=90.0))]
     assert default_week("preview", info, done + over) == 13
+
+
+def test_the_editor_and_number_check_never_take_an_old_post_as_proof():
+    from fantasybot.writer.checks import unsupported_numbers
+    from fantasybot.writer.verify import build_review_request
+
+    f = {**facts(), "history": {"previous_posts": [{"report": "week13-recap", "text": "They dropped 187.3 and the room went quiet."}],
+                                "variety": {"phase": "stretch_run"}}}
+    _, ask = build_review_request(f, "They dropped 187.3 again.")
+    assert "the room went quiet" not in ask and "stretch_run" in ask
+    assert unsupported_numbers("They dropped 187.3 again.", f) == ["187.3"]
+
+
+def test_a_number_repeated_across_three_sections_is_flagged():
+    from fantasybot.writer.checks import echoed_numbers
+
+    two = "# Week 9\nTrevor is at -4.5.\n\n## Storylines\n- Trevor is the unluckiest at -4.5.\n\n## Reminders\n- -4.5 again."
+    assert echoed_numbers(two) == []
+    three = two + "\n\n## Luck\n```\nTrevor -4.5\n```\nTrevor sits at -4.5 and 40%."
+    assert echoed_numbers(three) == ["4.5 in the opening, Storylines, Luck"]
+
+
+def test_a_post_past_its_limit_is_sent_back_to_be_cut():
+    text = "# Week 9\n" + "A sentence about the week. " * 200
+    assert post_problems(text, facts(), 4500)["length"] and not post_problems(text, facts())["length"]
+    assert not post_problems("# Week 9\nShort.", facts(), 4500)["length"]
+
+
+def test_the_style_guide_example_lines_are_never_copied():
+    from pathlib import Path
+
+    from fantasybot.writer.checks import STOCK_LINES, style_tells
+
+    guide = (Path(__file__).resolve().parents[1] / "prompts" / "_style.md").read_text()
+    assert len(STOCK_LINES.findall(guide)) == 4
+    assert any("example line" in s for s in style_tells("Their D/ST needed 13 touchdowns. Faith is a virtue."))
+    assert any("example line" in s for s in style_tells("3-11 is still 3-11."))
+    assert not any("example line" in s for s in style_tells("3-11 and still counting the days."))

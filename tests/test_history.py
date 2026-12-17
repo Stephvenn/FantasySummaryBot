@@ -22,7 +22,7 @@ def run(cli_main, monkeypatch):
 
     def fake_write(cfg, lg, report, facts, writers):
         ai_calls.append(facts)
-        return f"post for {report} {facts['league'].get('week')}", writers[0]
+        return f"post for {report} {facts['league'].get('week')}", writers[0], None
 
     monkeypatch.setattr(cli, "write_message", fake_write)
     monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a: posts.append(text))
@@ -116,7 +116,7 @@ def test_gemini_budget_exhaustion_falls_back_to_template(sleeper, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key-123456")
     lg = LeagueConfig(name="x", platform="sleeper", league_id="111")
     cfg = Config(leagues=[lg], prompt_dir=str(Path(__file__).parents[1] / "prompts"), fallback="template")
-    text, used = cli.write_message(cfg, lg, "recap", build_facts(sleeper, "recap"), ["gemini"])
+    text, used, _ = cli.write_message(cfg, lg, "recap", build_facts(sleeper, "recap"), ["gemini"])
     assert used == "template" and text.startswith("# Test League")
 
 
@@ -140,7 +140,7 @@ def test_write_only_saves_without_posting_then_post_only_sends_the_saved_text(ru
 def test_write_only_needs_no_webhook(cli_main, monkeypatch, tmp_path):
     monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key-123456")
-    monkeypatch.setattr(cli, "write_message", lambda cfg, lg, report, facts, writers: ("written text", "gemini"))
+    monkeypatch.setattr(cli, "write_message", lambda cfg, lg, report, facts, writers: ("written text", "gemini", None))
     cli_main("--report", "recap", "--write-only")
     saved = HistoryStore(tmp_path / "history").load("Test League", 2026, "week03-recap")
     assert saved and saved["message"] == "written text" and not saved.get("posted_at")
@@ -179,3 +179,53 @@ def test_every_weekly_post_gets_a_variety_plan_even_the_first_and_it_is_saved(ru
     saved = HistoryStore(tmp_path / "history").load("Test League", 2026, "week01-recap")
     assert saved["variety"]["feature"]["name"] == first["feature"]["name"]
     assert "variety" not in ai_calls[0].get("history", {})
+
+
+def test_the_season_notebook_is_carried_from_post_to_post(cli_main, monkeypatch):
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", HOOK)
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key-123456")
+    seen = []
+
+    def fake_write(cfg, lg, report, facts, writers):
+        if report == "recap":
+            seen.append((facts.get("history") or {}).get("notebook"))
+        week = facts["league"].get("week")
+        return f"post for week {week}", writers[0], "Running bits:\n- (week 1) the heater" if week == 1 else None
+
+    monkeypatch.setattr(cli, "write_message", fake_write)
+    monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a: None)
+    cli_main("--backfill")
+    assert seen[0] is None
+    assert seen[1] == {"from": "week01-recap", "text": "Running bits:\n- (week 1) the heater"}
+    assert seen[2] == {"from": "week02-recap", "text": "Running bits:\n- (week 1) the heater"}
+
+
+def test_a_season_notebook_can_be_built_from_every_post_so_far(cfg, tmp_path, monkeypatch):
+    from fantasybot import notebook
+
+    lg = cfg.leagues[0]
+    season = lg.resolved_season()
+    store = HistoryStore(tmp_path / "history")
+    (Path(cfg.prompt_dir)).mkdir(exist_ok=True)
+    (Path(cfg.prompt_dir) / "_notebook.md").write_text("NOTEBOOK GUIDE")
+    rows = [("draft", None, "the draft post", "x"), ("recap", 1, "week 1 post", "x"), ("personal", 1, "private", "x"), ("recap", 2, "week 2 post", "x"),
+            ("preview", 3, "never posted", None)]
+    for report, week, text, posted in rows:
+        label = "draft" if report == "draft" else f"week{week:02d}-{report}"
+        store.save({"league": lg.name, "season": season, "report": report, "week": week, "label": label, "message": text, "writer": "claude", "posted_at": posted})
+    sent = []
+
+    class Fake:
+        DEFAULT_MODEL = "fake"
+
+        @staticmethod
+        def write(system, user, model, temperature=None):
+            sent.append((system, user))
+            return "Picks:\n- (week 1) Team 1 over Team 2, right"
+
+    monkeypatch.setitem(notebook.WRITERS, "claude", Fake)
+    record, notes = notebook.seed(cfg, lg, store, "claude")
+    system, user = sent[0]
+    assert "NOTEBOOK GUIDE" in system and user.index("the draft post") < user.index("week 1 post") < user.index("week 2 post")
+    assert "private" not in user and "never posted" not in user
+    assert record["label"] == "week02-recap" and notes == "Picks:\n- (week 1) Team 1 over Team 2, right"

@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import re
 
+from .pickups import CLOSE_LOSS
+
 RECENT_FEATURES = 3
 RECENT_OPENINGS = 6
 RECENT_SPOTLIGHTS = 3
@@ -96,7 +98,9 @@ def _preview_confidence(facts, ctx):
 
 def _preview_over_under(facts, ctx):
     games = facts.get("matchups") or []
-    return [] if games and all(g.get("home", {}).get("projected") and g.get("away", {}).get("projected") for g in games) else None
+    if not games or not all(g.get("home", {}).get("projected") and g.get("away", {}).get("projected") for g in games):
+        return None
+    return [f"{g['home']['team']} vs {g['away']['team']}: line {g['home']['projected'] + g['away']['projected']:.1f}" for g in games]
 
 
 def _preview_spotlight(facts, ctx):
@@ -117,7 +121,7 @@ FEATURES = {
         ("upset", "💥 Upset Special", "One underdog with a real case: a position edge, a hot streak against a cold one, or playoff odds that make it matter. Pick them and say why it is more than a hunch.", _preview_upset),
         ("confidence", "📊 Confidence Rankings", "Rank every game from most to least certain, one short line each, so the order itself makes the argument.", _preview_confidence),
         ("rematch", "🔁 Rematch", "A game between two teams that already played this season (see the evidence). Say what happened last time and what is different now, using only the data.", _any_rematch),
-        ("over_under", "🎰 Over/Under", "A call on each game's projected combined score (add the two `projected` numbers): over or under, with a one-line reason. Skip games without a projection.", _preview_over_under),
+        ("over_under", "🎰 Over/Under", "Each game's line is its projected combined score (in the evidence). For each game give the line, then over or under, with a one-line reason.", _preview_over_under),
         ("spotlight", "🔎 Player Spotlight", "The position battle that decides one game, from `position_edges`. Say which side wins it and what that does to the matchup.", _preview_spotlight),
     ],
 }
@@ -174,8 +178,7 @@ def plan_sections(report: str, facts: dict, earlier: list[dict]) -> dict:
         needed = [g.get("lost_by") for g in (facts.get("last_player_needs") or {}).get("games", [])]
         needed += [t.get("lost_by") for t in (facts.get("free_agent_heroes") or {}).get("teams", [])]
         if needed:
-            close = any(x is not None and x < 10 for x in needed)
-            out["what_they_needed"] = "include" if close or not (earlier and _ran(earlier[-1], "What They Needed")) else "skip"
+            out["what_they_needed"] = "include" if any(x is not None and x < CLOSE_LOSS for x in needed) else "skip"
     injured = facts.get("injured_starters")
     if injured:
         last = {_injury_key(r) for r in ((earlier[-1].get("facts") or {}).get("injured_starters") or [])} if earlier else set()

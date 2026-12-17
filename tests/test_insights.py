@@ -245,7 +245,7 @@ def test_write_message_runs_the_whole_pipeline_with_a_fake_writer(cfg, monkeypat
 
     monkeypatch.setitem(services.WRITERS, "claude", Fake)
     monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None, facts=None: "PROMPT")
-    text, used = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
+    text, used, _ = services.write_message(cfg, cfg.leagues[0], "recap", {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}, ["claude"])
     assert used == "claude" and "Aces won 100.0 to 90.0, a close one." in text and "\n\n\n" not in text
     assert Fake.calls >= 2
 
@@ -270,7 +270,7 @@ def test_a_flagged_draft_is_fixed_by_one_editor_pass_of_edits(cfg, monkeypatch):
     monkeypatch.setitem(services.WRITERS, "claude", Fake)
     monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None, facts=None: "PROMPT")
     facts = {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}, {"rank": 2, "team": "Bees", "record": "0-1", "points_for": 90.0}], "league": {}}
-    text, used = services.write_message(cfg, cfg.leagues[0], "recap", facts, ["claude"])
+    text, used, _ = services.write_message(cfg, cfg.leagues[0], "recap", facts, ["claude"])
     assert "a big result" in text and "pivotal" not in text
     assert len(asks) == 2 and 'the word "pivotal"' in asks[1]
 
@@ -361,8 +361,8 @@ def test_every_recap_prompt_asks_for_one_storyline_per_line():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1] / "prompts"
-    files = [root / "recap.md"] + sorted(root.glob("*/recap.md"))
-    assert len(files) >= 4
+    files = sorted(root.glob("*/recap.md"))
+    assert len(files) >= 3
     for f in files:
         text = f.read_text()
         assert "own line as a bullet" in text and "Never merge storylines" in text, f
@@ -414,3 +414,30 @@ def test_schedule_ahead_uses_current_rosters_when_available_and_scoring_averages
     assert rows["Bees"]["ahead_strength_pct"] == 100 and rows["Aces"]["faced_avg"] == 103.8
     partial = schedule_luck(teams, sched, 2, 3, {"ratio": {"4": {3: 1.5}}})
     assert partial["ahead_basis"] == "scoring average"
+
+
+def test_the_season_notebook_is_cut_off_the_post_and_returned(cfg, monkeypatch):
+    from fantasybot import services
+
+    class Fake:
+        DEFAULT_MODEL = "fake"
+
+        @staticmethod
+        def write(system, user, model, temperature=None):
+            if "fact-checking" in system:
+                return "NO_CHANGES"
+            return "# Recap\n\nAces won 100.0 to 90.0.\n\n===NOTEBOOK===\nPicks:\n- (week 1) Aces over Bees, right"
+
+    monkeypatch.setitem(services.WRITERS, "claude", Fake)
+    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None, facts=None: "PROMPT")
+    facts = {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}
+    text, used, notebook = services.write_message(cfg, cfg.leagues[0], "recap", facts, ["claude"])
+    assert "NOTEBOOK" not in text and "Picks" not in text and "Aces won 100.0 to 90.0." in text
+    assert notebook == "Picks:\n- (week 1) Aces over Bees, right"
+
+
+def test_a_number_only_in_the_notebook_is_not_proof():
+    from fantasybot.writer.checks import unsupported_numbers
+
+    facts = {"standings": [{"points_for": 100.0}], "history": {"notebook": {"from": "week01-recap", "text": "- (week 1) the 187.3 heater"}}}
+    assert unsupported_numbers("They dropped 187.3 again.", facts) == ["187.3"]

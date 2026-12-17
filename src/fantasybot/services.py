@@ -9,7 +9,7 @@ import requests
 
 from .config import Config, LeagueConfig
 from .net import BudgetExceeded, redact
-from .writer.checks import humanize_fields, repetition_problems, strip_em_dashes, strip_filler, style_tells, unsupported_claims, unsupported_numbers
+from .writer.checks import echoed_numbers, humanize_fields, overlong, repetition_problems, strip_em_dashes, strip_filler, style_tells, unsupported_claims, unsupported_numbers
 from .writer.guards import guard_problems, last_resort, sanitize, split_long_paragraphs
 from .writer.verify import build_review_request, parse_review
 from .writer.common import build_request
@@ -85,10 +85,21 @@ def _safely(fn, *args) -> list:
         return []
 
 
-def post_problems(text: str, facts: dict) -> dict[str, list[str]]:
+WRITING_LIMITS = {"recap": 4500, "preview": 3000}
+NOTEBOOK_MARK = "===NOTEBOOK==="
+MAX_NOTEBOOK = 1500
+
+
+def split_notebook(text: str) -> tuple[str, str | None]:
+    """The post, and the season notebook the writer put after it (never posted)."""
+    post, mark, notes = text.partition(NOTEBOOK_MARK)
+    return (post.rstrip(), notes.strip()[:MAX_NOTEBOOK] or None) if mark else (text, None)
+
+
+def post_problems(text: str, facts: dict, limit: int | None = None) -> dict[str, list[str]]:
     return {"numbers": _safely(unsupported_numbers, text, facts), "claims": _safely(unsupported_claims, text, facts),
             "style": _safely(style_tells, text, facts), "rules": _safely(guard_problems, text, facts),
-            "repeats": _safely(repetition_problems, text, facts)}
+            "repeats": _safely(repetition_problems, text, facts), "echoes": _safely(echoed_numbers, text), "length": _safely(overlong, text, limit)}
 
 
 def feedback_for(found: dict[str, list[str]]) -> str:
@@ -100,6 +111,10 @@ def feedback_for(found: dict[str, list[str]]) -> str:
         notes += "\n\nThe draft has patterns that read as AI-written or leak the data's names. Fix them without changing the facts: " + "; ".join(found["style"]) + "."
     if found.get("repeats"):
         notes += "\n\nThe draft repeats the league's earlier posts. Keep the facts but change the writing: " + "; ".join(found["repeats"]) + "."
+    if found.get("echoes"):
+        notes += "\n\nThe draft says the same number in three or more sections. Keep each where it matters most and cut it (or its clause) from the rest:\n- " + "\n- ".join(found["echoes"])
+    if found.get("length"):
+        notes += f"\n\nThe draft is too long: {found['length'][0]}. Delete whole sentences until it fits, spread across sections: the least interesting awards, moves and injury lines first. Keep at least two storylines, every heading and every table placeholder."
     if found["numbers"]:
         notes += f"\n\nThe draft uses these numbers, which are not in the data: {', '.join(found['numbers'])}. Use only numbers from the data."
     if found["claims"]:
@@ -114,27 +129,27 @@ def finalize(text: str, facts: dict) -> str:
     return re.sub(r"\n{3,}", "\n\n", split_long_paragraphs(text)).strip()
 
 
-def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str]:
-    """Try each AI writer in order, then the plain template."""
+def write_message(cfg: Config, lg: LeagueConfig, report: str, facts: dict, writers: list[str]) -> tuple[str, str, str | None]:
+    """(post, writer, season notebook): each AI writer in order, then the plain template."""
     if writers:
         system, user = build_request(cfg.prompt_for(lg, report, (facts.get("league") or {}).get("dynasty"), facts), facts)
     last_error = ""
     for name in writers:
         try:
             write = lambda u, system=system: WRITERS[name].write(system, u, cfg.model_for(name), cfg.temperature)  # noqa: E731
-            text = write(user)
+            text, notebook = split_notebook(write(user))
             for round in range(2):
-                found = post_problems(text, facts)
+                found = post_problems(text, facts, WRITING_LIMITS.get(report))
                 if round and not any(found.values()):
                     break
                 if any(found.values()):
                     print(f"[{lg.name}] {name} draft problems: " + ", ".join(f"{len(v)} {k}" for k, v in found.items() if v) + "; the editor will fix them", file=sys.stderr)
                 text = fact_check(write, lg.name, name, facts, text, feedback_for(found))
-            return render_tables(finalize(text, facts), facts), name
+            return render_tables(finalize(text, facts), facts), name, notebook
         except Exception as e:
             last_error = redact(str(e))
             print(redact(f"[{lg.name}] {name} writer failed: {e}"), file=sys.stderr)
     if writers and cfg.fallback == "skip":
         raise WriterUnavailable(f"the AI writer failed ({last_error[:160]}), so no post was written. Not posting the plain template "
                                 "(set writer.fallback: template in config.yaml to allow it).")
-    return render_tables(finalize(write_fallback(facts), facts), facts), "template"
+    return render_tables(finalize(write_fallback(facts), facts), facts), "template", None

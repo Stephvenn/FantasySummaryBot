@@ -10,7 +10,7 @@ from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
 from . import postseason
 from .gameday_report import gameday_facts
 from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
-from .analysis.pickups import free_agent_heroes
+from .analysis.pickups import CLOSE_LOSS, free_agent_heroes
 from .analysis.statline import last_player_needs
 from .analysis.stories import preview_hooks, recap_hooks
 from .analysis.power import power_rankings
@@ -304,17 +304,17 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["lineup_efficiency_this_week"] = eff
             facts["lineup_efficiency_summary"] = {"worst": eff[0]["team"].strip(), "best": eff[-1]["team"].strip(),
                                                   "perfect_lineups": [r["team"].strip() for r in eff if r["efficiency_pct"] >= 100]}
-        if 2 <= through <= info.reg_season_weeks:
+        if 2 <= through < info.reg_season_weeks:
             facts["schedule_luck"] = schedule_luck(teams, schedule, through, info.reg_season_weeks, strength)
         if (frauds := fraud_alerts(played, teams)):
             facts["fraud_alert"] = frauds
-        if info.sport == "nfl" and (needs := last_player_needs(played, teams, info.ppr)):
+        if info.sport == "nfl" and (needs := last_player_needs(played, teams, info.ppr, limit=1)):
             facts["last_player_needs"] = {"note": "Made-up stat lines: the points a big loser's starter (a different position in each game) would have needed to win, as arithmetic, not real plays.",
                                           "games": needs}
         if info.sport == "nfl" and not historical:
             try:
                 rostered = {p.platform_id for players in provider.rosters().values() for p in players}
-                heroes = free_agent_heroes(played, teams, week, info.season, info.ppr, info.platform, rostered, provider.cache)
+                heroes = [h for h in free_agent_heroes(played, teams, week, info.season, info.ppr, info.platform, rostered, provider.cache) if h["lost_by"] < CLOSE_LOSS]
             except Exception as e:
                 print(f"[free agents] unavailable: {type(e).__name__}: {e}")
                 heroes = []

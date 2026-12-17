@@ -76,7 +76,7 @@ def test_luck_and_needed_sections_skip_when_nothing_changed():
     facts = {"schedule_luck": dict(luck), "free_agent_heroes": {"teams": [{"lost_by": 25.0}]}}
     assert plan_sections("recap", facts, [])["luck_and_schedule"] == "include"
     s = plan_sections("recap", facts, [{"message": "no luck section", "facts": {"schedule_luck": dict(luck)}}] * 2)
-    assert s["luck_and_schedule"] == "include" and s["what_they_needed"] == "include"
+    assert s["luck_and_schedule"] == "include" and s["what_they_needed"] == "skip"
     s = plan_sections("recap", facts, earlier)
     assert s["luck_and_schedule"] == "skip" and s["what_they_needed"] == "skip"
     s = plan_sections("recap", {**facts, "schedule_luck": {**luck, "luckiest": "Z"}, "free_agent_heroes": {"teams": [{"lost_by": 1.2}]}}, earlier)
@@ -141,3 +141,9 @@ def test_once_the_bracket_is_set_no_bonus_section_repeats_the_bracket_games():
     assert choose_feature("recap", facts, {}, [], "s")["name"] == "rematch"
     picked = {choose_feature("recap", {**facts, "bracket": {"games": []}}, {}, [], f"s{i}")["name"] for i in range(30)}
     assert not picked & {"rematch", "hot_seat"}
+
+
+def test_the_over_under_gives_each_game_its_line():
+    games = [{"home": {"team": "A", "projected": 118.8}, "away": {"team": "B", "projected": 131.7}}]
+    f = choose_feature("preview", {"matchups": games}, {}, ["lock", "upset", "confidence"], "x")
+    assert f["name"] == "over_under" and f["evidence"] == ["A vs B: line 250.5"]

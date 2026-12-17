@@ -149,6 +149,9 @@ class HistoryStore:
                         past += [dict(r, season=old) for r in self.records(league, old) if r["report"] == "recap"]
                 ctx["records_watch"] = records_watch(past, facts["awards"])
 
+        if notes := [r for r in before if r.get("notebook") and r.get("posted_at")]:
+            ctx["notebook"] = {"from": notes[-1]["label"], "text": notes[-1]["notebook"]}
+
         written = [r for r in before if r.get("message") and r.get("posted_at") and r.get("writer") != "template"][-previous_posts:] if previous_posts else []
         if written:
             ctx["previous_posts"] = [{"report": r["label"], "text": r["message"][:MAX_POST_CHARS]} for r in written]

@@ -25,10 +25,18 @@ def _numbers_in(value, out: set[float]) -> None:
             _numbers_in(v, out)
 
 
+def without_old_posts(facts: dict, *also: str) -> dict:
+    """The facts without the league's earlier posts (and any other `history` keys named): those are past writing, not evidence for a new claim."""
+    hist, drop = facts.get("history"), {"previous_posts", *also}
+    if not isinstance(hist, dict) or not drop & hist.keys():
+        return facts
+    return {**facts, "history": {k: v for k, v in hist.items() if k not in drop}}
+
+
 def unsupported_numbers(text: str, facts: dict) -> list[str]:
     """Decimal numbers in `text` that don't match the size of any number in `facts` (allowing for rounding): posts drop the sign, as in "a 13.9-point drop"."""
     found: set[float] = set()
-    _numbers_in(facts, found)
+    _numbers_in(without_old_posts(facts, "notebook"), found)
     known = sorted(found)
     wrong = []
     for raw in DECIMAL.findall(PLACEHOLDER.sub("", text)):
@@ -211,6 +219,9 @@ def outside_fences(text: str, fn) -> str:
     return "".join(x if x.startswith("```") else fn(x) for x in re.split(r"(```.*?```)", text, flags=re.S))
 
 
+STOCK_LINES = re.compile(r"faith is a virtue|covers a lot of sins|\b(\d{1,2}-\d{1,2}) is still \1\b|that is a lot of rope", re.I)
+
+
 def style_tells(text: str, facts: dict | None = None) -> list[str]:
     """Plain descriptions of AI-sounding patterns found in the prose (not in the tables)."""
     p, found = _norm(prose(text)), []
@@ -230,8 +241,35 @@ def style_tells(text: str, facts: dict | None = None) -> list[str]:
         found.append("data field names in the text (" + ", ".join(leaks[:4]) + "): say them in plain words, never as variable names or in backticks")
     for m in HOOKS.finditer(p):
         found.append(f'a hook or chat ritual: "{m.group(0)}"')
+    for m in STOCK_LINES.finditer(p):
+        found.append(f'"{m.group(0)}" copies an example line from the style guide: write a new joke')
     seen: list[str] = []
     return [x for x in found if not (x in seen or seen.append(x))][:12]
+
+
+ECHO_NUMBER = re.compile(DECIMAL.pattern + r"|(?<![\w.])\d{1,3}%")
+ECHO_SECTIONS = 3
+
+
+def echoed_numbers(text: str) -> list[str]:
+    """Numbers the prose repeats in three or more sections (the reminders repeat on purpose)."""
+    where: dict[str, list[str]] = {}
+    for part in re.split(r"(?m)^(?=## )", prose(text)):
+        heading, _, body = part.partition("\n") if part.startswith("## ") else ("the opening", "", part)
+        heading = heading.lstrip("# ").strip()
+        if "Reminder" in heading:
+            continue
+        for m in ECHO_NUMBER.finditer(body):
+            sections = where.setdefault(m.group(0), [])
+            if heading not in sections:
+                sections.append(heading)
+    return [f'{n} in {", ".join(s)}' for n, s in where.items() if len(s) >= ECHO_SECTIONS][:5]
+
+
+def overlong(text: str, limit: int | None) -> list[str]:
+    """The prose's length, when it runs past the report's limit."""
+    n = len(prose(text).strip())
+    return [f"{n:,} characters of writing against a limit of {limit:,}"] if limit and n > limit else []
 
 
 def strip_em_dashes(text: str) -> str:
