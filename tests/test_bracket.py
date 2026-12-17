@@ -12,14 +12,14 @@ def run(scores: dict[int, dict[str, float]], over: set[int]) -> dict:
 
 
 def teams(game: dict) -> list[str]:
-    return [s.get("seed") or s["short"] for s in game["teams"]]
+    return [s.get("seed") or s["from"] for s in game["teams"]]
 
 
 def test_bracket_mirrors_the_winners_bracket_with_byes_for_the_worst_seeds():
     f = run({}, set())
     assert [e["seed"] for e in f["round_one_byes"]] == ["L1", "L2"]
     assert [teams(g) for g in f["games"] if g["round"] == 1] == [["L4", "L5"], ["L3", "L6"]]
-    assert [teams(g) for g in f["games"] if g["round"] == 2] == [["L1", "loser L4/L5"], ["L2", "loser L3/L6"]]
+    assert [teams(g) for g in f["games"] if g["round"] == 2] == [["L1", "loser of week 15: L4 Team 9 vs L5 Team 8"], ["L2", "loser of week 15: L3 Team 10 vs L6 Team 7"]]
     assert f["games"][-1]["is_final_round"] and f["games"][-1]["week"] == 17
     assert f["still_alive"] == list(NAMES.values()) and "last_place" not in f
 
@@ -64,8 +64,8 @@ def test_table_fits_a_phone_and_is_added_once_when_the_writer_forgets_it():
 
 def test_the_final_names_the_seeds_each_side_can_still_be():
     final = run({}, set())["games"][-1]
-    assert [s["short"] for s in final["teams"]] == ["loser L1/L4/L5", "loser L2/L3/L6"]
-    assert final["teams"][0]["from"] == "loser of week 16: L1 Team 12 vs (loser of week 15: L4 Team 9 vs L5 Team 8)"
+    assert [s["from"] for s in final["teams"]] == ["loser of week 16: L1 Team 12 vs (loser of week 15: L4 Team 9 vs L5 Team 8)",
+                                                  "loser of week 16: L2 Team 11 vs (loser of week 15: L3 Team 10 vs L6 Team 7)"]
 
 
 def winners(scores: dict[int, dict[str, float]], over: set[int]) -> lb.Bracket:

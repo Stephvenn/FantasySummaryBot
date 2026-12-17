@@ -163,12 +163,6 @@ LABELS = {
 }
 
 
-def _seeds(g: Game, side: Entry | Game) -> list[int]:
-    """The seeds a slot's team can still be."""
-    e = g.team(side)
-    return [e.seed] if e else sorted(_seeds(side, side.a) + _seeds(side, side.b))
-
-
 def _describe(g: Game, side: Entry | Game, names: dict[str, str], prefix: str, verb: str) -> str:
     e = g.team(side)
     if e:
@@ -176,22 +170,13 @@ def _describe(g: Game, side: Entry | Game, names: dict[str, str], prefix: str, v
     return f"({verb} of week {side.week}: {_describe(side, side.a, names, prefix, verb)} vs {_describe(side, side.b, names, prefix, verb)})"
 
 
-def _candidates(g: Game, side: Entry | Game) -> list[str]:
-    """The teams a slot can still hold, in bracket order."""
-    e = g.team(side)
-    return [e.team] if e else _candidates(side, side.a) + _candidates(side, side.b)
-
-
-def _side(g: Game, side: Entry | Game, names: dict[str, str], position: dict[int, tuple[int, int]]) -> dict:
+def _side(g: Game, side: Entry | Game, names: dict[str, str], position: dict[int, int]) -> dict:
     prefix = LABELS[g.kind]["prefix"]
     verb = "winner" if g.kind == "winners" else "loser"
     e = g.team(side)
     if e is None:
-        n, of = position[id(side)]
         return {"from": _describe(g, side, names, prefix, verb)[1:-1],
-                "short": f"{verb} " + "/".join(f"{prefix}{s}" for s in _seeds(g, side)),
-                "candidates": [names[t] for t in _candidates(g, side)],
-                "feeder": {"round": side.round, "game": n, "games_in_round": of, "verb": verb}}
+                "feeder": {"round": side.round, "game": position[id(side)], "verb": verb}}
     out = {"seed": f"{prefix}{e.seed}", "team": names[e.team]}
     if g.started and (s := g.score(e)) is not None:
         out["score"] = round(s, 2)
@@ -215,7 +200,7 @@ def facts(bracket: Bracket, names: dict[str, str], records: dict[str, str]) -> d
     prefix = labels["prefix"]
     games = []
     rounds = [g.round for g in bracket.games]
-    position = {id(g): (rounds[:i].count(g.round) + 1, rounds.count(g.round)) for i, g in enumerate(bracket.games)}
+    position = {id(g): rounds[:i].count(g.round) + 1 for i, g in enumerate(bracket.games)}
     for g in bracket.games:
         row = {"round": g.round, "week": g.week, "is_final_round": g is bracket.games[-1],
                "teams": [_side(g, s, names, position) for s in (g.a, g.b)]}
