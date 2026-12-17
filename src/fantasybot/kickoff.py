@@ -6,11 +6,10 @@ import argparse
 import os
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from zoneinfo import ZoneInfo
 
+from .analysis.gameday import EASTERN, kickoffs
 from .weeks import nfl_games_end, nfl_games_over, nfl_kickoff, nfl_week_end_ms
 
-EASTERN = ZoneInfo("America/New_York")  # nflverse kickoff times are US Eastern
 POST_LEAD = timedelta(hours=1)
 WRITE_LEAD = timedelta(hours=20)
 WAIT_MAX = timedelta(hours=5, minutes=30)
@@ -68,16 +67,7 @@ def game_week(season: int, now: datetime) -> int | None:
 
 def first_kickoff(season: int, week: int, games: list[dict] | None) -> tuple[datetime, bool]:
     """The first regular-season kickoff of `week` (UTC) from nflverse rows, and whether it was found."""
-    starts = []
-    for g in games or []:
-        if str(g.get("season")) != str(season) or g.get("game_type") != "REG" or str(g.get("week")) != str(week) or not g.get("gameday"):
-            continue
-        try:
-            day = date.fromisoformat(g["gameday"])
-            hh, mm = (int(x) for x in (g.get("gametime") or "13:00").split(":")[:2])
-        except ValueError:
-            continue
-        starts.append(datetime.combine(day, time(hh, mm), EASTERN).astimezone(timezone.utc))
+    starts = kickoffs(games or [], season, week).values()
     if starts:
         return min(starts), True
     thursday = (nfl_kickoff(season) + timedelta(days=7 * (week - 1))).date()
@@ -107,15 +97,8 @@ class DayPlan:
 def day_plans(season: int, week: int, games: list[dict] | None) -> list[DayPlan]:
     """Every game day of `week` after its first (the first has the preview)."""
     by_day: dict[date, list[datetime]] = {}
-    for g in games or []:
-        if str(g.get("season")) != str(season) or g.get("game_type") != "REG" or str(g.get("week")) != str(week) or not g.get("gameday"):
-            continue
-        try:
-            hh, mm = (int(x) for x in (g.get("gametime") or "13:00").split(":")[:2])
-            kick = datetime.combine(date.fromisoformat(g["gameday"]), time(hh, mm), EASTERN)
-        except ValueError:
-            continue
-        by_day.setdefault(kick.date(), []).append(kick.astimezone(timezone.utc))
+    for kick in kickoffs(games or [], season, week).values():
+        by_day.setdefault(kick.astimezone(EASTERN).date(), []).append(kick)
     days = sorted(by_day)
     return [DayPlan(season, week, d, min(by_day[d]), max(max(by_day[prev]) + GAME_LENGTH, post_time(min(by_day[d])) - DAY_WRITE_LEAD))
             for prev, d in zip(days, days[1:])]

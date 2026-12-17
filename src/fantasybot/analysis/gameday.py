@@ -32,8 +32,11 @@ def kickoffs(games: list[dict], season: int, week: int) -> dict[str, datetime]:
     for g in games:
         if str(g.get("season")) != str(season) or g.get("game_type") != "REG" or str(g.get("week")) != str(week) or not g.get("gameday"):
             continue
-        hh, mm = (int(x) for x in (g.get("gametime") or "13:00").split(":")[:2])
-        kick = datetime.combine(date.fromisoformat(g["gameday"]), time(hh, mm), EASTERN).astimezone(timezone.utc)
+        try:
+            hh, mm = (int(x) for x in (g.get("gametime") or "13:00").split(":")[:2])
+            kick = datetime.combine(date.fromisoformat(g["gameday"]), time(hh, mm), EASTERN).astimezone(timezone.utc)
+        except ValueError:
+            continue
         for team in (g["home_team"], g["away_team"]):
             out[team_code(team)] = kick
     return out

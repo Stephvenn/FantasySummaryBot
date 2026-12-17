@@ -10,12 +10,12 @@ def utc(*a):
 
 
 GAMES = [
-    {"season": "2026", "game_type": "REG", "week": "11", "gameday": "2026-11-19", "gametime": "20:15"},
-    {"season": "2026", "game_type": "REG", "week": "11", "gameday": "2026-11-22", "gametime": "13:00"},
-    {"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-26", "gametime": "12:30"},
-    {"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-25", "gametime": "20:00"},
-    {"season": "2026", "game_type": "PRE", "week": "1", "gameday": "2026-08-10", "gametime": "19:00"},
-    {"season": "2026", "game_type": "REG", "week": "1", "gameday": "2026-09-09", "gametime": "20:20"},
+    {"season": "2026", "game_type": "REG", "week": "11", "gameday": "2026-11-19", "gametime": "20:15", "home_team": "H1", "away_team": "A1"},
+    {"season": "2026", "game_type": "REG", "week": "11", "gameday": "2026-11-22", "gametime": "13:00", "home_team": "H2", "away_team": "A2"},
+    {"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-26", "gametime": "12:30", "home_team": "H3", "away_team": "A3"},
+    {"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-25", "gametime": "20:00", "home_team": "H4", "away_team": "A4"},
+    {"season": "2026", "game_type": "PRE", "week": "1", "gameday": "2026-08-10", "gametime": "19:00", "home_team": "H5", "away_team": "A5"},
+    {"season": "2026", "game_type": "REG", "week": "1", "gameday": "2026-09-09", "gametime": "20:20", "home_team": "H6", "away_team": "A6"},
 ]
 
 
@@ -33,7 +33,7 @@ def test_the_first_kickoff_sets_the_post_and_write_times():
 
 
 def test_writing_never_starts_before_the_week_does():
-    tuesday_game = [{"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-24", "gametime": "20:00"}]
+    tuesday_game = [{"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-24", "gametime": "20:00", "home_team": "H7", "away_team": "A7"}]
     p = plan(2026, 12, tuesday_game)
     assert p.write_at == p.week_start == utc(2026, 11, 24, 12, 0)
 
@@ -44,7 +44,7 @@ def test_without_the_schedule_the_old_thursday_timing_is_used():
 
 
 def test_a_morning_kickoff_still_gets_its_post_an_hour_ahead():
-    london = [{"season": "2026", "game_type": "REG", "week": "6", "gameday": "2026-10-11", "gametime": "09:30"}]
+    london = [{"season": "2026", "game_type": "REG", "week": "6", "gameday": "2026-10-11", "gametime": "09:30", "home_team": "H8", "away_team": "A8"}]
     p = plan(2026, 6, london)
     assert p.kickoff == utc(2026, 10, 11, 13, 30) and p.post_at == utc(2026, 10, 11, 12, 30)
 
@@ -94,7 +94,7 @@ def test_which_leagues_still_need_this_weeks_preview(tmp_path):
     assert "writing for Missing" in d.reason and "posting for Written, Missing" in d.reason
 
 
-WEEK15 = [{"season": "2026", "game_type": "REG", "week": "15", "gameday": "2026-12-17", "gametime": "20:15"}]
+WEEK15 = [{"season": "2026", "game_type": "REG", "week": "15", "gameday": "2026-12-17", "gametime": "20:15", "home_team": "H9", "away_team": "A9"}]
 
 
 def test_last_weeks_recap_is_written_once_monday_night_is_over_and_posted_tuesday_at_16_utc():

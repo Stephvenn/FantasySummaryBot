@@ -58,9 +58,9 @@ def test_the_game_to_watch_is_where_close_matchups_have_the_most_at_stake():
     assert w["game"] == "BUF vs DAL" and [s["player"] for s in w["starters"]] == ["Cowboys WR", "Bills WR"]
 
 
-GAMES = [{"season": "2026", "game_type": "REG", "week": "15", "gameday": d, "gametime": t}
-         for d, t in [("2026-12-17", "20:15"), ("2026-12-19", "16:30"), ("2026-12-19", "20:00"), ("2026-12-20", "13:00"),
-                      ("2026-12-20", "20:20"), ("2026-12-21", "20:15")]]
+GAMES = [{"season": "2026", "game_type": "REG", "week": "15", "gameday": d, "gametime": t, "home_team": f"H{i}", "away_team": f"A{i}"}
+         for i, (d, t) in enumerate([("2026-12-17", "20:15"), ("2026-12-19", "16:30"), ("2026-12-19", "20:00"), ("2026-12-20", "13:00"),
+                      ("2026-12-20", "20:20"), ("2026-12-21", "20:15")])]
 
 
 def test_each_game_day_after_the_first_is_posted_an_hour_before_kickoff_and_written_after_the_last_day_ends():
