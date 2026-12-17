@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from .analysis.gameday import EASTERN, kickoffs
-from .weeks import nfl_games_end, nfl_games_over, nfl_kickoff, nfl_week_end_ms
+from .weeks import nfl_games_end, nfl_games_over, nfl_kickoff, nfl_season, nfl_week_end_ms
 
 POST_LEAD = timedelta(hours=1)
 WRITE_LEAD = timedelta(hours=20)
@@ -56,10 +56,6 @@ def post_time(kickoff: datetime) -> datetime:
 
 def _utc(ms: float) -> datetime:
     return datetime.fromtimestamp(ms / 1000, timezone.utc)
-
-
-def nfl_season(now: datetime) -> int:
-    return now.year if now.month >= 3 else now.year - 1
 
 
 def game_week(season: int, now: datetime) -> int | None:
