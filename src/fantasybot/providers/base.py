@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from ..models import Draft, DraftBoard, FuturePick, LeagueInfo, Matchup, RosterPlayer, Side, Team, Transaction
@@ -74,9 +73,6 @@ class CachingMixin:
     platform: str
     league_id: str
     cache: DiskCache
-
-    def _init_cache(self, cache_dir: str | Path) -> None:
-        self.cache = DiskCache(cache_dir)
 
     def info(self) -> LeagueInfo: ...
 

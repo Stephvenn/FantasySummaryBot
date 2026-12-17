@@ -10,7 +10,7 @@ from typing import Any, Callable
 import requests
 
 from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
-from ..net import client
+from ..net import DiskCache, client
 from ..weeks import nfl_games_over
 from .base import CachingMixin
 
@@ -37,7 +37,7 @@ class SleeperProvider(CachingMixin):
             raise ValueError(f"Sleeper league_id should be all digits, got {league_id!r}")
         self.league_id = str(league_id)
         self._get = get
-        self._init_cache(cache_dir)
+        self.cache = DiskCache(cache_dir)
         self._projection_memo: dict[int, dict[str, float]] = {}
 
 
@@ -172,10 +172,10 @@ class SleeperProvider(CachingMixin):
             )
         return teams
 
-    def _pair(self, week: int, raw: list[dict], with_lineups: bool) -> list[Matchup]:
+    def _pair(self, week: int, with_lineups: bool) -> list[Matchup]:
         info = self.info()
         groups: dict[Any, list[dict]] = {}
-        for entry in raw:
+        for entry in self._matchups_raw(week):
             if entry.get("matchup_id") is None:
                 continue
             groups.setdefault(entry["matchup_id"], []).append(entry)
@@ -193,11 +193,11 @@ class SleeperProvider(CachingMixin):
             )
         return matchups
 
-    def _side(self, entry: dict, with_lineups: bool, week: int = 0) -> Side:
+    def _side(self, entry: dict, with_lineups: bool, week: int) -> Side:
         side = Side(team_id=str(entry["roster_id"]), score=float(entry.get("points") or 0))
         if not with_lineups:
             return side
-        projections = self._projections(week) if week else {}
+        projections = self._projections(week)
         raw_starters = entry.get("starters") or []
         slot_of = dict(zip(raw_starters, self.info().lineup)) if len(raw_starters) == len(self.info().lineup) else {}
         starters = [p for p in raw_starters if p and p != "0"]
@@ -224,11 +224,11 @@ class SleeperProvider(CachingMixin):
         info = self.info()
         out = []
         for week in range(1, info.last_week + 1):
-            out.extend(self._pair(week, self._matchups_raw(week), with_lineups=False))
+            out.extend(self._pair(week, with_lineups=False))
         return out
 
     def matchups(self, week: int) -> list[Matchup]:
-        return self._pair(week, self._matchups_raw(week), with_lineups=True)
+        return self._pair(week, with_lineups=True)
 
     def lineups(self, week: int) -> dict[str, Side]:
         return {str(e["roster_id"]): self._side(e, True, week) for e in self._matchups_raw(week)}

@@ -69,7 +69,6 @@ def _team_id(raw) -> str | None:
         return None
 
 
-ESPN_BENCH_SLOTS = {"BE", "IR"}
 ESPN_BENCH_SLOT_IDS = {20, 21}
 ESPN_SLOT_NAMES = {"RB/WR/TE": "FLEX", "OP": "SUPER_FLEX", "RB/WR": "WRRB_FLEX", "WR/TE": "REC_FLEX", "D/ST": "DEF"}
 
@@ -77,6 +76,10 @@ ESPN_SLOT_NAMES = {"RB/WR/TE": "FLEX", "OP": "SUPER_FLEX", "RB/WR": "WRRB_FLEX",
 def _real_projection(value):
     """ESPN reports -1 when a player has no projection."""
     return value if value is not None and value >= 0 else None
+
+
+def _injury(status):
+    return None if status in HEALTHY else status
 
 
 class EspnProvider(CachingMixin):
@@ -94,7 +97,7 @@ class EspnProvider(CachingMixin):
     ):
         self.sport = sport
         self.league_id = str(league_id)
-        self._init_cache(cache_dir)
+        self.cache = DiskCache(cache_dir)
         if league is None:
             _route_espn_through_budget()
             module = importlib.import_module(f"espn_api.{ESPN_SPORT_MODULES[sport]}")
@@ -146,8 +149,8 @@ class EspnProvider(CachingMixin):
         return {
             "superflex": slots.get("OP", 0) > 0 or slots.get("QB", 0) > 1,
             "ppr": float(rec[0]) if rec else 0.0,
-            "starter_slots": sum(n for pos, n in slots.items() if pos not in ESPN_BENCH_SLOTS),
-            "lineup": tuple(ESPN_SLOT_NAMES.get(pos, pos) for pos, n in slots.items() if pos not in ESPN_BENCH_SLOTS for _ in range(n)),
+            "starter_slots": sum(n for pos, n in slots.items() if pos not in BENCH_SLOTS),
+            "lineup": tuple(ESPN_SLOT_NAMES.get(pos, pos) for pos, n in slots.items() if pos not in BENCH_SLOTS for _ in range(n)),
             "roster_size": sum(n for pos, n in slots.items() if pos != "IR"),
         }
 
@@ -201,7 +204,7 @@ class EspnProvider(CachingMixin):
                     players.append(PlayerLine(
                         name=p.name, position=p.position, pro_team=p.proTeam if p.proTeam != "None" else "",
                         points=float(totals.get(0) or 0), projected=round(x, 2) if (x := _real_projection(totals.get(1))) is not None else None,
-                        injury_status=None if p.injuryStatus in HEALTHY else p.injuryStatus,
+                        injury_status=_injury(p.injuryStatus),
                         starter=e.get("lineupSlotId") not in ESPN_BENCH_SLOT_IDS,
                         slot=ESPN_SLOT_NAMES.get(p.lineupSlot, p.lineupSlot),
                     ))
@@ -270,7 +273,7 @@ class EspnProvider(CachingMixin):
         return Side(
             team_id=str(team.team_id),
             score=float(score or 0),
-            projected=float(projected) if projected is not None and float(projected) >= 0 else None,  # ESPN uses -1 for "no projection"
+            projected=None if (x := _real_projection(projected)) is None else float(x),
             lineup=[
                 PlayerLine(
                     name=p.name,
@@ -278,9 +281,7 @@ class EspnProvider(CachingMixin):
                     pro_team=getattr(p, "proTeam", ""),
                     points=float(getattr(p, "points", 0) or 0),
                     projected=_real_projection(getattr(p, "projected_points", None)),
-                    injury_status=None
-                    if getattr(p, "injuryStatus", None) in HEALTHY
-                    else p.injuryStatus,
+                    injury_status=_injury(getattr(p, "injuryStatus", None)),
                     starter=getattr(p, "slot_position", "") not in BENCH_SLOTS,
                     bye=bool(getattr(p, "on_bye_week", False)),
                     slot=ESPN_SLOT_NAMES.get(getattr(p, "slot_position", ""), getattr(p, "slot_position", "")),
