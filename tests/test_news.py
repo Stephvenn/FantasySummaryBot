@@ -50,7 +50,6 @@ def test_review_only_sends_saved_post_and_notes_missing(tmp_path, monkeypatch, c
 
     sent = []
     monkeypatch.setattr(m, "post_to_discord", lambda url, text, *a: sent.append(text))
-    monkeypatch.setattr(m, "validate_webhook", lambda url: None)
     lg = SimpleNamespace(name="L", secret=lambda name, shared=None: "https://discord.com/api/webhooks/1/x")
     cfg = SimpleNamespace(discord_username=None, discord_avatar_url=None)
     m.send_review_copy(cfg, lg, "recap", "week08-recap", "hello")

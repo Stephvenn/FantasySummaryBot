@@ -27,9 +27,13 @@ from .writer.registry import WRITERS
 from .wrapped import season_over
 
 
+def sends_to_league(args) -> bool:
+    return not (args.dry_run or args.out_dir or args.write_only or args.review_only)
+
+
 def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
     """Fail before spending API calls if we'd have nowhere valid to post."""
-    if args.dry_run or args.out_dir or args.write_only or args.review_only:
+    if not sends_to_league(args):
         return
     url = lg.webhook_url(report)
     if not url and report in PRIVATE_REPORTS:
@@ -42,9 +46,8 @@ def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
     validate_webhook(url)
 
 
-def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStore, provider=None, week: int | None = None) -> None:
+def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStore, provider, week: int | None = None) -> None:
     store.bind(lg)
-    provider = provider or make_provider(lg)
     week = resolve_week(provider, report, week or args.week)
     day = None
     if report == "gameday":
@@ -57,7 +60,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if report == "recap" and not args.force and any(not m.final for m in provider.schedule() if m.week == week):
         print(f"[{lg.name}] week {week} is still being played; skipping the recap (use --force to write it anyway)")
         return
-    sending = not (args.dry_run or args.out_dir or args.write_only or args.review_only)
+    sending = sends_to_league(args)
     record = store.load(lg.name, season, label)
 
     if (sending or args.write_only) and record and record.get("posted_at") and not args.repost and not args.test:
@@ -120,33 +123,28 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     send_saved(cfg, lg, report, label, record, args, store)
 
 
-def _private_url(lg: LeagueConfig, report: str | None = None) -> str | None:
-    url = lg.secret("DISCORD_WEBHOOK_PERSONAL")
-    if url:
-        validate_webhook(url)
-    return url
+def _send_private(lg: LeagueConfig, what: str, text: str, username: str | None = None, avatar_url: str | None = None) -> bool:
+    """Post to your private server (DISCORD_WEBHOOK_PERSONAL), if you have one; a failure is printed, not raised."""
+    try:
+        url = lg.secret("DISCORD_WEBHOOK_PERSONAL")
+        if url:
+            post_to_discord(url, text, username, avatar_url)
+        return bool(url)
+    except Exception as e:
+        print(f"[{lg.name}] could not send the {what}: {e}")
+        return False
 
 
 def send_review_copy(cfg: Config, lg: LeagueConfig, report: str, label: str, message: str) -> None:
     """Send a saved post to your private server before it goes to the league, so you can review it."""
-    try:
-        url = _private_url(lg)
-        if not url or report in PRIVATE_REPORTS:
-            return
-        post_to_discord(url, f"📝 **Review copy** · {lg.name} · {label} · posts to the league at its usual time\n{message}", cfg.discord_username, cfg.discord_avatar_url)
+    text = f"📝 **Review copy** · {lg.name} · {label} · posts to the league at its usual time\n{message}"
+    if report not in PRIVATE_REPORTS and _send_private(lg, "review copy", text, cfg.discord_username, cfg.discord_avatar_url):
         print(f"[{lg.name}] sent a review copy to your private server")
-    except Exception as e:
-        print(f"[{lg.name}] could not send the review copy: {e}")
 
 
 def send_review_note(lg: LeagueConfig, text: str) -> None:
     print(f"[{lg.name}] {text}")
-    try:
-        url = _private_url(lg)
-        if url:
-            post_to_discord(url, f"⚠️ **{lg.name}**: {text}", None, None)
-    except Exception as e:
-        print(f"[{lg.name}] could not send the note: {e}")
+    _send_private(lg, "note", f"⚠️ **{lg.name}**: {text}")
 
 
 def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: dict, args, store: HistoryStore) -> None:
