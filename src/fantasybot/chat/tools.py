@@ -1,21 +1,17 @@
-"""League tools for the chat: a minimal MCP server (JSON-RPC over stdin/stdout, standard library only)."""
+"""League tools for the chat: a minimal MCP server (JSON-RPC, standard library only)."""
 
 from __future__ import annotations
 
-import argparse
-import contextlib
 import json
-import os
-import sys
 import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from ..config import Config, load_config
+from ..config import Config
 from ..draftplan import plan_facts
 from ..history import HistoryStore
-from ..net import budget, redact
+from ..net import redact
 from ..services import friendly_error
 from ..report import build_facts
 from ..wrapped import wrapped_facts
@@ -307,34 +303,3 @@ def handle(tools: Tools, msg: dict, scope: Scope | None) -> dict | None:
     else:
         return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"unknown method {method}"}}
     return {"jsonrpc": "2.0", "id": mid, "result": result}
-
-
-def serve(tools: Tools, scope: Scope | None, stdin=sys.stdin, stdout=sys.stdout) -> None:
-    for line in stdin:
-        if not line.strip():
-            continue
-        try:
-            msg = json.loads(line)
-        except ValueError:
-            continue
-        with contextlib.redirect_stdout(sys.stderr):  # stray prints must not corrupt the protocol
-            reply = handle(tools, msg, scope)
-        if reply is not None:
-            stdout.write(json.dumps(reply) + "\n")
-            stdout.flush()
-
-
-def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(prog="fantasybot.chat.tools")
-    p.add_argument("--root", default=".", help="the repo folder (config.yaml, .cache, history)")
-    p.add_argument("--league", required=True, help="the one league this tool server may reach; leagues are never mixed")
-    args = p.parse_args(argv)
-    os.chdir(args.root)
-    cfg = load_config("config.yaml")
-    budget.configure(cfg.limits)
-    lg = cfg.league(args.league)
-    serve(Tools(cfg), Scope(lg.name, lg.sport))
-
-
-if __name__ == "__main__":
-    main()

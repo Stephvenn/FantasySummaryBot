@@ -149,15 +149,6 @@ def test_tool_server_reports_and_posts(cfg):
     assert "No saved posts" in tools._call(t, "past_posts", {}, SCOPE)[0]
 
 
-def test_tool_server_keeps_stdout_clean(cfg, capsys):
-    import io
-
-    out = io.StringIO()
-    lines = [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"}), "not json", ""]
-    tools.serve(tools.Tools(cfg), SCOPE, stdin=iter(line + "\n" for line in lines), stdout=out)
-    assert [json.loads(x) for x in out.getvalue().splitlines()] == [{"jsonrpc": "2.0", "id": 1, "result": {}}]
-
-
 def test_chat_runs_claude_locked_down(cfg):
     cfg.prompt_dir = str(server.ROOT / "prompts")
     lg = cfg.leagues[0]
@@ -324,11 +315,6 @@ def test_tools_fail_closed_without_a_league(cfg):
     assert failed and "no league" in text
     listed = tools.handle(t, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, None)["result"]["tools"]
     assert listed == []
-
-
-def test_unscoped_tool_server_needs_a_league(monkeypatch):
-    with pytest.raises(SystemExit):
-        tools.main([])
 
 
 def test_forget_matches_the_whole_league_name(two):
