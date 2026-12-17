@@ -13,6 +13,9 @@ PACKAGE_WEIGHTS = (1.0, 0.8, 0.65)
 EXTRA_WEIGHT = 0.5
 FAIR = 0.08
 MIN_PLAY_VALUE = 300
+THEIR_FLOOR = -0.03
+THEIR_CAP = 0.30
+MY_GAIN = 0.15
 WIN_NOW_WINDOWS = ("🏆 Juggernaut", "💪 Contender", "⏳ Window closing")
 DYNASTY_FIELDS = ("future_rank", "win_now_rank", "future_score", "win_now_score", "avg_age", "window", "needs", "strengths")
 REDRAFT_FIELDS = ("win_now_rank", "win_now_score", "needs", "strengths")
@@ -123,8 +126,7 @@ def evaluate_trade(
 
 
 def value_plays(
-    market: dict[str, TeamAssets], model: dict[str, TeamAssets], me: str, dynasty: bool = True, limit: int = 8,
-    their_floor: float = -0.03, their_cap: float = 0.30, my_gain: float = 0.15,
+    market: dict[str, TeamAssets], model: dict[str, TeamAssets], me: str, dynasty: bool = True, limit: int = 8
 ) -> list[dict]:
     """Trades the other manager should accept at market prices (from even to generous for them) that our model says help you."""
     mine = find_team(market, me)
@@ -144,7 +146,7 @@ def value_plays(
                     mo_out, mo_in = package_value([g[1] for g in give], dynasty), package_value([target[1]], dynasty)
                     theirs = (mk_out - mk_in) / max(mk_in, mk_out, 1)
                     yours = (mo_in - mo_out) / max(mo_in, mo_out, 1)
-                    if their_floor <= theirs <= their_cap and yours >= my_gain:
+                    if THEIR_FLOOR <= theirs <= THEIR_CAP and yours >= MY_GAIN:
                         ideas.append({"partner": team.name, "you_give": [g[0].label for g in give], "you_get": [target[0].label],
                                       "their_edge_at_market": f"{theirs:+.0%}", "your_edge_by_model": f"{yours:+.0%}",
                                       "_score": mo_in - mo_out})

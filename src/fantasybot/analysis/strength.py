@@ -35,10 +35,10 @@ def play_chance(status: str | None, weeks_ahead: int) -> float:
     return 1 - (1 - p) * FADE ** weeks_ahead
 
 
-def player_ppg(p: PlayerLine, idx: dict, backup: dict, key: str = "ppg") -> tuple[float, dict | None]:
+def player_ppg(p: PlayerLine, idx: dict, backup: dict) -> tuple[float, dict | None]:
     e = idx.get((player_key(p.name), p.position))
     if e:
-        return e[key], e
+        return e["ppg"], e
     return (p.projected if p.projected else backup.get(p.position, 0.0)), None
 
 
@@ -56,7 +56,7 @@ def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
     for p in side.lineup:
         if p.position not in MODEL_SLOTS and p.position not in ("QB", "RB", "WR", "TE"):
             continue
-        ppg, entry = player_ppg(p, ctx["idx"], ctx["backup"], ctx.get("ppg_key", "ppg"))
+        ppg, entry = player_ppg(p, ctx["idx"], ctx["backup"])
         team = team_code(p.pro_team) if p.pro_team else (entry or {}).get("team", "")
         if p.bye or (playing and team and team not in playing):
             continue

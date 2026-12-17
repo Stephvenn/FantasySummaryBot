@@ -13,6 +13,7 @@ from .weekly import scores_by_team
 
 
 ROSTER_WEIGHT = 0.25
+SEED = 42
 ROSTER_MISS = 0.06
 
 
@@ -22,10 +23,8 @@ def playoff_odds(
     schedule: list[Matchup],
     through_week: int,
     sims: int = 10_000,
-    seed: int | None = 42,
     strength: dict[str, float] | None = None,
     roster: dict[str, dict[int, float]] | None = None,
-    roster_weight: float = ROSTER_WEIGHT,
 ) -> list[dict]:
     """`strength` scales a team's expected score in remaining games (e.g. 1.05 = 5% better after a trade)."""
     history = scores_by_team(schedule, through_week)
@@ -43,7 +42,7 @@ def playoff_odds(
         level_sd = league_sd / ((n + 4) ** 0.5)
         dist[t.id] = (mu, sd, level_sd)
 
-    blend = roster_weight if roster and all(t.id in roster for t in teams) else 0.0
+    blend = ROSTER_WEIGHT if roster and all(t.id in roster for t in teams) else 0.0
     at = {t.id: i for i, t in enumerate(teams)}
     count = len(teams)
     start_wins = [t.wins + 0.5 * t.ties for t in teams]
@@ -54,7 +53,7 @@ def playoff_odds(
             by_week[m.week].append((at[m.home.team_id], at[m.away.team_id]))
     weeks = list(by_week.items())
     n_teams = min(info.playoff_teams, len(teams))
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(SEED)
     wins = np.tile(np.array(start_wins, float), (sims, 1))
     pf = np.tile(np.array(start_pf, float), (sims, 1))
     points = info.scoring != "categories"

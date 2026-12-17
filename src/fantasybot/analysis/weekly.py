@@ -8,6 +8,9 @@ from statistics import mean
 
 from ..models import Matchup, PlayerLine, Side, Team, Transaction, team_name
 
+MIN_BLUNDER_GAP = 5.0
+MIN_MOVE_POINTS = 8.0
+
 
 @dataclass
 class Result:
@@ -186,14 +189,14 @@ def best_swap(side: Side) -> tuple[PlayerLine, PlayerLine, float] | None:
     return best
 
 
-def lineup_blunders(games: list[Matchup], teams: dict[str, Team], min_gap: float = 5.0) -> list[dict]:
+def lineup_blunders(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
     """Every team that left real points on the bench, worst first, flagging ones that cost the game."""
     out = []
     for m in games:
         loser = m.loser_side()
         for side in m.sides:
             swap = best_swap(side)
-            if not swap or swap[2] < min_gap:
+            if not swap or swap[2] < MIN_BLUNDER_GAP:
                 continue
             b, st, gap = swap
             out.append({
@@ -233,18 +236,18 @@ def swing_factors(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
     return sorted(out, key=lambda f: f["margin"])
 
 
-def move_impact(transactions: list[Transaction], games: list[Matchup], teams: dict[str, Team], min_points: float = 8.0) -> list[dict]:
+def move_impact(transactions: list[Transaction], games: list[Matchup], teams: dict[str, Team]) -> list[dict]:
     """How this week's adds and drops actually played out (e.g. dropped a guy who went off for a rival)."""
     where = {p.name: (side.team_id, p) for m in games for side in m.sides for p in side.lineup}
     name = lambda tid: team_name(teams, tid)  # noqa: E731
     out = []
     for tx in transactions:
         for player, tid in tx.adds:
-            if player in where and where[player][0] == tid and where[player][1].points >= min_points:
+            if player in where and where[player][0] == tid and where[player][1].points >= MIN_MOVE_POINTS:
                 p = where[player][1]
                 out.append({"team": name(tid), "move": f"added {player}", "result": f"scored {p.points:.1f}" + ("" if p.starter else " ON THE BENCH"), "points": p.points})
         for player, tid in tx.drops:
-            if player in where and where[player][0] != tid and where[player][1].points >= min_points:
+            if player in where and where[player][0] != tid and where[player][1].points >= MIN_MOVE_POINTS:
                 new_tid, p = where[player]
                 verb = "traded away" if tx.kind == "trade" else "dropped"
                 out.append({"team": name(tid), "move": f"{verb} {player}", "result": f"who scored {p.points:.1f} for {name(new_tid)}", "points": p.points})

@@ -16,10 +16,12 @@ MAX_PER_ACQUISITION = 80.0
 WEEK_SPREAD = 150.0
 FORM_SPREAD = 0.05
 DEFAULT_RATIO = 0.80
+SEED = 1
+OFFER_SIZES = (2, 3)
+OFFERS_PER_STAR = 3
 PERCEIVED_FLOOR = 20.0
 FAIR_LOW, FAIR_HIGH = 1.05, 1.8
 INJURED_DISCOUNT = 0.7
-THEIR_LOSS_LIMIT = -150.0
 
 
 @dataclass
@@ -94,17 +96,17 @@ def play_bracket(seeds: np.ndarray, rounds: int, play, reseed: bool = False) -> 
     return slots[:, 0]
 
 
-def simulate(season: Season, n: int = 4000, seed: int = 1, week_spread: float = WEEK_SPREAD, form_spread: float = FORM_SPREAD) -> dict[int, Odds]:
+def simulate(season: Season, n: int = 4000) -> dict[int, Odds]:
     """Play out the rest of the season `n` times."""
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(SEED)
     ids = list(season.teams)
     teams = [season.teams[t] for t in ids]
     at = {t: i for i, t in enumerate(ids)}
     count = len(ids)
-    form = 1.0 + rng.standard_normal((n, count)) * form_spread
+    form = 1.0 + rng.standard_normal((n, count)) * FORM_SPREAD
     wins = np.tile(np.array([t.wins for t in teams], float), (n, 1))
     pf = np.tile(np.array([t.points_for for t in teams], float), (n, 1))
-    for games, spread, now in ((season.current, week_spread * 0.5, True), ([(w, h, a) for w, h, a in season.schedule], week_spread, False)):
+    for games, spread, now in ((season.current, WEEK_SPREAD * 0.5, True), ([(w, h, a) for w, h, a in season.schedule], WEEK_SPREAD, False)):
         if not games:
             continue
         home, away = [at[g[-2]] for g in games], [at[g[-1]] for g in games]
@@ -130,7 +132,7 @@ def simulate(season: Season, n: int = 4000, seed: int = 1, week_spread: float = 
     title = np.zeros(count)
     if rounds:
         level = np.array([list(t.rounds) + [0.0] * (rounds - len(t.rounds)) for t in teams])
-        spread = week_spread * math.sqrt(2)
+        spread = WEEK_SPREAD * math.sqrt(2)
         rows = np.arange(n)[:, None]
 
         def play(x, y, r):
@@ -158,8 +160,7 @@ class Offer:
     give: tuple[int, ...]
 
 
-def offers(mine: dict[int, tuple[float, int]], theirs: dict[int, dict[int, tuple[float, int]]], min_star: float, sizes=(2, 3),
-           quick=None, per_star: int = 3) -> list[Offer]:
+def offers(mine: dict[int, tuple[float, int]], theirs: dict[int, dict[int, tuple[float, int]]], min_star: float, quick=None) -> list[Offer]:
     """Consolidation offers: two or three of your players for one of theirs who scores `min_star`+ a game, that the other manager would look at (`perceived` value between FAIR_LOW and FAIR_HIGH times the star's)."""
     out = []
     for partner, roster in theirs.items():
@@ -168,12 +169,12 @@ def offers(mine: dict[int, tuple[float, int]], theirs: dict[int, dict[int, tuple
                 continue
             want = perceived(ppg, out_days)
             found = []
-            for k in sizes:
+            for k in OFFER_SIZES:
                 for give in itertools.combinations(mine, k):
                     v = sum(perceived(*mine[p]) for p in give)
                     if FAIR_LOW * want <= v <= FAIR_HIGH * want:
                         found.append(Offer(partner, star, give))
             if quick:
                 found.sort(key=quick, reverse=True)
-            out += found[:per_star]
+            out += found[:OFFERS_PER_STAR]
     return out
