@@ -5,6 +5,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 import requests
+from urllib3.exceptions import MaxRetryError, NewConnectionError, ProtocolError
 
 from fantasybot import __main__ as cli
 from fantasybot.delivery import discord
@@ -33,7 +34,10 @@ def posts(monkeypatch):
 
     def fake_post(url, json, timeout):
         calls.append(json)
-        return queue.pop(0) if queue else FakeResp(204)
+        resp = queue.pop(0) if queue else FakeResp(204)
+        if isinstance(resp, Exception):
+            raise resp
+        return resp
 
     monkeypatch.setattr(client("discord").session, "post", fake_post)
     return calls, queue
@@ -88,6 +92,29 @@ def test_errors_never_contain_webhook_token(monkeypatch):
     with pytest.raises(discord.DiscordError) as e:
         discord.post_to_discord(HOOK, "hi", sleep=lambda s: None)
     assert "SECRET" not in str(e.value) and e.value.__cause__ is None
+
+
+def test_never_reposts_after_a_read_timeout(posts):
+    calls, queue = posts
+    queue.append(requests.ReadTimeout("read timed out"))
+    with pytest.raises(discord.DiscordError):
+        discord.post_to_discord(HOOK, "hi", sleep=lambda s: None)
+    assert len(calls) == 1
+
+
+def test_never_reposts_after_a_dropped_connection(posts):
+    calls, queue = posts
+    queue.append(requests.ConnectionError(ProtocolError("Connection aborted.", ConnectionResetError())))
+    with pytest.raises(discord.DiscordError):
+        discord.post_to_discord(HOOK, "hi", sleep=lambda s: None)
+    assert len(calls) == 1
+
+
+def test_retries_when_the_connection_never_opened(posts):
+    calls, queue = posts
+    queue.append(requests.ConnectionError(MaxRetryError(None, HOOK, NewConnectionError(None, "refused"))))
+    discord.post_to_discord(HOOK, "hi", sleep=lambda s: None)
+    assert len(calls) == 2
 
 
 def test_gives_up_instead_of_silently_dropping(posts):

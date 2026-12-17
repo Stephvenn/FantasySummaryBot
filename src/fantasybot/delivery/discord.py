@@ -6,6 +6,7 @@ import re
 import time
 
 import requests
+from urllib3.exceptions import MaxRetryError
 
 from ..net import client
 
@@ -91,6 +92,13 @@ def _retry_after(r: requests.Response) -> float:
         return float(r.headers.get("Retry-After", 5))
 
 
+def _never_sent(e: requests.RequestException) -> bool:
+    """Whether the post certainly never reached Discord, so sending it again can't double-post."""
+    # requests raises ConnectionError for a connection dropped after the body went out too; only urllib3 giving up
+    # on opening the connection (MaxRetryError on a POST) means nothing was sent.
+    return isinstance(e, requests.ConnectionError) and bool(e.args) and isinstance(e.args[0], MaxRetryError)
+
+
 def post_to_discord(
     webhook_url: str,
     text: str,
@@ -118,7 +126,7 @@ def post_to_discord(
                 r = client("discord").post(webhook_url, json=payload)
             except requests.RequestException as e:
                 # The exception text includes the URL (and token); report only the type.
-                if attempt == 4:
+                if attempt == 4 or not _never_sent(e):
                     raise DiscordError(f"network error posting to Discord: {type(e).__name__}") from None
                 sleep(2**attempt)
                 continue
