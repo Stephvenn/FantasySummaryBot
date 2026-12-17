@@ -60,7 +60,7 @@ def public_outlook(rows: list[dict]) -> list[dict]:
     return out
 
 
-def public_notes(notes: dict, assets=None) -> dict:
+def public_notes(notes: dict) -> dict:
     """League notes with trends in words instead of value numbers."""
     out = {k: [_plain(x) for x in v] for k, v in notes.items() if k in ("top_young_players",)}
     for k, word in (("value_risers_30d", "trending up"), ("value_fallers_30d", "trending down")):
