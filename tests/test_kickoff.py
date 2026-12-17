@@ -72,7 +72,7 @@ def test_when_to_write_and_post():
     assert not done.write and not done.post and "already posted" in done.reason
     gave_up = decide(p, p.kickoff + timedelta(hours=13), {"A": "missing"})
     assert not gave_up.write and not gave_up.post
-    assert not decide(p, p.week_end, {"A": "written"}).post
+    assert not decide(p, p.kickoff + timedelta(days=5), {"A": "written"}).post
     assert not decide(p, utc(2026, 11, 25, 12), {}).write
 
 
@@ -103,12 +103,12 @@ def test_last_weeks_recap_is_written_once_monday_night_is_over_and_posted_tuesda
     assert finished_week(2026, utc(2026, 12, 15, 5)) == 13 and finished_week(2026, utc(2026, 12, 15, 7)) == 14
     assert finished_week(2026, utc(2026, 12, 17)) == 14 and finished_week(2026, utc(2026, 9, 12)) is None
     p = recap_plan(2026, 14, WEEK15)
-    assert (p.write_at, p.post_at, p.kickoff) == (utc(2026, 12, 15, 6), utc(2026, 12, 15, 16), utc(2026, 12, 18, 1, 15))
+    assert (p.write_at, p.post_at, p.deadline) == (utc(2026, 12, 15, 6), utc(2026, 12, 15, 16), utc(2026, 12, 18, 1, 15))
     assert not decide_recap(p, utc(2026, 12, 15, 5, 59), {"A": "missing"}).write
     early = decide_recap(p, utc(2026, 12, 15, 7, 17), {"A": "missing"})
     assert early.write and not early.post and early.report == "recap"
     assert decide_recap(p, utc(2026, 12, 15, 10, 41), {"A": "written"}).post
-    stale = decide_recap(p, p.kickoff, {"A": "written", "B": "missing"})
+    stale = decide_recap(p, p.deadline, {"A": "written", "B": "missing"})
     assert not stale.write and not stale.post and "kicked off" in stale.reason
 
 

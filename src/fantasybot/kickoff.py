@@ -30,7 +30,6 @@ class Plan:
     kickoff: datetime
     known: bool
     week_start: datetime
-    week_end: datetime
 
     @property
     def post_at(self) -> datetime:
@@ -39,6 +38,14 @@ class Plan:
     @property
     def write_at(self) -> datetime:
         return max(self.post_at - WRITE_LEAD, self.week_start)
+
+    @property
+    def write_until(self) -> datetime:
+        return self.kickoff + WRITE_UNTIL
+
+    @property
+    def deadline(self) -> datetime:
+        return self.kickoff
 
 
 def post_time(kickoff: datetime) -> datetime:
@@ -76,8 +83,7 @@ def first_kickoff(season: int, week: int, games: list[dict] | None) -> tuple[dat
 
 def plan(season: int, week: int, games: list[dict] | None) -> Plan:
     kickoff, known = first_kickoff(season, week, games)
-    return Plan(season, week, kickoff, known, _utc(nfl_week_end_ms(season, week - 1)) if week > 1 else kickoff - timedelta(days=7),
-                _utc(nfl_week_end_ms(season, week)))
+    return Plan(season, week, kickoff, known, _utc(nfl_week_end_ms(season, week - 1)) if week > 1 else kickoff - timedelta(days=7))
 
 
 @dataclass
@@ -92,6 +98,14 @@ class DayPlan:
     @property
     def post_at(self) -> datetime:
         return post_time(self.kickoff)
+
+    @property
+    def write_until(self) -> datetime:
+        return self.kickoff
+
+    @property
+    def deadline(self) -> datetime:
+        return self.kickoff
 
 
 def day_plans(season: int, week: int, games: list[dict] | None) -> list[DayPlan]:
@@ -120,7 +134,11 @@ class RecapPlan:
     week: int
     write_at: datetime
     post_at: datetime
-    kickoff: datetime
+    deadline: datetime
+
+    @property
+    def write_until(self) -> datetime:
+        return self.deadline
 
 
 def finished_week(season: int, now: datetime) -> int | None:
@@ -137,30 +155,30 @@ def recap_plan(season: int, week: int, games: list[dict] | None) -> RecapPlan:
     return RecapPlan(season, week, over, datetime.combine(over.date(), RECAP_POST, timezone.utc), first_kickoff(season, week + 1, games)[0])
 
 
-def _decide_window(p: DayPlan | RecapPlan, now: datetime, states: dict[str, str], when: str, report: str, day: date | None = None) -> Decision:
-    """Write from `p.write_at`, post at `p.post_at`, and do neither once `p.kickoff` has passed."""
+def _decide_window(p: Plan | DayPlan | RecapPlan, now: datetime, states: dict[str, str], when: str, report: str, day: date | None = None) -> Decision:
+    """Write from `p.write_at` until `p.write_until`, post at `p.post_at`, and never post once `p.deadline` has passed."""
     if not states:
         return Decision(False, False, f"{when}; no league wants one", report, day)
     missing = [lg for lg, s in states.items() if s == "missing"]
     written = [lg for lg, s in states.items() if s == "written"]
-    write = bool(missing) and p.write_at <= now < p.kickoff
+    write = bool(missing) and p.write_at <= now < p.write_until
     pending = written + (missing if write else [])
-    post = bool(pending) and p.post_at - WAIT_MAX <= now < p.kickoff
+    post = bool(pending) and p.post_at - WAIT_MAX <= now < p.deadline
     parts = [when, f"write from {p.write_at:%a %H:%M}, post at {p.post_at:%a %H:%M} UTC"]
     if write:
         parts.append(f"writing for {', '.join(missing)}")
     elif missing and now < p.write_at:
         parts.append(f"too early to write ({', '.join(missing)})")
     elif missing:
-        parts.append(f"gave up ({', '.join(missing)}): the next games have kicked off")
+        parts.append(f"gave up writing ({', '.join(missing)}): too late")
     if post:
         parts.append(f"posting for {', '.join(pending)}" + (" (waiting for the time first)" if now < p.post_at - SETUP_TIME else ""))
-    elif pending and now >= p.kickoff:
-        parts.append(f"missed ({', '.join(pending)}): the next games have kicked off")
+    elif pending and now >= p.deadline:
+        parts.append(f"missed ({', '.join(pending)}): the games it comes before have kicked off")
     elif pending:
         parts.append("not time to post yet")
     if not missing and not written:
-        parts.append("all posted")
+        parts.append("all already posted")
     return Decision(write, post, "; ".join(parts), report, day)
 
 
@@ -171,69 +189,17 @@ def decide_day(p: DayPlan, now: datetime, states: dict[str, str]) -> Decision:
 
 def decide_recap(p: RecapPlan, now: datetime, states: dict[str, str]) -> Decision:
     """`states` maps each league that wants this recap to 'missing', 'written' or 'posted'."""
-    return _decide_window(p, now, states, f"week {p.week} recap: next kickoff {p.kickoff:%a %b %d %H:%M} UTC", "recap")
+    return _decide_window(p, now, states, f"week {p.week} recap: next kickoff {p.deadline:%a %b %d %H:%M} UTC", "recap")
 
 
 def decide(p: Plan, now: datetime, states: dict[str, str]) -> Decision:
     """`states` maps each league that wants a preview this week to 'missing', 'written' or 'posted'."""
-    missing = [lg for lg, s in states.items() if s == "missing"]
-    written = [lg for lg, s in states.items() if s == "written"]
-    when = f"week {p.week}: first kickoff {p.kickoff:%a %b %d %H:%M} UTC{'' if p.known else ' (schedule unavailable: the usual Thursday timing)'}"
-    if not states:
-        return Decision(False, False, f"{when}; no league wants a preview")
-    write = bool(missing) and p.write_at <= now < p.kickoff + WRITE_UNTIL
-    pending = written + (missing if write else [])
-    post = bool(pending) and p.post_at - WAIT_MAX <= now < p.kickoff
-    parts = [when, f"write from {p.write_at:%a %H:%M}, post at {p.post_at:%a %H:%M} UTC"]
-    if write:
-        parts.append(f"writing for {', '.join(missing)}")
-    elif missing and now < p.write_at:
-        parts.append(f"too early to write ({', '.join(missing)})")
-    elif missing:
-        parts.append(f"gave up writing ({', '.join(missing)}): the games are well under way")
-    if post:
-        parts.append(f"posting for {', '.join(pending)}" + (" (waiting for the time first)" if now < p.post_at - SETUP_TIME else ""))
-    elif pending and now >= p.kickoff:
-        parts.append(f"missed ({', '.join(pending)}): the first game has kicked off, so the preview isn't posted")
-    elif pending:
-        parts.append("not time to post yet")
-    if not missing and not written:
-        parts.append("every preview is already posted")
-    return Decision(write, post, "; ".join(parts))
+    return _decide_window(p, now, states, f"week {p.week}: first kickoff {p.kickoff:%a %b %d %H:%M} UTC{'' if p.known else ' (schedule unavailable: the usual Thursday timing)'}", "preview")
 
 
 def _state(record: dict | None) -> str:
     record = record or {}
     return "posted" if record.get("posted_at") else "written" if record.get("message") else "missing"
-
-
-def league_states(cfg, store, season: int, week: int) -> dict[str, str]:
-    """Each football league that posts previews: has this week's preview been written, posted, or neither?"""
-    from .history import SEASON_REPORTS, label_for
-
-    out = {}
-    for lg in cfg.leagues:
-        if lg.sport != "nfl" or "preview" not in lg.reports:
-            continue
-        if store.load(lg.name, season, SEASON_REPORTS["wrapped"]):
-            continue
-        out[lg.name] = _state(store.load(lg.name, season, label_for("preview", week)))
-    return out
-
-
-def recap_states(cfg, store, season: int, week: int) -> dict[str, str]:
-    """Each football league that posts recaps: has this week's recap been written, posted, or neither?"""
-    from .history import SEASON_REPORTS, label_for
-
-    out = {}
-    for lg in cfg.leagues:
-        if lg.sport != "nfl" or "recap" not in lg.reports:
-            continue
-        record = store.load(lg.name, season, label_for("recap", week))
-        if not record and store.load(lg.name, season, SEASON_REPORTS["wrapped"]):
-            continue
-        out[lg.name] = _state(record)
-    return out
 
 
 def regular_season_weeks(store, league: str, season: int) -> int | None:
@@ -245,18 +211,20 @@ def regular_season_weeks(store, league: str, season: int) -> int | None:
     return None
 
 
-def gameday_states(cfg, store, season: int, week: int, day: date) -> dict[str, str]:
-    """Each football league in its playoffs that posts game-day updates: has this day's post been written, posted, or neither?"""
+def report_states(cfg, store, report: str, season: int, week: int, day: date | None = None) -> dict[str, str]:
+    """Each football league that posts `report` (game days only in its playoffs): written, posted or neither; after Wrapped, only a saved recap counts."""
     from .history import SEASON_REPORTS, label_for
 
     out = {}
     for lg in cfg.leagues:
-        if lg.sport != "nfl" or "gameday" not in lg.reports or store.load(lg.name, season, SEASON_REPORTS["wrapped"]):
+        if lg.sport != "nfl" or report not in lg.reports:
             continue
-        reg = regular_season_weeks(store, lg.name, season)
-        if reg is None or week <= reg:
+        record = store.load(lg.name, season, label_for(report, week, day))
+        if (report != "recap" or not record) and store.load(lg.name, season, SEASON_REPORTS["wrapped"]):
             continue
-        out[lg.name] = _state(store.load(lg.name, season, label_for("gameday", week, day)))
+        if report == "gameday" and ((reg := regular_season_weeks(store, lg.name, season)) is None or week <= reg):
+            continue
+        out[lg.name] = _state(record)
     return out
 
 
@@ -276,20 +244,20 @@ def check(cfg, store, now: datetime | None = None, games: list[dict] | None = No
             print(f"[kickoff] schedule unavailable: {type(e).__name__}: {e}")
             games = []
     p = plan(season, week, games)
-    d = decide(p, now, league_states(cfg, store, season, week))
+    d = decide(p, now, report_states(cfg, store, "preview", season, week))
     if d.write or d.post:
         return p, d
     reasons = [d.reason]
     upcoming = next((x for x in day_plans(season, week, games) if now < x.kickoff), None)
     if upcoming:
-        dd = decide_day(upcoming, now, gameday_states(cfg, store, season, week, upcoming.day))
+        dd = decide_day(upcoming, now, report_states(cfg, store, "gameday", season, week, upcoming.day))
         if dd.write or dd.post:
             return upcoming, dd
         reasons.append(dd.reason)
     done = finished_week(season, now)
     if done:
         rp = recap_plan(season, done, games)
-        rd = decide_recap(rp, now, recap_states(cfg, store, season, done))
+        rd = decide_recap(rp, now, report_states(cfg, store, "recap", season, done))
         if rd.write or rd.post:
             return rp, rd
         reasons.append(rd.reason)
@@ -322,7 +290,7 @@ def main(argv: list[str] | None = None) -> None:
     print(d.reason)
     out = {"write": str(d.write).lower(), "post": str(d.post).lower(), "report": d.report, "day": d.day.isoformat() if d.day else "",
            "week": str(p.week) if p else "", "post_at": str(int((p.post_at - SETUP_TIME).timestamp())) if p else "0",
-           "kickoff": str(int(p.kickoff.timestamp())) if p else "0"}
+           "kickoff": str(int(p.deadline.timestamp())) if p else "0"}
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.writelines(f"{k}={v}\n" for k, v in out.items())
