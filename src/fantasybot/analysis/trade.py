@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from itertools import combinations
+from operator import attrgetter
 
 from .dynasty import Asset, TeamAssets, outlook
 from .names import match, norm, player_key
@@ -35,8 +36,26 @@ def find_asset(team: TeamAssets, query: str) -> Asset:
     return max(hits, key=lambda a: a.value)
 
 
+def _worth(dynasty: bool):
+    return attrgetter("value" if dynasty else "redraft")
+
+
+def _top_ideas(ideas: list[dict], limit: int) -> list[dict]:
+    """Best idea first by `_score`, one per player you'd get, without the score."""
+    ideas.sort(key=lambda i: -i["_score"])
+    seen, out = set(), []
+    for i in ideas:
+        if i["you_get"][0] in seen:
+            continue
+        seen.add(i["you_get"][0])
+        out.append({k: v for k, v in i.items() if k != "_score"})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def package_value(assets: list[Asset], dynasty: bool = True) -> float:
-    vals = sorted((a.value if dynasty else a.redraft for a in assets), reverse=True)
+    vals = sorted(map(_worth(dynasty), assets), reverse=True)
     weights = list(PACKAGE_WEIGHTS) + [EXTRA_WEIGHT] * max(0, len(vals) - len(PACKAGE_WEIGHTS))
     return sum(v * w for v, w in zip(vals, weights))
 
@@ -111,7 +130,7 @@ def value_plays(
     mine = find_team(market, me)
     twin = {(tid, player_key(a.label)): a for tid, t in model.items() for a in t.assets}
     pair = lambda tid, a: (a, twin.get((tid, player_key(a.label))))  # noqa: E731
-    worth = (lambda a: a.value) if dynasty else (lambda a: a.redraft)  # noqa: E731
+    worth = _worth(dynasty)
     floor = MIN_PLAY_VALUE
     my_assets = [p for a in mine.assets[:14] if (p := pair(mine.team_id, a))[1] and worth(a) >= floor and worth(p[1]) >= floor]
     ideas = []
@@ -129,15 +148,7 @@ def value_plays(
                         ideas.append({"partner": team.name, "you_give": [g[0].label for g in give], "you_get": [target[0].label],
                                       "their_edge_at_market": f"{theirs:+.0%}", "your_edge_by_model": f"{yours:+.0%}",
                                       "_score": mo_in - mo_out})
-    ideas.sort(key=lambda i: -i["_score"])
-    seen, out = set(), []
-    for i in ideas:
-        if i["you_get"][0] not in seen:
-            seen.add(i["you_get"][0])
-            out.append({k: v for k, v in i.items() if k != "_score"})
-        if len(out) >= limit:
-            break
-    return out
+    return _top_ideas(ideas, limit)
 
 
 def suggest_trades(
@@ -149,7 +160,7 @@ def suggest_trades(
     my_row = rows[mine.name]
     win_now = not dynasty or my_row["window"] in WIN_NOW_WINDOWS
     partners = [find_team(assets, partner)] if partner else [t for t in assets.values() if t.team_id != mine.team_id]
-    key = (lambda a: a.value) if dynasty else (lambda a: a.redraft)
+    key = _worth(dynasty)
     gain = (lambda got, gave: sum(a.redraft for a in got) - sum(a.redraft for a in gave)) if win_now else (
         lambda got, gave: sum(a.value for a in got) - sum(a.value for a in gave) + 300 * sum(1 for a in got if a.age and a.age <= 24)
     )
@@ -174,13 +185,4 @@ def suggest_trades(
                             "why": f"you need {t.position}" + (f"; they need {', '.join(sorted(set(their_row['needs']) & {a.position for a in combo}))}" if set(their_row["needs"]) & {a.position for a in combo} else ""),
                             "_score": gain([t], list(combo)),
                         })
-    ideas.sort(key=lambda i: -i["_score"])
-    seen, out = set(), []
-    for i in ideas:
-        if i["you_get"][0] in seen:
-            continue
-        seen.add(i["you_get"][0])
-        out.append({k: v for k, v in i.items() if k != "_score"})
-        if len(out) >= limit:
-            break
-    return out
+    return _top_ideas(ideas, limit)
