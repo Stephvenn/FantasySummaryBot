@@ -48,3 +48,26 @@ def test_a_failed_transactions_fetch_is_not_cached_as_no_moves(tmp_path):
     assert [t.adds for t in p.transactions(6)] == [[("A Player", "1")]]
     p.broken = True
     assert len(p.transactions(6)) == 1
+
+
+def test_a_recap_fetches_each_transactions_period_once(tmp_path):
+    from fantasybot.models import LeagueInfo, Transaction
+    from fantasybot.net import DiskCache
+    from fantasybot.providers.base import CachingMixin
+
+    class Fake(CachingMixin):
+        platform, league_id = "sleeper", "1"
+
+        def __init__(self):
+            self.cache, self.fetched = DiskCache(tmp_path), []
+
+        def info(self):
+            return LeagueInfo(name="L", platform="sleeper", sport="nfl", season=2026, current_week=11, reg_season_weeks=14, playoff_teams=6, scoring="points")
+
+        def _fetch_period(self, period):
+            self.fetched.append(period)
+            return [Transaction(kind="waiver", team_ids=["1"])]
+
+    p = Fake()
+    p.transactions(10), p.transactions(10), p.transactions(11)
+    assert sorted(p.fetched) == [9, 10, 11]

@@ -113,23 +113,32 @@ class CachingMixin:
         except PartialResult as partial:
             return partial.value
 
+    def _period_moves(self, period: int) -> tuple[list[Transaction], bool]:
+        """One period's moves and whether they came back whole; whole periods are kept for the rest of the run."""
+        memo = self.__dict__.setdefault("_period_memo", {})
+        if period in memo:
+            return memo[period], True
+        self.fetch_failed = False
+        moves = self._fetch_period(period)
+        if not self.fetch_failed:
+            memo[period] = moves
+        return moves, not self.fetch_failed
+
     def _moves_in_week(self, week: int) -> list[Transaction]:
         info = self.info()
-        if info.sport != "nfl":
-            self.fetch_failed = False
-            moves = self._fetch_period(week)
-            if self.fetch_failed:
-                raise PartialResult(moves)
-            return moves
-        seen, out = set(), []
-        self.fetch_failed = False
-        for period in self._periods_around(week):
-            for tx in self._fetch_period(period):
+        football = info.sport == "nfl"
+        seen, out, whole = set(), [], True
+        for period in self._periods_around(week) if football else [week]:
+            moves, ok = self._period_moves(period)
+            whole = whole and ok
+            for tx in moves:
                 key = (tx.timestamp, tuple(tx.adds), tuple(tx.drops), tuple(tx.picks))
-                if key not in seen and in_nfl_week(tx.timestamp, info.season, week):
-                    seen.add(key)
-                    out.append(tx)
-        out = sorted(out, key=lambda t: t.timestamp or 0)
-        if self.fetch_failed:
+                if football and (key in seen or not in_nfl_week(tx.timestamp, info.season, week)):
+                    continue
+                seen.add(key)
+                out.append(tx)
+        if football:
+            out.sort(key=lambda t: t.timestamp or 0)
+        if not whole:
             raise PartialResult(out)
         return out
