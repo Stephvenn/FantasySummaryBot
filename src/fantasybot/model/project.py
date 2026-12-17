@@ -34,13 +34,13 @@ def season_data(seasons: range, rec: float, cache: DiskCache) -> tuple[dict[int,
     return data, rosters
 
 
-def training_rows(data: dict[int, SeasonData], rosters: dict[int, dict], last: int) -> list[Row]:
-    rows = []
+def rows_by_season(data: dict[int, SeasonData], rosters: dict[int, dict], last: int) -> dict[int, list[Row]]:
+    """Every player's row for each season from TRAIN_FROM to last, with what he went on to score."""
+    out = {}
     for s in range(TRAIN_FROM, last + 1):
-        season_rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
-        attach_outcomes(season_rows, data[s])
-        rows += season_rows
-    return rows
+        out[s] = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
+        attach_outcomes(out[s], data[s])
+    return out
 
 
 def blend_ppg(preseason: float, points: float, games: int, prior_games: float = PRIOR_GAMES) -> float:
@@ -53,7 +53,7 @@ def blend_ppg(preseason: float, points: float, games: int, prior_games: float = 
 def project(season: int, rec: float, cache: DiskCache) -> list[dict]:
     """One entry per player: preseason and current points per game, games, rest-of-season points."""
     data, rosters = season_data(range(HISTORY_FROM, season + 1), rec, cache)
-    model = Projector().fit(training_rows(data, rosters, season - 1))
+    model = Projector().fit([r for rows in rows_by_season(data, rosters, season - 1).values() for r in rows])
     rows = build_rows(season, {y: data[y] for y in (season - 1, season - 2, season - 3) if y in data}, rosters[season], data[season])
     now = data[season]
     weeks_played = max((r["week"] for r in weekly_stats(season, cache)), default=0)

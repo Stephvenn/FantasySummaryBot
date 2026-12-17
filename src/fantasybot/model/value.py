@@ -10,8 +10,8 @@ from ..models import LeagueInfo
 from ..net import DiskCache
 from ..values import PlayerValue, ValueBook, ordinal
 from .data import week1_rosters
-from .features import season_games
-from .project import HISTORY_FROM, current_season, projections, season_data
+from .features import SeasonData, season_games
+from .project import HISTORY_FROM, current_season, projections, rows_by_season, season_data
 
 SCALE = 10_000
 YEARS = 4
@@ -44,9 +44,9 @@ TYPICAL_AGING = {
 PRIOR_WEIGHT = 0.5
 
 
-def age_curves(rec: float, cache: DiskCache, last: int) -> dict[str, dict[int, float]]:
+def age_curves(data: dict[int, SeasonData], rosters: dict[int, dict], last: int) -> dict[str, dict[int, float]]:
     """Yearly production multipliers by position and age: our fitted curves blended with the typical ones."""
-    fitted = fitted_age_curves(rec, cache, last)
+    fitted = fitted_age_curves(data, rosters, last)
     out = {}
     for pos, idx in TYPICAL_AGING.items():
         typical = {a: idx[a + 1] / idx[a] for a in idx if a + 1 in idx}
@@ -54,9 +54,8 @@ def age_curves(rec: float, cache: DiskCache, last: int) -> dict[str, dict[int, f
     return out
 
 
-def fitted_age_curves(rec: float, cache: DiskCache, last: int) -> dict[str, dict[int, float]]:
+def fitted_age_curves(data: dict[int, SeasonData], rosters: dict[int, dict], last: int) -> dict[str, dict[int, float]]:
     """How a player's points change with one more year of age, by position, from every career since 2010."""
-    data, rosters = season_data(range(HISTORY_FROM, last + 1), rec, cache)
     sums: dict[str, dict[int, list[float]]] = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0]))
     for s in range(HISTORY_FROM, last):
         for pid, ln in data[s].lines.items():
@@ -162,22 +161,18 @@ def _future_surplus(pos: str, age: float | None, ppg: float, games: float, this_
 def calibration_cells(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, teams: int = 12) -> list[dict]:
     """One record per past player-season."""
     from .data import weekly_stats
-    from .features import Row, attach_outcomes, build_rows, points
+    from .features import Row, points
     from .fit import Projector
     from .project import FUTURE_PRIOR_GAMES, TRAIN_FROM, blend_ppg
 
     data, rosters = season_data(range(HISTORY_FROM, last + 1), rec, cache)
     info = LeagueInfo(name="calibration", platform="sleeper", sport="nfl", season=0, current_week=0, reg_season_weeks=14,
                       playoff_teams=6, lineup=DEFAULT_LINEUP, roster_size=16, starter_slots=len(DEFAULT_LINEUP))
-    rows_by = {}
-    for s in range(TRAIN_FROM, last + 1):
-        rows = build_rows(s, {y: data[y] for y in (s - 1, s - 2, s - 3) if y in data}, rosters[s], data[s])
-        attach_outcomes(rows, data[s])
-        rows_by[s] = rows
+    rows_by = rows_by_season(data, rosters, last)
     cells = []
     for start in range(TRAIN_FROM + 1, last - YEARS + 1):
         model = Projector().fit([r for y, rows in rows_by.items() if y < start for r in rows])
-        curves = age_curves(rec, cache, start - 1)
+        curves = age_curves(data, rosters, start - 1)
         proj = []
         early: dict[str, list[float]] = defaultdict(list)
         for w in weekly_stats(start, cache) if weeks_in else []:
@@ -259,7 +254,7 @@ def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = T
     """A ValueBook from the model, keyed by this league's platform player ids."""
     proj = projections(info.ppr, cache)
     season = current_season()
-    curves = cache.get_or_fetch(f"model-age-curves-v7-rec{info.ppr}", lambda: age_curves(info.ppr, cache, season - 1),
+    curves = cache.get_or_fetch(f"model-age-curves-v7-rec{info.ppr}", lambda: age_curves(*season_data(range(HISTORY_FROM, season), info.ppr, cache), season - 1),
                                 max_age=7 * 24 * 3600)
     curves = {pos: {int(a): v for a, v in c.items()} for pos, c in curves.items()}
     weeks_in = max((p["games_played"] for p in proj), default=0)
