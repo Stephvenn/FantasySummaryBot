@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from itertools import islice
 
 from ..values import ValueBook
 from .names import match
@@ -164,7 +165,7 @@ class _Sim:
 
     def theirs(self, avail: list[Prospect], roster: _Roster, picks_left: int) -> Prospect | None:
         allowed = self._allowed(roster, picks_left)
-        options = [p for p in avail if p.position in allowed][:LOOKAHEAD]
+        options = islice((p for p in avail if p.position in allowed), LOOKAHEAD)
         return max(options, key=lambda p: p.value * self.rng.lognormvariate(0, NOISE), default=None)
 
 
