@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 from ..models import Matchup, PlayerLine, Side, Transaction
-from .positions import ALIASES, SLOT_ELIGIBLE, can_fill
+from .positions import best_lineup, known_slots
 
 
 def pending_trades(txs: list[Transaction]) -> list[Transaction]:
@@ -14,15 +14,10 @@ def pending_trades(txs: list[Transaction]) -> list[Transaction]:
 
 def _best_starters(players: list[PlayerLine], slots: list[str]) -> list[PlayerLine]:
     """Greedy best lineup by projected points, tightest slots first (the same method the lineup analysis uses)."""
-    pool = sorted((p for p in players if p.position), key=lambda p: -(p.projected or 0.0))
-    chosen = []
-    for slot in sorted(slots, key=lambda s: len(SLOT_ELIGIBLE[s])):
-        pick = next((p for p in pool if can_fill(slot, p.position)), None)
-        if pick:
-            pool.remove(pick)
-            pick.slot = slot
-            chosen.append(pick)
-    return chosen
+    picks = best_lineup([p for p in players if p.position], slots, lambda p: p.position, lambda p: p.projected or 0.0)
+    for slot, p in picks:
+        p.slot = slot
+    return [p for _, p in picks]
 
 
 def apply_pending_trades(sides: list[Side], txs: list[Transaction], reproject: bool = False) -> list[Side]:
@@ -46,8 +41,8 @@ def apply_pending_trades(sides: list[Side], txs: list[Transaction], reproject: b
         for tid in touched:
             side = out[tid]
             original = next(s for s in sides if s.team_id == tid)
-            slots = [ALIASES.get(p.slot, p.slot) for p in original.lineup if p.starter]
-            if not slots or any(s not in SLOT_ELIGIBLE for s in slots):
+            slots = known_slots(original.lineup)
+            if slots is None:
                 continue
             before = sum(p.projected or 0.0 for p in original.lineup if p.starter)
             for p in side.lineup:

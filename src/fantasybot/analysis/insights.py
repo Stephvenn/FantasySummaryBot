@@ -6,7 +6,7 @@ from collections import defaultdict
 from statistics import mean
 
 from ..models import Matchup, Side, Team
-from .positions import ALIASES, SLOT_ELIGIBLE, can_fill
+from .positions import best_lineup, known_slots
 from .season_review import luck
 from .weekly import results_by_team, scores_by_team
 
@@ -15,17 +15,11 @@ CORE = ("QB", "RB", "WR", "TE")
 
 def optimal_points(side: Side) -> float | None:
     """The most this lineup could have scored with the same players and slots, or None if the slots aren't known (basketball, or a platform that doesn't say which slot each starter filled)."""
-    slots = [ALIASES.get(p.slot, p.slot) for p in side.lineup if p.starter]
-    if not slots or any(s not in SLOT_ELIGIBLE for s in slots):
+    slots = known_slots(side.lineup)
+    if slots is None:
         return None
-    pool = sorted((p for p in side.lineup if p.position), key=lambda p: -p.points)
-    total = 0.0
-    for slot in sorted(slots, key=lambda s: len(SLOT_ELIGIBLE[s])):
-        pick = next((p for p in pool if can_fill(slot, p.position)), None)
-        if pick:
-            pool.remove(pick)
-            total += pick.points
-    return max(total, sum(p.points for p in side.lineup if p.starter))
+    picks = best_lineup([p for p in side.lineup if p.position], slots, lambda p: p.position, lambda p: p.points)
+    return max(sum(p.points for _, p in picks), sum(p.points for p in side.lineup if p.starter))
 
 
 def lineup_efficiency(games: list[Matchup], teams: dict[str, Team]) -> list[dict]:

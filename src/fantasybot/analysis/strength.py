@@ -6,7 +6,7 @@ from ..model.data import games, team_code
 from ..models import LeagueInfo, PlayerLine, Side
 from ..net import DiskCache
 from .names import player_key
-from .positions import SLOT_ELIGIBLE, can_fill
+from .positions import SLOT_ELIGIBLE, best_lineup
 
 PLAY_CHANCE = {"OUT": 0.0, "IR": 0.0, "SUS": 0.0, "PUP": 0.0, "NFI": 0.0, "DOUBTFUL": 0.15, "D": 0.15, "QUESTIONABLE": 0.8, "Q": 0.8,
                "INJURY_RESERVE": 0.0, "SUSPENSION": 0.0, "DAY_TO_DAY": 0.85}
@@ -49,14 +49,7 @@ def player_ppg(p: PlayerLine, idx: dict, backup: dict, key: str = "ppg") -> tupl
 
 def lineup_total(players: list[tuple[str, float]], slots: list[str]) -> float:
     """Best lineup from (position, expected points) pairs, filling the tightest slots first."""
-    pool = sorted(players, key=lambda x: -x[1])
-    total = 0.0
-    for slot in sorted(slots, key=lambda s: len(SLOT_ELIGIBLE.get(s, {s}))):
-        pick = next((x for x in pool if can_fill(slot, x[0])), None)
-        if pick:
-            pool.remove(pick)
-            total += pick[1]
-    return total
+    return sum(x[1] for _, x in best_lineup(players, slots, lambda x: x[0], lambda x: x[1]))
 
 
 def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
