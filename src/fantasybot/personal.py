@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import cached_property
+
 from .analysis.dynasty import outlook
 from .analysis.personal import buy_low, lineup_check, scouting, waiver_targets, watchlist
 from .analysis.playoffs import playoff_odds
@@ -10,7 +12,7 @@ from .config import LeagueConfig
 from .dynasty_report import dynasty_assets
 from .providers.base import Provider
 from .report_common import league_facts
-from .season import as_of, resolve_week, finished_weeks
+from .season import resolve_week, finished_weeks
 from .model.value import model_vs_market, roster_counts
 from .values import load_values
 
@@ -37,6 +39,7 @@ class Personal:
     def needs(self) -> list[str]:
         return self.my_row["needs"]
 
+    @cached_property
     def sellers(self) -> set[str]:
         if self.dynasty:
             return {tid for tid, t in self.assets.items() for r in self.rows if r["team"] == t.name and r["window"] in SELLER_WINDOWS}
@@ -44,9 +47,8 @@ class Personal:
         through = max(finished_weeks(schedule, self.info.current_week), default=0)
         if not through:
             return set()
-        teams = as_of(self.provider.teams(), schedule, min(through, self.info.reg_season_weeks), self.info.median_wins)
-        odds = {r["team"]: r["playoff_pct"] for r in playoff_odds(self.info, teams, schedule, through, sims=2000)}
-        return {t.id for t in teams if odds.get(t.name, 100) <= SELLER_ODDS}
+        odds = {r["team"]: r["playoff_pct"] for r in playoff_odds(self.info, list(self.teams.values()), schedule, through, sims=2000)}
+        return {tid for tid, t in self.teams.items() if odds.get(t.name, 100) <= SELLER_ODDS}
 
     def lineup(self, week: int | None = None) -> dict:
         week = week or resolve_week(self.provider, "preview")
@@ -77,11 +79,10 @@ class Personal:
         return out
 
     def buy_low(self) -> list[dict]:
-        return buy_low(self.assets, self.me.team_id, self.needs, self.sellers())
+        return buy_low(self.assets, self.me.team_id, self.needs, self.sellers)
 
     def scouting(self) -> list[dict]:
-        names = {self.assets[tid].name for tid in self.sellers()}
-        return scouting(self.rows, self.me.name, {tid for tid, t in self.assets.items() if t.name in names})
+        return scouting(self.rows, self.me.name, {self.assets[tid].name for tid in self.sellers})
 
     def market_gaps(self, min_gap: int = 5, limit: int = 6) -> dict:
         """Where our model and the market (FantasyCalc) disagree most."""

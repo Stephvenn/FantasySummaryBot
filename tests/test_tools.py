@@ -431,3 +431,11 @@ def test_the_football_dashboard_does_not_answer_for_other_sports(two):
     page = Fake("/")
     page.do_GET()
     assert b"if (goBoard()) return;" in page.sent[1]
+
+
+@pytest.mark.parametrize("dynasty", [True, False])
+def test_trade_partner_scouting_marks_the_teams_likely_to_sell(sleeper, dynasty):
+    from fantasybot.personal import Personal
+    me = Personal(sleeper, "Team 2", dynasty)
+    sellers = {me.assets[tid].name for tid in me.sellers} - {me.me.name}
+    assert sellers and {r["team"] for r in me.scouting() if r["mode"] == "seller"} == sellers
