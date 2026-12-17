@@ -5,24 +5,19 @@ from __future__ import annotations
 from ..model.data import games, team_code
 from ..models import LeagueInfo, PlayerLine, Side
 from ..net import DiskCache
+from .gameday import opponents
 from .names import player_key
 from .positions import SLOT_ELIGIBLE, best_lineup
 
 PLAY_CHANCE = {"OUT": 0.0, "IR": 0.0, "SUS": 0.0, "PUP": 0.0, "NFI": 0.0, "DOUBTFUL": 0.15, "D": 0.15, "QUESTIONABLE": 0.8, "Q": 0.8,
                "INJURY_RESERVE": 0.0, "SUSPENSION": 0.0, "DAY_TO_DAY": 0.85}
 LONG_TERM_OUT = {"RES", "PUP", "SUS", "NFI", "CUT", "DEV"}
-TEAM_ALIASES = {"WSH": "WAS", "JAC": "JAX", "LAR": "LA", "ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU"}
 FADE = 0.5
 MODEL_SLOTS = {s for s in SLOT_ELIGIBLE if s not in ("K", "DEF")}
 
 
-def nfl_code(code: str) -> str:
-    return team_code(TEAM_ALIASES.get(code, code))
-
-
 def teams_playing(season: int, week: int, cache: DiskCache) -> set[str]:
-    return {nfl_code(g[k]) for g in games(cache) if int(g["season"]) == season and g["game_type"] == "REG" and int(g["week"]) == week
-            for k in ("home_team", "away_team")}
+    return set(opponents(games(cache), season, week))
 
 
 def index_projections(entries: list[dict]) -> tuple[dict, dict]:
@@ -62,7 +57,7 @@ def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
         if p.position not in MODEL_SLOTS and p.position not in ("QB", "RB", "WR", "TE"):
             continue
         ppg, entry = player_ppg(p, ctx["idx"], ctx["backup"], ctx.get("ppg_key", "ppg"))
-        team = nfl_code(p.pro_team) if p.pro_team else (entry or {}).get("team", "")
+        team = team_code(p.pro_team) if p.pro_team else (entry or {}).get("team", "")
         if p.bye or (playing and team and team not in playing):
             continue
         chance = play_chance(p.injury_status, ahead)
@@ -74,7 +69,7 @@ def week_expectation(side: Side, week: int, now_week: int, ctx: dict) -> float:
 
 def outlook(info: LeagueInfo, sides: list[Side], now_week: int, entries: list[dict], cache: DiskCache) -> dict | None:
     """Each team's expected score for every remaining regular-season week, and its strength relative to the league's average team."""
-    if info.sport != "nfl" or not sides or not entries:
+    if not sides or not entries:
         return None
     idx, backup = index_projections(entries)
     slots = [s for s in (info.lineup or ("QB", "RB", "RB", "WR", "WR", "TE", "FLEX")) if s in MODEL_SLOTS]
