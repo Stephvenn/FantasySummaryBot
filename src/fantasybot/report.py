@@ -37,22 +37,20 @@ from .wrapped import wrapped_facts
 from .season import as_of, ordered, resolve_week, finished_weeks
 
 
-def _standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup], through: int, results, strength: dict | None = None) -> list[dict]:
-    """One table per team: record, points, streak, power rank, playoff odds, and movement since last week."""
+def _standings(info: LeagueInfo, teams: list[Team], prev: list[Team] | None, status: dict[str, str], schedule: list[Matchup],
+               through: int, results, strength: dict | None = None) -> list[dict]:
+    """One table per team: record, points, streak, power rank, playoff odds, and movement since last week (`prev` is last week's table)."""
     reg = info.reg_season_weeks
-    teams = as_of(raw_teams, schedule, min(through, reg), info.median_wins)
     now = {tid: sum(r.values()) / len(r) for tid, r in strength["ratio"].items()} if strength else None
     power = {r["team"]: r for r in power_rankings(teams, schedule, through, now)}
     odds = {r["team"]: r for r in playoff_odds(info, teams, schedule, through, roster=strength["ratio"] if strength else None)} if 1 <= through < reg else {}
     odds_before, odds_scores = {}, {}
     if 2 <= through < reg:
-        odds_before = {r["team"]: r for r in playoff_odds(info, as_of(raw_teams, schedule, through - 1, info.median_wins), schedule, through - 1)}
-        odds_scores = {r["team"]: r for r in playoff_odds(info, teams, schedule, through)}
+        odds_before = {r["team"]: r for r in playoff_odds(info, prev, schedule, through - 1)}
+        odds_scores = {r["team"]: r for r in playoff_odds(info, teams, schedule, through)} if strength else odds
     prev_rank: dict[str, int] = {}
     prev_power: dict[str, int] = {}
-    status = clinch_status(info, teams, schedule, min(through, reg)) if through else {}
-    if through >= 2:
-        prev = as_of(raw_teams, schedule, min(through - 1, reg), info.median_wins)
+    if prev:
         prev_rank = {t.name: i for i, t in enumerate(ordered(prev), 1)}
         prev_power = {r["team"]: r["rank"] for r in power_rankings(prev, schedule, through - 1)}
 
@@ -239,11 +237,16 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
     results = results_by_team(schedule, through)
     historical = through < max(finished_weeks(schedule, info.current_week), default=0)
 
+    reg = info.reg_season_weeks
     raw_teams = provider.teams()
-    teams = {t.id: t for t in as_of(raw_teams, schedule, min(through, info.reg_season_weeks), info.median_wins)}
-    pending = [] if historical else pending_trades(provider.transactions(week) + (provider.transactions(week + 1) if report == "recap" else []))
+    table = as_of(raw_teams, schedule, min(through, reg), info.median_wins)
+    teams = {t.id: t for t in table}
+    prev = as_of(raw_teams, schedule, min(through - 1, reg), info.median_wins) if through >= 2 else None
+    status = clinch_status(info, table, schedule, min(through, reg)) if through else {}
+    txs = provider.transactions(week)
+    pending = [] if historical else pending_trades(txs + (provider.transactions(week + 1) if report == "recap" else []))
     strength = None if historical else _roster_strength(provider, info, week + 1 if report == "recap" else week, pending)
-    standings = _standings(info, raw_teams, schedule, through, results, strength)
+    standings = _standings(info, table, prev, status, schedule, through, results, strength)
     by_name = {r["team"]: r for r in standings}
 
     facts: dict = {
@@ -274,7 +277,6 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             f"This is a look-back report written after the fact, as of the end of week {through}. "
             "Only use facts up to that point."
         )
-    txs = provider.transactions(week)
     labels: list[dict] | None = None
     if playoff_week:
         pairs = postseason.week_games(brs, week, provider.lineups(week), names)
@@ -323,14 +325,8 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         facts["transactions"] = moves
         if analysis:
             facts["move_analysis"] = analysis
-        reg = info.reg_season_weeks
         if 1 <= through <= reg:
-            prev_teams = as_of(raw_teams, schedule, through - 1, info.median_wins)
-            alerts = playoff_alerts(
-                clinch_status(info, prev_teams, schedule, through - 1) if through > 1 else {},
-                clinch_status(info, list(teams.values()), schedule, through),
-                {t.id: t.name for t in raw_teams},
-            )
+            alerts = playoff_alerts(clinch_status(info, prev, schedule, through - 1) if prev else {}, status, names)
             if alerts:
                 facts["playoff_alerts"] = alerts
         facts["roster_move_impact"] = move_impact(txs, week_games, teams)
@@ -339,7 +335,11 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["next_week_matchups"] = _labeled(_upcoming([m for m, _ in nxt], teams, results, by_name), [x for _, x in nxt])
         else:
             facts["next_week_matchups"] = _upcoming([m for m in schedule if m.week == week + 1], teams, results, by_name)
-        lineups_for_injuries = lambda: provider.matchups(week + 1)  # noqa: E731
+        if not historical:
+            try:
+                facts["injured_starters"] = injured_starters(provider.matchups(week + 1), teams)
+            except Exception:
+                facts["injured_starters"] = injured_starters(week_games, teams)
     else:
         facts["matchups"] = _labeled(_upcoming(week_games, teams, results, by_name), labels)
         if info.sport == "nfl":
@@ -349,15 +349,11 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         facts["recent_transactions"] = moves
         if analysis:
             facts["move_analysis"] = analysis
-        lineups_for_injuries = lambda: week_games  # noqa: E731
-
-    if not historical:
-        try:
-            facts["injured_starters"] = injured_starters(lineups_for_injuries(), teams)
-        except Exception:
+        if not historical:
             facts["injured_starters"] = injured_starters(week_games, teams)
-        if reminders:
-            facts["reminders"] = reminders
+
+    if reminders and not historical:
+        facts["reminders"] = reminders
     # After the injuries: a preview hook counts a favorite's questionable starters.
     facts["story_hooks"] = recap_hooks(facts) if report == "recap" else preview_hooks(facts)
     if not facts["story_hooks"]:
