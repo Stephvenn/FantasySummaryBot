@@ -56,7 +56,7 @@ leagues:
     season: 2026
     losers_bracket: true       # the non-playoff teams play a loser-advances bracket; the bot runs it (ESPN's consolation games don't count)
     context: |
-      The Toilet Bowl decides last place, and last place wears a shock collar.
+      The Toilet Bowl decides last place, and last place wears a butt plug.
     # prompts: { recap: prompts/recap_spicy.md }   # per-league prompt override
 
   - name: ESPN Basketball
