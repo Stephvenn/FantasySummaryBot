@@ -439,3 +439,14 @@ def test_trade_partner_scouting_marks_the_teams_likely_to_sell(sleeper, dynasty)
     me = Personal(sleeper, "Team 2", dynasty)
     sellers = {me.assets[tid].name for tid in me.sellers} - {me.me.name}
     assert sellers and {r["team"] for r in me.scouting() if r["mode"] == "seller"} == sellers
+
+
+def test_chat_wrapped_reads_the_leagues_own_saved_season(cfg, monkeypatch):
+    from fantasybot import season_memory
+
+    seen = []
+    monkeypatch.setattr(tools, "wrapped_facts", lambda provider, **kw: {"report": "wrapped", "league": {"season": 2026}, "standings": []})
+    monkeypatch.setattr(season_memory, "add_to_facts", lambda facts, provider, store, league: seen.append((league, store.root)) or facts.update(pickem_season={"champion": "x"}))
+    facts = tools.Tools(cfg).season_wrapped()
+    assert facts["pickem_season"] == {"champion": "x"}
+    assert [league for league, _ in seen] == [cfg.leagues[0].name]

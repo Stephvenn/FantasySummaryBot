@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from ..config import Config
 from ..draftplan import plan_facts
+from .. import season_memory
 from ..history import HistoryStore
 from ..net import redact
 from ..services import friendly_error
@@ -106,12 +107,8 @@ class Tools:
 
     def past_posts(self, league: str | None = None, limit: int = 3, report: str | None = None) -> Any:
         lg = pick_league(self.cfg, league)
-        posts = []
-        for folder in (SYNCED_HISTORY, self.cfg.history_dir):
-            store = HistoryStore(folder)
-            posts = [r for s in store.seasons(lg.name) for r in reversed(store.records(lg.name, s)) if not report or r["report"] == report]
-            if posts:
-                break
+        store = self._store(lg.name)
+        posts = [r for s in store.seasons(lg.name) for r in reversed(store.records(lg.name, s)) if not report or r["report"] == report]
         if not posts:
             return "No saved posts on this computer yet (the chat downloads them when it starts, if git can reach GitHub)."
         return [{"label": r["label"], "season": r["season"], "posted_at": r.get("posted_at"), "message": r["message"]} for r in posts[: max(1, min(limit, 10))]]
@@ -160,9 +157,17 @@ class Tools:
 
     def season_wrapped(self, league: str | None = None) -> Any:
         data = self._league(league)
-        return self._cached(f"wrapped:{data.lg.name}", lambda: wrapped_facts(
-            data.provider, losers=data.lg.losers_bracket,
-            draft_lottery=data.lg.draft_lottery and data.lg.is_dynasty(data.provider)))
+
+        def build() -> dict:
+            facts = wrapped_facts(data.provider, losers=data.lg.losers_bracket, draft_lottery=data.lg.draft_lottery and data.lg.is_dynasty(data.provider))
+            season_memory.add_to_facts(facts, data.provider, self._store(data.lg.name), data.lg.name)
+            return facts
+        return self._cached(f"wrapped:{data.lg.name}", build)
+
+    def _store(self, league: str) -> HistoryStore:
+        """The saved posts on this computer that have this league: the copy synced from GitHub first, else the local history."""
+        stores = [HistoryStore(folder) for folder in (SYNCED_HISTORY, self.cfg.history_dir)]
+        return next((st for st in stores if st.seasons(league)), stores[-1])
 
 
 SPECS: dict[str, tuple[str, dict]] = {
