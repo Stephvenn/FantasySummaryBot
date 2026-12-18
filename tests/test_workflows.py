@@ -1,0 +1,47 @@
+"""The workflows hand each league's webhook to the jobs that post, and only to them."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from fantasybot.config import load_config
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+POSTING = ("post.yml", "manual.yml")
+NOT_POSTING = ("write.yml", "review.yml", "preview.yml", "ci.yml")
+OWN = {"PERSONAL", "TEST"}
+
+
+def webhooks(workflow: str) -> set[str]:
+    """The DISCORD_WEBHOOK_<KEY> secrets a workflow hands to a step, comments ignored."""
+    text = (WORKFLOWS / workflow).read_text()
+    keys = set()
+    for line in text.splitlines():
+        if (hit := re.match(r"\s*DISCORD_WEBHOOK_(\w+):\s*\$\{\{\s*secrets\.DISCORD_WEBHOOK_(\w+)\s*\}\}", line)):
+            assert hit[1] == hit[2], f"{workflow}: DISCORD_WEBHOOK_{hit[1]} reads a different secret, DISCORD_WEBHOOK_{hit[2]}"
+            keys.add(hit[1])
+    return keys - OWN
+
+
+def leagues():
+    return [lg for lg in load_config(ROOT / "config.yaml").leagues if lg.reports]
+
+
+@pytest.mark.parametrize("workflow", POSTING)
+def test_every_posting_league_has_its_webhook(workflow):
+    missing = {lg.env_key for lg in leagues()} - webhooks(workflow)
+    assert not missing, f"{workflow} is missing " + ", ".join(f"DISCORD_WEBHOOK_{k}" for k in sorted(missing))
+
+
+@pytest.mark.parametrize("workflow", POSTING)
+def test_no_webhook_for_a_league_that_is_gone(workflow):
+    known = {lg.env_key for lg in load_config(ROOT / "config.yaml").leagues}
+    stale = webhooks(workflow) - known
+    assert not stale, f"{workflow} hands out webhooks for leagues not in config.yaml: {sorted(stale)}"
+
+
+@pytest.mark.parametrize("workflow", NOT_POSTING)
+def test_jobs_that_never_post_to_a_league_get_no_league_webhook(workflow):
+    assert not webhooks(workflow), f"{workflow} must not see a league's webhook"
