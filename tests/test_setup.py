@@ -55,7 +55,9 @@ def test_sleeper_league_is_added_with_comments_kept_and_workflow_lines_inserted(
     assert "# FantasySummaryBot configuration." in after
     added = load_config(repo / "config.yaml").leagues[-1]
     assert (added.name, added.platform, added.league_id, added.sport) == ("Sunday Funday", "sleeper", "999", "nfl")
-    for name in setup.WORKFLOWS:
+    for name in ("write.yml", "review.yml"):
+        assert "SUNDAY_FUNDAY" not in (repo / ".github" / "workflows" / name).read_text()
+    for name in setup.POSTING:
         text = (repo / ".github" / "workflows" / name).read_text()
         assert "          DISCORD_WEBHOOK_SUNDAY_FUNDAY: ${{ secrets.DISCORD_WEBHOOK_SUNDAY_FUNDAY }}\n" in text
         assert text.index("DISCORD_WEBHOOK_SUNDAY_FUNDAY:") > text.index("DISCORD_WEBHOOK_ESPN_BASKETBALL:")
@@ -71,6 +73,10 @@ def test_espn_league_on_another_account_gets_its_own_cookie_lines(repo):
     for name in ("DISCORD_WEBHOOK_WORK_LEAGUE", "ESPN_S2_WORK_LEAGUE", "ESPN_SWID_WORK_LEAGUE"):
         assert f"          {name}: ${{{{ secrets.{name} }}}}\n" in text
     assert text.count("ESPN_S2_WORK_LEAGUE:") == 1
+    for flow in ("write.yml", "review.yml"):
+        text = (repo / ".github" / "workflows" / flow).read_text()
+        assert "ESPN_S2_WORK_LEAGUE: ${{ secrets.ESPN_S2_WORK_LEAGUE }}" in text and "ESPN_SWID_WORK_LEAGUE:" in text
+        assert "DISCORD_WEBHOOK_WORK_LEAGUE" not in text
 
 
 def test_shared_espn_cookies_need_no_new_lines(repo):

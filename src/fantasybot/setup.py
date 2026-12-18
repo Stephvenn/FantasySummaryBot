@@ -14,7 +14,8 @@ from .config import LeagueConfig, check_league_identities, find_config, load_con
 from .services import friendly_error, make_provider
 
 SPORTS = {"sleeper": ("nfl", "nba"), "espn": ("nfl", "nba", "mlb", "nhl", "wnba")}
-WORKFLOWS = ("post.yml", "manual.yml")
+POSTING = ("post.yml", "manual.yml")
+WORKFLOWS = (*POSTING, "write.yml", "review.yml")
 OWN_WEBHOOKS = {"TEST", "PERSONAL"}
 WEBHOOK_LINE = re.compile(r"^(\s*)DISCORD_WEBHOOK_([A-Z0-9_]+):\s*\$\{\{")
 
@@ -69,12 +70,18 @@ def add_workflow_text(text: str, wanted: list[tuple[str, str]]) -> str:
     if not new:
         return text
     hooks = [i for i, line in enumerate(lines) if (m := WEBHOOK_LINE.match(line)) and m[2] not in OWN_WEBHOOKS]
-    anchor = hooks[-1] if hooks else next((i for i, line in enumerate(lines) if re.match(r"\s*PYTHONPATH:", line)), None)
-    if anchor is None:
-        raise ValueError("no env block to add the lines to")
-    indent = re.match(r"\s*", lines[anchor])[0]
-    add = [f"{indent}{n}: ${{{{ secrets.{n} }}}}\n" for n in new]
-    return "".join(lines[:anchor + 1] + add + lines[anchor + 1:])
+    cookies = [i for i, line in enumerate(lines) if re.match(r"\s*ESPN_SWID\w*:", line)]
+    fallback = next((i for i, line in enumerate(lines) if re.match(r"\s*PYTHONPATH:", line)), None)
+    for name in new:
+        family = cookies if name.startswith("ESPN_") else hooks
+        anchor = family[-1] if family else (hooks or cookies or [fallback])[-1]
+        if anchor is None:
+            raise ValueError("no env block to add the lines to")
+        indent = re.match(r"\s*", lines[anchor])[0]
+        lines.insert(anchor + 1, f"{indent}{name}: ${{{{ secrets.{name} }}}}\n")
+        hooks = [i + (i > anchor) for i in hooks] + ([anchor + 1] if family is hooks else [])
+        cookies = [i + (i > anchor) for i in cookies] + ([anchor + 1] if family is cookies else [])
+    return "".join(lines)
 
 
 def diff(old: str, new: str, name: str) -> str:
@@ -175,13 +182,14 @@ def main(argv: list[str] | None = None, ask=None, out=print, lookup=None) -> Non
             continue
         old = file.read_text()
         have_shared = bool(re.search(r"^\s*ESPN_S2:", old, re.M))
-        new = add_workflow_text(old, secret_lines(key, own_account, platform == "espn", have_shared))
+        wanted = secret_lines(key, own_account, platform == "espn", have_shared)
+        new = add_workflow_text(old, wanted if flow in POSTING else [w for w in wanted if w[0].startswith("ESPN_")])
         if new != old:
             changes[file] = (old, new)
     if not changes:
         out("\nThe posting workflows already have every line.")
         return
-    out("\nThe Run step of post.yml and manual.yml needs these lines:")
+    out("\nThe workflows need these lines (the league's webhook only in post.yml and manual.yml, which post):")
     for file, (old, new) in changes.items():
         out("\n" + diff(old, new, f".github/workflows/{file.name}"))
     if confirm("Add them to the workflows now?"):
