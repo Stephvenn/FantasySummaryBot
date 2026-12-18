@@ -10,7 +10,7 @@ from .analysis.streaming import (BIG_MINUTES, DECIDED, MAX_MINUTES, OUT, OUT_NEX
                                  acquisition_cost, future_week_weights, game_spread, keeper_value, minutes_gained, plan_moves, play_prob, points_per_minute,
                                  replacement_level, side_spread, stream_games, this_week_weight, tier, roles, week_spread, week_total, win_chance)
 from .config import Config, LeagueConfig, load_config
-from .net import DiskCache, client
+from .net import DiskCache, client, log_unavailable
 from .nba import _fetch_players
 from .trade import pick_league
 
@@ -63,7 +63,8 @@ def _injury_feed() -> dict[str, dict] | None:
     try:
         feed = DiskCache().get_or_fetch("espn-nba-injuries", lambda: client("espn").get(INJURY_FEED).json(), max_age=1800, service="espn")
         return _parse_injuries(feed)
-    except Exception:
+    except Exception as e:
+        log_unavailable("nba injury feed", e)
         return None
 
 

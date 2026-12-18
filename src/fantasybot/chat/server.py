@@ -21,7 +21,7 @@ from urllib.parse import parse_qs
 
 from ..config import Config, load_config
 from ..history import slug
-from ..net import budget, redact
+from ..net import budget, log_unavailable, redact
 from ..services import friendly_error
 from ..writer.claude_code import _env
 from .tools import SYNCED_HISTORY, Scope, Tools, handle
@@ -325,7 +325,8 @@ class ChatHandler(BaseHTTPRequestHandler):
         self.sessions.record(session, lg.name)
         try:
             dynasty = self.tools._league(lg.name).dynasty
-        except Exception:
+        except Exception as e:
+            log_unavailable("league dynasty flag", e)
             dynasty = lg.dynasty
         scope_token = secrets.token_urlsafe(24)
         self.scopes[scope_token] = Scope(lg.name, lg.sport)

@@ -12,6 +12,7 @@ from .season import as_of, ordered, finished_weeks
 from .analysis.names import player_key
 from .model.project import projections
 from .model.value import roster_counts
+from .net import log_unavailable
 from .values import load_values
 
 
@@ -86,7 +87,8 @@ def add_dynasty_watch(provider: Provider, facts: dict, source: str = "fantasycal
     """A couple of value movers for the weekly recap; never fails the recap."""
     try:
         notes = league_notes(dynasty_assets(provider, dynasty=True, source=source)[2], top=3)
-    except Exception:
+    except Exception as e:
+        log_unavailable("dynasty_watch", e)
         return
     facts["dynasty_watch"] = public_notes(notes)
 

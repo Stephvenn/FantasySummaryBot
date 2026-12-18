@@ -20,6 +20,7 @@ from .analysis.weekly import results_by_team
 from .models import Matchup
 from .providers.base import Provider
 from .report_common import league_facts
+from .net import log_unavailable
 from .season import as_of, ordered, finished_weeks
 
 
@@ -46,7 +47,8 @@ def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool 
     apps = appearances(games)
     try:
         champion = provider.champion()
-    except Exception:
+    except Exception as e:
+        log_unavailable("champion", e)
         champion = None
     # The bot's own brackets: the champion when the platform has none yet, and last place, which only the Toilet Bowl decides.
     brs = []
@@ -57,7 +59,8 @@ def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool 
     last_place = brs[1].end.team if len(brs) > 1 and brs[1].end else None
     try:
         draft = provider.draft()
-    except Exception:
+    except Exception as e:
+        log_unavailable("draft", e)
         draft = None
 
     return {

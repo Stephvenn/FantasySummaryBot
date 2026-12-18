@@ -13,6 +13,7 @@ from .personal import Personal
 from .report import build_facts
 from .services import make_provider
 from .trade import LeagueData, idea_facts, load_league, pick_league, trade_facts
+from .net import log_unavailable
 from .values import SOURCES, load_values
 
 
@@ -32,7 +33,8 @@ class Board:
         try:
             id_field = "espn" if self.info.platform == "espn" else "sleeper"
             self.proj = {str(p[id_field]): p for p in projections(self.info.ppr, provider.cache) if p.get(id_field)}
-        except Exception:
+        except Exception as e:
+            log_unavailable("projections", e)
             self.proj = {}
 
 
@@ -112,8 +114,8 @@ class Board:
             for st in build_facts(self.provider, "recap")["standings"]:
                 if st["team"] in rows:
                     rows[st["team"]].update({k: st.get(k) for k in ("rank", "record", "points_for", "playoff_pct", "playoff_status", "power_rank")})
-        except Exception:
-            pass
+        except Exception as e:
+            log_unavailable("standings", e)
         return sorted(rows.values(), key=lambda r: (r.get("rank") or 99, r["team"]))
 
     def roster(self, team: str | None) -> dict:

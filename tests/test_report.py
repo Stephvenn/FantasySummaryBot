@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from fantasybot.analysis.power import all_play
 from fantasybot.report import build_facts
 from fantasybot.season import default_week, past_weeks
@@ -139,3 +141,60 @@ def test_a_settled_team_shows_no_playoff_odds(sleeper, monkeypatch):
     assert "playoff_pct" in rows["Team 3"]
     sides = [s for g in f["matchups"] for s in (g["home"], g["away"]) if s["team"] in ("Team 1", "Team 2")]
     assert sides and all("playoff_pct" not in s for s in sides)
+
+
+def _boom(*args, **kwargs):
+    raise RuntimeError("boom")
+
+
+@pytest.mark.parametrize("report, name, key", [
+    ("recap", "awards", "awards"),
+    ("recap", "swing_factors", "what_decided_each_game"),
+    ("recap", "lineup_blunders", "lineup_blunders"),
+    ("recap", "schedule_luck", "schedule_luck"),
+    ("recap", "last_player_needs", "last_player_needs"),
+    ("recap", "move_impact", "roster_move_impact"),
+    ("recap", "injured_starters", "injured_starters"),
+    ("recap", "recap_hooks", "story_hooks"),
+    ("preview", "game_odds", None),
+    ("preview", "upset_watch", "upset_watch"),
+    ("preview", "dark_horses", "dark_horses"),
+    ("preview", "injured_starters", "injured_starters"),
+    ("preview", "preview_hooks", "story_hooks"),
+])
+def test_a_broken_optional_section_is_left_out_and_logged(sleeper, monkeypatch, capsys, report, name, key):
+    expected = build_facts(sleeper, report)
+    monkeypatch.setattr(f"fantasybot.report.{name}", _boom)
+    facts = build_facts(sleeper, report)
+    assert key is None or key in expected
+    assert key not in facts
+    left = {key, "story_hooks"}
+    assert {k: v for k, v in facts.items() if k not in left} == {k: v for k, v in expected.items() if k not in left}
+    assert "unavailable: RuntimeError: boom" in capsys.readouterr().err
+    json.dumps(facts)
+
+
+def test_the_log_line_names_the_section_and_hides_secrets(sleeper, monkeypatch, capsys):
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://example.test/hook/s3cretvalue")
+
+    def leak(*args, **kwargs):
+        raise RuntimeError("failed at https://example.test/hook/s3cretvalue")
+    monkeypatch.setattr("fantasybot.report.awards", leak)
+    build_facts(sleeper, "recap")
+    err = capsys.readouterr().err
+    assert "[awards] unavailable: RuntimeError: failed at ***" in err
+    assert "s3cretvalue" not in err
+
+
+@pytest.mark.parametrize("report, name", [
+    ("recap", "game_summaries"),
+    ("recap", "_describe"),
+    ("recap", "_standings"),
+    ("preview", "_upcoming"),
+    ("preview", "_describe"),
+    ("preview", "league_facts"),
+])
+def test_a_broken_core_section_still_raises(sleeper, monkeypatch, report, name):
+    monkeypatch.setattr(f"fantasybot.report.{name}", _boom)
+    with pytest.raises(RuntimeError, match="boom"):
+        build_facts(sleeper, report)

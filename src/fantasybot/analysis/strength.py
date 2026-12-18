@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..model.data import games, team_code
 from ..models import LeagueInfo, PlayerLine, Side
-from ..net import DiskCache
+from ..net import DiskCache, log_unavailable
 from .gameday import opponents
 from .names import player_key
 from .positions import SLOT_ELIGIBLE, best_lineup
@@ -79,7 +79,8 @@ def outlook(info: LeagueInfo, sides: list[Side], now_week: int, entries: list[di
         if week not in cache_weeks:
             try:
                 cache_weeks[week] = teams_playing(info.season, week, cache)
-            except Exception:
+            except Exception as e:
+                log_unavailable("nfl schedule", e)
                 cache_weeks[week] = set()
         return cache_weeks[week]
 

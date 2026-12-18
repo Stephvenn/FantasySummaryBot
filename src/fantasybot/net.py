@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import threading
 import time
 from collections import Counter
@@ -38,6 +39,11 @@ def redact(text: str) -> str:
         if key.startswith(SECRET_ENV_PREFIXES) and len(value) >= 8:
             text = text.replace(value, "***")
     return text
+
+
+def log_unavailable(section: str, error: Exception) -> None:
+    """Say on stderr that an optional part of a post was left out, and why."""
+    print(redact(f"[{section}] unavailable: {type(error).__name__}: {error}"), file=sys.stderr)
 
 
 def env_without_secrets(keep: tuple[str, ...] = ()) -> dict[str, str]:

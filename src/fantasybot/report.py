@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 import math
 from statistics import NormalDist, mean
@@ -31,6 +33,7 @@ from .analysis.weekly import (
 )
 from .dynasty_report import add_dynasty_watch, dynasty_facts, move_analysis
 from .model.project import projections
+from .net import log_unavailable
 from .models import LeagueInfo, Matchup, Team, Transaction, team_name
 from .providers.base import Provider
 from .config import LeagueConfig
@@ -107,7 +110,7 @@ def _roster_strength(provider: Provider, info: LeagueInfo, now_week: int, pendin
         sides = apply_pending_trades([s for m in provider.matchups(now_week) for s in m.sides], pending or [])
         return outlook(info, sides, now_week, projections(info.ppr, provider.cache), provider.cache)
     except Exception as e:
-        print(f"[strength] roster outlook unavailable: {type(e).__name__}: {e}")
+        log_unavailable("strength", e)
         return None
 
 
@@ -270,7 +273,6 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
     pending = [] if historical else pending_trades(txs + (provider.transactions(week + 1) if report == "recap" else []))
     strength = None if historical else _roster_strength(provider, info, week + 1 if report == "recap" else week, pending)
     standings = _standings(info, table, prev, status, schedule, through, results, strength)
-    by_name = {r["team"]: r for r in standings}
 
     facts: dict = {
         "report": report,
@@ -312,86 +314,160 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         week_games = apply_to_matchups(provider.matchups(week), txs)
     else:
         week_games = provider.matchups(week)
-    moves = [_describe(t, teams) for t in txs]
-    analysis = None
-    if info.sport == "nfl" and not historical and txs:
-        try:
-            analysis = move_analysis(provider, txs, teams, source, dynasty)
-        except Exception as e:
-            print(f"[moves] analysis unavailable: {type(e).__name__}: {e}")
-    if report == "recap":
-        played = [m for m in week_games if m.away and m.started]
-        facts["games"] = _labeled(game_summaries(week_games, teams), labels)
-        facts["awards"] = awards(week_games, teams, results_by_team(schedule, week - 1))
-        facts["what_decided_each_game"] = swing_factors(played, teams)
-        facts["lineup_blunders"] = lineup_blunders(played, teams)
-        if (eff := lineup_efficiency(played, teams)):
-            facts["lineup_efficiency_this_week"] = eff
-            facts["lineup_efficiency_summary"] = {"worst": eff[0]["team"].strip(), "best": eff[-1]["team"].strip(),
-                                                  "perfect_lineups": [r["team"].strip() for r in eff if r["efficiency_pct"] >= 100]}
-        if 2 <= through < info.reg_season_weeks:
-            facts["schedule_luck"] = schedule_luck(teams, schedule, through, info.reg_season_weeks, strength)
-        if (frauds := fraud_alerts(played, teams)):
-            facts["fraud_alert"] = frauds
-        if info.sport == "nfl" and (needs := last_player_needs(played, teams, info.ppr, limit=1)):
-            facts["last_player_needs"] = {"note": "Made-up stat lines: the points a big loser's starter (a different position in each game) would have needed to win, as arithmetic, not real plays.",
-                                          "games": needs}
-        if info.sport == "nfl" and not historical:
-            try:
-                rostered = {p.platform_id for players in provider.rosters().values() for p in players}
-                heroes = [h for h in free_agent_heroes(played, teams, week, info.season, info.ppr, info.platform, rostered, provider.cache) if h["lost_by"] < CLOSE_LOSS]
-            except Exception as e:
-                print(f"[free agents] unavailable: {type(e).__name__}: {e}")
-                heroes = []
-            if heroes:
-                facts["free_agent_heroes"] = {"note": "Free agents nobody had heard of (on no roster in this league now) who scored enough that adding "
-                                                       "one in place of the named starter would have flipped the loss. Scored standard plus this league's PPR.",
-                                              "teams": heroes}
-        facts["transactions"] = moves
-        if analysis:
-            facts["move_analysis"] = analysis
-        if 1 <= through <= reg:
-            alerts = playoff_alerts(clinch_status(info, prev, schedule, through - 1) if prev else {}, status, names)
-            if alerts:
-                facts["playoff_alerts"] = alerts
-        facts["roster_move_impact"] = move_impact(txs, week_games, teams)
-        if brs and week + 1 <= info.last_week:
-            nxt = postseason.week_games(brs, week + 1, {}, names)
-            facts["next_week_matchups"] = _labeled(_upcoming([m for m, _ in nxt], teams, results, by_name), [x for _, x in nxt])
-        else:
-            facts["next_week_matchups"] = _upcoming([m for m in schedule if m.week == week + 1], teams, results, by_name)
-        if not historical:
-            try:
-                facts["injured_starters"] = injured_starters(provider.matchups(week + 1), teams)
-            except Exception:
-                facts["injured_starters"] = injured_starters(week_games, teams)
-    else:
-        facts["matchups"] = _labeled(_upcoming(week_games, teams, results, by_name), labels)
-        sd = postseason.spread(info, schedule).sd
-        for g in facts["matchups"]:
-            if (o := game_odds(g.get("home") or {}, g.get("away") or {}, sd)):
-                g["odds"] = o
-        if info.sport == "nfl":
-            edges = [e for m in week_games if (e := position_edges(m, teams))]
-            if edges:
-                facts["position_edges"] = edges
-        facts["recent_transactions"] = moves
-        if analysis:
-            facts["move_analysis"] = analysis
-        if not historical:
-            facts["injured_starters"] = injured_starters(week_games, teams)
-        if (upsets := upset_watch(facts)):
-            facts["upset_watch"] = upsets
-        if (horses := dark_horses(facts)):
-            facts["dark_horses"] = horses
+
+    w = _Week(provider, info, report, week, through, historical, schedule, results, teams, {r["team"]: r for r in standings},
+              txs, week_games, labels, brs, names, prev, status, strength, source, dynasty)
+    (_recap_sections if report == "recap" else _preview_sections)(w, facts)
 
     if reminders and not historical:
         facts["reminders"] = reminders
     # After the injuries: a preview hook counts a favorite's questionable starters.
-    facts["story_hooks"] = recap_hooks(facts) if report == "recap" else preview_hooks(facts)
-    if not facts["story_hooks"]:
-        del facts["story_hooks"]
+    _optional(facts, [("story_hooks", lambda: {"story_hooks": hooks} if (hooks := recap_hooks(facts) if report == "recap" else preview_hooks(facts)) else {})])
     return facts
+
+
+@dataclass(frozen=True)
+class _Week:
+    """Everything one week's recap or preview sections read."""
+    provider: Provider
+    info: LeagueInfo
+    report: str
+    week: int
+    through: int
+    historical: bool
+    schedule: list[Matchup]
+    results: dict
+    teams: dict[str, Team]
+    by_name: dict[str, dict]
+    txs: list[Transaction]
+    week_games: list[Matchup]
+    labels: list[dict] | None
+    brs: list
+    names: dict[str, str]
+    prev: list[Team] | None
+    status: dict[str, str]
+    strength: dict | None
+    source: str
+    dynasty: bool | None
+
+
+def _optional(facts: dict, sections: list[tuple[str, Callable[[], dict]]]) -> None:
+    """Merge each section's keys into facts in order; one that raises is logged and left out."""
+    for name, build in sections:
+        try:
+            found = build()
+        except Exception as e:
+            log_unavailable(name, e)
+            continue
+        facts.update(found)
+
+
+def _move_analysis(w: _Week) -> dict:
+    if w.info.sport != "nfl" or w.historical or not w.txs:
+        return {}
+    analysis = move_analysis(w.provider, w.txs, w.teams, w.source, w.dynasty)
+    return {"move_analysis": analysis} if analysis else {}
+
+
+def _injured_next_week(w: _Week) -> dict:
+    if w.historical:
+        return {}
+    try:
+        games = w.provider.matchups(w.week + 1)
+    except Exception as e:
+        log_unavailable("injured_starters", e)
+        games = w.week_games
+    return {"injured_starters": injured_starters(games, w.teams)}
+
+
+def _recap_sections(w: _Week, facts: dict) -> None:
+    info, through = w.info, w.through
+    played = [m for m in w.week_games if m.away and m.started]
+    nfl = info.sport == "nfl"
+    facts["games"] = _labeled(game_summaries(w.week_games, w.teams), w.labels)
+
+    def efficiency() -> dict:
+        eff = lineup_efficiency(played, w.teams)
+        if not eff:
+            return {}
+        return {"lineup_efficiency_this_week": eff,
+                "lineup_efficiency_summary": {"worst": eff[0]["team"].strip(), "best": eff[-1]["team"].strip(),
+                                              "perfect_lineups": [r["team"].strip() for r in eff if r["efficiency_pct"] >= 100]}}
+
+    def luck() -> dict:
+        if 2 <= through < info.reg_season_weeks:
+            return {"schedule_luck": schedule_luck(w.teams, w.schedule, through, info.reg_season_weeks, w.strength)}
+        return {}
+
+    def needs() -> dict:
+        found = nfl and last_player_needs(played, w.teams, info.ppr, limit=1)
+        return {"last_player_needs": {"note": "Made-up stat lines: the points a big loser's starter (a different position in each game) would have needed to win, as arithmetic, not real plays.",
+                                      "games": found}} if found else {}
+
+    def heroes() -> dict:
+        if not nfl or w.historical:
+            return {}
+        rostered = {p.platform_id for players in w.provider.rosters().values() for p in players}
+        found = [h for h in free_agent_heroes(played, w.teams, w.week, info.season, info.ppr, info.platform, rostered, w.provider.cache) if h["lost_by"] < CLOSE_LOSS]
+        return {"free_agent_heroes": {"note": "Free agents nobody had heard of (on no roster in this league now) who scored enough that adding "
+                                              "one in place of the named starter would have flipped the loss. Scored standard plus this league's PPR.",
+                                      "teams": found}} if found else {}
+
+    _optional(facts, [
+        ("awards", lambda: {"awards": awards(w.week_games, w.teams, results_by_team(w.schedule, w.week - 1))}),
+        ("what_decided_each_game", lambda: {"what_decided_each_game": swing_factors(played, w.teams)}),
+        ("lineup_blunders", lambda: {"lineup_blunders": lineup_blunders(played, w.teams)}),
+        ("lineup_efficiency", efficiency),
+        ("schedule_luck", luck),
+        ("fraud_alert", lambda: {"fraud_alert": frauds} if (frauds := fraud_alerts(played, w.teams)) else {}),
+        ("last_player_needs", needs),
+        ("free_agent_heroes", heroes),
+    ])
+    facts["transactions"] = [_describe(t, w.teams) for t in w.txs]
+
+    def alerts() -> dict:
+        if not 1 <= through <= info.reg_season_weeks:
+            return {}
+        found = playoff_alerts(clinch_status(info, w.prev, w.schedule, through - 1) if w.prev else {}, w.status, w.names)
+        return {"playoff_alerts": found} if found else {}
+
+    def next_week() -> dict:
+        if w.brs and w.week + 1 <= info.last_week:
+            nxt = postseason.week_games(w.brs, w.week + 1, {}, w.names)
+            return {"next_week_matchups": _labeled(_upcoming([m for m, _ in nxt], w.teams, w.results, w.by_name), [x for _, x in nxt])}
+        return {"next_week_matchups": _upcoming([m for m in w.schedule if m.week == w.week + 1], w.teams, w.results, w.by_name)}
+
+    _optional(facts, [
+        ("move_analysis", lambda: _move_analysis(w)),
+        ("playoff_alerts", alerts),
+        ("roster_move_impact", lambda: {"roster_move_impact": move_impact(w.txs, w.week_games, w.teams)}),
+        ("next_week_matchups", next_week),
+        ("injured_starters", lambda: _injured_next_week(w)),
+    ])
+
+
+def _preview_sections(w: _Week, facts: dict) -> None:
+    facts["matchups"] = _labeled(_upcoming(w.week_games, w.teams, w.results, w.by_name), w.labels)
+
+    def odds() -> dict:
+        sd = postseason.spread(w.info, w.schedule).sd
+        for g in facts["matchups"]:
+            if (o := game_odds(g.get("home") or {}, g.get("away") or {}, sd)):
+                g["odds"] = o
+        return {}
+
+    def edges() -> dict:
+        found = [e for m in w.week_games if (e := position_edges(m, w.teams))] if w.info.sport == "nfl" else []
+        return {"position_edges": found} if found else {}
+
+    _optional(facts, [("odds", odds), ("position_edges", edges)])
+    facts["recent_transactions"] = [_describe(t, w.teams) for t in w.txs]
+    _optional(facts, [
+        ("move_analysis", lambda: _move_analysis(w)),
+        ("injured_starters", lambda: {} if w.historical else {"injured_starters": injured_starters(w.week_games, w.teams)}),
+        ("upset_watch", lambda: {"upset_watch": found} if (found := upset_watch(facts)) else {}),
+        ("dark_horses", lambda: {"dark_horses": found} if (found := dark_horses(facts)) else {}),
+    ])
 
 
 def _draft_facts(provider: Provider) -> dict:

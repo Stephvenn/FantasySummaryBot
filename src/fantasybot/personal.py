@@ -14,6 +14,7 @@ from .providers.base import Provider
 from .report_common import league_facts
 from .season import resolve_week, finished_weeks
 from .model.value import model_vs_market, roster_counts
+from .net import log_unavailable
 from .values import load_values
 
 SELLER_WINDOWS = ("🔨 Rebuild", "😐 Stuck in the middle", "📈 Rising")
@@ -64,7 +65,8 @@ class Personal:
         rostered = {rp.platform_id for players in self.provider.rosters().values() for rp in players}
         try:
             trending = dict(self.provider.trending_adds()) if hasattr(self.provider, "trending_adds") else {}
-        except Exception:
+        except Exception as e:
+            log_unavailable("trending adds", e)
             trending = {}
         faab = self.provider.faab_left().get(self.me.team_id) if self.info.faab_budget else None
         return waiver_targets(book, rostered, self.needs, self.starter_values(), faab, trending, limit)
@@ -124,6 +126,6 @@ def personal_facts(provider: Provider, lg: LeagueConfig, dynasty: bool, week: in
         facts["watchlist"] = me.watchlist(lg.watchlist)
     try:
         facts["model_vs_market"] = me.market_gaps()
-    except Exception:
-        pass
+    except Exception as e:
+        log_unavailable("model_vs_market", e)
     return facts

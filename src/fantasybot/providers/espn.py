@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
-from ..net import DiskCache, client, redact
+from ..net import DiskCache, client, log_unavailable, redact
 from ..weeks import nfl_games_over
 from .base import CachingMixin, PartialResult
 
@@ -408,7 +408,8 @@ class EspnProvider(CachingMixin):
             from ..model.data import week1_rosters
 
             return {player_key(i["name"]): i["pos"] for i in week1_rosters(self.info().season, self.cache).values()}
-        except Exception:
+        except Exception as e:
+            log_unavailable("nfl positions", e)
             return {}
 
     def draft(self) -> Draft | None:
