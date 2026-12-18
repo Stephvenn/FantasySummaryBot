@@ -117,6 +117,36 @@ def test_retries_when_the_connection_never_opened(posts):
     assert len(calls) == 2
 
 
+def test_never_resends_after_a_server_error(posts):
+    calls, queue = posts
+    queue.append(FakeResp(502))
+    with pytest.raises(discord.DiscordError):
+        discord.post_to_discord(HOOK, "hi", sleep=lambda s: None)
+    assert len(calls) == 1
+
+
+def test_a_failed_post_resumes_where_it_stopped(posts, tmp_path, monkeypatch):
+    from fantasybot.config import Config, LeagueConfig
+    from fantasybot.history import HistoryStore
+
+    calls, queue = posts
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", HOOK)
+    lg = LeagueConfig(name="Solo", platform="sleeper", league_id="1")
+    cfg, store, args = Config(leagues=[lg]), HistoryStore(tmp_path), NS(test=False)
+    parts = [f"part {i} " + "x" * 1900 for i in range(3)]
+    record = {"league": "Solo", "season": 2026, "label": "week01-recap", "report": "recap", "week": 1, "message": "\n\n".join(parts)}
+    queue += [FakeResp(204), FakeResp(400)]
+    with pytest.raises(discord.DiscordError):
+        cli.send_saved(cfg, lg, "recap", "week01-recap", record, args, store)
+    saved = store.load("Solo", 2026, "week01-recap")
+    assert not saved.get("posted_at")
+
+    calls.clear()
+    cli.send_saved(cfg, lg, "recap", "week01-recap", saved, args, store)
+    assert [c["content"][:6] for c in calls] == ["part 1", "part 2"]
+    assert store.load("Solo", 2026, "week01-recap")["posted_at"]
+
+
 def test_gives_up_instead_of_silently_dropping(posts):
     _, queue = posts
     queue += [FakeResp(429, {"retry_after": 0})] * 5

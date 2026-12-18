@@ -165,8 +165,18 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
     message = record["message"]
     if args.test and report not in PRIVATE_REPORTS:
         message = f"🧪 **Test post** · {lg.name} · {label}\n{message}"
-    post_to_discord(lg.webhook_url(report), message, cfg.discord_username, cfg.discord_avatar_url)
+    start = 0 if args.test or record.get("posted_at") else record.get("sent_chunks", 0)
+    if start:
+        print(f"[{lg.name}] {label}: resuming after the {start} message(s) that already went out")
+
+    def sent(n: int) -> None:
+        if not args.test:
+            record["sent_chunks"] = n
+            store.save(record)
+
+    post_to_discord(lg.webhook_url(report), message, cfg.discord_username, cfg.discord_avatar_url, start=start, on_sent=sent)
     if not args.test:
+        record.pop("sent_chunks", None)
         record["posted_at"] = now()
         store.save(record)
     print(f"[{lg.name}] posted {label}" + (" (to your test server)" if args.test else ""))

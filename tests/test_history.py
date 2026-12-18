@@ -25,7 +25,7 @@ def run(cli_main, monkeypatch):
         return f"post for {report} {facts['league'].get('week')}", writers[0], None
 
     monkeypatch.setattr(cli, "write_message", fake_write)
-    monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a: posts.append(text))
+    monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a, **kw: posts.append(text))
     return cli_main, ai_calls, posts
 
 
@@ -193,7 +193,7 @@ def test_the_season_notebook_is_carried_from_post_to_post(cli_main, monkeypatch)
         return f"post for week {week}", writers[0], "Running bits:\n- (week 1) the heater" if week == 1 else None
 
     monkeypatch.setattr(cli, "write_message", fake_write)
-    monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a: None)
+    monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a, **kw: None)
     cli_main("--backfill")
     assert seen[0] is None
     assert seen[1] == {"from": "week01-recap", "text": "Running bits:\n- (week 1) the heater"}

@@ -92,7 +92,7 @@ def test_each_league_posts_to_its_own_channel(tmp_path, monkeypatch):
     monkeypatch.setenv("DISCORD_WEBHOOK_ALPHA_LEAGUE", "https://discord.com/api/webhooks/1/alpha")
     monkeypatch.setenv("DISCORD_WEBHOOK_BETA_LEAGUE", "https://discord.com/api/webhooks/2/beta")
     sent = []
-    monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a: sent.append((url, text)))
+    monkeypatch.setattr(cli, "post_to_discord", lambda url, text, *a, **kw: sent.append((url, text)))
     store = HistoryStore(tmp_path / "history")
     args = SimpleNamespace(test=False)
     for lg in cfg.leagues:

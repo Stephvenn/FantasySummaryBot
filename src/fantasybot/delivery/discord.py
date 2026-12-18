@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import time
+from typing import Callable
 
 import requests
 from urllib3.exceptions import MaxRetryError
@@ -106,7 +107,10 @@ def post_to_discord(
     username: str | None = None,
     avatar_url: str | None = None,
     sleep=time.sleep,
+    start: int = 0,
+    on_sent: Callable[[int], None] | None = None,
 ) -> None:
+    """Send `text` as one or more messages from message `start` on, calling `on_sent(n)` once the first n have gone out."""
     webhook_url = webhook_url.strip()
     validate_webhook(webhook_url)
     chunks = split_message(text)
@@ -115,8 +119,10 @@ def post_to_discord(
         last = chunks[-1][:-40] if _size(chunks[-1]) > LIMIT - 40 else chunks[-1]
         chunks[-1] = last + (f"\n{FENCE}" if last.count(FENCE) % 2 else "") + "\n\n*(post truncated)*"
 
-    for i, chunk in enumerate(chunks):
+    for i, chunk in enumerate(chunks[start:], start):
         _send(webhook_url, {"content": chunk}, username, avatar_url, f"message {i + 1}/{len(chunks)}", sleep)
+        if on_sent:
+            on_sent(i + 1)
 
 
 def _send(webhook_url: str, payload: dict, username: str | None, avatar_url: str | None, what: str, sleep=time.sleep) -> requests.Response:
@@ -139,8 +145,8 @@ def _send(webhook_url: str, payload: dict, username: str | None, avatar_url: str
             sleep(min(_retry_after(r), 60) + 0.5)
             continue
         if r.status_code >= 500:
-            sleep(2**attempt)
-            continue
+            # Discord may have posted it before failing, so sending it again could post it twice.
+            raise DiscordError(f"Discord had a server error on {what}: HTTP {r.status_code}; not resending it")
         if r.status_code >= 400:
             raise DiscordError(f"Discord rejected the post: HTTP {r.status_code} (check the webhook still exists)")
         if r.headers.get("X-RateLimit-Remaining") == "0":
