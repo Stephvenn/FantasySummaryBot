@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from statistics import mean, pstdev
 
 from .analysis import bracket
+from .analysis.odds import american, pct_value
 from .analysis.weekly import scores_by_team
 from .models import LeagueInfo, Matchup, Side, Team
 from .providers.base import Provider
@@ -81,7 +82,7 @@ def sections(brs: list[bracket.Bracket], names: dict[str, str], records: dict[st
             row["round_name"] = round_name(br, g)
         if br.end is None:
             odds = bracket.end_odds(br, chance, strength.means, strength.sd)
-            section[ODDS_KEY[br.kind]] = [{"team": names[t], "pct": round(pct) if pct >= 1 else "under 1"}
+            section[ODDS_KEY[br.kind]] = [{"team": names[t], "pct": pct_value(pct), "odds": american(pct)}
                                           for t, pct in sorted(odds.items(), key=lambda x: -x[1]) if pct > 0]
         out[FACTS_KEY[br.kind]] = section
     return out

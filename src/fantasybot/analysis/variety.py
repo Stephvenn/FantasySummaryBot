@@ -55,10 +55,6 @@ def _rematches(facts: dict) -> list[str]:
     return [f"{g['summary']}; earlier this season: " + "; ".join(f"week {m['week']}: {m['result']}" for m in g["earlier_meetings"]) for g in games if g.get("earlier_meetings")]
 
 
-def _hook_angles(facts: dict) -> set[str]:
-    return {h.get("angle") for h in facts.get("story_hooks") or []}
-
-
 def _recap_numbers(facts, ctx):
     return [] if facts.get("awards") else None
 
@@ -88,10 +84,6 @@ def _preview_lock(facts, ctx):
     return [] if facts.get("matchups") else None
 
 
-def _preview_upset(facts, ctx):
-    return [] if _hook_angles(facts) & {"a mismatch", "hot against cold", "where the lineups differ"} else None
-
-
 def _preview_confidence(facts, ctx):
     return [] if len(facts.get("matchups") or []) >= 4 else None
 
@@ -100,7 +92,8 @@ def _preview_over_under(facts, ctx):
     games = facts.get("matchups") or []
     if not games or not all(g.get("home", {}).get("projected") and g.get("away", {}).get("projected") for g in games):
         return None
-    return [f"{g['home']['team']} vs {g['away']['team']}: line {g['home']['projected'] + g['away']['projected']:.1f}" for g in games]
+    return [f"{g['home']['team']} vs {g['away']['team']}: line {(g.get('odds') or {}).get('over_under') or round(g['home']['projected'] + g['away']['projected'], 1):g}"
+            for g in games]
 
 
 def _preview_spotlight(facts, ctx):
@@ -118,7 +111,6 @@ FEATURES = {
     ],
     "preview": [
         ("lock", "🔒 Lock of the Week", "One game you are sure about. Name the team, give the numbers behind it (power rank, roster strength, projections) and dare anyone to disagree.", _preview_lock),
-        ("upset", "💥 Upset Special", "One underdog with a real case: a position edge, a hot streak against a cold one, or playoff odds that make it matter. Pick them and say why it is more than a hunch.", _preview_upset),
         ("confidence", "📊 Confidence Rankings", "Rank every game from most to least certain, one short line each, so the order itself makes the argument.", _preview_confidence),
         ("rematch", "🔁 Rematch", "A game between two teams that already played this season (see the evidence). Say what happened last time and what is different now, using only the data.", _any_rematch),
         ("over_under", "🎰 Over/Under", "Each game's line is its projected combined score (in the evidence). For each game give the line, then over or under, with a one-line reason.", _preview_over_under),

@@ -6,6 +6,7 @@ import re
 import unicodedata
 from typing import Callable
 
+from ..analysis.odds import pct_text
 from .checks import PLACEHOLDER
 
 NAME_WIDTH = 11  # tables stay under ~38 columns: a phone in portrait shows about that many monospace characters before scrolling
@@ -105,6 +106,9 @@ def matchups_table(facts: dict) -> str:
         _round_header(lines, games, i)
         h, a = g["home"], g["away"]
         lines.append(f"{_name(h['team'])} {h['record']:>4} v {a['record']:<4} {_fit(a['team'], NAME_WIDTH)}")
+        if o := g.get("odds"):
+            ml = o["moneyline"]
+            lines.append(f"  {ml[h['team'].strip()]} / {ml[a['team'].strip()]} · spread {o['spread']} · o/u {o['over_under']:g}")
     return _block(lines)
 
 
@@ -214,8 +218,7 @@ def odds_table(facts: dict) -> str:
             lines.append("")
         lines.append(title)
         for r in rows:
-            pct = r["pct"]
-            lines.append(f"{_name(r['team'])} {'<1%' if isinstance(pct, str) else f'{pct}%':>5}")
+            lines.append(f"{_name(r['team'])} {pct_text(r['pct']):>6} {r.get('odds', ''):>5}".rstrip())
     return _block(lines)
 
 

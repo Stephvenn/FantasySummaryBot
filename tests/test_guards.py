@@ -57,9 +57,8 @@ def test_redraft_posts_cannot_talk_dynasty(text):
 
 @pytest.mark.parametrize("text", [
     "They have the lowest win-now rank on that list, so bench churn is not the fix.", "Ethical Ball is last of this list.",
-    "The win handed BearsFan27 momentum and a confidence boost heading into the quarterfinal.", "Team morale is at a low.",
 ])
-def test_unseen_lists_and_team_moods_are_caught(text):
+def test_unseen_lists_are_caught(text):
     assert guard_problems(text, facts())
 
 

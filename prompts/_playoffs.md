@@ -36,6 +36,6 @@ Read `rookie_draft_order.rules`. The non-playoff teams are in a lottery for the 
 
 ## Playoff tables
 - `{{BRACKET_TABLE}}`: the playoff bracket drawn round by round: each game joins its two teams (with scores once it starts) and points to the team that moved on; it ends with the champion.
-- `{{ODDS_TABLE}}`: title odds, and last-place odds when there is a Toilet Bowl.
+- `{{ODDS_TABLE}}`: title odds, and last-place odds when there is a Toilet Bowl, each with its betting odds (`odds` in `title_odds_pct` and `last_place_odds_pct`, fair odds with no bookmaker's cut).
 - `{{LOSERS_TABLE}}`: the Toilet Bowl drawn the same way; each game points to its loser, who moves on toward last place, and it ends with last place.
 - `{{DRAFT_TABLE}}`: the rookie draft lottery teams, the other playoff teams worst record first, and the champion's last pick.

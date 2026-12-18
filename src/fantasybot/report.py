@@ -11,6 +11,8 @@ from . import postseason
 from .gameday_report import gameday_facts
 from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
 from .analysis.pickups import CLOSE_LOSS, free_agent_heroes
+from .analysis.odds import game_odds
+from .analysis.upsets import dark_horses, upset_watch
 from .analysis.statline import last_player_needs
 from .analysis.stories import preview_hooks, recap_hooks
 from .analysis.power import power_rankings
@@ -35,6 +37,9 @@ from .personal import personal_facts
 from .report_common import league_facts
 from .wrapped import wrapped_facts
 from .season import as_of, ordered, resolve_week, finished_weeks
+
+PLAYOFF_ODDS = ("playoff_pct", "playoff_pct_prev", "playoff_pct_scores_only", "playoff_pct_change")
+SETTLED_DROPS = {"clinched": PLAYOFF_ODDS, "clinched_top_seed": (*PLAYOFF_ODDS, "top_seed_pct"), "eliminated": (*PLAYOFF_ODDS, "top_seed_pct")}
 
 
 def _standings(info: LeagueInfo, teams: list[Team], prev: list[Team] | None, status: dict[str, str], schedule: list[Matchup],
@@ -87,6 +92,8 @@ def _standings(info: LeagueInfo, teams: list[Team], prev: list[Team] | None, sta
                 row["playoff_pct_change"] = round(odds_scores[t.name]["playoff_pct"] - odds_before[t.name]["playoff_pct"], 1)
         if status.get(t.id):
             row["playoff_status"] = status[t.id]
+            for key in SETTLED_DROPS[status[t.id]]:
+                row.pop(key, None)
         rows.append(row)
     return rows
 
@@ -171,8 +178,9 @@ def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standing
                 "streak": streak(hist),
                 "avg_score": round(mean(r.score for r in hist), 1) if hist else None,
                 "power_rank": standings.get(t.name, {}).get("power_rank"),
-                "playoff_pct": standings.get(t.name, {}).get("playoff_pct"),
             }
+            if (pct := standings.get(t.name, {}).get("playoff_pct")) is not None:
+                g[key]["playoff_pct"] = pct
             if side.projected:
                 g[key]["projected"] = round(side.projected, 1)
         g["playoff"] = m.is_playoff
@@ -342,6 +350,10 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
                 facts["injured_starters"] = injured_starters(week_games, teams)
     else:
         facts["matchups"] = _labeled(_upcoming(week_games, teams, results, by_name), labels)
+        sd = postseason.spread(info, schedule).sd
+        for g in facts["matchups"]:
+            if (o := game_odds(g.get("home") or {}, g.get("away") or {}, sd)):
+                g["odds"] = o
         if info.sport == "nfl":
             edges = [e for m in week_games if (e := position_edges(m, teams))]
             if edges:
@@ -351,6 +363,10 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
             facts["move_analysis"] = analysis
         if not historical:
             facts["injured_starters"] = injured_starters(week_games, teams)
+        if (upsets := upset_watch(facts)):
+            facts["upset_watch"] = upsets
+        if (horses := dark_horses(facts)):
+            facts["dark_horses"] = horses
 
     if reminders and not historical:
         facts["reminders"] = reminders

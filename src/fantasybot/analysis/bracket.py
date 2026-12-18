@@ -125,7 +125,7 @@ def play(kind: Kind, seeds: list[str], first_week: int, scores: dict[tuple[int, 
 
 
 def end_odds(bracket: Bracket, chance: Callable[[Game], float | None], mean: dict[str, float], sd: float,
-             n: int = 20_000, seed: int = 7) -> dict[str, float]:
+             n: int = 200_000, seed: int = 7) -> dict[str, float]:
     """Each team's chance (0-100) of being the bracket's end: champion, or last place.
 
     A finished game keeps its result. `chance(game)` gives the probability that side `a` outscores side `b` in a game being
@@ -154,7 +154,7 @@ def end_odds(bracket: Bracket, chance: Callable[[Game], float | None], mean: dic
     if not bracket.games:
         return {}
     counts = np.bincount(moved[id(bracket.games[-1])], minlength=len(ids))
-    return {t: round(100 * counts[index[t]] / n, 1) for t in ids}
+    return {t: 100 * counts[index[t]] / n for t in ids}
 
 
 LABELS = {

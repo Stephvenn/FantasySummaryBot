@@ -125,3 +125,17 @@ def test_banter_facts():
     impact = move_impact([tx], games, teams)
     assert {i["move"] for i in impact} == {"added Pickup", "dropped Dropped Guy"}
     assert any("for T2" in i["result"] for i in impact)
+
+
+def test_a_settled_team_shows_no_playoff_odds(sleeper, monkeypatch):
+    from fantasybot import report
+
+    real = report.clinch_status
+    monkeypatch.setattr(report, "clinch_status", lambda info, table, schedule, through: {**real(info, table, schedule, through), "1": "clinched", "2": "eliminated"})
+    f = build_facts(sleeper, "preview")
+    rows = {r["team"]: r for r in f["standings"]}
+    assert "playoff_pct" not in rows["Team 1"] and "top_seed_pct" in rows["Team 1"]
+    assert "playoff_pct" not in rows["Team 2"] and "top_seed_pct" not in rows["Team 2"]
+    assert "playoff_pct" in rows["Team 3"]
+    sides = [s for g in f["matchups"] for s in (g["home"], g["away"]) if s["team"] in ("Team 1", "Team 2")]
+    assert sides and all("playoff_pct" not in s for s in sides)

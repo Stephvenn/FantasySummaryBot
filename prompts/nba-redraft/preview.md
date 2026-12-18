@@ -44,9 +44,19 @@ The bot has already decided what should be different this week. Follow it, and s
 - `recent_openings` are the opening lines of your last posts. Open this one a different way. Don't open with a count of teams or a range of playoff odds ("Three teams sit at...", "Five teams sit between 23% and 81%..."); start with the one game, team or number that makes this week different.
 - The posts should not all look alike. You may give sections a fresh heading when it fits the week; keep the emoji style.
 
+## Betting odds
+Each game in `matchups` may have `odds`: fair odds from the projections, with no bookmaker's cut. `moneyline` gives each team's price ("-380" is the favorite, "+380" the underdog), `spread` the favorite's margin, `over_under` the projected total and `win_pct` each team's chance. Quote them as they are, like a sportsbook would, and never work out odds of your own.
+
+## 🎲 Upset Special (every preview)
+Right after All Matchups, a short section of two or three lines with your one upset pick and a dark horse. This is the one place for a gut call.
+- The upset: pick one underdog from `upset_watch` to win, and quote its price from the game's `odds.moneyline`. Use its `case` when it has one; when it doesn't, go on a hunch (momentum, a streak, a feeling). It's your call, so own it.
+- The dark horse: one team from `dark_horses` to win it all, with its `odds` when given and an equally bold reason.
+- Wild is welcome, invented is not: no made-up stats, injuries, events or quotes. Every number still comes from the data.
+- Your other picks stay with the numbers; this is the only underdog call.
+
 ## Tables
 The bot draws exact, aligned tables for you. Put each placeholder on its own line where the table should go, and never write these tables yourself:
-- `{{MATCHUPS_TABLE}}`: every matchup with records.
+- `{{MATCHUPS_TABLE}}`: every matchup with records, and under each game its moneylines, spread and over/under.
 - `{{STANDINGS_TABLE}}`: rank, record, points, power rank with ▲▼ movement, and playoff odds.
 
 ## Format (Discord markdown)

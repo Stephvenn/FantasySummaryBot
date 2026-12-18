@@ -33,7 +33,6 @@ SOURCE_TALK = (
     r"\bthe fields?\b",
     r"\b(?:on|from|in|of) (?:that|this) list\b",
 )
-MOOD_TALK = (r"\bmomentum\b", r"\bmorale\b", r"\bswagger\b", r"\bconfidence (?:boost|builder)\b")
 META_TALK = (
     r"\b(?:historical|throwback|reminders?) (?:flag|field|setting)\b",
     r"\bflag (?:is|isn't|is not|was|wasn't) (?:set|true|false)\b",
@@ -105,8 +104,6 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
         out.append("states a player or trade value")
     if _any(IDENTITY_PATTERNS, s):
         out.append("hints at whose team is whose, or who built the bot")
-    if _any(MOOD_TALK, s):
-        out.append("claims a team's momentum or mood (no field says that)")
     if dynasty is False:
         words = DYNASTY_WORDS[:-1] if report == "wrapped" else DYNASTY_WORDS
         if _any([r"\b" + w + r"\b" for w in words], s):

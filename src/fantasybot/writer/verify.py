@@ -19,7 +19,7 @@ Find every statement the data does NOT support, and fix it with the smallest pos
 - a data field name or variable name written out (snake_case words like avg_score, anything in backticks): rewrite it in plain words
 Supported means stated in the data, or a direct calculation or comparison from it (a margin, a sum, "the highest score", "ranked 3rd").
 Opinions, analysis, interpretation of the numbers, jokes, trash talk and predictions are fine as long as they don't assert an unsupported fact.
-`history.notebook` is the bot's own notes from its earlier posts: a callback to something in it (a running joke, an earlier pick) is fine, but it is never evidence for a number or a result.
+Hunches and bold calls (momentum, a gut feeling, a dark horse to win it all) are opinions: leave them. `history.notebook` is the bot's own notes from its earlier posts: a callback to something in it (a running joke, an earlier pick) is fine, but it is never evidence for a number or a result.
 Be precise, not nitpicky: leave anything you can verify from the data alone. If the data simply lacks a field (a missing position, an absent price), the data cannot contradict the sentence: leave that sentence alone and never "correct" it from a partial count. Never add facts.
 An automatic checker may also list problems it found in the draft. Fix every one of them the same way, keeping the post's voice.
 How to edit: remove the unsupported clause or sentence, or correct the number or name using the data. Change nothing else: never touch
