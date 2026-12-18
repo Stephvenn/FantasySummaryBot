@@ -172,3 +172,28 @@ def test_older_posts_tiny_odds_still_draw():
     from fantasybot.writer.tables import odds_table
     table = odds_table({"losers_bracket": {"last_place_odds_pct": [{"team": "Trevor", "pct": "under 1"}, {"team": "Tank", "pct": 33}]}})
     assert "<1%" in table and "33.0%" in table
+
+
+def test_the_preview_quotes_the_lines_its_polls_locked():
+    home = {"team": "Biggie H ", "owner": "Owner 4", "projected": 120.0}
+    away = {"team": "Patriots 2", "owner": "Owner 5", "projected": 118.0}
+    facts = {"matchups": [{"home": home, "away": away, "odds": game_odds(home, away, 25.0)}]}
+    pickem.lock_lines(facts, _posted())
+    odds = facts["matchups"][0]["odds"]
+    assert odds["moneyline"] == {"Biggie H": "-440", "Patriots 2": "+440"}
+    assert odds["win_pct"] == {"Biggie H": "81.5%", "Patriots 2": "18.5%"} and odds["favorite"] == "Biggie H"
+
+
+def test_next_weeks_polls_go_out_after_the_recap_on_next_weeks_preview(monkeypatch):
+    saved, posted = {}, []
+    store = SimpleNamespace(load=lambda league, season, label: saved.get(label), save=lambda r: saved.__setitem__(r["label"], r))
+    provider = SimpleNamespace(info=lambda: SimpleNamespace(last_week=17))
+    lg = SimpleNamespace(name="L", league_id=1, platform="espn", context="", reminders=[], is_dynasty=lambda p: False)
+    monkeypatch.setattr(cli, "build_facts", lambda *a, **k: {"matchups": []})
+    monkeypatch.setattr(cli, "post_pickem", lambda cfg, lg, record, args, store, provider: posted.append(record["label"]))
+    cli.post_next_polls(None, lg, {"week": 15, "season": 2026}, None, store, provider)
+    assert posted == ["week16-preview"]
+    saved["week17-preview"] = {"label": "week17-preview", "pickem": {"polls": []}}
+    cli.post_next_polls(None, lg, {"week": 16, "season": 2026}, None, store, provider)
+    cli.post_next_polls(None, lg, {"week": 17, "season": 2026}, None, store, provider)
+    assert posted == ["week16-preview"]

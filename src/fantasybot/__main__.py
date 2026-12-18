@@ -88,6 +88,8 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         return
 
     facts = build_facts(provider, report, week, lg.context, lg.reminders, dynasty=lg.is_dynasty(provider), league=lg, day=day)
+    if report == "preview" and (record or {}).get("pickem"):
+        pickem.lock_lines(facts, record["pickem"])
     if report in ("recap", "preview") and (renamed := renamed_since_last_post(facts, store, lg.name, season, report, week)):
         facts["rebrands"] = renamed
     if lg.pickem and report in ("recap", "gameday"):
@@ -113,6 +115,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
             "posted_at": (record or {}).get("posted_at"),
             "variety": (context or {}).get("variety"),
             "notebook": notebook or ((context or {}).get("notebook") or {}).get("text"),
+            "pickem": (record or {}).get("pickem"),
         }
         store.save(record)
         publish_board(store, lg, season)
@@ -172,6 +175,11 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
             post_pickem(cfg, lg, record, args, store, provider)
         except DiscordError as e:
             send_review_note(lg, f"the pick'em polls for {label} didn't all post: {e}")
+    if report == "recap" and lg.pickem and provider is not None:
+        try:
+            post_next_polls(cfg, lg, record, args, store, provider)
+        except DiscordError as e:
+            send_review_note(lg, f"next week's pick'em polls didn't all post: {e}")
     if not args.test:
         publish_board(store, lg, record["season"])
 
@@ -187,6 +195,21 @@ def publish_board(store: HistoryStore, lg: LeagueConfig, season: int) -> None:
         return
     if data:
         write_json_atomic(store.root / slug(lg.name) / "board.json", {"league": lg.name, **data}, indent=1, ensure_ascii=False)
+
+
+def post_next_polls(cfg: Config, lg: LeagueConfig, recap: dict, args, store: HistoryStore, provider) -> None:
+    """Right after a recap, next week's polls, saved on next week's preview so its post quotes the same lines."""
+    week, season = recap["week"] + 1, recap["season"]
+    if week > provider.info().last_week:
+        return
+    label = label_for("preview", week)
+    preview = store.load(lg.name, season, label) or {"league": lg.name, "league_id": str(lg.league_id), "platform": lg.platform,
+                                                     "season": season, "report": "preview", "week": week, "label": label}
+    if preview.get("pickem"):
+        return
+    preview["facts"] = preview.get("facts") or build_facts(provider, "preview", week, lg.context, lg.reminders,
+                                                           dynasty=lg.is_dynasty(provider), league=lg)
+    post_pickem(cfg, lg, preview, args, store, provider)
 
 
 def post_pickem(cfg: Config, lg: LeagueConfig, record: dict, args, store: HistoryStore, provider) -> None:

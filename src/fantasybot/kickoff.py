@@ -11,7 +11,8 @@ from .analysis.gameday import EASTERN, kickoffs
 from .weeks import nfl_games_end, nfl_games_over, nfl_kickoff, nfl_season, nfl_week_end_ms
 
 POST_LEAD = timedelta(hours=1)
-WRITE_LEAD = timedelta(hours=20)
+PREVIEW_LEAD = timedelta(hours=2)
+WRITE_LEAD = timedelta(hours=2)  # at least one hourly check lands in the hour before posting
 WAIT_MAX = timedelta(hours=5, minutes=30)
 SETUP_TIME = timedelta(minutes=2)
 WRITE_UNTIL = timedelta(hours=12)
@@ -33,7 +34,7 @@ class Plan:
 
     @property
     def post_at(self) -> datetime:
-        return post_time(self.kickoff)
+        return self.kickoff - PREVIEW_LEAD
 
     @property
     def write_at(self) -> datetime:

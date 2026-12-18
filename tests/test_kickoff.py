@@ -22,31 +22,31 @@ GAMES = [
 def test_the_first_kickoff_sets_the_post_and_write_times():
     normal = plan(2026, 11, GAMES)
     assert normal.kickoff == utc(2026, 11, 20, 1, 15) and normal.known
-    assert normal.post_at == utc(2026, 11, 19, 15, 0)  # 10am EST on game day
-    assert normal.write_at == utc(2026, 11, 18, 19, 0)
+    assert normal.post_at == utc(2026, 11, 19, 23, 15)  # two hours before kickoff
+    assert normal.write_at == utc(2026, 11, 19, 21, 15)
 
     early = plan(2026, 12, GAMES)
     assert early.kickoff == utc(2026, 11, 26, 1, 0)
-    assert early.post_at == utc(2026, 11, 25, 15, 0) and early.write_at == utc(2026, 11, 24, 19, 0)
+    assert early.post_at == utc(2026, 11, 25, 23, 0) and early.write_at == utc(2026, 11, 25, 21, 0)
 
     assert plan(2026, 1, GAMES).kickoff == utc(2026, 9, 10, 0, 20)
 
 
 def test_writing_never_starts_before_the_week_does():
-    tuesday_game = [{"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-24", "gametime": "20:00", "home_team": "H7", "away_team": "A7"}]
+    tuesday_game = [{"season": "2026", "game_type": "REG", "week": "12", "gameday": "2026-11-24", "gametime": "09:00", "home_team": "H7", "away_team": "A7"}]
     p = plan(2026, 12, tuesday_game)
     assert p.write_at == p.week_start == utc(2026, 11, 24, 12, 0)
 
 
 def test_without_the_schedule_the_old_thursday_timing_is_used():
     p = plan(2026, 12, [])
-    assert not p.known and p.post_at == utc(2026, 11, 26, 15, 0)
+    assert not p.known and p.post_at == p.kickoff - timedelta(hours=2)
 
 
-def test_a_morning_kickoff_still_gets_its_post_an_hour_ahead():
+def test_a_morning_kickoff_gets_its_post_two_hours_ahead():
     london = [{"season": "2026", "game_type": "REG", "week": "6", "gameday": "2026-10-11", "gametime": "09:30", "home_team": "H8", "away_team": "A8"}]
     p = plan(2026, 6, london)
-    assert p.kickoff == utc(2026, 10, 11, 13, 30) and p.post_at == utc(2026, 10, 11, 12, 30)
+    assert p.kickoff == utc(2026, 10, 11, 13, 30) and p.post_at == utc(2026, 10, 11, 11, 30)
 
 
 def test_the_week_follows_the_tuesday_to_tuesday_calendar():
@@ -58,11 +58,11 @@ def test_the_week_follows_the_tuesday_to_tuesday_calendar():
 def test_when_to_write_and_post():
     p = plan(2026, 12, GAMES)
     both = {"A": "missing", "B": "missing"}
-    assert not decide(p, utc(2026, 11, 24, 18, 41), both).write
-    d = decide(p, utc(2026, 11, 24, 19, 41), both)
-    assert d.write and not d.post
-    assert not decide(p, utc(2026, 11, 25, 9, 11), {"A": "written", "B": "written"}).post
-    assert decide(p, utc(2026, 11, 25, 9, 41), {"A": "written", "B": "written"}).post
+    assert not decide(p, utc(2026, 11, 25, 20, 41), both).write
+    d = decide(p, utc(2026, 11, 25, 21, 11), both)
+    assert d.write and d.post and "waiting for the time" in d.reason
+    assert not decide(p, utc(2026, 11, 25, 17, 11), {"A": "written", "B": "written"}).post
+    assert decide(p, utc(2026, 11, 25, 17, 41), {"A": "written", "B": "written"}).post
     assert decide(p, p.kickoff - timedelta(minutes=1), {"A": "written"}).post
     late = decide(p, p.kickoff, {"A": "written", "B": "posted"})
     assert not late.post and not late.write and "kicked off" in late.reason
@@ -145,3 +145,12 @@ def test_a_dynasty_outlook_run_belongs_to_the_wednesday_it_was_scheduled_for():
     assert outlook_wednesday(utc(2026, 10, 8, 2, 0)) == date(2026, 10, 7)
     assert outlook_wednesday(utc(2026, 12, 16, 15, 50)) is None and outlook_wednesday(utc(2026, 12, 3, 1)) == date(2026, 12, 2)
     assert outlook_wednesday(utc(2026, 12, 9, 22)) is None
+
+
+
+def test_an_hourly_check_always_writes_the_preview_at_least_an_hour_before_it_posts():
+    for minute in range(60):
+        game = [{"season": "2026", "game_type": "REG", "week": "11", "gameday": "2026-11-19", "gametime": f"20:{minute:02d}", "home_team": "H", "away_team": "A"}]
+        p = plan(2026, 11, game)
+        first_check = p.write_at + timedelta(minutes=(11 - p.write_at.minute) % 60)
+        assert p.post_at - first_check >= timedelta(hours=1), minute

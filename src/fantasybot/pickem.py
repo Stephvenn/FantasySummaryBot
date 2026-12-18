@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from .analysis.odds import pct_text
+
 STAKE = 100
 START = 1000
 ANSWER_LIMIT = 55
@@ -33,6 +35,20 @@ def polls(facts: dict, week: int) -> list[dict]:
         stage = f" · {g['round']}" if g.get("round") else ""
         out.append({"question": f"Week {week} pick'em{stage}: who wins?", "sides": sides})
     return out
+
+
+def lock_lines(facts: dict, posted: dict) -> None:
+    """Quote the moneylines the polls locked, so the preview and the polls never disagree."""
+    locked = {s["owner"]: s for p in posted["polls"] for s in p["sides"]}
+    for g in facts.get("matchups") or []:
+        sides = [g.get("home") or {}, g.get("away") or {}]
+        if not g.get("odds") or not all(s.get("owner") in locked for s in sides):
+            continue
+        for s in sides:
+            name = s["team"].strip()
+            g["odds"]["moneyline"][name] = locked[s["owner"]]["line"]
+            g["odds"]["win_pct"][name] = pct_text(locked[s["owner"]]["pct"])
+        g["odds"]["favorite"] = max(sides, key=lambda s: locked[s["owner"]]["pct"])["team"].strip()
 
 
 def answer(side: dict) -> str:
