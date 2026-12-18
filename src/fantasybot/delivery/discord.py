@@ -160,6 +160,28 @@ def post_poll(webhook_url: str, question: str, answers: list[str], hours: int, u
     return {"channel_id": m["channel_id"], "message_id": m["id"], "answer_ids": [a["answer_id"] for a in m["poll"]["answers"]]}
 
 
+def bot_id(token: str) -> str:
+    r = client("discord").get(f"{API}/users/@me", headers={"Authorization": f"Bot {token}"})
+    if r.status_code >= 400:
+        raise DiscordError(f"Discord refused the bot token: HTTP {r.status_code}")
+    return r.json()["id"]
+
+
+def channel_messages(token: str, channel_id: str, after: int) -> list[dict]:
+    """Every message in a channel after the given message id (needs a bot that can read the channel)."""
+    out: list[dict] = []
+    while True:
+        r = client("discord").get(f"{API}/channels/{channel_id}/messages", headers={"Authorization": f"Bot {token}"},
+                                  params={"limit": 100, "after": after})
+        if r.status_code >= 400:
+            raise DiscordError(f"Discord refused the channel's messages: HTTP {r.status_code}")
+        page = r.json()
+        out += page
+        if len(page) < 100:
+            return out
+        after = max(int(m["id"]) for m in page)
+
+
 def poll_votes(token: str, channel_id: str, message_id: str, answer_ids: list[int]) -> dict[int, list[str]]:
     """The Discord usernames that picked each answer (needs a bot that can read the channel)."""
     out: dict[int, list[str]] = {}

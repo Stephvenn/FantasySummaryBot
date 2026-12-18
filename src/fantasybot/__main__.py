@@ -11,15 +11,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import board, pickem
+from . import board, callouts, pickem
 from .analysis import gameday
 from .analysis.rebrands import rebrands
 from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
 from .gameday_report import nfl_games, skip_reason, upcoming_day
-from .delivery.discord import DiscordError, poll_votes, post_poll, post_to_discord, validate_webhook
+from .delivery.discord import DiscordError, bot_id, channel_messages, poll_votes, post_poll, post_to_discord, validate_webhook
 from .history import HistoryStore, facts_hash, label_for, now, slug, sort_key
 from .net import budget, write_json_atomic
 from .report import build_facts
@@ -92,6 +92,8 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         facts["rebrands"] = renamed
     if lg.pickem and report in ("recap", "gameday"):
         add_pickem(facts, lg, store, provider, season, week, report)
+    if lg.pickem and report == "recap":
+        add_callouts(facts, lg, store, season, week)
     if args.dump_facts:
         print(json.dumps(facts, indent=2))
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
@@ -215,6 +217,23 @@ def renamed_since_last_post(facts: dict, store: HistoryStore, league: str, seaso
     earlier = [r for r in store.records(league, season) if r["report"] in ("recap", "preview") and r.get("posted_at")
                and sort_key(r["report"], r.get("week")) < here and (r.get("facts") or {}).get("standings")]
     return rebrands(facts.get("standings") or [], earlier[-1]["facts"]["standings"]) if earlier else []
+
+
+def add_callouts(facts: dict, lg: LeagueConfig, store: HistoryStore, season: int, week: int) -> None:
+    """The week's /callout claims, read back from the league channel since the last posted recap."""
+    polls = ((store.load(lg.name, season, label_for("preview", week)) or {}).get("pickem") or {}).get("polls")
+    token = os.environ.get("DISCORD_BOT_TOKEN")
+    if not polls or not token:
+        return
+    posted = [r["posted_at"] for r in store.records(lg.name, season) if r["report"] == "recap" and r.get("posted_at") and (r.get("week") or 0) < week]
+    since = datetime.fromisoformat(posted[-1]) if posted else datetime.now(timezone.utc) - timedelta(days=7)
+    try:
+        found = callouts.parse(channel_messages(token, polls[0]["channel_id"], callouts.snowflake(since)), bot_id(token))
+    except DiscordError as e:
+        print(f"[{lg.name}] callouts unavailable: {e}")
+        return
+    if found:
+        facts["callouts"] = {"note": callouts.NOTE, "claims": found}
 
 
 def add_pickem(facts: dict, lg: LeagueConfig, store: HistoryStore, provider, season: int, week: int, report: str) -> None:

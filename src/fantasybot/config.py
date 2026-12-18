@@ -123,6 +123,9 @@ class Config:
         rebrand = root / "_rebrand.md"
         if report in ("recap", "preview") and "rebrands" in (facts or {}) and rebrand.exists():
             text += rebrand.read_text()
+        callout = root / "_callouts.md"
+        if report == "recap" and "callouts" in (facts or {}) and callout.exists():
+            text += callout.read_text()
         pickem = root / "_pickem.md"
         if report == "recap" and "pickem" in (facts or {}) and pickem.exists():
             text += pickem.read_text()

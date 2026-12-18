@@ -29,6 +29,7 @@ def build(records: list[dict], players: dict[str, str]) -> dict | None:
         "teams": {s["owner"]: s["team"].strip() for s in weekly[-1]["facts"].get("standings") or [] if s.get("owner")},
         "games": _lines(preview) if preview else [],
         "locks_at": (preview.get("pickem") or {}).get("first_kickoff") if preview else None,
+        "channel_id": next((p["channel_id"] for r in reversed(weekly) for p in (r.get("pickem") or {}).get("polls", [])), None),
         "open_polls": preview["pickem"]["polls"] if open_polls else [],
         "graded_through": graded["week"] if graded else None,
         "leaderboard": graded["facts"]["pickem"]["season"] if graded else None,

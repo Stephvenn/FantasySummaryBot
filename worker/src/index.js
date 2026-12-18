@@ -11,10 +11,12 @@ export default {
     if (!(await signedByDiscord(request, body, env.DISCORD_PUBLIC_KEY))) return new Response("bad signature", { status: 401 });
     const interaction = JSON.parse(body);
     if (interaction.type === 1) return Response.json({ type: 1 });
-    if (interaction.type !== 2) return new Response("unsupported", { status: 400 });
+    if (interaction.type !== 2 && interaction.type !== 4) return new Response("unsupported", { status: 400 });
 
     // Each server sees only its own league.
     const league = JSON.parse(env.GUILDS)[interaction.guild_id];
+    if (interaction.type === 4) return Response.json({ type: 8, data: { choices: league ? await teamChoices(league, interaction) : [] } });
+    if (league && interaction.data.name === "callout") return callout(await loadBoard(league), interaction);
     const command = COMMANDS[interaction.data.name];
     if (!league || !command) return reply("This server isn't linked to a league.", EPHEMERAL);
     ctx.waitUntil(answer(interaction, env, league, command));
@@ -59,11 +61,40 @@ function reply(content, flags = 0) {
   return Response.json({ type: 4, data: { content, flags, allowed_mentions: { parse: [] } } });
 }
 
+async function loadBoard(league) {
+  const r = await fetch(BOARD(league), { cf: { cacheTtl: 60 } });
+  return r.ok ? r.json() : null;
+}
+
+const option = (interaction, name) => interaction.data.options?.find((o) => o.name === name)?.value ?? "";
+
+async function teamChoices(league, interaction) {
+  const board = await loadBoard(league);
+  const typed = String(option(interaction, "target")).toLowerCase();
+  const teams = [...new Set(Object.values(board?.teams ?? {}))].filter((t) => t.toLowerCase().includes(typed));
+  return teams.slice(0, 25).map((t) => ({ name: t.slice(0, 100), value: t.slice(0, 100) }));
+}
+
+function callout(board, interaction) {
+  if (!board) return reply("No league data yet.", EPHEMERAL);
+  const { owner } = caller(board, interaction);
+  if (!owner) return reply(NOT_PLAYING, EPHEMERAL);
+  if (!board.channel_id) return reply("Callouts open once this week's pick'em polls are up.", EPHEMERAL);
+  if (interaction.channel_id !== board.channel_id) return reply(`Callouts only count in <#${board.channel_id}>.`, EPHEMERAL);
+  const wanted = String(option(interaction, "target")).toLowerCase();
+  const target = Object.values(board.teams).find((t) => t.toLowerCase() === wanted);
+  if (!target) return reply("Pick a team from this league's list.", EPHEMERAL);
+  const claim = String(option(interaction, "claim")).replace(/\s+/g, " ").trim().slice(0, 150);
+  if (!claim) return reply("Say what you're calling out.", EPHEMERAL);
+  const by = board.teams[owner] ?? owner;
+  return reply(`📣 **Callout** from **${by}** to **${target}**\n> ${claim}\n*The recap will settle it.*`);
+}
+
 async function answer(interaction, env, league, command) {
   let content;
   try {
-    const r = await fetch(BOARD(league), { cf: { cacheTtl: 60 } });
-    content = r.ok ? await command.run(await r.json(), interaction, env) : "No betting board for this league yet.";
+    const board = await loadBoard(league);
+    content = board ? await command.run(board, interaction, env) : "No betting board for this league yet.";
   } catch (e) {
     console.error(`/${interaction.data.name} failed:`, e.stack);
     content = `Something went wrong: ${e.message}`;

@@ -102,3 +102,17 @@ test("bracket prints the saved tables in order", async () => {
   assert.ok(content.indexOf("QUARTERFINALS") < content.indexOf("Toilet Bowl") && content.indexOf("ROUND 1") < content.indexOf("Title odds"));
   assert.match(content, /as of the week 15 preview/);
 });
+
+test("a callout posts publicly in the league channel and the recap can parse it back", async () => {
+  board.channel_id = "league-channel";
+  const callout = (target, claim, channel = "league-channel") =>
+    ({ ...command("callout"), channel_id: channel, data: { name: "callout", options: [{ name: "target", value: target }, { name: "claim", value: claim }] } });
+  const ok = await (await call(callout("biggie h", "I'm  beating\nyou by 30"))).response.json();
+  assert.equal(ok.type, 4);
+  assert.equal(ok.data.flags, 0);
+  assert.match(ok.data.content, /^📣 \*\*Callout\*\* from \*\*Trevor trevor lawrence Lawrence\*\* to \*\*Biggie H\*\*\n> I'm beating you by 30\n/);
+  assert.match((await (await call(callout("Biggie H", "x", "general"))).response.json()).data.content, /only count in <#league-channel>/);
+  assert.match((await (await call(callout("Nobody", "x"))).response.json()).data.content, /Pick a team/);
+  const suggest = await (await call({ ...callout("big", ""), type: 4 })).response.json();
+  assert.deepEqual(suggest, { type: 8, data: { choices: [{ name: "Biggie H", value: "Biggie H" }] } });
+});
