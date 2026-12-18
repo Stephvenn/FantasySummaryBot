@@ -111,7 +111,8 @@ def test_personal_report_and_private_webhook(cfg, monkeypatch):
     assert lg.webhook_url("personal").endswith("/me") and lg.webhook_url("recap").endswith("/league")
 
 
-def test_personal_report_skipped_without_webhook(cli_main, capsys, tmp_path):
+def test_personal_report_skipped_without_webhook(cli_main, capsys, tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)  # on GitHub it is skipped earlier, for a different reason
     (tmp_path / "config.yaml").write_text(CONFIG.replace("    my_team: Team 2\n", "    my_team: Team 2\n    reports: [personal]\n"))
     cli_main("--report", "personal")
     assert "skipping your personal briefing" in capsys.readouterr().out
