@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from itertools import combinations
 from statistics import mean, pstdev
 
 import numpy as np
@@ -156,6 +157,73 @@ def clinch_status(info: LeagueInfo, teams: list[Team], schedule: list[Matchup], 
     best = now + np.array([[remaining[t.id] + (weeks_left if info.median_wins else 0) for t in teams]])
     codes = _settle(now, best, info.seeding.division_index([t.id for t in teams]), spots)[0]
     return {t.id: STATUS[int(c)] for t, c in zip(teams, codes)}
+
+
+MAX_SCENARIO_GAMES = 14
+MAX_CONDITIONS = 3
+MAX_WAYS = 3
+SCENARIO_NOTE = ("Exact: every way the remaining regular-season games can go was checked (tied games aside). Each line gives "
+                 "the simplest results of next week's games that settle it, whatever the scores and whatever happens after, so state "
+                 "it as fact. A team with no line has already settled its spot (its `playoff_status` in `standings`) "
+                 "or can't settle it next week on wins and losses alone.")
+
+
+def clinch_scenarios(info: LeagueInfo, teams: list[Team], schedule: list[Matchup], through_week: int) -> dict | None:
+    """In the last two regular-season weeks, the results of next week's games that settle each open playoff spot whatever happens after."""
+    weeks_left = info.reg_season_weeks - through_week
+    games = sorted(remaining_games(schedule, through_week, info.reg_season_weeks), key=lambda m: m.week)
+    if weeks_left not in (1, 2) or info.median_wins or not games or len(games) > MAX_SCENARIO_GAMES:
+        return None
+    at = {t.id: i for i, t in enumerate(teams)}
+    if any(s.team_id not in at for m in games for s in m.sides):
+        return None
+    spots = min(info.playoff_teams, len(teams))
+    division = info.seeding.division_index([t.id for t in teams])
+    now = np.array([t.wins + 0.5 * t.ties for t in teams])
+    open_now = clinch_status(info, teams, schedule, through_week)
+    home_won = (np.arange(2 ** len(games))[:, None] >> np.arange(len(games))) & 1
+    final = np.tile(now, (len(home_won), 1))
+    for g, m in enumerate(games):
+        final[:, at[m.home.team_id]] += home_won[:, g]
+        final[:, at[m.away.team_id]] += 1 - home_won[:, g]
+    codes = _settle(final, final, division, spots)
+    asks = [(t, verb, hit) for t in teams if not open_now[t.id]
+            for verb, hit in (("clinches a playoff spot", codes[:, at[t.id]] >= CLINCHED), ("is eliminated", codes[:, at[t.id]] == ELIMINATED))
+            if hit.any()]
+    lines = []
+    next_week = sum(m.week == games[0].week for m in games)
+    for (t, verb, _), ways in zip(asks, _sufficient(home_won, next_week, [hit for _, _, hit in asks])):
+        others = [t.id not in (m.home.team_id, m.away.team_id) for m in games]
+        ways.sort(key=lambda way: (len(way), min(others[g] for g, _ in way)))
+        if ways:
+            phrases = [" and ".join(_phrase(games[g], bool(v), t.id, teams) for g, v in sorted(way, key=lambda x: others[x[0]]))
+                       for way in ways[:MAX_WAYS]]
+            lines.append(f"{t.name} {verb} with " + ", or with ".join(phrases) + ".")
+    return {"note": SCENARIO_NOTE, "scenarios": lines} if lines else None
+
+
+def _sufficient(home_won: np.ndarray, first: int, hits: list[np.ndarray]) -> list[list[tuple[tuple[int, int], ...]]]:
+    """For each of `hits`, the smallest sets of results among the `first` games (game index, home won) that make it true however every other game goes."""
+    found: list[list[tuple[tuple[int, int], ...]]] = [[] for _ in hits]
+    for size in range(1, MAX_CONDITIONS + 1):
+        for gs in combinations(range(first), size):
+            key = home_won[:, list(gs)] @ (1 << np.arange(size))
+            total = np.bincount(key, minlength=2 ** size)
+            for hit, ways in zip(hits, found):
+                good = np.bincount(key, weights=hit, minlength=2 ** size)
+                for k in np.flatnonzero(good == total):
+                    way = tuple((g, int(k >> j) & 1) for j, g in enumerate(gs))
+                    if not any(set(f) <= set(way) for f in ways):
+                        ways.append(way)
+    return found
+
+
+def _phrase(m: Matchup, home_won: bool, team_id: str, teams: list[Team]) -> str:
+    names = {t.id: t.name for t in teams}
+    winner, loser = (m.home.team_id, m.away.team_id) if home_won else (m.away.team_id, m.home.team_id)
+    if team_id in (winner, loser):
+        return "a win" if team_id == winner else "a loss"
+    return f"a {names[winner]} win over {names[loser]}"
 
 
 def playoff_alerts(before: dict[str, str], after: dict[str, str], names: dict[str, str]) -> list[str]:

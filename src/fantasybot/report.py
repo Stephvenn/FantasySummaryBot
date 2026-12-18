@@ -9,7 +9,7 @@ import math
 from statistics import NormalDist, mean
 
 from .analysis.draft import draft_facts
-from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
+from .analysis.playoffs import clinch_scenarios, clinch_status, playoff_alerts, playoff_odds
 from . import postseason
 from .gameday_report import gameday_facts
 from .analysis.insights import bonus_awards, fraud_alerts, lineup_efficiency, position_edges, schedule_luck
@@ -285,6 +285,8 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         ),
         "standings": standings,
     }
+    if (scenarios := clinch_scenarios(info, table, schedule, min(through, reg))):
+        facts["clinch_scenarios"] = scenarios
     # From the last regular-season recap on, football posts follow the brackets; in a playoff week the week's games are the
     # bracket games alone, never the platform's consolation games.
     brs: list = []

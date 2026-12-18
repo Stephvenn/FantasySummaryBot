@@ -6,7 +6,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from fantasybot.analysis.playoffs import clinch_status, playoff_odds
+from fantasybot.analysis.playoffs import clinch_scenarios, clinch_status, playoff_odds
 from fantasybot.analysis.standings import standings_order
 from fantasybot.models import LeagueInfo, Matchup, Seeding, Side, Team
 from fantasybot.providers.espn import EspnProvider
@@ -140,6 +140,49 @@ def test_clinched_and_eliminated_hold_in_every_finish(seed):
                 for t, s in status.items():
                     assert not (s.startswith("clinched") and t not in seeds), (status, seeds)
                     assert not (s == "eliminated" and t in seeds), (status, seeds)
+
+
+def scenario_league():
+    # Four teams, two spots, one week left: A 2-0, B 1-1, C 1-1, D 0-2. Week 3: A vs B, C vs D.
+    done = [game(1, "A", "B", 100, 90), game(1, "C", "D", 100, 90), game(2, "A", "C", 100, 90), game(2, "B", "D", 100, 90)]
+    return done + [game(3, "A", "B"), game(3, "C", "D")]
+
+
+def test_clinch_scenarios_name_the_results_that_settle_each_spot():
+    schedule = scenario_league()
+    teams = table("ABCD", schedule, 2)
+    out = clinch_scenarios(league(3, 2), teams, schedule, 2)
+    assert "exact" in out["note"].lower()
+    assert out["scenarios"] == [
+        "Team A clinches a playoff spot with a win, or with a Team D win over Team C.",
+        "Team B clinches a playoff spot with a win and a Team D win over Team C.",
+        "Team B is eliminated with a loss and a Team C win over Team D.",
+        "Team C clinches a playoff spot with a win and a Team A win over Team B.",
+        "Team C is eliminated with a loss and a Team B win over Team A.",
+        "Team D is eliminated with a loss, or with a Team B win over Team A.",
+    ]
+
+
+def test_clinch_scenarios_wait_for_the_last_two_weeks_and_skip_median_leagues():
+    schedule = scenario_league() + [game(4, "A", "C"), game(4, "B", "D"), game(5, "A", "D"), game(5, "B", "C")]
+    teams = table("ABCD", schedule, 2)
+    assert clinch_scenarios(league(5, 2), teams, schedule, 2) is None
+    assert clinch_scenarios(league(4, 2), teams, schedule, 2) is not None
+    assert clinch_scenarios(league(4, 2, median_wins=True), teams, schedule, 2) is None
+
+
+def test_clinch_scenarios_reach_the_writer(sleeper, monkeypatch):
+    from fantasybot import report
+    from fantasybot.config import Config
+    from pathlib import Path
+
+    monkeypatch.setattr(report, "clinch_scenarios", lambda *a: {"note": "n", "scenarios": ["Team 1 clinches a playoff spot with a win."]})
+    facts = report.build_facts(sleeper, "preview", week=4)
+    assert facts["clinch_scenarios"]["scenarios"]
+    cfg = Config(leagues=[], prompt_dir=str(Path(__file__).parents[1] / "prompts"))
+    lg = NS(prompts={}, sport="nfl")
+    assert "clinch_scenarios" in cfg.prompt_for(lg, "preview", False, facts)
+    assert "clinch_scenarios" not in cfg.prompt_for(lg, "preview", False, {"standings": []})
 
 
 def test_sleeper_reads_its_divisions(tmp_path, capsys):
