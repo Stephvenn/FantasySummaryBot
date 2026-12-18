@@ -13,6 +13,7 @@ from .weeks import nfl_games_end, nfl_games_over, nfl_kickoff, nfl_season, nfl_w
 POST_LEAD = timedelta(hours=1)
 PREVIEW_LEAD = timedelta(hours=2)
 WRITE_LEAD = timedelta(hours=2)  # at least one hourly check lands in the hour before posting
+ALERT_WINDOW = timedelta(hours=1)
 WAIT_MAX = timedelta(hours=5, minutes=30)
 SETUP_TIME = timedelta(minutes=2)
 WRITE_UNTIL = timedelta(hours=12)
@@ -122,6 +123,7 @@ class Decision:
     reason: str
     report: str = "preview"
     day: date | None = None
+    alert: str = ""  # for the owner's private channel: set only in the hour after a post is missed
 
 
 @dataclass
@@ -176,7 +178,12 @@ def _decide_window(p: Plan | DayPlan | RecapPlan, now: datetime, states: dict[st
         parts.append("not time to post yet")
     if not missing and not written:
         parts.append("all already posted")
-    return Decision(write, post, "; ".join(parts), report, day)
+    alert = ""
+    if missing and p.write_until <= now < p.write_until + ALERT_WINDOW:
+        alert = f"{report} never got written for {', '.join(missing)}"
+    elif pending and p.deadline <= now < p.deadline + ALERT_WINDOW:
+        alert = f"{report} was written but never posted for {', '.join(pending)}"
+    return Decision(write, post, "; ".join(parts), report, day, alert)
 
 
 def decide_day(p: DayPlan, now: datetime, states: dict[str, str]) -> Decision:
@@ -287,7 +294,7 @@ def main(argv: list[str] | None = None) -> None:
     print(d.reason)
     out = {"write": str(d.write).lower(), "post": str(d.post).lower(), "report": d.report, "day": d.day.isoformat() if d.day else "",
            "week": str(p.week) if p else "", "post_at": str(int((p.post_at - SETUP_TIME).timestamp())) if p else "0",
-           "kickoff": str(int(p.deadline.timestamp())) if p else "0"}
+           "kickoff": str(int(p.deadline.timestamp())) if p else "0", "alert": d.alert}
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.writelines(f"{k}={v}\n" for k, v in out.items())

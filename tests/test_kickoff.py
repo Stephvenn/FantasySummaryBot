@@ -73,6 +73,14 @@ def test_when_to_write_and_post():
     gave_up = decide(p, p.kickoff + timedelta(hours=13), {"A": "missing"})
     assert not gave_up.write and not gave_up.post
     assert not decide(p, p.kickoff + timedelta(days=5), {"A": "written"}).post
+
+
+def test_the_owner_hears_once_about_a_missed_post():
+    p = plan(2026, 12, GAMES)
+    assert decide(p, p.kickoff + timedelta(minutes=11), {"A": "written", "B": "posted"}).alert == "preview was written but never posted for A"
+    assert decide(p, p.kickoff + timedelta(hours=2), {"A": "written"}).alert == ""
+    assert decide(p, p.write_until + timedelta(minutes=11), {"A": "missing"}).alert == "preview never got written for A"
+    assert decide(p, p.kickoff - timedelta(hours=1), {"A": "written"}).alert == ""
     assert not decide(p, utc(2026, 11, 25, 12), {}).write
 
 

@@ -462,10 +462,12 @@ def test_a_number_repeated_across_three_sections_is_flagged():
     assert echoed_numbers(three) == ["4.5 in the opening, Storylines, Luck"]
 
 
-def test_a_post_past_its_limit_is_sent_back_to_be_cut():
+def test_a_post_past_its_limit_is_flagged_for_a_trim():
+    from fantasybot.writer.checks import overlong
+
     text = "# Week 9\n" + "A sentence about the week. " * 200
-    assert post_problems(text, facts(), 4500)["length"] and not post_problems(text, facts())["length"]
-    assert not post_problems("# Week 9\nShort.", facts(), 4500)["length"]
+    assert overlong(text, 4500) and not overlong(text, None)
+    assert not overlong("# Week 9\nShort.", 4500)
 
 
 def test_the_style_guide_example_lines_are_never_copied():

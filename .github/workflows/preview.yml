@@ -34,6 +34,7 @@ jobs:
       day: ${{ steps.check.outputs.day }}
       post_at: ${{ steps.check.outputs.post_at }}
       kickoff: ${{ steps.check.outputs.kickoff }}
+      alert: ${{ steps.check.outputs.alert }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -105,3 +106,22 @@ jobs:
       week: ${{ needs.timing.outputs.week }}
       day: ${{ needs.timing.outputs.day }}
     secrets: inherit
+
+  # Tells the owner's private channel when a timed run fails or a post is missed, so nobody has to watch the Actions tab.
+  alert:
+    needs: [timing, write, review, wait, post]
+    if: always() && (contains(needs.*.result, 'failure') || needs.timing.outputs.alert != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_PERSONAL }}
+          MISSED: ${{ needs.timing.outputs.alert }}
+          RESULTS: "timing ${{ needs.timing.result }}, write ${{ needs.write.result }}, review ${{ needs.review.result }}, wait ${{ needs.wait.result }}, post ${{ needs.post.result }}"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "No DISCORD_WEBHOOK_PERSONAL; nothing to alert"; exit 0; fi
+          text="⚠️ **Fantasy bot**: ${MISSED:-a timed run failed} ($RESULTS)
+          $RUN"
+          jq -n --arg c "$text" '{content: $c, allowed_mentions: {parse: []}}' | curl -sf -H 'Content-Type: application/json' -d @- "$WEBHOOK" >/dev/null

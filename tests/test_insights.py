@@ -441,3 +441,38 @@ def test_a_number_only_in_the_notebook_is_not_proof():
 
     facts = {"standings": [{"points_for": 100.0}], "history": {"notebook": {"from": "week01-recap", "text": "- (week 1) the 187.3 heater"}}}
     assert unsupported_numbers("They dropped 187.3 again.", facts) == ["187.3"]
+
+
+def _long_recap(n):
+    return "# Recap\n\n{{SCOREBOARD_TABLE}}\n\n" + "\n\n".join(f"Aces won 100.0 to 90.0 in story number {i} of a long week." for i in range(n))
+
+
+def _trim_writer(monkeypatch, cfg, trimmed):
+    from fantasybot import services
+    asks = []
+
+    class Fake:
+        DEFAULT_MODEL = "fake"
+
+        @staticmethod
+        def write(system, user, model, temperature=None):
+            asks.append(user)
+            if "fact-checking editor" in system:
+                return "NO_CHANGES"
+            return trimmed if user.startswith("This is your finished post") else _long_recap(120)
+
+    monkeypatch.setitem(services.WRITERS, "claude", Fake)
+    monkeypatch.setattr(type(cfg), "prompt_for", lambda self, lg, report, dynasty=None, facts=None: "PROMPT")
+    facts = {"report": "recap", "standings": [{"rank": 1, "team": "Aces", "record": "1-0", "points_for": 100.0}], "league": {}}
+    return services.write_message(cfg, cfg.leagues[0], "recap", facts, ["claude"])[0], asks
+
+
+def test_an_overlong_post_is_cut_by_the_writer_and_kept_when_it_keeps_its_headings_and_tables(cfg, monkeypatch):
+    text, asks = _trim_writer(monkeypatch, cfg, _long_recap(40))
+    assert sum(a.startswith("This is your finished post") for a in asks) == 1
+    assert "story number 39 " in text and "story number 40 " not in text
+
+
+def test_a_trim_that_drops_a_table_is_thrown_away(cfg, monkeypatch):
+    text, _ = _trim_writer(monkeypatch, cfg, _long_recap(40).replace("{{SCOREBOARD_TABLE}}\n\n", ""))
+    assert "story number 119 " in text
