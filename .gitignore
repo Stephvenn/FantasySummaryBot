@@ -8,3 +8,4 @@ backfill/
 history/
 *.egg-info/
 .verify/
+.claude/worktrees/

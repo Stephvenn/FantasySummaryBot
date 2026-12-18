@@ -451,8 +451,9 @@ def _preview_sections(w: _Week, facts: dict) -> None:
 
     def odds() -> dict:
         sd = postseason.spread(w.info, w.schedule).sd
-        for g in facts["matchups"]:
-            if (o := game_odds(g.get("home") or {}, g.get("away") or {}, sd)):
+        priced = [game_odds(g.get("home") or {}, g.get("away") or {}, sd) for g in facts["matchups"]]
+        for g, o in zip(facts["matchups"], priced, strict=True):
+            if o:
                 g["odds"] = o
         return {}
 
