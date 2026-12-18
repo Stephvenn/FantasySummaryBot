@@ -174,6 +174,7 @@ class DraftBoard:
     slot_by_team: dict[str, int] = field(default_factory=dict)
     picks: list[tuple[int, str, str]] = field(default_factory=list)
     status: str = "pre_draft"
+    players: dict[str, tuple[str, str]] = field(default_factory=dict)  # player id -> (name, position), for the picks made
 
 
 @dataclass

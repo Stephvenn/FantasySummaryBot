@@ -24,6 +24,11 @@ def _http_get(path: str) -> Any:
     return client("sleeper").get_json(BASE + path)
 
 
+def _pick_name(pick: dict) -> str:
+    meta = pick.get("metadata") or {}
+    return f"{meta.get('first_name', '')} {meta.get('last_name', '')}".strip()
+
+
 class SleeperProvider(CachingMixin):
     platform = "sleeper"
 
@@ -325,6 +330,7 @@ class SleeperProvider(CachingMixin):
             slot_by_team=slots,
             picks=[(p["pick_no"], str(p.get("roster_id")), str(p.get("player_id"))) for p in picks],
             status=d.get("status", "pre_draft"),
+            players={str(p["player_id"]): (_pick_name(p), (p.get("metadata") or {}).get("position", "")) for p in picks if p.get("player_id")},
         )
 
     def rosters(self) -> dict[str, list[RosterPlayer]]:

@@ -26,7 +26,7 @@ All numbers are computed in code. The AI only turns them into prose, and tables 
    - one `DISCORD_WEBHOOK_<LEAGUE_NAME>` per league (see below), or `DISCORD_WEBHOOK_URL` when you have a single league: used only by the post workflow
    - `CLAUDE_CODE_OAUTH_TOKEN` and/or `GEMINI_API_KEY`: used only by the write workflow
    - `ESPN_S2` and `ESPN_SWID` (ESPN private leagues only): used by both
-6. **Edit [config.yaml](config.yaml):** set `platform`, `league_id` and `sport`, and optionally add `context` (inside jokes, rivalries) and `reminders`.
+6. **Edit [config.yaml](config.yaml):** set `platform`, `league_id` and `sport`, and optionally add `context` (inside jokes, rivalries) and `reminders`. For a new league, `fantasybot setup` does this step and the workflow lines for you (see [Adding a league](#adding-a-league)).
 7. **Test it:** go to Actions → Write and post now (manual) → Run workflow, leaving **dry_run** checked. The post appears in the run log. Run it again unchecked to post for real.
 
 ## Multiple leagues
@@ -36,6 +36,20 @@ You can add as many leagues as you like, and mix ESPN and Sleeper. Add one entry
 - **Leagues are kept strictly separate.** With more than one league, each needs its own channel and its own `DISCORD_WEBHOOK_<LEAGUE_NAME>` secret. `DISCORD_WEBHOOK_URL` is only used when there is a single league, so a missing secret fails loudly instead of posting into another league's channel. League names can't be `Personal`, `Test` or `URL`, or start with `Personal`, and no two can share a secret name, history folder or league id. A league's saved history is tied to its platform and league id, so renaming a league onto a different one is refused.
 - **Setting up a channel per league:** create a webhook in each channel, then add a secret named `DISCORD_WEBHOOK_<LEAGUE_NAME>`. The league name is uppercased, with spaces and dashes turned into underscores, so `7G Dynasty League` becomes `DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE`. Then add a matching line to the workflow's `Run` step. GitHub only gives a workflow the secrets it names explicitly.
 - **ESPN leagues under different ESPN accounts:** use `ESPN_S2_<LEAGUE_NAME>` and `ESPN_SWID_<LEAGUE_NAME>` the same way.
+
+## Adding a league
+
+```bash
+.venv/bin/fantasybot setup
+```
+
+It asks for the platform, sport, league id and a short name, then looks the league up to check it exists (Sleeper's public API, or ESPN with the `ESPN_S2` and `ESPN_SWID` cookies from `.env` if the league is private). You can give any answer up front: `--platform`, `--sport`, `--league-id`, `--name`.
+
+- **config.yaml:** it adds the league at the end of the `leagues:` list by editing the text, so every comment stays. It shows the diff and asks before writing.
+- **Names:** the same rules as at startup apply. A name can't be `Personal`, `Test` or `URL`, or start with `Personal`, and can't share a secret name, history folder or league with another league. A bad name is asked for again.
+- **Secrets:** it prints the GitHub secret to create (`DISCORD_WEBHOOK_<NAME>`, plus `ESPN_S2_<NAME>` and `ESPN_SWID_<NAME>` if you say the league is on a different ESPN account) and the `.env` line for your own computer.
+- **Workflows:** it shows the lines to add to the `Run` step of `post.yml` and `manual.yml` and offers to add them, with a diff first. Lines already there are left alone.
+- **Not covered:** it doesn't create the secrets (GitHub does that), and `reports:` starts as `[recap, preview]`; add the others in `config.yaml`.
 
 ## Schedule
 
@@ -435,6 +449,8 @@ Run this once to get short commands (they work from any folder):
 | `.venv/bin/fantasy-draft …` | `… -m fantasybot.draftplan …` |
 | `.venv/bin/fantasy-stream …` | `… -m fantasybot.stream …` |
 | `.venv/bin/fantasybot …` | `… -m fantasybot …` |
+| `.venv/bin/fantasybot setup` | `… -m fantasybot setup` |
+| `.venv/bin/fantasybot draft-live …` | `… -m fantasybot draft-live …` |
 
 With the virtual environment active (`source .venv/bin/activate`), drop the `.venv/bin/`.
 
@@ -491,6 +507,24 @@ PYTHONPATH=src .venv/bin/python -m fantasybot.draftplan --league espn --slot 5 -
 - **Rookie drafts:** use `--rookies`, which is automatic for short dynasty drafts on Sleeper. Rookie values only exist once the NFL draft is over.
 - **Limits:** kickers and defenses have no consensus values, so the plan tells you to take them with your last picks. Values are a stand-in for ADP, not projections, so the plan doesn't know about news or depth charts.
 
+## Live draft posts
+
+During a snake or linear draft, run this on your own computer:
+
+```bash
+.venv/bin/fantasybot draft-live --league "7G Dynasty League"
+.venv/bin/fantasybot draft-live --league "7G Dynasty League" --dry-run   # print the posts instead of sending them
+```
+
+It checks the league's draft every 30 seconds (`--interval`). After each completed round it posts one short message to that league's own webhook (`DISCORD_WEBHOOK_<LEAGUE_NAME>` in `.env`, never anyone else's) and stops when the last round is posted. Mentions are off, like every post.
+
+- **Each pick** gets a grade from A+ to F, from where the player ranks by trade value (the same values as the [draft strategy](#draft-strategy) tool, from FantasyCalc or `values: model`) against the pick number. A player taken a full round or more after his rank is an A+, and one taken more than half a round before it is an F. A kicker, defense or anyone without a value is left ungraded.
+- **The round's steal and reach** are its biggest gaps either way, named only when a pick is at least a seventh of a round off its rank.
+- **On the clock:** the post ends with who picks first next round. ESPN doesn't publish the draft order before the draft, so there it appears once round 1 is in.
+- **Plain by default:** the post is a template, so it is instant and free. `--ai` has the AI write each round from the same graded facts (`prompts/draft_live.md`); if every writer fails it posts the template, because a round can't be written later.
+- **Restarts are safe:** progress is saved per league in `history/<league>/draft-live-<season>.json`. A restart never reposts a round, and a round that was half sent finishes where it stopped. `--dry-run` saves nothing.
+- **Limits:** auction drafts aren't supported, and the grades are only as good as the trade values (no news, injuries or team needs).
+
 ## History: no repeats, fewer AI calls, running storylines
 
 Every report is saved, including the data, the text, and whether and when it was posted. On GitHub these records live on a separate `history` branch, which the workflow creates on its first run.
@@ -543,6 +577,8 @@ python -m fantasybot --report recap|preview|gameday|draft|dynasty|wrapped|person
                      [--dry-run] [--no-llm] [--dump-facts] [--out-dir DIR] [--force]
                      [--repost] [--regenerate] [--history-dir DIR]
                      [--backfill [--from-week N] [--to-week N] [--skip-draft]]
+python -m fantasybot draft-live --league NAME [--dry-run] [--ai] [--interval SECONDS] [--once]
+python -m fantasybot setup [--platform P] [--sport S] [--league-id ID] [--name NAME]
 python -m fantasybot.trade --league NAME [--team T] (--with T --give A,B --get C | --find) [--no-llm] [--json]
 python -m fantasybot.draftplan [--league NAME] [--slot N --teams N --rounds N --lineup ...] [--taken ...] [--mine ...]
 python -m fantasybot.chat [--port 8765] [--no-browser] [--no-sync]

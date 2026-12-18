@@ -136,7 +136,7 @@ class Config:
         if report in ("recap", "preview") and notebook.exists():
             text += notebook.read_text()
         style = root / "_style.md"
-        return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan") else "")
+        return text + (style.read_text() if style.exists() and report not in ("chat", "trade", "draft_plan", "draft_live") else "")
 
 
 RESERVED_KEYS = {"PERSONAL", "TEST", "URL"}

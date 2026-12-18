@@ -438,6 +438,15 @@ def in_parallel(argv: list[str], leagues: list[LeagueConfig]) -> int:
 
 
 def main(argv: list[str] | None = None) -> None:
+    rest = sys.argv[1:] if argv is None else argv
+    if rest[:1] == ["draft-live"]:
+        from .draft_live import main as draft_live
+
+        return draft_live(rest[1:])
+    if rest[:1] == ["setup"]:
+        from .setup import main as setup
+
+        return setup(rest[1:])
     p = argparse.ArgumentParser(prog="fantasybot", description="Weekly fantasy league updates for Discord")
     p.add_argument("--config", default="config.yaml")
     p.add_argument("--league", default="all", help="league name from config, or 'all'")
