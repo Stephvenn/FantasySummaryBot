@@ -1,0 +1,3 @@
+
+## Trade court (`trade_court`, this section applies because it is in the data)
+Read `trade_court.note`. Each entry in `trade_court.verdicts` is a trade from an earlier week that the league voted on: `received` lists what each team got, `verdict` is the team the league sided with (or "Even", or "split" when the top two tied), and `votes` is the split. Report each verdict in a line or two inside `## 🔁 Roster Moves` or as a short `## ⚖️ Trade Court` section: who the league sided with, how close the vote was, and a roast for the side that lost it. If this week's data already shows how the trade is playing out, say whether the league got it right.

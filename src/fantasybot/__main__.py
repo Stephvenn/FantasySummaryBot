@@ -14,12 +14,13 @@ import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import board, callouts, pickem
-from .analysis import gameday
+from . import board, callouts, pickem, trade_court
+from .analysis import gameday, reactions
 from .analysis.rebrands import rebrands
 from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
 from .gameday_report import nfl_games, skip_reason, upcoming_day
-from .delivery.discord import DiscordError, bot_id, channel_messages, poll_votes, post_poll, post_to_discord, validate_webhook
+from .delivery.discord import (DiscordError, bot_id, channel_messages, messages_for, poll_votes, post_poll, post_to_discord,
+                                reaction_count, validate_webhook)
 from .history import HistoryStore, facts_hash, label_for, now, slug, sort_key
 from .net import budget, write_json_atomic
 from .report import build_facts
@@ -95,6 +96,8 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if lg.pickem and report in ("recap", "gameday"):
         add_pickem(facts, lg, store, provider, season, week, report)
     read_callouts_at = add_callouts(facts, lg, store, season, week) if lg.pickem and report == "recap" else None
+    if lg.pickem and report in ("recap", "wrapped"):
+        add_trade_court(facts, lg, store, provider, season, week, report)
     if args.dump_facts:
         print(json.dumps(facts, indent=2))
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
@@ -105,7 +108,8 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         message = record["message"]
         print(f"[{lg.name}] {label}: data unchanged, reusing saved text (no AI call)")
     else:
-        context = store.context(lg.name, season, report, week, cfg.previous_posts, facts, day)
+        liked = read_reactions(lg, store, season, week) if report == "recap" else None
+        context = store.context(lg.name, season, report, week, cfg.previous_posts, facts, day, liked)
         message, used, notebook = write_message(cfg, lg, report, {**facts, "history": context} if context else facts, writers)
         record = {
             "league": lg.name, "league_id": str(lg.league_id), "platform": lg.platform, "season": season, "report": report, "week": week, "day": day.isoformat() if day else None, "label": label,
@@ -115,6 +119,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
             "variety": (context or {}).get("variety"),
             "notebook": notebook or ((context or {}).get("notebook") or {}).get("text"),
             "pickem": (record or {}).get("pickem"),
+            "trade_court": (record or {}).get("trade_court"),
             "callouts_read_at": read_callouts_at,
         }
         store.save(record)
@@ -169,9 +174,16 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
     if start:
         print(f"[{lg.name}] {label}: resuming after the {start} message(s) that already went out")
 
-    def sent(n: int) -> None:
+    ids = (record.get("message_ids") or [])[:start]
+    ids += [None] * (start - len(ids))
+
+    def sent(n: int, posted: dict) -> None:
+        del ids[n - 1:]
+        ids.append(posted.get("id"))
         if not args.test:
             record["sent_chunks"] = n
+            record["message_ids"] = list(ids)
+            record["channel_id"] = posted.get("channel_id") or record.get("channel_id")
             store.save(record)
 
     post_to_discord(lg.webhook_url(report), message, cfg.discord_username, cfg.discord_avatar_url, start=start, on_sent=sent)
@@ -190,6 +202,10 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
             post_next_polls(cfg, lg, record, args, store, provider)
         except DiscordError as e:
             send_review_note(lg, f"next week's pick'em polls didn't all post: {e}")
+        try:
+            post_trade_court(cfg, lg, record, args, store, provider)
+        except DiscordError as e:
+            send_review_note(lg, f"the trade court polls for {label} didn't all post: {e}")
     if not args.test:
         publish_board(store, lg, record["season"])
 
@@ -240,6 +256,75 @@ def post_pickem(cfg: Config, lg: LeagueConfig, record: dict, args, store: Histor
         if not args.test:
             store.save(record)
     print(f"[{lg.name}] posted {len(polls)} pick'em polls, open {hours}h")
+
+
+def post_trade_court(cfg: Config, lg: LeagueConfig, recap: dict, args, store: HistoryStore, provider) -> None:
+    """One poll per trade of the recap's week, each saved on the recap as soon as it posts so a retry skips the ones already out."""
+    court = recap.get("trade_court") or {"hours": trade_court.HOURS, "polls": []}
+    done = {p["key"] for p in court["polls"]}
+    teams = {str(t.id): t.name for t in provider.teams()}
+    for poll in trade_court.polls(provider.transactions(recap["week"]), teams, recap["week"]):
+        if poll["key"] in done:
+            continue
+        answers = [trade_court.answer(s) for s in poll["sides"]] + [trade_court.EVEN]
+        where = post_poll(lg.webhook_url(recap["report"]), poll["question"], answers, court["hours"], cfg.discord_username, cfg.discord_avatar_url)
+        *side_ids, even_id = where["answer_ids"]
+        court["polls"].append({"key": poll["key"], "channel_id": where["channel_id"], "message_id": where["message_id"], "even_answer_id": even_id,
+                               "sides": [{**s, "answer_id": i} for s, i in zip(poll["sides"], side_ids, strict=True)]})
+        recap["trade_court"] = court
+        if not args.test:
+            store.save(recap)
+        print(f"[{lg.name}] posted a trade court poll, open {court['hours']}h")
+
+
+def read_trade_court(lg: LeagueConfig, store: HistoryStore, provider, season: int, week: int, everything: bool) -> list[dict]:
+    """The league's verdicts on the trades polled in earlier recaps: the latest recap's, or all of them."""
+    token = os.environ.get("DISCORD_BOT_TOKEN")
+    recaps = [r for r in store.records(lg.name, season) if r["report"] == "recap" and (r.get("week") or 0) < week
+              and (r.get("trade_court") or {}).get("polls")]
+    if not token or not recaps:
+        return []
+    names = {str(t.id): t.name for t in provider.teams()}
+    out = []
+    try:
+        for r in recaps if everything else recaps[-1:]:
+            for p in r["trade_court"]["polls"]:
+                ids = [s["answer_id"] for s in p["sides"]] + [p["even_answer_id"]]
+                if v := trade_court.verdict(p, poll_votes(token, p["channel_id"], p["message_id"], ids), names, r["week"]):
+                    out.append(v)
+    except DiscordError as e:
+        print(f"[{lg.name}] trade court votes unavailable: {e}")
+        return []
+    return out
+
+
+def add_trade_court(facts: dict, lg: LeagueConfig, store: HistoryStore, provider, season: int, week: int, report: str) -> None:
+    """The recap reports the last recap's trade verdicts; Wrapped puts each trade's verdict next to its points."""
+    verdicts = read_trade_court(lg, store, provider, season, week if report == "recap" else 10**6, report == "wrapped")
+    if not verdicts:
+        return
+    if report == "wrapped":
+        trade_court.attach(facts.get("trades") or [], verdicts)
+    else:
+        facts["trade_court"] = {"note": trade_court.NOTE, "verdicts": verdicts}
+
+
+def read_reactions(lg: LeagueConfig, store: HistoryStore, season: int, week: int) -> dict | None:
+    """What the league reacted to on its last posted recap, or None with no bot token, no saved message ids or no reactions."""
+    token = os.environ.get("DISCORD_BOT_TOKEN")
+    last = [r for r in store.records(lg.name, season) if r["report"] == "recap" and r.get("posted_at") and (r.get("week") or 0) < week
+            and r.get("message_ids") and r.get("channel_id")]
+    if not token or not last:
+        return None
+    chunks = messages_for(last[-1]["message"])
+    if len(chunks) != len(last[-1]["message_ids"]):
+        return None
+    try:
+        counts = [reaction_count(token, last[-1]["channel_id"], m) if m else 0 for m in last[-1]["message_ids"]]
+    except DiscordError as e:
+        print(f"[{lg.name}] reactions unavailable: {e}")
+        return None
+    return reactions.signal(chunks, counts)
 
 
 def renamed_since_last_post(facts: dict, store: HistoryStore, league: str, season: int, report: str, week: int) -> list[dict]:

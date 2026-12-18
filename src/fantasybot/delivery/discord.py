@@ -101,6 +101,16 @@ def _never_sent(e: requests.RequestException) -> bool:
     return isinstance(e, requests.ConnectionError) and bool(e.args) and isinstance(e.args[0], MaxRetryError)
 
 
+def messages_for(text: str) -> list[str]:
+    """The messages `text` goes out as: split to fit, and cut with a note past the cap."""
+    chunks = split_message(text)
+    if len(chunks) > MAX_MESSAGES:
+        chunks = chunks[:MAX_MESSAGES]
+        last = chunks[-1][:-40] if _size(chunks[-1]) > LIMIT - 40 else chunks[-1]
+        chunks[-1] = last + (f"\n{FENCE}" if last.count(FENCE) % 2 else "") + "\n\n*(post truncated)*"
+    return chunks
+
+
 def post_to_discord(
     webhook_url: str,
     text: str,
@@ -108,21 +118,27 @@ def post_to_discord(
     avatar_url: str | None = None,
     sleep=time.sleep,
     start: int = 0,
-    on_sent: Callable[[int], None] | None = None,
+    on_sent: Callable[[int, dict], None] | None = None,
 ) -> None:
-    """Send `text` as one or more messages from message `start` on, calling `on_sent(n)` once the first n have gone out."""
+    """Send `text` as one or more messages from message `start` on, calling `on_sent(n, message)` once the first n have
+    gone out, with the message's `id` and `channel_id` (empty if Discord sent none back)."""
     webhook_url = webhook_url.strip()
     validate_webhook(webhook_url)
-    chunks = split_message(text)
-    if len(chunks) > MAX_MESSAGES:
-        chunks = chunks[:MAX_MESSAGES]
-        last = chunks[-1][:-40] if _size(chunks[-1]) > LIMIT - 40 else chunks[-1]
-        chunks[-1] = last + (f"\n{FENCE}" if last.count(FENCE) % 2 else "") + "\n\n*(post truncated)*"
+    chunks = messages_for(text)
 
     for i, chunk in enumerate(chunks[start:], start):
-        _send(webhook_url, {"content": chunk}, username, avatar_url, f"message {i + 1}/{len(chunks)}", sleep)
+        # ?wait=true makes Discord answer with the posted message instead of an empty 204.
+        r = _send(f"{webhook_url}?wait=true", {"content": chunk}, username, avatar_url, f"message {i + 1}/{len(chunks)}", sleep)
         if on_sent:
-            on_sent(i + 1)
+            on_sent(i + 1, _posted(r))
+
+
+def _posted(r: requests.Response) -> dict:
+    try:
+        body = r.json()
+        return {"id": str(body["id"]), "channel_id": str(body["channel_id"])}
+    except (ValueError, KeyError, TypeError):
+        return {}
 
 
 def _send(webhook_url: str, payload: dict, username: str | None, avatar_url: str | None, what: str, sleep=time.sleep) -> requests.Response:
@@ -206,3 +222,11 @@ def poll_votes(token: str, channel_id: str, message_id: str, answer_ids: list[in
             after = page[-1]["id"]
         out[answer_id] = users
     return out
+
+
+def reaction_count(token: str, channel_id: str, message_id: str) -> int:
+    """How many reactions a message has in all, summed over its emoji (needs a bot that can read the channel)."""
+    r = client("discord").get(f"{API}/channels/{channel_id}/messages/{message_id}", headers={"Authorization": f"Bot {token}"})
+    if r.status_code >= 400:
+        raise DiscordError(f"Discord refused the message's reactions: HTTP {r.status_code} (is the bot in the server, with Read Message History?)")
+    return sum(int(x.get("count", 0)) for x in r.json().get("reactions") or [])

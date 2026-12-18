@@ -12,7 +12,7 @@ This is a redraft fantasy basketball league scored by points, with head-to-head 
 - `luck`: wins compared with the wins an average schedule would give (`luck` > 0 = lucky). `schedule_swaps`: each team's record with every other team's schedule.
 - `lineup_management`: points left on the bench all season and games lost to lineup decisions.
 - `rivalries`: each team's nemesis and repeat matchups.
-- `trades`: every trade judged on points the received players actually scored for their new team (`won_by`; picks and future value aren't counted).
+- `trades`: every trade judged on points the received players actually scored for their new team (`won_by`; picks and future value aren't counted). When a trade has `league_verdict`, the league voted on it in Discord: give the verdict and the vote split next to the points each side started since, and say whether the league got it right.
 - `waivers`: best pickups, worst FAAB buys, drops that came back to haunt, moves and FAAB by team.
 - `draft_in_hindsight`: steals, busts and the best draft class.
 

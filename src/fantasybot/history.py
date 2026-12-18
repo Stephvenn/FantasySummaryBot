@@ -102,13 +102,13 @@ class HistoryStore:
         return out
 
     def context(self, league: str, season: int, report: str, week: int | None, previous_posts: int = 2, facts: dict | None = None,
-                day: date | None = None) -> dict:
+                day: date | None = None, reactions: dict | None = None) -> dict:
         """History the AI sees: trends from earlier weeks plus the most recent posts."""
         here = sort_key(report, week, day.isoformat() if day else None)
         before = [r for r in self.records(league, season) if sort_key(r["report"], r.get("week"), r.get("day")) < here and r["report"] not in PRIVATE_REPORTS]
         ctx: dict = {}
         if not before:
-            return self._with_variety(ctx, report, week, facts, before, league, season)
+            return self._with_variety(ctx, report, week, facts, before, league, season, reactions)
 
         trends: dict[str, dict] = {}
         recaps = [r for r in before if r["report"] == "recap"][-MAX_TREND_WEEKS:]
@@ -161,12 +161,13 @@ class HistoryStore:
         written = [r for r in before if r.get("message") and r.get("posted_at") and r.get("writer") != "template"][-previous_posts:] if previous_posts else []
         if written:
             ctx["previous_posts"] = [{"report": r["label"], "text": r["message"][:MAX_POST_CHARS]} for r in written]
-        return self._with_variety(ctx, report, week, facts, before, league, season)
+        return self._with_variety(ctx, report, week, facts, before, league, season, reactions)
 
     @staticmethod
-    def _with_variety(ctx: dict, report: str, week: int | None, facts: dict | None, before: list[dict], league: str, season: int) -> dict:
+    def _with_variety(ctx: dict, report: str, week: int | None, facts: dict | None, before: list[dict], league: str, season: int,
+                       reactions: dict | None = None) -> dict:
         """Add the variety plan (this league's own earlier posts only: `before` came from its own folder)."""
-        if plan := plan_week(report, week, facts or {}, before, league, season, ctx):
+        if plan := plan_week(report, week, facts or {}, before, league, season, ctx, reactions):
             ctx["variety"] = plan
         return ctx
 

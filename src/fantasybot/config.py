@@ -129,6 +129,9 @@ class Config:
         pickem = root / "_pickem.md"
         if report == "recap" and "pickem" in (facts or {}) and pickem.exists():
             text += pickem.read_text()
+        court = root / "_trade_court.md"
+        if report == "recap" and "trade_court" in (facts or {}) and court.exists():
+            text += court.read_text()
         notebook = root / "_notebook.md"
         if report in ("recap", "preview") and notebook.exists():
             text += notebook.read_text()

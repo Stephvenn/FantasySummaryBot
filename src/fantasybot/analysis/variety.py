@@ -6,6 +6,7 @@ import hashlib
 import re
 
 from .pickups import CLOSE_LOSS
+from .reactions import matches
 
 RECENT_FEATURES = 3
 RECENT_OPENINGS = 6
@@ -128,8 +129,9 @@ def _pick(seed: str, options: list):
 BRACKET_COVERS = {"rematch", "hot_seat"}
 
 
-def choose_feature(report: str, facts: dict, ctx: dict, recent: list[str], seed: str) -> dict | None:
-    """The one bonus segment for this post: one the data supports and the league hasn't had in its last few posts of this kind."""
+def choose_feature(report: str, facts: dict, ctx: dict, recent: list[str], seed: str, reactions: dict | None = None) -> dict | None:
+    """The one bonus segment for this post: one the data supports and the league hasn't had in its last few posts of this kind,
+    though a segment the league reacted to may run again and one it ignored is passed over when anything else fits."""
     fits = []
     for name, heading, how, test in FEATURES.get(report, []):
         if name in BRACKET_COVERS and "bracket" in facts:
@@ -142,6 +144,9 @@ def choose_feature(report: str, facts: dict, ctx: dict, recent: list[str], seed:
         fresh = [f for f in fits if f["name"] != (recent[-1] if recent else None)]
     if not fresh:
         return None
+    liked, ignored = (reactions or {}).get("liked") or [], (reactions or {}).get("ignored") or []
+    fresh += [f for f in fits if f["name"] == (recent[-1] if recent else None) and f not in fresh and matches(f["heading"], liked)]
+    fresh = [f for f in fresh if not matches(f["heading"], ignored)] or fresh
     rematch = [f for f in fresh if f["name"] == "rematch"]
     chosen = dict(_pick(seed, rematch or fresh))
     if not chosen["evidence"]:
@@ -194,7 +199,8 @@ def _spotlight_of(message: str, names: list[str]) -> list[str]:
     return [n for n in names if m and n in m.group(1)]
 
 
-def plan_week(report: str, week: int | None, facts: dict, before: list[dict], league: str, season: int, ctx: dict) -> dict:
+def plan_week(report: str, week: int | None, facts: dict, before: list[dict], league: str, season: int, ctx: dict,
+              reactions: dict | None = None) -> dict:
     if report not in FEATURES or not facts:
         return {}
     posted = [r for r in before if r.get("posted_at") and r.get("message") and r.get("writer") != "template" and r["report"] in FEATURES]
@@ -202,10 +208,12 @@ def plan_week(report: str, week: int | None, facts: dict, before: list[dict], le
     names = [r["team"].strip() for r in facts.get("standings") or [] if r.get("team")]
     plan: dict = {"phase": season_phase(facts.get("league") or {})}
     plan["phase_focus"] = PHASES[plan["phase"]]
-    feature = choose_feature(report, facts, ctx, [((r.get("variety") or {}).get("feature") or {}).get("name") for r in same], f"{league}|{season}|{report}|{week}")
+    feature = choose_feature(report, facts, ctx, [((r.get("variety") or {}).get("feature") or {}).get("name") for r in same], f"{league}|{season}|{report}|{week}", reactions)
     if feature:
         plan["feature"] = feature
     plan["sections"] = plan_sections(report, facts, same)
+    if reactions:
+        plan["reactions"] = reactions
     if posted:
         plan["recent_openings"] = [{"post": r["label"], "opening": opening_of(r["message"])} for r in posted[-RECENT_OPENINGS:] if opening_of(r["message"])]
         spot = [{"post": r["label"], "teams": t} for r in same[-RECENT_SPOTLIGHTS:] if (t := _spotlight_of(r["message"], names))]

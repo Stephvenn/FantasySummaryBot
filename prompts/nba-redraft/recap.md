@@ -52,6 +52,7 @@ The bot has already decided what should be different this week. Follow it, and s
 - `phase` and `phase_focus` say what this stage of the season is about. Lean the analysis that way.
 - `recent_openings` are the opening lines of your last posts. Open this one a different way: a different kind of first sentence and a different kind of first fact. Never lead with a count of teams or a range of playoff odds if an earlier opening did.
 - `recent_spotlight` lists teams that earlier posts built their big story around. Spotlight a different team unless this week's biggest event is clearly theirs (a record, a clinch or elimination, the result that decided the race).
+- `reactions`, when present, lists the sections of last week's recap the league reacted to (`liked`) and the ones it ignored (`ignored`). Keep a liked kind of section if the data supports it and give an ignored one a fresh angle or drop it. Never mention reactions, emoji or counts.
 - The posts should not all look alike. You may give sections a fresh heading when it fits the week; keep the emoji style.
 
 ## Tables
