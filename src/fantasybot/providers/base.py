@@ -77,15 +77,20 @@ class CachingMixin:
     def info(self) -> LeagueInfo: ...
 
     def cached_week(self, kind: str, week: int, fetch: Callable[[], Any], encode=None, decode=None) -> Any:
+        """A PartialResult from `fetch` is returned but never kept, so the next call asks the platform again."""
         memo = self.__dict__.setdefault("_week_memo", {})
         if (kind, week) not in memo:
             info = self.info()
             get = (lambda: encode(fetch())) if encode else fetch
-            if week >= info.current_week:
-                memo[(kind, week)] = get()
-            else:
-                key = f"v{CACHE_VERSION}-{self.platform}-{getattr(self, 'sport', '') or ''}-{self.league_id}-{info.season}-{kind}-w{week}"
-                memo[(kind, week)] = self.cache.get_or_fetch(key, get, service=self.platform)
+            try:
+                if week >= info.current_week:
+                    memo[(kind, week)] = get()
+                else:
+                    key = f"v{CACHE_VERSION}-{self.platform}-{getattr(self, 'sport', '') or ''}-{self.league_id}-{info.season}-{kind}-w{week}"
+                    memo[(kind, week)] = self.cache.get_or_fetch(key, get, service=self.platform)
+            except PartialResult as partial:
+                raw = encode(partial.value) if encode else partial.value
+                return decode(raw) if decode else raw
         return decode(memo[(kind, week)]) if decode else memo[(kind, week)]
 
     def cached_matchups(self, week: int, fetch: Callable[[], list[Matchup]]) -> list[Matchup]:
@@ -101,13 +106,10 @@ class CachingMixin:
         return [p for p in (week - 1, week) if p >= 1]
 
     def transactions(self, week: int) -> list[Transaction]:
-        try:
-            return self.cached_week(
-                "transactions", week, lambda: self._moves_in_week(week),
-                lambda ts: [asdict(t) for t in ts], lambda raw: [Transaction.from_dict(d) for d in raw],
-            )
-        except PartialResult as partial:
-            return partial.value
+        return self.cached_week(
+            "transactions", week, lambda: self._moves_in_week(week),
+            lambda ts: [asdict(t) for t in ts], lambda raw: [Transaction.from_dict(d) for d in raw],
+        )
 
     def _period_moves(self, period: int) -> tuple[list[Transaction], bool]:
         """One period's moves and whether they came back whole; whole periods are kept for the rest of the run."""

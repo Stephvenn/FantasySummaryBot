@@ -60,6 +60,22 @@ def test_matchups_lineups(provider):
     assert m.away.lineup[0].injury_status == "QUESTIONABLE"
 
 
+def test_a_failed_box_score_is_not_cached_as_the_week(tmp_path):
+    league = make_league()
+    working = league.box_scores
+
+    def down(week):
+        raise RuntimeError("ESPN is down")
+
+    league.box_scores = down
+    p = EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path)
+    assert p.matchups(1)[0].home.lineup == []
+    league.box_scores = working
+    assert p.matchups(1)[0].home.lineup
+    later = EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path)
+    assert later.matchups(1)[0].home.lineup
+
+
 def test_transactions(provider):
     txs = provider().transactions(1)
     assert len(txs) == 2

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
 from ..net import DiskCache, client, redact
 from ..weeks import nfl_games_over
-from .base import CachingMixin
+from .base import CachingMixin, PartialResult
 
 ESPN_SPORT_MODULES = {
     "nfl": "football",
@@ -249,9 +249,10 @@ class EspnProvider(CachingMixin):
     def _fetch_matchups(self, week: int) -> list[Matchup]:
         try:
             boxes = self.league.box_scores(week) if self._is_football else self.league.box_scores(matchup_period=week)
-        except Exception:
+        except Exception as e:
             # Box scores fail for old seasons / some private settings; fall back to scores only.
-            return self._scores_only(week)
+            print(redact(f"[espn] week {week} box scores unavailable, using scores only: {type(e).__name__}: {e}"))
+            raise PartialResult(self._scores_only(week)) from None
         week_final = all(m.final for m in self._scores_only(week)) if not self._is_football else self._games_over(week)
         out = []
         for b in boxes:
