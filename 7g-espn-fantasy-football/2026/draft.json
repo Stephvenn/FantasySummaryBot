@@ -21,7 +21,6 @@
    "rounds": 16,
    "picks_by_team": {
     "Biggie H": {
-     "owner": "Owner 4",
      "picks": [
       "R1.01 Jahmyr Gibbs RB, DET",
       "R2.12 Nico Collins WR, HOU",
@@ -47,10 +46,10 @@
       "TE": 1,
       "K": 1,
       "D/ST": 1
-     }
+     },
+     "team_id": "4"
     },
     "Patriots 2": {
-     "owner": "Owner 5",
      "picks": [
       "R1.02 Bijan Robinson RB, ATL",
       "R2.11 Brock Bowers TE, LV",
@@ -75,10 +74,10 @@
       "WR": 5,
       "QB": 2,
       "K": 1
-     }
+     },
+     "team_id": "5"
     },
     "9 Vicious": {
-     "owner": "Owner 2",
      "picks": [
       "R1.03 Ja'Marr Chase WR, CIN",
       "R2.10 Jeremiyah Love RB, ARI",
@@ -104,10 +103,10 @@
       "QB": 2,
       "D/ST": 1,
       "K": 1
-     }
+     },
+     "team_id": "2"
     },
     "Trevor trevor lawrence Lawrence": {
-     "owner": "Owner 11",
      "picks": [
       "R1.04 Puka Nacua WR, LAR",
       "R2.09 Chris Olave WR, NO",
@@ -133,10 +132,10 @@
       "QB": 1,
       "K": 1,
       "D/ST": 1
-     }
+     },
+     "team_id": "11"
     },
     "San Antonio Spurs": {
-     "owner": "Owner 1",
      "picks": [
       "R1.05 Jaxon Smith-Njigba WR, SEA",
       "R2.08 Ashton Jeanty RB, LV",
@@ -161,10 +160,10 @@
       "QB": 2,
       "TE": 2,
       "K": 1
-     }
+     },
+     "team_id": "1"
     },
     "LaTorta Time": {
-     "owner": "Owner 10",
      "picks": [
       "R1.06 Christian McCaffrey RB, SF",
       "R2.07 Drake London WR, ATL",
@@ -189,10 +188,10 @@
       "QB": 2,
       "TE": 1,
       "K": 1
-     }
+     },
+     "team_id": "10"
     },
     "St. Brown Town ": {
-     "owner": "Owner 9",
      "picks": [
       "R1.07 Amon-Ra St. Brown WR, DET",
       "R2.06 Kenneth Walker III RB, KC",
@@ -218,10 +217,10 @@
       "TE": 1,
       "D/ST": 1,
       "K": 1
-     }
+     },
+     "team_id": "9"
     },
     "Dak4President ": {
-     "owner": "Owner 7",
      "picks": [
       "R1.08 James Cook III RB, BUF",
       "R2.05 A.J. Brown WR, NE",
@@ -247,10 +246,10 @@
       "K": 1,
       "TE": 2,
       "D/ST": 1
-     }
+     },
+     "team_id": "7"
     },
     "The Real 49ers WR 💸": {
-     "owner": "Owner 8",
      "picks": [
       "R1.09 Jonathan Taylor RB, IND",
       "R2.04 Saquon Barkley RB, PHI",
@@ -275,10 +274,10 @@
       "TE": 2,
       "QB": 2,
       "K": 1
-     }
+     },
+     "team_id": "8"
     },
     "CeeDeez nuts": {
-     "owner": "Owner 12",
      "picks": [
       "R1.10 CeeDee Lamb WR, DAL",
       "R2.03 Derrick Henry RB, BAL",
@@ -304,10 +303,10 @@
       "TE": 2,
       "K": 1,
       "D/ST": 1
-     }
+     },
+     "team_id": "12"
     },
     "T Etty Jr Believer": {
-     "owner": "Owner 3",
      "picks": [
       "R1.11 De'Von Achane",
       "R2.02 Omarion Hampton RB, LAC",
@@ -333,10 +332,10 @@
       "TE": 1,
       "K": 1,
       "D/ST": 1
-     }
+     },
+     "team_id": "3"
     },
     "Welcome 2 the Loveland": {
-     "owner": "Owner 6",
      "picks": [
       "R1.12 Chase Brown RB, CIN",
       "R2.01 Justin Jefferson WR, MIN",
@@ -361,7 +360,8 @@
       "TE": 1,
       "QB": 1,
       "D/ST": 1
-     }
+     },
+     "team_id": "6"
     }
    },
    "first_round": [

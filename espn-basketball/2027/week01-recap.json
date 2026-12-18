@@ -25,7 +25,6 @@
    {
     "rank": 1,
     "team": "Raptors 2",
-    "owner": "Owner 5",
     "record": "1-0",
     "points_for": 1417.0,
     "points_against": 1304.0,
@@ -36,12 +35,12 @@
     "last3_avg": 1417.0,
     "streak_plain": "won the last game (not a streak)",
     "playoff_pct": 89.0,
-    "top_seed_pct": 33.5
+    "top_seed_pct": 33.5,
+    "team_id": "9"
    },
    {
     "rank": 2,
     "team": "Sean's Super Team",
-    "owner": "Hoops owner 5",
     "record": "1-0",
     "points_for": 1119.0,
     "points_against": 835.0,
@@ -52,12 +51,12 @@
     "last3_avg": 1119.0,
     "streak_plain": "won the last game (not a streak)",
     "playoff_pct": 70.5,
-    "top_seed_pct": 11.7
+    "top_seed_pct": 11.7,
+    "team_id": "5"
    },
    {
     "rank": 3,
     "team": "keyonte george fanclub",
-    "owner": "Owner 10",
     "record": "1-0",
     "points_for": 1060.0,
     "points_against": 929.0,
@@ -68,12 +67,12 @@
     "last3_avg": 1060.0,
     "streak_plain": "won the last game (not a streak)",
     "playoff_pct": 65.4,
-    "top_seed_pct": 9.7
+    "top_seed_pct": 9.7,
+    "team_id": "7"
    },
    {
     "rank": 4,
     "team": "BiggestJHutty",
-    "owner": "Owner 4",
     "record": "1-0",
     "points_for": 1052.0,
     "points_against": 913.0,
@@ -84,12 +83,12 @@
     "last3_avg": 1052.0,
     "streak_plain": "won the last game (not a streak)",
     "playoff_pct": 65.0,
-    "top_seed_pct": 9.4
+    "top_seed_pct": 9.4,
+    "team_id": "3"
    },
    {
     "rank": 5,
     "team": "Big Baller Club",
-    "owner": "Hoops owner 1",
     "record": "1-0",
     "points_for": 1039.0,
     "points_against": 920.0,
@@ -100,12 +99,12 @@
     "last3_avg": 1039.0,
     "streak_plain": "won the last game (not a streak)",
     "playoff_pct": 64.8,
-    "top_seed_pct": 8.4
+    "top_seed_pct": 8.4,
+    "team_id": "1"
    },
    {
     "rank": 6,
     "team": "Cade n em",
-    "owner": "Owner 11",
     "record": "0-1",
     "points_for": 1304.0,
     "points_against": 1417.0,
@@ -116,12 +115,12 @@
     "last3_avg": 1304.0,
     "streak_plain": "lost the last game (not a streak)",
     "playoff_pct": 77.5,
-    "top_seed_pct": 15.5
+    "top_seed_pct": 15.5,
+    "team_id": "4"
    },
    {
     "rank": 7,
     "team": "LEBRONNNN",
-    "owner": "Owner 2",
     "record": "0-1",
     "points_for": 929.0,
     "points_against": 1060.0,
@@ -132,12 +131,12 @@
     "last3_avg": 929.0,
     "streak_plain": "lost the last game (not a streak)",
     "playoff_pct": 45.0,
-    "top_seed_pct": 3.3
+    "top_seed_pct": 3.3,
+    "team_id": "10"
    },
    {
     "rank": 8,
     "team": "Only The Family",
-    "owner": "Hoops owner 6",
     "record": "0-1",
     "points_for": 920.0,
     "points_against": 1039.0,
@@ -148,12 +147,12 @@
     "last3_avg": 920.0,
     "streak_plain": "lost the last game (not a streak)",
     "playoff_pct": 44.0,
-    "top_seed_pct": 3.1
+    "top_seed_pct": 3.1,
+    "team_id": "6"
    },
    {
     "rank": 9,
     "team": "Bryan’s Homies",
-    "owner": "Hoops owner 8",
     "record": "0-1",
     "points_for": 913.0,
     "points_against": 1052.0,
@@ -164,12 +163,12 @@
     "last3_avg": 913.0,
     "streak_plain": "lost the last game (not a streak)",
     "playoff_pct": 42.7,
-    "top_seed_pct": 3.1
+    "top_seed_pct": 3.1,
+    "team_id": "8"
    },
    {
     "rank": 10,
     "team": "Ontario Ehrmantrauts",
-    "owner": "Owner 1",
     "record": "0-1",
     "points_for": 835.0,
     "points_against": 1119.0,
@@ -180,7 +179,8 @@
     "last3_avg": 835.0,
     "streak_plain": "lost the last game (not a streak)",
     "playoff_pct": 36.1,
-    "top_seed_pct": 2.2
+    "top_seed_pct": 2.2,
+    "team_id": "2"
    }
   ],
   "games": [
@@ -355,21 +355,21 @@
    {
     "home": {
      "team": "Ontario Ehrmantrauts",
-     "owner": "Owner 1",
      "record": "0-1",
      "streak": "L1",
      "avg_score": 835.0,
      "power_rank": 10,
-     "playoff_pct": 36.1
+     "playoff_pct": 36.1,
+     "team_id": "2"
     },
     "away": {
      "team": "LEBRONNNN",
-     "owner": "Owner 2",
      "record": "0-1",
      "streak": "L1",
      "avg_score": 929.0,
      "power_rank": 7,
-     "playoff_pct": 45.0
+     "playoff_pct": 45.0,
+     "team_id": "10"
     },
     "playoff": false,
     "summary": "Ontario Ehrmantrauts (0-1) vs LEBRONNNN (0-1)"
@@ -377,21 +377,21 @@
    {
     "home": {
      "team": "Big Baller Club",
-     "owner": "Hoops owner 1",
      "record": "1-0",
      "streak": "W1",
      "avg_score": 1039.0,
      "power_rank": 6,
-     "playoff_pct": 64.8
+     "playoff_pct": 64.8,
+     "team_id": "1"
     },
     "away": {
      "team": "Sean's Super Team",
-     "owner": "Hoops owner 5",
      "record": "1-0",
      "streak": "W1",
      "avg_score": 1119.0,
      "power_rank": 3,
-     "playoff_pct": 70.5
+     "playoff_pct": 70.5,
+     "team_id": "5"
     },
     "playoff": false,
     "summary": "Big Baller Club (1-0) vs Sean's Super Team (1-0)"
@@ -399,21 +399,21 @@
    {
     "home": {
      "team": "Bryan’s Homies",
-     "owner": "Hoops owner 8",
      "record": "0-1",
      "streak": "L1",
      "avg_score": 913.0,
      "power_rank": 9,
-     "playoff_pct": 42.7
+     "playoff_pct": 42.7,
+     "team_id": "8"
     },
     "away": {
      "team": "keyonte george fanclub",
-     "owner": "Owner 10",
      "record": "1-0",
      "streak": "W1",
      "avg_score": 1060.0,
      "power_rank": 4,
-     "playoff_pct": 65.4
+     "playoff_pct": 65.4,
+     "team_id": "7"
     },
     "playoff": false,
     "summary": "Bryan’s Homies (0-1) vs keyonte george fanclub (1-0)"
@@ -421,21 +421,21 @@
    {
     "home": {
      "team": "Raptors 2",
-     "owner": "Owner 5",
      "record": "1-0",
      "streak": "W1",
      "avg_score": 1417.0,
      "power_rank": 1,
-     "playoff_pct": 89.0
+     "playoff_pct": 89.0,
+     "team_id": "9"
     },
     "away": {
      "team": "Only The Family",
-     "owner": "Hoops owner 6",
      "record": "0-1",
      "streak": "L1",
      "avg_score": 920.0,
      "power_rank": 8,
-     "playoff_pct": 44.0
+     "playoff_pct": 44.0,
+     "team_id": "6"
     },
     "playoff": false,
     "summary": "Raptors 2 (1-0) vs Only The Family (0-1)"
@@ -443,21 +443,21 @@
    {
     "home": {
      "team": "Cade n em",
-     "owner": "Owner 11",
      "record": "0-1",
      "streak": "L1",
      "avg_score": 1304.0,
      "power_rank": 2,
-     "playoff_pct": 77.5
+     "playoff_pct": 77.5,
+     "team_id": "4"
     },
     "away": {
      "team": "BiggestJHutty",
-     "owner": "Owner 4",
      "record": "1-0",
      "streak": "W1",
      "avg_score": 1052.0,
      "power_rank": 5,
-     "playoff_pct": 65.0
+     "playoff_pct": 65.0,
+     "team_id": "3"
     },
     "playoff": false,
     "summary": "Cade n em (0-1) vs BiggestJHutty (1-0)"

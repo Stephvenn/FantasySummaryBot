@@ -5,32 +5,32 @@
  "start": 1000,
  "stake": 100,
  "players": {
-  "389638883d8b1ca69bfcaf7d23a6824e": "Owner 7",
-  "7171c0343a7e05edb475900d751670b5": "Owner 3",
-  "bdf16561c651d0c3cbd1f8ae5894b1e9": "Owner 12",
-  "5eb1818c211b2c73ce8bb505e0dfc3b0": "Owner 4",
-  "d828ae1e18cb8c346930e3ab57a307cb": "Owner 1",
-  "0b4e25971a280ca1ce5c757fe5f59db0": "Owner 11",
-  "6d2283cd71fc2669a911c57d34da3419": "Owner 6",
-  "a76e665ecbcd8aba06e848d8a4df5b95": "Owner 2",
-  "c0e4fe863c0d659f76faa43042a47442": "Owner 5",
-  "9d508093f1e840b2d9413c3adeff14a5": "Owner 10",
-  "1b28f65ee8e131ee4764b3fea8c6c372": "Owner 8",
-  "6dcb2a7a0df7700a6da8e81258b4e796": "Owner 9"
+  "389638883d8b1ca69bfcaf7d23a6824e": "7",
+  "7171c0343a7e05edb475900d751670b5": "3",
+  "bdf16561c651d0c3cbd1f8ae5894b1e9": "12",
+  "5eb1818c211b2c73ce8bb505e0dfc3b0": "4",
+  "d828ae1e18cb8c346930e3ab57a307cb": "1",
+  "0b4e25971a280ca1ce5c757fe5f59db0": "11",
+  "6d2283cd71fc2669a911c57d34da3419": "6",
+  "a76e665ecbcd8aba06e848d8a4df5b95": "2",
+  "c0e4fe863c0d659f76faa43042a47442": "5",
+  "9d508093f1e840b2d9413c3adeff14a5": "10",
+  "1b28f65ee8e131ee4764b3fea8c6c372": "8",
+  "6dcb2a7a0df7700a6da8e81258b4e796": "9"
  },
  "teams": {
-  "Owner 4": "Biggie H",
-  "Owner 12": "CeeDeez nuts",
-  "Owner 1": "San Antonio Spurs",
-  "Owner 9": "St. Brown Town",
-  "Owner 5": "Patriots 2",
-  "Owner 7": "Dak4President",
-  "Owner 10": "LaTorta Time",
-  "Owner 6": "Welcome 2 the Loveland",
-  "Owner 11": "Trevor trevor lawrence Lawrence",
-  "Owner 8": "Tank for Jeremiah",
-  "Owner 3": "T Etty Jr Believer",
-  "Owner 2": "9 Vicious"
+  "4": "Biggie H",
+  "12": "CeeDeez nuts",
+  "1": "San Antonio Spurs",
+  "9": "St. Brown Town",
+  "5": "Patriots 2",
+  "7": "Dak4President",
+  "10": "LaTorta Time",
+  "6": "Welcome 2 the Loveland",
+  "11": "Trevor trevor lawrence Lawrence",
+  "8": "Tank for Jeremiah",
+  "3": "T Etty Jr Believer",
+  "2": "9 Vicious"
  },
  "games": [
   {
@@ -98,18 +98,18 @@
    "message_id": "1583316485902966814",
    "sides": [
     {
-     "owner": "Owner 9",
      "team": "St. Brown Town",
      "line": "-437",
      "pct": 81.4,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "9"
     },
     {
-     "owner": "Owner 5",
      "team": "Patriots 2",
      "line": "+437",
      "pct": 18.6,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "5"
     }
    ]
   },
@@ -118,18 +118,18 @@
    "message_id": "1583316496342450298",
    "sides": [
     {
-     "owner": "Owner 1",
      "team": "San Antonio Spurs",
      "line": "-218",
      "pct": 68.6,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "1"
     },
     {
-     "owner": "Owner 7",
      "team": "Dak4President",
      "line": "+218",
      "pct": 31.4,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "7"
     }
    ]
   },
@@ -138,18 +138,18 @@
    "message_id": "1583316506517831711",
    "sides": [
     {
-     "owner": "Owner 11",
      "team": "Trevor trevor lawrence Lawrence",
      "line": "-183",
      "pct": 64.6,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "11"
     },
     {
-     "owner": "Owner 6",
      "team": "Welcome 2 the Loveland",
      "line": "+183",
      "pct": 35.4,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "6"
     }
    ]
   },
@@ -158,18 +158,18 @@
    "message_id": "1583316516789686396",
    "sides": [
     {
-     "owner": "Owner 8",
      "team": "Tank for Jeremiah",
      "line": "+141",
      "pct": 41.5,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "8"
     },
     {
-     "owner": "Owner 10",
      "team": "LaTorta Time",
      "line": "-141",
      "pct": 58.5,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "10"
     }
    ]
   }

@@ -25,7 +25,6 @@
    {
     "rank": 1,
     "team": "Biggie H",
-    "owner": "Owner 4",
     "record": "10-2",
     "points_for": 1558.26,
     "points_against": 1299.38,
@@ -45,12 +44,12 @@
     "playoff_pct_prev": 100.0,
     "playoff_pct_scores_only": 100.0,
     "playoff_pct_change": 0.0,
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "4"
    },
    {
     "rank": 2,
     "team": "CeeDeez nuts",
-    "owner": "Owner 12",
     "record": "9-3",
     "points_for": 1512.08,
     "points_against": 1191.14,
@@ -70,12 +69,12 @@
     "playoff_pct_prev": 99.9,
     "playoff_pct_scores_only": 100.0,
     "playoff_pct_change": 0.1,
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "12"
    },
    {
     "rank": 3,
     "team": "San Antonio Spurs",
-    "owner": "Owner 1",
     "record": "8-4",
     "points_for": 1576.9,
     "points_against": 1516.2,
@@ -95,12 +94,12 @@
     "playoff_pct_prev": 98.2,
     "playoff_pct_scores_only": 100.0,
     "playoff_pct_change": 1.8,
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "1"
    },
    {
     "rank": 4,
     "team": "St. Brown Town",
-    "owner": "Owner 9",
     "record": "8-4",
     "points_for": 1385.08,
     "points_against": 1290.46,
@@ -120,12 +119,12 @@
     "playoff_pct_prev": 76.8,
     "playoff_pct_scores_only": 100.0,
     "playoff_pct_change": 23.2,
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "9"
    },
    {
     "rank": 5,
     "team": "Patriots 2",
-    "owner": "Owner 5",
     "record": "8-4",
     "points_for": 1339.22,
     "points_against": 1289.58,
@@ -145,12 +144,12 @@
     "playoff_pct_prev": 98.3,
     "playoff_pct_scores_only": 100.0,
     "playoff_pct_change": 1.7,
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "5"
    },
    {
     "rank": 6,
     "team": "Welcome 2 the Loveland",
-    "owner": "Owner 6",
     "record": "6-6",
     "points_for": 1287.66,
     "points_against": 1350.0,
@@ -169,12 +168,12 @@
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 49.2,
     "playoff_pct_scores_only": 27.7,
-    "playoff_pct_change": -21.5
+    "playoff_pct_change": -21.5,
+    "team_id": "6"
    },
    {
     "rank": 7,
     "team": "Trevor trevor lawrence Lawrence",
-    "owner": "Owner 11",
     "record": "5-7",
     "points_for": 1632.2,
     "points_against": 1531.86,
@@ -193,12 +192,12 @@
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 63.5,
     "playoff_pct_scores_only": 57.4,
-    "playoff_pct_change": -6.1
+    "playoff_pct_change": -6.1,
+    "team_id": "11"
    },
    {
     "rank": 8,
     "team": "Dak4President",
-    "owner": "Owner 7",
     "record": "5-7",
     "points_for": 1422.86,
     "points_against": 1437.4,
@@ -217,12 +216,12 @@
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 3.0,
     "playoff_pct_scores_only": 9.4,
-    "playoff_pct_change": 6.4
+    "playoff_pct_change": 6.4,
+    "team_id": "7"
    },
    {
     "rank": 9,
     "team": "LaTorta Time",
-    "owner": "Owner 10",
     "record": "5-7",
     "points_for": 1322.6,
     "points_against": 1421.94,
@@ -241,12 +240,12 @@
     "top_seed_pct": 0.0,
     "playoff_pct_prev": 11.3,
     "playoff_pct_scores_only": 5.5,
-    "playoff_pct_change": -5.8
+    "playoff_pct_change": -5.8,
+    "team_id": "10"
    },
    {
     "rank": 10,
     "team": "Tank for Jeremiah",
-    "owner": "Owner 8",
     "record": "3-9",
     "points_for": 1238.34,
     "points_against": 1476.52,
@@ -266,12 +265,12 @@
     "playoff_pct_prev": 0.0,
     "playoff_pct_scores_only": 0.0,
     "playoff_pct_change": 0.0,
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "8"
    },
    {
     "rank": 11,
     "team": "9 Vicious",
-    "owner": "Owner 2",
     "record": "3-9",
     "points_for": 1213.76,
     "points_against": 1451.8,
@@ -291,12 +290,12 @@
     "playoff_pct_prev": 0.0,
     "playoff_pct_scores_only": 0.0,
     "playoff_pct_change": 0.0,
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "2"
    },
    {
     "rank": 12,
     "team": "T Etty Jr Believer",
-    "owner": "Owner 3",
     "record": "2-10",
     "points_for": 1181.1,
     "points_against": 1413.78,
@@ -316,30 +315,31 @@
     "playoff_pct_prev": 0.0,
     "playoff_pct_scores_only": 0.0,
     "playoff_pct_change": 0.0,
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "3"
    }
   ],
   "matchups": [
    {
     "home": {
      "team": "St. Brown Town",
-     "owner": "Owner 9",
      "record": "8-4",
      "streak": "W1",
      "avg_score": 115.4,
      "power_rank": 5,
      "playoff_pct": 100.0,
-     "projected": 125.4
+     "projected": 125.4,
+     "team_id": "9"
     },
     "away": {
      "team": "CeeDeez nuts",
-     "owner": "Owner 12",
      "record": "9-3",
      "streak": "W5",
      "avg_score": 126.0,
      "power_rank": 3,
      "playoff_pct": 100.0,
-     "projected": 104.4
+     "projected": 104.4,
+     "team_id": "12"
     },
     "playoff": false,
     "earlier_meetings": [
@@ -353,23 +353,23 @@
    {
     "home": {
      "team": "9 Vicious",
-     "owner": "Owner 2",
      "record": "3-9",
      "streak": "L5",
      "avg_score": 101.1,
      "power_rank": 11,
      "playoff_pct": 0.0,
-     "projected": 96.2
+     "projected": 96.2,
+     "team_id": "2"
     },
     "away": {
      "team": "Patriots 2",
-     "owner": "Owner 5",
      "record": "8-4",
      "streak": "L1",
      "avg_score": 111.6,
      "power_rank": 8,
      "playoff_pct": 100.0,
-     "projected": 96.9
+     "projected": 96.9,
+     "team_id": "5"
     },
     "playoff": false,
     "earlier_meetings": [
@@ -383,23 +383,23 @@
    {
     "home": {
      "team": "Trevor trevor lawrence Lawrence",
-     "owner": "Owner 11",
      "record": "5-7",
      "streak": "L2",
      "avg_score": 136.0,
      "power_rank": 2,
      "playoff_pct": 57.4,
-     "projected": 131.0
+     "projected": 131.0,
+     "team_id": "11"
     },
     "away": {
      "team": "Tank for Jeremiah",
-     "owner": "Owner 8",
      "record": "3-9",
      "streak": "L1",
      "avg_score": 103.2,
      "power_rank": 9,
      "playoff_pct": 0.0,
-     "projected": 103.2
+     "projected": 103.2,
+     "team_id": "8"
     },
     "playoff": false,
     "earlier_meetings": [
@@ -413,23 +413,23 @@
    {
     "home": {
      "team": "Biggie H",
-     "owner": "Owner 4",
      "record": "10-2",
      "streak": "W2",
      "avg_score": 129.9,
      "power_rank": 4,
      "playoff_pct": 100.0,
-     "projected": 122.1
+     "projected": 122.1,
+     "team_id": "4"
     },
     "away": {
      "team": "Dak4President",
-     "owner": "Owner 7",
      "record": "5-7",
      "streak": "W3",
      "avg_score": 118.6,
      "power_rank": 7,
      "playoff_pct": 11.2,
-     "projected": 121.2
+     "projected": 121.2,
+     "team_id": "7"
     },
     "playoff": false,
     "earlier_meetings": [
@@ -443,23 +443,23 @@
    {
     "home": {
      "team": "San Antonio Spurs",
-     "owner": "Owner 1",
      "record": "8-4",
      "streak": "W2",
      "avg_score": 131.4,
      "power_rank": 1,
      "playoff_pct": 100.0,
-     "projected": 137.5
+     "projected": 137.5,
+     "team_id": "1"
     },
     "away": {
      "team": "T Etty Jr Believer",
-     "owner": "Owner 3",
      "record": "2-10",
      "streak": "W1",
      "avg_score": 98.4,
      "power_rank": 12,
      "playoff_pct": 0.0,
-     "projected": 113.1
+     "projected": 113.1,
+     "team_id": "3"
     },
     "playoff": false,
     "earlier_meetings": [
@@ -473,23 +473,23 @@
    {
     "home": {
      "team": "LaTorta Time",
-     "owner": "Owner 10",
      "record": "5-7",
      "streak": "L2",
      "avg_score": 110.2,
      "power_rank": 6,
      "playoff_pct": 6.5,
-     "projected": 121.2
+     "projected": 121.2,
+     "team_id": "10"
     },
     "away": {
      "team": "Welcome 2 the Loveland",
-     "owner": "Owner 6",
      "record": "6-6",
      "streak": "L3",
      "avg_score": 107.3,
      "power_rank": 10,
      "playoff_pct": 24.9,
-     "projected": 98.0
+     "projected": 98.0,
+     "team_id": "6"
     },
     "playoff": false,
     "earlier_meetings": [

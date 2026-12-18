@@ -26,7 +26,6 @@
    {
     "rank": 1,
     "team": "Chuba Train",
-    "owner": "ThugJug",
     "record": "11-3",
     "points_for": 2161.98,
     "points_against": 1825.28,
@@ -40,12 +39,12 @@
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "clinched_top_seed"
+    "playoff_status": "clinched_top_seed",
+    "team_id": "9"
    },
    {
     "rank": 2,
     "team": "A.B Lucas Vikings",
-    "owner": "dougaccino",
     "record": "10-4",
     "points_for": 2199.6,
     "points_against": 1819.72,
@@ -59,12 +58,12 @@
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "6"
    },
    {
     "rank": 3,
     "team": "BiggieJHutter",
-    "owner": "BiggieJHutter",
     "record": "9-5",
     "points_for": 2031.82,
     "points_against": 1798.06,
@@ -78,12 +77,12 @@
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "1"
    },
    {
     "rank": 4,
     "team": "Gibby (iCarly)",
-    "owner": "owengray3",
     "record": "8-6",
     "points_for": 1891.98,
     "points_against": 1932.28,
@@ -97,12 +96,12 @@
     "standing_move": "no change in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "4"
    },
    {
     "rank": 5,
     "team": "JDrizzy27",
-    "owner": "JDrizzy27",
     "record": "8-6",
     "points_for": 1843.9,
     "points_against": 1905.88,
@@ -116,12 +115,12 @@
     "standing_move": "no change in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "7"
    },
    {
     "rank": 6,
     "team": "Huncho’s Henchmen",
-    "owner": "Hunch0JC",
     "record": "7-7",
     "points_for": 1887.84,
     "points_against": 1856.96,
@@ -135,12 +134,12 @@
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "5"
    },
    {
     "rank": 7,
     "team": "VENGEANCE",
-    "owner": "KDM247",
     "record": "6-8",
     "points_for": 1861.7,
     "points_against": 2019.06,
@@ -154,12 +153,12 @@
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "2"
    },
    {
     "rank": 8,
     "team": "Big D Fan Club",
-    "owner": "BennsBigCommunity",
     "record": "5-9",
     "points_for": 1700.66,
     "points_against": 1875.32,
@@ -173,12 +172,12 @@
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "3"
    },
    {
     "rank": 9,
     "team": "Ethical Ball",
-    "owner": "BigSthaPlugg",
     "record": "4-10",
     "points_for": 1739.88,
     "points_against": 2023.38,
@@ -192,12 +191,12 @@
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "8"
    },
    {
     "rank": 10,
     "team": "BearsFan27",
-    "owner": "TruckLover27",
     "record": "2-12",
     "points_for": 1632.24,
     "points_against": 1895.66,
@@ -211,7 +210,8 @@
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "10"
    }
   ],
   "bracket": {
@@ -1524,21 +1524,21 @@
     },
     "home": {
      "team": "Gibby (iCarly)",
-     "owner": "owengray3",
      "record": "8-6",
      "streak": "L3",
      "avg_score": 135.1,
      "power_rank": 7,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "4"
     },
     "away": {
      "team": "JDrizzy27",
-     "owner": "JDrizzy27",
      "record": "8-6",
      "streak": "L1",
      "avg_score": 131.7,
      "power_rank": 5,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "7"
     },
     "playoff": true,
     "earlier_meetings": [
@@ -1561,21 +1561,21 @@
     },
     "home": {
      "team": "BiggieJHutter",
-     "owner": "BiggieJHutter",
      "record": "9-5",
      "streak": "W1",
      "avg_score": 145.1,
      "power_rank": 3,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "1"
     },
     "away": {
      "team": "Huncho’s Henchmen",
-     "owner": "Hunch0JC",
      "record": "7-7",
      "streak": "W2",
      "avg_score": 134.8,
      "power_rank": 6,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "5"
     },
     "playoff": true,
     "earlier_meetings": [
@@ -1598,21 +1598,21 @@
     },
     "home": {
      "team": "BearsFan27",
-     "owner": "TruckLover27",
      "record": "2-12",
      "streak": "L4",
      "avg_score": 116.6,
      "power_rank": 10,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "10"
     },
     "away": {
      "team": "VENGEANCE",
-     "owner": "KDM247",
      "record": "6-8",
      "streak": "W1",
      "avg_score": 133.0,
      "power_rank": 4,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "2"
     },
     "playoff": true,
     "earlier_meetings": [
@@ -1635,21 +1635,21 @@
     },
     "home": {
      "team": "Ethical Ball",
-     "owner": "BigSthaPlugg",
      "record": "4-10",
      "streak": "W1",
      "avg_score": 124.3,
      "power_rank": 8,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "8"
     },
     "away": {
      "team": "Big D Fan Club",
-     "owner": "BennsBigCommunity",
      "record": "5-9",
      "streak": "W3",
      "avg_score": 121.5,
      "power_rank": 9,
-     "playoff_pct": null
+     "playoff_pct": null,
+     "team_id": "3"
     },
     "playoff": true,
     "earlier_meetings": [

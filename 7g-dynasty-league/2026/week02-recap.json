@@ -24,7 +24,6 @@
    {
     "rank": 1,
     "team": "Hawk Tua",
-    "owner": "KDM247",
     "record": "2-0",
     "points_for": 335.2,
     "points_against": 299.86,
@@ -36,12 +35,12 @@
     "rank_change": 0,
     "power_change": 0,
     "playoff_pct": 92.6,
-    "top_seed_pct": 33.9
+    "top_seed_pct": 33.9,
+    "team_id": "2"
    },
    {
     "rank": 2,
     "team": "ThugJug",
-    "owner": "ThugJug",
     "record": "2-0",
     "points_for": 305.06,
     "points_against": 277.54,
@@ -53,12 +52,12 @@
     "rank_change": 1,
     "power_change": 0,
     "playoff_pct": 84.0,
-    "top_seed_pct": 19.6
+    "top_seed_pct": 19.6,
+    "team_id": "9"
    },
    {
     "rank": 3,
     "team": "BiggieJHutter",
-    "owner": "BiggieJHutter",
     "record": "2-0",
     "points_for": 272.08,
     "points_against": 185.02,
@@ -70,12 +69,12 @@
     "rank_change": 2,
     "power_change": 1,
     "playoff_pct": 68.9,
-    "top_seed_pct": 8.8
+    "top_seed_pct": 8.8,
+    "team_id": "1"
    },
    {
     "rank": 4,
     "team": "dougaccino",
-    "owner": "dougaccino",
     "record": "1-1",
     "points_for": 300.66,
     "points_against": 280.18,
@@ -87,12 +86,12 @@
     "rank_change": -2,
     "power_change": -2,
     "playoff_pct": 76.2,
-    "top_seed_pct": 10.7
+    "top_seed_pct": 10.7,
+    "team_id": "6"
    },
    {
     "rank": 5,
     "team": "Gibby (iCarly)",
-    "owner": "owengray3",
     "record": "1-1",
     "points_for": 293.56,
     "points_against": 300.22,
@@ -104,12 +103,12 @@
     "rank_change": 1,
     "power_change": -2,
     "playoff_pct": 70.8,
-    "top_seed_pct": 8.4
+    "top_seed_pct": 8.4,
+    "team_id": "4"
    },
    {
     "rank": 6,
     "team": "JDrizzy27",
-    "owner": "JDrizzy27",
     "record": "1-1",
     "points_for": 291.82,
     "points_against": 306.12,
@@ -121,12 +120,12 @@
     "rank_change": 1,
     "power_change": 3,
     "playoff_pct": 68.8,
-    "top_seed_pct": 8.5
+    "top_seed_pct": 8.5,
+    "team_id": "7"
    },
    {
     "rank": 7,
     "team": "Huncho’s Henchmen",
-    "owner": "Hunch0JC",
     "record": "1-1",
     "points_for": 282.04,
     "points_against": 252.92,
@@ -138,12 +137,12 @@
     "rank_change": -3,
     "power_change": 1,
     "playoff_pct": 63.2,
-    "top_seed_pct": 6.5
+    "top_seed_pct": 6.5,
+    "team_id": "5"
    },
    {
     "rank": 8,
     "team": "Ethical Ball",
-    "owner": "BigSthaPlugg",
     "record": "0-2",
     "points_for": 278.2,
     "points_against": 315.32,
@@ -155,12 +154,12 @@
     "rank_change": 0,
     "power_change": -1,
     "playoff_pct": 52.6,
-    "top_seed_pct": 3.2
+    "top_seed_pct": 3.2,
+    "team_id": "8"
    },
    {
     "rank": 9,
     "team": "BearsFan27",
-    "owner": "TruckLover27",
     "record": "0-2",
     "points_for": 212.76,
     "points_against": 261.1,
@@ -172,12 +171,12 @@
     "rank_change": 1,
     "power_change": 1,
     "playoff_pct": 13.7,
-    "top_seed_pct": 0.3
+    "top_seed_pct": 0.3,
+    "team_id": "10"
    },
    {
     "rank": 10,
     "team": "Big D Fan Club",
-    "owner": "BennsBigCommunity",
     "record": "0-2",
     "points_for": 190.58,
     "points_against": 283.68,
@@ -189,7 +188,8 @@
     "rank_change": -1,
     "power_change": -1,
     "playoff_pct": 9.2,
-    "top_seed_pct": 0.1
+    "top_seed_pct": 0.1,
+    "team_id": "3"
    }
   ],
   "games": [
@@ -435,105 +435,105 @@
    {
     "home": {
      "team": "Huncho’s Henchmen",
-     "owner": "Hunch0JC",
      "record": "1-1",
      "streak": "L1",
      "avg_score": 141.0,
      "power_rank": 5,
-     "playoff_pct": 63.2
+     "playoff_pct": 63.2,
+     "team_id": "5"
     },
     "away": {
      "team": "ThugJug",
-     "owner": "ThugJug",
      "record": "2-0",
      "streak": "W2",
      "avg_score": 152.5,
      "power_rank": 3,
-     "playoff_pct": 84.0
+     "playoff_pct": 84.0,
+     "team_id": "9"
     },
     "playoff": false
    },
    {
     "home": {
      "team": "Hawk Tua",
-     "owner": "KDM247",
      "record": "2-0",
      "streak": "W2",
      "avg_score": 167.6,
      "power_rank": 1,
-     "playoff_pct": 92.6
+     "playoff_pct": 92.6,
+     "team_id": "2"
     },
     "away": {
      "team": "dougaccino",
-     "owner": "dougaccino",
      "record": "1-1",
      "streak": "L1",
      "avg_score": 150.3,
      "power_rank": 4,
-     "playoff_pct": 76.2
+     "playoff_pct": 76.2,
+     "team_id": "6"
     },
     "playoff": false
    },
    {
     "home": {
      "team": "BiggieJHutter",
-     "owner": "BiggieJHutter",
      "record": "2-0",
      "streak": "W2",
      "avg_score": 136.0,
      "power_rank": 7,
-     "playoff_pct": 68.9
+     "playoff_pct": 68.9,
+     "team_id": "1"
     },
     "away": {
      "team": "JDrizzy27",
-     "owner": "JDrizzy27",
      "record": "1-1",
      "streak": "W1",
      "avg_score": 145.9,
      "power_rank": 2,
-     "playoff_pct": 68.8
+     "playoff_pct": 68.8,
+     "team_id": "7"
     },
     "playoff": false
    },
    {
     "home": {
      "team": "Ethical Ball",
-     "owner": "BigSthaPlugg",
      "record": "0-2",
      "streak": "L2",
      "avg_score": 139.1,
      "power_rank": 8,
-     "playoff_pct": 52.6
+     "playoff_pct": 52.6,
+     "team_id": "8"
     },
     "away": {
      "team": "BearsFan27",
-     "owner": "TruckLover27",
      "record": "0-2",
      "streak": "L2",
      "avg_score": 106.4,
      "power_rank": 9,
-     "playoff_pct": 13.7
+     "playoff_pct": 13.7,
+     "team_id": "10"
     },
     "playoff": false
    },
    {
     "home": {
      "team": "Big D Fan Club",
-     "owner": "BennsBigCommunity",
      "record": "0-2",
      "streak": "L2",
      "avg_score": 95.3,
      "power_rank": 10,
-     "playoff_pct": 9.2
+     "playoff_pct": 9.2,
+     "team_id": "3"
     },
     "away": {
      "team": "Gibby (iCarly)",
-     "owner": "owengray3",
      "record": "1-1",
      "streak": "W1",
      "avg_score": 146.8,
      "power_rank": 6,
-     "playoff_pct": 70.8
+     "playoff_pct": 70.8,
+     "team_id": "4"
     },
     "playoff": false
    }

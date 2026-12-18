@@ -5,28 +5,28 @@
  "start": 1000,
  "stake": 100,
  "players": {
-  "7171c0343a7e05edb475900d751670b5": "BennsBigCommunity",
-  "5eb1818c211b2c73ce8bb505e0dfc3b0": "BiggieJHutter",
-  "d828ae1e18cb8c346930e3ab57a307cb": "owengray3",
-  "0b4e25971a280ca1ce5c757fe5f59db0": "BigSthaPlugg",
-  "6d2283cd71fc2669a911c57d34da3419": "TruckLover27",
-  "a76e665ecbcd8aba06e848d8a4df5b95": "dougaccino",
-  "c0e4fe863c0d659f76faa43042a47442": "JDrizzy27",
-  "9d508093f1e840b2d9413c3adeff14a5": "ThugJug",
-  "c803e8d141dde653757e65f226516ad8": "KDM247",
-  "550bc037c78f4b5a58cc181bae797d18": "Hunch0JC"
+  "7171c0343a7e05edb475900d751670b5": "3",
+  "5eb1818c211b2c73ce8bb505e0dfc3b0": "1",
+  "d828ae1e18cb8c346930e3ab57a307cb": "4",
+  "0b4e25971a280ca1ce5c757fe5f59db0": "8",
+  "6d2283cd71fc2669a911c57d34da3419": "10",
+  "a76e665ecbcd8aba06e848d8a4df5b95": "6",
+  "c0e4fe863c0d659f76faa43042a47442": "7",
+  "9d508093f1e840b2d9413c3adeff14a5": "9",
+  "c803e8d141dde653757e65f226516ad8": "2",
+  "550bc037c78f4b5a58cc181bae797d18": "5"
  },
  "teams": {
-  "ThugJug": "Chuba Train",
-  "dougaccino": "A.B Lucas Vikings",
-  "BiggieJHutter": "BiggieJHutter",
-  "owengray3": "Gibby (iCarly)",
-  "JDrizzy27": "JDrizzy27",
-  "Hunch0JC": "Huncho’s Henchmen",
-  "KDM247": "VENGEANCE",
-  "BennsBigCommunity": "Big D Fan Club",
-  "BigSthaPlugg": "Ethical Ball",
-  "TruckLover27": "BearsFan27"
+  "9": "Chuba Train",
+  "6": "A.B Lucas Vikings",
+  "1": "BiggieJHutter",
+  "4": "Gibby (iCarly)",
+  "7": "JDrizzy27",
+  "5": "Huncho’s Henchmen",
+  "2": "VENGEANCE",
+  "3": "Big D Fan Club",
+  "8": "Ethical Ball",
+  "10": "BearsFan27"
  },
  "games": [
   {
@@ -94,18 +94,18 @@
    "message_id": "1583316528567164989",
    "sides": [
     {
-     "owner": "owengray3",
      "team": "Gibby (iCarly)",
      "line": "+271",
      "pct": 26.9,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "4"
     },
     {
-     "owner": "JDrizzy27",
      "team": "JDrizzy27",
      "line": "-271",
      "pct": 73.1,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "7"
     }
    ]
   },
@@ -114,18 +114,18 @@
    "message_id": "1583316538163863573",
    "sides": [
     {
-     "owner": "BiggieJHutter",
      "team": "BiggieJHutter",
      "line": "-337",
      "pct": 77.1,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "1"
     },
     {
-     "owner": "Hunch0JC",
      "team": "Huncho’s Henchmen",
      "line": "+337",
      "pct": 22.9,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "5"
     }
    ]
   },
@@ -134,18 +134,18 @@
    "message_id": "1583316549882871980",
    "sides": [
     {
-     "owner": "TruckLover27",
      "team": "BearsFan27",
      "line": "+195",
      "pct": 33.9,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "10"
     },
     {
-     "owner": "KDM247",
      "team": "VENGEANCE",
      "line": "-195",
      "pct": 66.1,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "2"
     }
    ]
   },
@@ -154,18 +154,18 @@
    "message_id": "1583316558992773121",
    "sides": [
     {
-     "owner": "BigSthaPlugg",
      "team": "Ethical Ball",
      "line": "+324",
      "pct": 23.6,
-     "answer_id": 1
+     "answer_id": 1,
+     "team_id": "8"
     },
     {
-     "owner": "BennsBigCommunity",
      "team": "Big D Fan Club",
      "line": "-324",
      "pct": 76.4,
-     "answer_id": 2
+     "answer_id": 2,
+     "team_id": "3"
     }
    ]
   }

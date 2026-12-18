@@ -21,7 +21,6 @@
    "rounds": 23,
    "picks_by_team": {
     "ThugJug": {
-     "owner": "ThugJug",
      "picks": [
       "R1.01 Josh Allen QB, BUF",
       "R2.10 Jalen Hurts QB, PHI",
@@ -54,10 +53,10 @@
       "TE": 4,
       "DEF": 1,
       "K": 1
-     }
+     },
+     "team_id": "9"
     },
     "BearsFan27": {
-     "owner": "TruckLover27",
      "picks": [
       "R1.02 Bijan Robinson RB, ATL",
       "R2.09 Jeremiyah Love RB, ARI",
@@ -90,10 +89,10 @@
       "WR": 6,
       "DEF": 1,
       "K": 1
-     }
+     },
+     "team_id": "10"
     },
     "JDrizzy27": {
-     "owner": "JDrizzy27",
      "picks": [
       "R1.03 Drake Maye QB, NE",
       "R2.08 CeeDee Lamb WR, DAL",
@@ -126,10 +125,10 @@
       "TE": 3,
       "DEF": 2,
       "K": 1
-     }
+     },
+     "team_id": "7"
     },
     "Hawk Tua": {
-     "owner": "KDM247",
      "picks": [
       "R1.04 Lamar Jackson QB, BAL",
       "R2.07 Justin Jefferson WR, MIN",
@@ -162,10 +161,10 @@
       "TE": 2,
       "DEF": 1,
       "K": 1
-     }
+     },
+     "team_id": "2"
     },
     "dougaccino": {
-     "owner": "dougaccino",
      "picks": [
       "R1.05 Jahmyr Gibbs RB, DET",
       "R2.06 Malik Nabers WR, NYG",
@@ -199,10 +198,10 @@
       "DB": 1,
       "K": 1,
       "DEF": 2
-     }
+     },
+     "team_id": "6"
     },
     "BiggieJHutter": {
-     "owner": "BiggieJHutter",
      "picks": [
       "R1.06 Jaxon Smith-Njigba WR, SEA",
       "R2.05 Brock Bowers TE, LV",
@@ -235,10 +234,10 @@
       "RB": 5,
       "K": 2,
       "DEF": 2
-     }
+     },
+     "team_id": "1"
     },
     "Gibby (iCarly)": {
-     "owner": "owengray3",
      "picks": [
       "R1.07 Jayden Daniels QB, WAS",
       "R2.04 Ashton Jeanty RB, LV",
@@ -271,10 +270,10 @@
       "WR": 9,
       "K": 1,
       "DEF": 1
-     }
+     },
+     "team_id": "4"
     },
     "Big D Fan Club": {
-     "owner": "BennsBigCommunity",
      "picks": [
       "R1.08 Joe Burrow QB, CIN",
       "R2.03 Justin Herbert QB, LAC",
@@ -307,10 +306,10 @@
       "TE": 3,
       "DEF": 2,
       "K": 1
-     }
+     },
+     "team_id": "3"
     },
     "Ethical Ball": {
-     "owner": "BigSthaPlugg",
      "picks": [
       "R1.09 Caleb Williams QB, CHI",
       "R2.02 Puka Nacua WR, LAR",
@@ -343,10 +342,10 @@
       "TE": 3,
       "K": 1,
       "DEF": 1
-     }
+     },
+     "team_id": "8"
     },
     "Huncho’s Henchmen": {
-     "owner": "Hunch0JC",
      "picks": [
       "R1.10 Ja'Marr Chase WR, CIN",
       "R2.01 Amon-Ra St. Brown WR, DET",
@@ -379,7 +378,8 @@
       "TE": 4,
       "K": 1,
       "DEF": 1
-     }
+     },
+     "team_id": "5"
     }
    },
    "first_round": [

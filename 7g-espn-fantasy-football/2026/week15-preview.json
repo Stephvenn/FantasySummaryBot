@@ -26,7 +26,6 @@
    {
     "rank": 1,
     "team": "Biggie H",
-    "owner": "Owner 4",
     "record": "11-3",
     "points_for": 1829.02,
     "points_against": 1518.92,
@@ -40,12 +39,12 @@
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_status": "clinched_top_seed"
+    "playoff_status": "clinched_top_seed",
+    "team_id": "4"
    },
    {
     "rank": 2,
     "team": "CeeDeez nuts",
-    "owner": "Owner 12",
     "record": "11-3",
     "points_for": 1737.94,
     "points_against": 1386.0,
@@ -59,12 +58,12 @@
     "standing_move": "no change in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "12"
    },
    {
     "rank": 3,
     "team": "San Antonio Spurs",
-    "owner": "Owner 1",
     "record": "9-5",
     "points_for": 1814.74,
     "points_against": 1742.46,
@@ -78,12 +77,12 @@
     "standing_move": "up 1 in standings",
     "power_change": 0,
     "power_move": "no change in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "1"
    },
    {
     "rank": 4,
     "team": "St. Brown Town",
-    "owner": "Owner 9",
     "record": "9-5",
     "points_for": 1610.74,
     "points_against": 1521.38,
@@ -97,12 +96,12 @@
     "standing_move": "up 1 in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "9"
    },
    {
     "rank": 5,
     "team": "Patriots 2",
-    "owner": "Owner 5",
     "record": "9-5",
     "points_for": 1530.78,
     "points_against": 1480.76,
@@ -116,12 +115,12 @@
     "standing_move": "down 2 in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "5"
    },
    {
     "rank": 6,
     "team": "Dak4President",
-    "owner": "Owner 7",
     "record": "7-7",
     "points_for": 1705.3,
     "points_against": 1651.34,
@@ -135,12 +134,12 @@
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_status": "clinched"
+    "playoff_status": "clinched",
+    "team_id": "7"
    },
    {
     "rank": 7,
     "team": "LaTorta Time",
-    "owner": "Owner 10",
     "record": "6-8",
     "points_for": 1541.0,
     "points_against": 1636.66,
@@ -154,12 +153,12 @@
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "10"
    },
    {
     "rank": 8,
     "team": "Welcome 2 the Loveland",
-    "owner": "Owner 6",
     "record": "6-8",
     "points_for": 1472.88,
     "points_against": 1631.5,
@@ -173,12 +172,12 @@
     "standing_move": "no change in standings",
     "power_change": -2,
     "power_move": "down 2 in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "6"
    },
    {
     "rank": 9,
     "team": "Trevor trevor lawrence Lawrence",
-    "owner": "Owner 11",
     "record": "5-9",
     "points_for": 1838.3,
     "points_against": 1768.0,
@@ -192,12 +191,12 @@
     "standing_move": "no change in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "11"
    },
    {
     "rank": 10,
     "team": "Tank for Jeremiah",
-    "owner": "Owner 8",
     "record": "4-10",
     "points_for": 1447.06,
     "points_against": 1686.92,
@@ -211,12 +210,12 @@
     "standing_move": "no change in standings",
     "power_change": -1,
     "power_move": "down 1 in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "8"
    },
    {
     "rank": 11,
     "team": "T Etty Jr Believer",
-    "owner": "Owner 3",
     "record": "4-10",
     "points_for": 1438.52,
     "points_against": 1629.48,
@@ -230,12 +229,12 @@
     "standing_move": "no change in standings",
     "power_change": 2,
     "power_move": "up 2 in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "3"
    },
    {
     "rank": 12,
     "team": "9 Vicious",
-    "owner": "Owner 2",
     "record": "3-11",
     "points_for": 1412.54,
     "points_against": 1725.4,
@@ -249,7 +248,8 @@
     "standing_move": "no change in standings",
     "power_change": 1,
     "power_move": "up 1 in power rank",
-    "playoff_status": "eliminated"
+    "playoff_status": "eliminated",
+    "team_id": "2"
    }
   ],
   "bracket": {
@@ -689,23 +689,23 @@
     },
     "home": {
      "team": "St. Brown Town",
-     "owner": "Owner 9",
      "record": "9-5",
      "streak": "W1",
      "avg_score": 115.1,
      "power_rank": 6,
      "playoff_pct": null,
-     "projected": 121.4
+     "projected": 121.4,
+     "team_id": "9"
     },
     "away": {
      "team": "Patriots 2",
-     "owner": "Owner 5",
      "record": "9-5",
      "streak": "L1",
      "avg_score": 109.3,
      "power_rank": 8,
      "playoff_pct": null,
-     "projected": 102.2
+     "projected": 102.2,
+     "team_id": "5"
     },
     "playoff": true,
     "earlier_meetings": [
@@ -724,23 +724,23 @@
     },
     "home": {
      "team": "San Antonio Spurs",
-     "owner": "Owner 1",
      "record": "9-5",
      "streak": "W1",
      "avg_score": 129.6,
      "power_rank": 1,
      "playoff_pct": null,
-     "projected": 118.8
+     "projected": 118.8,
+     "team_id": "1"
     },
     "away": {
      "team": "Dak4President",
-     "owner": "Owner 7",
      "record": "7-7",
      "streak": "W5",
      "avg_score": 121.8,
      "power_rank": 5,
      "playoff_pct": null,
-     "projected": 131.7
+     "projected": 131.7,
+     "team_id": "7"
     },
     "playoff": true,
     "earlier_meetings": [
@@ -759,23 +759,23 @@
     },
     "home": {
      "team": "Trevor trevor lawrence Lawrence",
-     "owner": "Owner 11",
      "record": "5-9",
      "streak": "L4",
      "avg_score": 131.3,
      "power_rank": 3,
      "playoff_pct": null,
-     "projected": 130.7
+     "projected": 130.7,
+     "team_id": "11"
     },
     "away": {
      "team": "Welcome 2 the Loveland",
-     "owner": "Owner 6",
      "record": "6-8",
      "streak": "L5",
      "avg_score": 105.2,
      "power_rank": 12,
      "playoff_pct": null,
-     "projected": 118.1
+     "projected": 118.1,
+     "team_id": "6"
     },
     "playoff": true,
     "earlier_meetings": [
@@ -794,23 +794,23 @@
     },
     "home": {
      "team": "Tank for Jeremiah",
-     "owner": "Owner 8",
      "record": "4-10",
      "streak": "L1",
      "avg_score": 103.4,
      "power_rank": 10,
      "playoff_pct": null,
-     "projected": 110.9
+     "projected": 110.9,
+     "team_id": "8"
     },
     "away": {
      "team": "LaTorta Time",
-     "owner": "Owner 10",
      "record": "6-8",
      "streak": "L1",
      "avg_score": 110.1,
      "power_rank": 7,
      "playoff_pct": null,
-     "projected": 109.2
+     "projected": 109.2,
+     "team_id": "10"
     },
     "playoff": true,
     "earlier_meetings": [
@@ -1172,18 +1172,18 @@
     "message_id": "1583316485902966814",
     "sides": [
      {
-      "owner": "Owner 9",
       "team": "St. Brown Town",
       "line": "-437",
       "pct": 81.4,
-      "answer_id": 1
+      "answer_id": 1,
+      "team_id": "9"
      },
      {
-      "owner": "Owner 5",
       "team": "Patriots 2",
       "line": "+437",
       "pct": 18.6,
-      "answer_id": 2
+      "answer_id": 2,
+      "team_id": "5"
      }
     ]
    },
@@ -1192,18 +1192,18 @@
     "message_id": "1583316496342450298",
     "sides": [
      {
-      "owner": "Owner 1",
       "team": "San Antonio Spurs",
       "line": "-218",
       "pct": 68.6,
-      "answer_id": 1
+      "answer_id": 1,
+      "team_id": "1"
      },
      {
-      "owner": "Owner 7",
       "team": "Dak4President",
       "line": "+218",
       "pct": 31.4,
-      "answer_id": 2
+      "answer_id": 2,
+      "team_id": "7"
      }
     ]
    },
@@ -1212,18 +1212,18 @@
     "message_id": "1583316506517831711",
     "sides": [
      {
-      "owner": "Owner 11",
       "team": "Trevor trevor lawrence Lawrence",
       "line": "-183",
       "pct": 64.6,
-      "answer_id": 1
+      "answer_id": 1,
+      "team_id": "11"
      },
      {
-      "owner": "Owner 6",
       "team": "Welcome 2 the Loveland",
       "line": "+183",
       "pct": 35.4,
-      "answer_id": 2
+      "answer_id": 2,
+      "team_id": "6"
      }
     ]
    },
@@ -1232,18 +1232,18 @@
     "message_id": "1583316516789686396",
     "sides": [
      {
-      "owner": "Owner 8",
       "team": "Tank for Jeremiah",
       "line": "+141",
       "pct": 41.5,
-      "answer_id": 1
+      "answer_id": 1,
+      "team_id": "8"
      },
      {
-      "owner": "Owner 10",
       "team": "LaTorta Time",
       "line": "-141",
       "pct": 58.5,
-      "answer_id": 2
+      "answer_id": 2,
+      "team_id": "10"
      }
     ]
    }

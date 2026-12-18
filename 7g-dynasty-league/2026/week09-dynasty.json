@@ -25,7 +25,6 @@
   "outlook": [
    {
     "team": "Ethical Ball",
-    "owner": "BigSthaPlugg",
     "avg_age": 25.0,
     "top_assets": [
      "Puka Nacua (WR)",
@@ -65,11 +64,11 @@
     ],
     "needs": [],
     "roster_trend_30d": "trending up",
-    "pick_count": 16
+    "pick_count": 16,
+    "team_id": "8"
    },
    {
     "team": "A.B Lucas Vikings",
-    "owner": "dougaccino",
     "avg_age": 25.9,
     "top_assets": [
      "Jahmyr Gibbs (RB)",
@@ -104,11 +103,11 @@
     ],
     "needs": [],
     "roster_trend_30d": "trending up",
-    "pick_count": 11
+    "pick_count": 11,
+    "team_id": "6"
    },
    {
     "team": "ThugJug",
-    "owner": "ThugJug",
     "avg_age": 27.7,
     "top_assets": [
      "Josh Allen (QB)",
@@ -142,11 +141,11 @@
     ],
     "needs": [],
     "roster_trend_30d": "trending down",
-    "pick_count": 10
+    "pick_count": 10,
+    "team_id": "9"
    },
    {
     "team": "BearsFan27",
-    "owner": "TruckLover27",
     "avg_age": 25.5,
     "top_assets": [
      "Bijan Robinson (RB)",
@@ -180,11 +179,11 @@
     "strengths": [],
     "needs": [],
     "roster_trend_30d": "trending down",
-    "pick_count": 12
+    "pick_count": 12,
+    "team_id": "10"
    },
    {
     "team": "Gibby (iCarly)",
-    "owner": "owengray3",
     "avg_age": 25.7,
     "top_assets": [
      "Trey McBride (TE)",
@@ -222,11 +221,11 @@
      "QB"
     ],
     "roster_trend_30d": "trending up",
-    "pick_count": 12
+    "pick_count": 12,
+    "team_id": "4"
    },
    {
     "team": "BiggieJHutter",
-    "owner": "BiggieJHutter",
     "avg_age": 26.4,
     "top_assets": [
      "Jaxon Smith-Njigba (WR)",
@@ -260,11 +259,11 @@
     ],
     "needs": [],
     "roster_trend_30d": "trending down",
-    "pick_count": 10
+    "pick_count": 10,
+    "team_id": "1"
    },
    {
     "team": "Huncho’s Henchmen",
-    "owner": "Hunch0JC",
     "avg_age": 27.6,
     "top_assets": [
      "Ja'Marr Chase (WR)",
@@ -303,11 +302,11 @@
      "QB"
     ],
     "roster_trend_30d": "trending down",
-    "pick_count": 13
+    "pick_count": 13,
+    "team_id": "5"
    },
    {
     "team": "Big D Fan Club",
-    "owner": "BennsBigCommunity",
     "avg_age": 26.6,
     "top_assets": [
      "Joe Burrow (QB)",
@@ -341,11 +340,11 @@
     "strengths": [],
     "needs": [],
     "roster_trend_30d": "trending up",
-    "pick_count": 12
+    "pick_count": 12,
+    "team_id": "3"
    },
    {
     "team": "Hawk Tua",
-    "owner": "KDM247",
     "avg_age": 27.7,
     "top_assets": [
      "Justin Jefferson (WR)",
@@ -381,11 +380,11 @@
      "TE"
     ],
     "roster_trend_30d": "trending down",
-    "pick_count": 12
+    "pick_count": 12,
+    "team_id": "2"
    },
    {
     "team": "JDrizzy27",
-    "owner": "JDrizzy27",
     "avg_age": 26.2,
     "top_assets": [
      "Drake Maye (QB)",
@@ -424,7 +423,8 @@
      "TE"
     ],
     "roster_trend_30d": "trending up",
-    "pick_count": 12
+    "pick_count": 12,
+    "team_id": "7"
    }
   ],
   "league_notes": {
