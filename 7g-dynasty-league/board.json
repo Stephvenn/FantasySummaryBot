@@ -170,5 +170,12 @@
   }
  ],
  "graded_through": null,
- "leaderboard": null
+ "leaderboard": null,
+ "pick_history": {},
+ "tables": {
+  "from": "week 15 preview",
+  "bracket": "```\nQUARTERFINALS · WK 15\n  1 Chuba Train       ─── bye\n  2 A.B Lucas …       ─── bye\n\n  4 Gibby (iCa…       ─┐ QF game 1\n  5 JDrizzy27         ─┴─\n\n  3 BiggieJHut…       ─┐ QF game 2\n  6 Huncho’s H…       ─┴─\n\nSEMIFINALS · WK 16\n  1 Chuba Train       ─┐ SF game 1\n Winner of QF game 1  ─┴─\n\n  2 A.B Lucas …       ─┐ SF game 2\n Winner of QF game 2  ─┴─\n\nCHAMPIONSHIP · WK 17\n Winner of SF game 1  ─┐\n Winner of SF game 2  ─┴─\n```",
+  "toilet_bowl": "```\nROUND 1 · WK 15\n L1 BearsFan27        ─┐ rd 1 game 1\n L4 VENGEANCE         ─┴─\n\n L2 Ethical Ba…       ─┐ rd 1 game 2\n L3 Big D Fan …       ─┴─\n\nFINAL · WK 16\n Loser of rd 1 game 1 ─┐\n Loser of rd 1 game 2 ─┴─\n```",
+  "odds": "```\nTitle odds\nA.B Lucas …  42.0%\nChuba Train  39.0%\nBiggieJHut…  10.0%\nGibby (iCa…  4.00%\nHuncho’s H…  3.00%\nJDrizzy27    2.00%\n\nLast-place odds\nBearsFan27   42.0%\nBig D Fan …  27.0%\nEthical Ba…  21.0%\nVENGEANCE    11.0%\n```"
+ }
 }

@@ -174,5 +174,12 @@
   }
  ],
  "graded_through": null,
- "leaderboard": null
+ "leaderboard": null,
+ "pick_history": {},
+ "tables": {
+  "from": "week 15 preview",
+  "bracket": "```\nQUARTERFINALS · WK 15\n  1 Biggie H          ─── bye\n  2 CeeDeez nu…       ─── bye\n\n  4 St. Brown …       ─┐ QF game 1\n  5 Patriots 2        ─┴─\n\n  3 San Antoni…       ─┐ QF game 2\n  6 Dak4Presid…       ─┴─\n\nSEMIFINALS · WK 16\n  1 Biggie H          ─┐ SF game 1\n Winner of QF game 1  ─┴─\n\n  2 CeeDeez nu…       ─┐ SF game 2\n Winner of QF game 2  ─┴─\n\nCHAMPIONSHIP · WK 17\n Winner of SF game 1  ─┐\n Winner of SF game 2  ─┴─\n```",
+  "toilet_bowl": "```\nROUND 1 · WK 15\n L1 9 Vicious         ─── bye\n L2 T Etty Jr …       ─── bye\n\n L4 Trevor tre…       ─┐ rd 1 game 1\n L5 Welcome 2 …       ─┴─\n\n L3 Tank for J…       ─┐ rd 1 game 2\n L6 LaTorta Ti…       ─┴─\n\nROUND 2 · WK 16\n L1 9 Vicious         ─┐ rd 2 game 1\n Loser of rd 1 game 1 ─┴─\n\n L2 T Etty Jr …       ─┐ rd 2 game 2\n Loser of rd 1 game 2 ─┴─\n\nFINAL · WK 17\n Loser of rd 2 game 1 ─┐\n Loser of rd 2 game 2 ─┴─\n```",
+  "odds": "```\nTitle odds\nBiggie H     40.0%\nCeeDeez nu…  22.0%\nSan Antoni…  19.0%\nDak4Presid…  9.00%\nSt. Brown …  7.00%\nPatriots 2   3.00%\n\nLast-place odds\n9 Vicious    33.0%\nT Etty Jr …  27.0%\nWelcome 2 …  18.0%\nTank for J…  14.0%\nLaTorta Ti…  7.00%\nTrevor tre…    <1%\n```"
+ }
 }
