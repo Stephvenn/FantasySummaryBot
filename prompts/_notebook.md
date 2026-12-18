@@ -11,5 +11,5 @@ Storylines:
 Running bits:
 - (week N) a nickname or running joke, and what it refers to
 Picks:
-- (week N) a call you made (mark the weekly upset pick "upset"), then "right" or "wrong" once the data settles it
+- (week N) a call you made, with its price when the game had odds (mark the weekly upset pick "upset"), then "right" or "wrong" once the data settles it
 Keep what still matters, add this post's new threads, bits and picks, and drop anything settled or stale (bits older than about four weeks, picks already marked right or wrong in an earlier notebook, after adding them to the pick record). Keep two or three season arcs, however old. Use team names exactly as in the data. With no `history.notebook` yet, start one from this post.

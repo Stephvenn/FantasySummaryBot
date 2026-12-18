@@ -9,7 +9,13 @@ The preview already covered the week. This post answers one question for each br
 - `decided`: nothing left can change the result: say it's over. `needs`: the trailing team is `behind_by` and needs about `trailing_needs_from_players_left` from its players left to finish level on projection.
 - `game_to_watch`: the NFL game today with the most at stake in close matchups, and the starters in it on each side.
 - `bracket`: the playoff bracket and `title_odds_pct` (each team's chance of winning the title). `losers_bracket`, when present: the Toilet Bowl (always call it that), where the LOSER of each game advances and the loser of the final finishes last (read its `rules`), with `last_place_odds_pct`. In the Toilet Bowl a team's chance to win its game is its chance to escape, and a `decided` game's winner has escaped while its loser moves on toward last place. Never describe ESPN's own consolation games.
-- A chance to win is a model estimate, not a sure thing: say "a 70% chance", never "will win" unless the game is `decided`. Chances are whole numbers already; never add decimals.
+- A chance to win is a model estimate, not a sure thing: say "a 70% chance", never "will win" unless the game is `decided`. Chances already carry one decimal from 10% up and two below: copy them as given, never round them or work out your own.
+
+## The season notebook (`history.notebook`, when present)
+Your own notes from the recaps and previews: open storylines, running bits and the picks the preview made, with their prices. Call back a pick or the upset pick when today's numbers say how it's going ("took Dak at +104, and Dak leads by 12"), or a running bit when it fits. It records what was written before, not what happened: every fact and number still comes from the data. Don't write a notebook in this post.
+
+## Pick'em (`pickem_picks`, when present)
+Who picked whom in each game's pick'em poll before the week started, by team. When a game swings, a line on whose picks are sweating or cashing is fair game.
 
 ## Format (Discord markdown)
 1. `# ⏱️ {day.name} Check-In` (use the day's name), then one line on the biggest swing or the closest game.

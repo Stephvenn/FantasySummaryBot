@@ -45,6 +45,17 @@ leagues:
     context: |                 # inside jokes or rules for the writer (it sees this as commissioner notes)
       The Toilet Bowl decides last place, and last place has to do the 4-8-12-16 challenge. Call it exactly that and never
       describe what the challenge involves.
+    pickem:                    # weekly pick'em polls: Discord username -> league owner (as the platform shows the owner)
+      bennthebean: BennsBigCommunity
+      notkaag: BiggieJHutter
+      0xenfree_: owengray3
+      ansrud: BigSthaPlugg
+      hellbent___: TruckLover27
+      dougaccino: dougaccino
+      george.clooney: JDrizzy27
+      jinchin: ThugJug
+      kdizzynokizzy: KDM247
+      viceroyjc: Hunch0JC
     # reminders: ["Set your lineups before Thursday"]
 
   - name: 7G ESPN Fantasy Football
@@ -57,6 +68,19 @@ leagues:
     losers_bracket: true       # the non-playoff teams play a loser-advances bracket; the bot runs it (ESPN's consolation games don't count)
     context: |
       The Toilet Bowl decides last place, and last place wears a butt plug.
+    pickem:
+      controlz1683: Owner 7
+      bennthebean: Owner 3
+      dingdong113: Owner 12
+      notkaag: Owner 4
+      0xenfree_: Owner 1
+      ansrud: Owner 11
+      hellbent___: Owner 6
+      dougaccino: Owner 2
+      george.clooney: Owner 5
+      jinchin: Owner 10
+      tapleoca: Owner 8
+      biglouster: Owner 9
     # prompts: { recap: prompts/recap_spicy.md }   # per-league prompt override
 
   - name: ESPN Basketball

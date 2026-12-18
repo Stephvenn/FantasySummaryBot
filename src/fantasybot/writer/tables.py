@@ -202,8 +202,8 @@ def gameday_table(facts: dict) -> str:
             if (done := m.get("decided")):
                 odds = "won" if done["winner"] == t["team"] else "lost"
             else:
-                odds = ">99%" if pct == 100 else "<1%" if pct == 0 else f"{pct}%"
-            lines.append(f"{_name(t['team'])} {t['points_so_far']:>5.1f} {t['starters_left']:>2} left {odds:>4}")
+                odds = ">99.9%" if pct >= 99.95 else "<0.01%" if pct < 0.005 else pct_text(pct)
+            lines.append(f"{_name(t['team'])} {t['points_so_far']:>5.1f} {t['starters_left']:>2} left {odds:>6}")
     return _block(lines)
 
 
@@ -236,6 +236,20 @@ def draft_table(facts: dict) -> str:
     return _block(lines)
 
 
+def pickem_table(facts: dict) -> str:
+    """The season pick'em leaderboard with this week's points, and the chalk last."""
+    pk = facts.get("pickem")
+    if not pk:
+        return ""
+    week = {r["owner"]: r["points"] for r in pk["this_week"]["players"]}
+    lines = [f"{'':>{NAME_WIDTH + 3}} {'Total':>6} {'Week':>5} Hit"]
+    for i, r in enumerate(pk["season"]["players"], 1):
+        lines.append(f"{i:>2} {_name(r['team'])} {r['points']:>6,} {week.get(r['owner'], 0):>5,} {r['right']}/{r['picked']}")
+    chalk = pk["season"]["chalk"]
+    lines.append(f"   {_name('The chalk')} {chalk['points']:>6,} {pk['this_week']['chalk']['points']:>5,} {chalk['right']}/{chalk['picked']}")
+    return _block(lines)
+
+
 PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
     "{{GAMEDAY_TABLE}}": gameday_table,
     "{{BRACKET_TABLE}}": bracket_table,
@@ -247,6 +261,7 @@ PLACEHOLDERS: dict[str, Callable[[dict], str]] = {
     "{{MATCHUPS_TABLE}}": matchups_table,
     "{{DYNASTY_TABLE}}": dynasty_table,
     "{{DRAFT_TABLE}}": draft_table,
+    "{{PICKEM_TABLE}}": pickem_table,
 }
 
 
@@ -266,7 +281,7 @@ def _required(facts: dict) -> list[tuple[str, str]]:
     draft = not playoffs or "champion" in (facts.get("rookie_draft_order") or {})
     return ([] if playoffs else [("{{STANDINGS_TABLE}}", "## 📊 Standings")]) + [
         ("{{BRACKET_TABLE}}", "## 🏆 The Bracket"), ("{{LOSERS_TABLE}}", "## 🚽 Toilet Bowl")] + (
-        [("{{DRAFT_TABLE}}", "## 🎟️ Draft Order")] if draft else [])
+        [("{{DRAFT_TABLE}}", "## 🎟️ Draft Order")] if draft else []) + [("{{PICKEM_TABLE}}", "## 🗳️ Pick'em")]
 
 
 def render_tables(text: str, facts: dict) -> str:

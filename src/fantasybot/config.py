@@ -35,6 +35,7 @@ class LeagueConfig:
     long_term: float = 0.0
     values: str = "fantasycalc"
     losers_bracket: bool = False
+    pickem: dict[str, str] = field(default_factory=dict)
     draft_lottery: bool = False  # dynasty: non-playoff teams draw for the top rookie picks, playoff teams follow by reverse seed
     shared_webhook_ok: bool = True
 
@@ -119,6 +120,12 @@ class Config:
         playoffs = root / "_playoffs.md"
         if report in ("recap", "preview") and "bracket" in (facts or {}) and playoffs.exists():
             text += playoffs.read_text()
+        rebrand = root / "_rebrand.md"
+        if report in ("recap", "preview") and "rebrands" in (facts or {}) and rebrand.exists():
+            text += rebrand.read_text()
+        pickem = root / "_pickem.md"
+        if report == "recap" and "pickem" in (facts or {}) and pickem.exists():
+            text += pickem.read_text()
         notebook = root / "_notebook.md"
         if report in ("recap", "preview") and notebook.exists():
             text += notebook.read_text()
@@ -180,6 +187,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]
         lg["undroppable"] = [str(x) for x in lg.get("undroppable") or [] if x]
         lg["context"] = (lg.get("context") or "").strip()
+        lg["pickem"] = {str(user).lower(): str(owner) for user, owner in (lg.get("pickem") or {}).items()}
         if lg.get("values", "fantasycalc") not in ("fantasycalc", "model"):
             raise SystemExit(f"{lg['name']}: values must be fantasycalc or model, not {lg['values']!r}")
         leagues.append(LeagueConfig(**lg))

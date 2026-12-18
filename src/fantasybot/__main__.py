@@ -11,14 +11,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
+from . import pickem
 from .analysis import gameday
+from .analysis.rebrands import rebrands
 from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
 from .gameday_report import nfl_games, skip_reason, upcoming_day
-from .delivery.discord import DiscordError, post_to_discord, validate_webhook
-from .history import HistoryStore, facts_hash, label_for, now, slug
+from .delivery.discord import DiscordError, poll_votes, post_poll, post_to_discord, validate_webhook
+from .history import HistoryStore, facts_hash, label_for, now, slug, sort_key
 from .net import budget
 from .report import build_facts
 from .season import past_weeks, resolve_week
@@ -82,10 +84,14 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if args.post_only:
         if not record or not record.get("message"):
             raise LookupError(f"no written post is saved for {label}: the overnight write job may have failed (run it again, or write it now with --write-only)")
-        send_saved(cfg, lg, report, label, record, args, store)
+        send_saved(cfg, lg, report, label, record, args, store, provider)
         return
 
     facts = build_facts(provider, report, week, lg.context, lg.reminders, dynasty=lg.is_dynasty(provider), league=lg, day=day)
+    if report in ("recap", "preview") and (renamed := renamed_since_last_post(facts, store, lg.name, season, report, week)):
+        facts["rebrands"] = renamed
+    if lg.pickem and report in ("recap", "gameday"):
+        add_pickem(facts, lg, store, provider, season, week, report)
     if args.dump_facts:
         print(json.dumps(facts, indent=2))
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
@@ -121,7 +127,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         return
     if not sending:
         return
-    send_saved(cfg, lg, report, label, record, args, store)
+    send_saved(cfg, lg, report, label, record, args, store, provider)
 
 
 def _send_private(lg: LeagueConfig, what: str, text: str, username: str | None = None, avatar_url: str | None = None) -> bool:
@@ -148,8 +154,8 @@ def send_review_note(lg: LeagueConfig, text: str) -> None:
     _send_private(lg, "note", f"⚠️ **{lg.name}**: {text}")
 
 
-def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: dict, args, store: HistoryStore) -> None:
-    """Post a saved report's text and remember that it went out."""
+def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: dict, args, store: HistoryStore, provider=None) -> None:
+    """Post a saved report's text and remember that it went out, then a preview's pick'em polls."""
     message = record["message"]
     if args.test and report not in PRIVATE_REPORTS:
         message = f"🧪 **Test post** · {lg.name} · {label}\n{message}"
@@ -158,6 +164,67 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
         record["posted_at"] = now()
         store.save(record)
     print(f"[{lg.name}] posted {label}" + (" (to your test server)" if args.test else ""))
+    if report == "preview" and lg.pickem and provider is not None and not record.get("pickem"):
+        try:
+            post_pickem(cfg, lg, record, args, store, provider)
+        except DiscordError as e:
+            send_review_note(lg, f"the pick'em polls for {label} didn't all post: {e}")
+
+
+def post_pickem(cfg: Config, lg: LeagueConfig, record: dict, args, store: HistoryStore, provider) -> None:
+    """One poll per matchup, open until the week's first kickoff; each is saved on the preview as soon as it posts."""
+    polls = pickem.polls(record["facts"], record["week"])
+    kicks = gameday.kickoffs(nfl_games(provider), provider.info().season, record["week"]) if polls else {}
+    if not kicks:
+        return
+    first = min(kicks.values())
+    hours = pickem.hours_open(first, datetime.now(timezone.utc))
+    if hours < 1:
+        print(f"[{lg.name}] no pick'em polls: the week's first game kicks off in under an hour")
+        return
+    record["pickem"] = {"first_kickoff": first.isoformat(), "hours": hours, "polls": []}
+    for poll in polls:
+        where = post_poll(lg.webhook_url(record["report"]), poll["question"], [pickem.answer(s) for s in poll["sides"]], hours,
+                          cfg.discord_username, cfg.discord_avatar_url)
+        record["pickem"]["polls"].append({"channel_id": where["channel_id"], "message_id": where["message_id"],
+                                          "sides": [{**s, "answer_id": i} for s, i in zip(poll["sides"], where["answer_ids"], strict=True)]})
+        if not args.test:
+            store.save(record)
+    print(f"[{lg.name}] posted {len(polls)} pick'em polls, open {hours}h")
+
+
+def renamed_since_last_post(facts: dict, store: HistoryStore, league: str, season: int, report: str, week: int) -> list[dict]:
+    """Renames since the last posted recap or preview, so each one is announced once."""
+    here = sort_key(report, week)
+    earlier = [r for r in store.records(league, season) if r["report"] in ("recap", "preview") and r.get("posted_at")
+               and sort_key(r["report"], r.get("week")) < here and (r.get("facts") or {}).get("standings")]
+    return rebrands(facts.get("standings") or [], earlier[-1]["facts"]["standings"]) if earlier else []
+
+
+def add_pickem(facts: dict, lg: LeagueConfig, store: HistoryStore, provider, season: int, week: int, report: str) -> None:
+    """The week's pick'em votes, read back from Discord: who picked whom for a check-in, the scores and season table for a recap."""
+    posted = (store.load(lg.name, season, label_for("preview", week)) or {}).get("pickem")
+    token = os.environ.get("DISCORD_BOT_TOKEN")
+    if not posted or not posted["polls"] or not token:
+        return
+    try:
+        votes = [poll_votes(token, p["channel_id"], p["message_id"], [s["answer_id"] for s in p["sides"]]) for p in posted["polls"]]
+    except DiscordError as e:
+        print(f"[{lg.name}] pick'em votes unavailable: {e}")
+        return
+    if (strangers := pickem.unmatched(votes, lg.pickem)):
+        print(f"[{lg.name}] pick'em votes from Discord users missing from config.yaml's pickem list: {', '.join(strangers)}")
+    league_teams = provider.teams()
+    teams = {t.owner: t.name for t in league_teams}
+    if report == "gameday":
+        facts["pickem_picks"] = pickem.picks(posted, votes, lg.pickem, teams)
+        return
+    owner_of = {t.id: t.owner for t in league_teams}
+    scores = {owner_of[tid]: side.score for tid, side in provider.lineups(week).items() if tid in owner_of}
+    this_week = pickem.tally(posted, votes, lg.pickem, scores, teams)
+    earlier = [r["facts"]["pickem"]["this_week"] for r in store.records(lg.name, season)
+               if r["report"] == "recap" and (r.get("week") or 0) < week and "pickem" in (r.get("facts") or {})]
+    facts["pickem"] = {"note": pickem.NOTE, "this_week": this_week, "season": pickem.leaderboard(earlier + [this_week], teams)}
 
 
 def run_league(cfg: Config, lg: LeagueConfig, args, store: HistoryStore) -> None:

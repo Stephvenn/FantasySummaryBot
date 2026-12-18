@@ -12,6 +12,7 @@ from ..net import client
 
 LIMIT = 2000  # Discord's max characters per message
 MAX_MESSAGES = 8
+API = "https://discord.com/api/v10"
 WEBHOOK_RE = re.compile(r"^https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[\w-]+$")
 
 
@@ -115,31 +116,65 @@ def post_to_discord(
         chunks[-1] = last + (f"\n{FENCE}" if last.count(FENCE) % 2 else "") + "\n\n*(post truncated)*"
 
     for i, chunk in enumerate(chunks):
-        # allowed_mentions: no @everyone/@here/user/role pings, whatever the AI or team names contain.
-        payload = {"content": chunk, "allowed_mentions": {"parse": []}}
-        if username:
-            payload["username"] = username[:80]
-        if avatar_url:
-            payload["avatar_url"] = avatar_url
-        for attempt in range(5):
-            try:
-                r = client("discord").post(webhook_url, json=payload)
-            except requests.RequestException as e:
-                # The exception text includes the URL (and token); report only the type.
-                if attempt == 4 or not _never_sent(e):
-                    raise DiscordError(f"network error posting to Discord: {type(e).__name__}") from None
-                sleep(2**attempt)
-                continue
-            if r.status_code == 429:
-                sleep(min(_retry_after(r), 60) + 0.5)
-                continue
-            if r.status_code >= 500:
-                sleep(2**attempt)
-                continue
+        _send(webhook_url, {"content": chunk}, username, avatar_url, f"message {i + 1}/{len(chunks)}", sleep)
+
+
+def _send(webhook_url: str, payload: dict, username: str | None, avatar_url: str | None, what: str, sleep=time.sleep) -> requests.Response:
+    # allowed_mentions: no @everyone/@here/user/role pings, whatever the AI or team names contain.
+    payload = {**payload, "allowed_mentions": {"parse": []}}
+    if username:
+        payload["username"] = username[:80]
+    if avatar_url:
+        payload["avatar_url"] = avatar_url
+    for attempt in range(5):
+        try:
+            r = client("discord").post(webhook_url, json=payload)
+        except requests.RequestException as e:
+            # The exception text includes the URL (and token); report only the type.
+            if attempt == 4 or not _never_sent(e):
+                raise DiscordError(f"network error posting to Discord: {type(e).__name__}") from None
+            sleep(2**attempt)
+            continue
+        if r.status_code == 429:
+            sleep(min(_retry_after(r), 60) + 0.5)
+            continue
+        if r.status_code >= 500:
+            sleep(2**attempt)
+            continue
+        if r.status_code >= 400:
+            raise DiscordError(f"Discord rejected the post: HTTP {r.status_code} (check the webhook still exists)")
+        if r.headers.get("X-RateLimit-Remaining") == "0":
+            sleep(float(r.headers.get("X-RateLimit-Reset-After", 1)))
+        return r
+    raise DiscordError(f"gave up posting {what} after repeated rate limits/errors")
+
+
+def post_poll(webhook_url: str, question: str, answers: list[str], hours: int, username: str | None = None,
+              avatar_url: str | None = None, sleep=time.sleep) -> dict:
+    """Post a one-choice poll and return where it went: channel and message ids, and each answer's id in order."""
+    webhook_url = webhook_url.strip()
+    validate_webhook(webhook_url)
+    poll = {"question": {"text": question[:300]}, "answers": [{"poll_media": {"text": a}} for a in answers],
+            "duration": hours, "allow_multiselect": False}
+    m = _send(f"{webhook_url}?wait=true", {"poll": poll}, username, avatar_url, "a poll", sleep).json()
+    return {"channel_id": m["channel_id"], "message_id": m["id"], "answer_ids": [a["answer_id"] for a in m["poll"]["answers"]]}
+
+
+def poll_votes(token: str, channel_id: str, message_id: str, answer_ids: list[int]) -> dict[int, list[str]]:
+    """The Discord usernames that picked each answer (needs a bot that can read the channel)."""
+    out: dict[int, list[str]] = {}
+    for answer_id in answer_ids:
+        users: list[str] = []
+        after = None
+        while True:
+            r = client("discord").get(f"{API}/channels/{channel_id}/polls/{message_id}/answers/{answer_id}",
+                                      headers={"Authorization": f"Bot {token}"}, params={"limit": 100, **({"after": after} if after else {})})
             if r.status_code >= 400:
-                raise DiscordError(f"Discord rejected the post: HTTP {r.status_code} (check the webhook still exists)")
-            if r.headers.get("X-RateLimit-Remaining") == "0":
-                sleep(float(r.headers.get("X-RateLimit-Reset-After", 1)))
-            break
-        else:
-            raise DiscordError(f"gave up posting message {i + 1}/{len(chunks)} after repeated rate limits/errors")
+                raise DiscordError(f"Discord refused the poll votes: HTTP {r.status_code} (is the bot in the server, with Read Message History?)")
+            page = r.json().get("users") or []
+            users += [u["username"] for u in page]
+            if len(page) < 100:
+                break
+            after = page[-1]["id"]
+        out[answer_id] = users
+    return out

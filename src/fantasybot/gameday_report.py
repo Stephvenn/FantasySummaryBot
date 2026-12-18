@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from . import postseason
 from .analysis import bracket
 from .analysis import gameday as gd
+from .analysis.odds import pct_value
 from .analysis.weekly import scores_by_team
 from .config import LeagueConfig
 from .models import LeagueInfo, Side
@@ -114,8 +115,8 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
                 "round": g.round,
                 "teams": [_side_facts(sa, na, ba, kicks, day, names, f"{prefix}{a.seed}", info.starter_slots, prev_start, cutoff),
                           _side_facts(sb, nb, bb, kicks, day, names, f"{prefix}{b.seed}", info.starter_slots, prev_start, cutoff)],
-                "chance_to_win_pct": {names[a.team]: round(100 * p), names[b.team]: 100 - round(100 * p)},
-                "chance_to_win_pct_before_last_game_day": {names[a.team]: round(100 * p_before), names[b.team]: 100 - round(100 * p_before)},
+                "chance_to_win_pct": {names[a.team]: pct_value(100 * p), names[b.team]: pct_value(100 - 100 * p)},
+                "chance_to_win_pct_before_last_game_day": {names[a.team]: pct_value(100 * p_before), names[b.team]: pct_value(100 - 100 * p_before)},
             }
             if gd.decided(na, nb):
                 # On a tie the bracket sends the lower seed number on: the better seed in the playoffs, the worse one
