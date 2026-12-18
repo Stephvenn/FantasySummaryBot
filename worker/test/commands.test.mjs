@@ -23,6 +23,9 @@ const board = {
               { team: "Trevor trevor lawrence Lawrence", owner: "Owner 11", bankroll: 1441, right: 1, picked: 1 }],
     chalk: { bankroll: 1046, right: 1, picked: 1 },
   },
+  pick_history: { "Owner 11": [{ week: 14, points: 541, picked: 2, right: 1, picks: [
+    { team: "Patriots 2", line: "+440", result: "won", paid: 541 }, { team: "Biggie H", line: "-440", result: "lost", paid: 0 }] }] },
+  tables: { from: "week 15 preview", bracket: "```\nQUARTERFINALS\n```", toilet_bowl: "```\nROUND 1\n```", odds: "```\nTitle odds\n```" },
 };
 
 async function call(payload, { sign = true, fetched = [] } = {}) {
@@ -83,4 +86,19 @@ test("a server not linked to a league gets nothing from any league", async () =>
   const { response, fetched } = await call(command("odds", "ansrud", "999"));
   assert.match((await response.json()).data.content, /isn't linked to a league/);
   assert.equal(fetched.length, 0);
+});
+
+test("mypicks walks through each graded week and the open picks", async () => {
+  const { response, content } = await call(command("mypicks"));
+  assert.equal((await response.json()).data.flags, 64);
+  assert.match(content, /Week 14: 1\/2 right, \$341 → \$1,341/);
+  assert.match(content, /✅ Patriots 2 \+440 \(\+\$441\)/);
+  assert.match(content, /❌ Biggie H -440/);
+  assert.match(content, /- Dak4President \+218/);
+});
+
+test("bracket prints the saved tables in order", async () => {
+  const { content } = await call(command("bracket"));
+  assert.ok(content.indexOf("QUARTERFINALS") < content.indexOf("Toilet Bowl") && content.indexOf("ROUND 1") < content.indexOf("Title odds"));
+  assert.match(content, /as of the week 15 preview/);
 });

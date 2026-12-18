@@ -6,6 +6,8 @@ const COMMANDS = [
   { name: "odds", description: "This week's betting lines and what a $100 pick pays back" },
   { name: "leaderboard", description: "Everyone's pick'em bankroll" },
   { name: "balance", description: "Your bankroll and open picks (only you see it)" },
+  { name: "bracket", description: "The playoff bracket, the Toilet Bowl and everyone's title and last-place odds" },
+  { name: "mypicks", description: "Every pick you've made this season and how it paid (only you see it)" },
 ];
 
 const guilds = Object.keys(JSON.parse(readFileSync(new URL("wrangler.toml", import.meta.url), "utf8").match(/^GUILDS = '(.*)'$/m)[1]));

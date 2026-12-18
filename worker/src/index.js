@@ -39,6 +39,8 @@ const COMMANDS = {
   odds: { run: odds },
   leaderboard: { run: leaderboard },
   balance: { run: balance, private: true },
+  bracket: { run: bracket },
+  mypicks: { run: mypicks, private: true },
 };
 
 async function signedByDiscord(request, body, publicKey) {
@@ -102,23 +104,52 @@ function leaderboard(board) {
   return `**Bankrolls through week ${board.graded_through}**\n${block(lines)}`;
 }
 
-async function balance(board, interaction, env) {
+const NOT_PLAYING = "You're not on this league's pick'em list. Ask the commissioner to add your Discord username.";
+
+function caller(board, interaction) {
   const user = (interaction.member?.user ?? interaction.user).username.toLowerCase();
-  const owner = board.players[user];
-  if (!owner) return "You're not on this league's pick'em list. Ask the commissioner to add your Discord username.";
-  const row = board.leaderboard?.players.find((r) => r.owner === owner);
-  const lines = [`**${board.teams[owner] ?? owner}**: ${money(row ? row.bankroll : board.start)}` + (row ? ` (${row.right}/${row.picked} right)` : "")];
+  return { user, owner: board.players[user] };
+}
+
+async function openPicks(board, env, user) {
   const open = [];
   for (const poll of board.open_polls) {
     for (const side of poll.sides) {
-      if ((await voters(env, poll, side.answer_id)).includes(user)) {
-        open.push(`${side.team} ${side.line}: $100 to win ${money(pays(side.pct) - 100)}`);
-      }
+      if ((await voters(env, poll, side.answer_id)).includes(user)) open.push(`${side.team} ${side.line}: $100 to win ${money(pays(side.pct) - 100)}`);
     }
   }
-  if (open.length) lines.push(`Open picks for week ${board.week}:`, ...open.map((o) => `- ${o}`));
-  else if (board.open_polls.length) lines.push(`No picks yet for week ${board.week}. The polls lock ${when(board.locks_at)}.`);
-  return lines.join("\n");
+  if (open.length) return [`Open picks for week ${board.week}:`, ...open.map((o) => `- ${o}`)];
+  return board.open_polls.length ? [`No picks yet for week ${board.week}. The polls lock ${when(board.locks_at)}.`] : [];
+}
+
+async function balance(board, interaction, env) {
+  const { user, owner } = caller(board, interaction);
+  if (!owner) return NOT_PLAYING;
+  const row = board.leaderboard?.players.find((r) => r.owner === owner);
+  const head = `**${board.teams[owner] ?? owner}**: ${money(row ? row.bankroll : board.start)}` + (row ? ` (${row.right}/${row.picked} right)` : "");
+  return [head, ...(await openPicks(board, env, user))].join("\n");
+}
+
+const MARK = { won: "✅", lost: "❌", push: "➖" };
+
+async function mypicks(board, interaction, env) {
+  const { user, owner } = caller(board, interaction);
+  if (!owner) return NOT_PLAYING;
+  const lines = [`**${board.teams[owner] ?? owner}'s picks**`];
+  let bank = board.start;
+  for (const week of board.pick_history?.[owner] ?? []) {
+    bank += week.points - board.stake * week.picked;
+    lines.push(`Week ${week.week}: ${week.right}/${week.picked} right, ${money(week.points - board.stake * week.picked)} → ${money(bank)}`);
+    for (const p of week.picks) lines.push(`${MARK[p.result]} ${p.team} ${p.line}` + (p.result === "won" ? ` (+${money(p.paid - board.stake)})` : ""));
+  }
+  if (lines.length === 1) lines.push("No graded picks yet.");
+  return [...lines, ...(await openPicks(board, env, user))].join("\n");
+}
+
+function bracket(board) {
+  const t = board.tables;
+  if (!t) return "No bracket yet.";
+  return [`**The bracket** (as of the ${t.from})`, t.bracket, t.toilet_bowl && `**Toilet Bowl**\n${t.toilet_bowl}`, t.odds].filter(Boolean).join("\n");
 }
 
 async function voters(env, poll, answerId) {

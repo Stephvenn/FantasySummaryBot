@@ -14,7 +14,7 @@ import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import pickem
+from . import board, pickem
 from .analysis import gameday
 from .analysis.rebrands import rebrands
 from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
@@ -176,7 +176,7 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
 
 def publish_board(store: HistoryStore, lg: LeagueConfig, season: int) -> None:
     """The league's board.json on the history branch, which the Discord commands read."""
-    if lg.pickem and (data := pickem.board(store.records(lg.name, season), lg.pickem)):
+    if lg.pickem and (data := board.build(store.records(lg.name, season), lg.pickem)):
         write_json_atomic(store.root / slug(lg.name) / "board.json", {"league": lg.name, **data}, indent=1, ensure_ascii=False)
 
 

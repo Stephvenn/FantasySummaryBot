@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import fantasybot.__main__ as cli
-from fantasybot import pickem
+from fantasybot import board as boards, pickem
 from fantasybot.analysis.odds import game_odds
 from fantasybot.delivery import discord
 from fantasybot.net import client
@@ -59,7 +59,9 @@ def test_the_week_is_scored_by_owner_at_the_posted_odds():
                      "picked_winner": ["Patriots Rebrand"]}
     assert tie["winner"] == "TIE" and tie["pays"] == 100
     rows = {r["owner"]: r for r in week["players"]}
-    assert rows["Owner 5"] == {"team": "Patriots Rebrand", "owner": "Owner 5", "points": 541, "right": 1, "picked": 1}
+    assert rows["Owner 5"] == {"team": "Patriots Rebrand", "owner": "Owner 5", "points": 541, "right": 1, "picked": 1,
+                            "picks": [{"team": "Patriots Rebrand", "line": "+440", "result": "won", "paid": 541}]}
+    assert [s["result"] for s in rows["Owner 4"]["picks"]] == ["lost", "push"]
     assert (rows["Owner 4"]["points"], rows["Owner 4"]["right"], rows["Owner 4"]["picked"]) == (100, 0, 2)
     assert rows["Owner 11"]["points"] == 100
     assert [r["owner"] for r in week["players"]] == ["Owner 5", "Owner 4", "Owner 11"]
@@ -151,12 +153,16 @@ def test_the_board_shows_the_locked_lines_open_polls_and_bankrolls():
                "pickem": {"first_kickoff": "2026-12-26T18:00:00+00:00", **_posted()}}
     season = {"players": [{"team": "Biggie H", "owner": "Owner 4", "points": 323, "right": 2, "picked": 2, "weeks": 1, "bankroll": 1123}],
               "chalk": {"points": 0, "right": 0, "picked": 2, "bankroll": 800}}
-    recap = {"report": "recap", "season": 2026, "week": 15, "facts": {"standings": standings, "pickem": {"season": season}}}
-    board = pickem.board([recap, preview], PLAYERS)
+    week15 = {"players": [{"owner": "Owner 4", "points": 323, "right": 2, "picked": 2, "picks": [{"team": "Biggie H", "line": "-440", "result": "won", "paid": 123}]}]}
+    recap = {"report": "recap", "season": 2026, "week": 15,
+             "facts": {"standings": standings, "pickem": {"season": season, "this_week": week15}, "bracket": {}}}
+    board = boards.build([recap, preview], PLAYERS)
     assert board["week"] == 16 and board["locks_at"] == "2026-12-26T18:00:00+00:00"
     assert board["games"][0]["sides"][1] == {"team": "Patriots 2", "line": "+440", "pct": 18.5}
     assert len(board["open_polls"]) == 2 and board["graded_through"] == 15
     assert board["leaderboard"]["players"][0]["bankroll"] == 1123 and board["teams"] == {"Owner 4": "Biggie H"}
-    graded16 = {"report": "recap", "season": 2026, "week": 16, "facts": {"standings": standings, "pickem": {"season": season}}}
-    assert pickem.board([recap, preview, graded16], PLAYERS)["open_polls"] == []
-    assert pickem.board([], PLAYERS) is None
+    assert board["pick_history"]["Owner 4"] == [{"week": 15, "points": 323, "picked": 2, "right": 2, "picks": week15["players"][0]["picks"]}]
+    assert board["tables"]["from"] == "week 15 recap"
+    graded16 = {"report": "recap", "season": 2026, "week": 16, "facts": {"standings": standings, "pickem": {"season": season, "this_week": {"players": []}}}}
+    assert boards.build([recap, preview, graded16], PLAYERS)["open_polls"] == []
+    assert boards.build([], PLAYERS) is None
