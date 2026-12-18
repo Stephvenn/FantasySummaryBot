@@ -129,7 +129,7 @@ def test_a_poll_posts_through_the_webhook_and_votes_are_read_page_by_page(monkey
 
     monkeypatch.setattr(client("discord").session, "get", fake_get)
     votes = discord.poll_votes("bot-token", "c9", "m9", [1, 2])
-    assert len(votes[1]) == 101 and votes[1][-1] == "last" and votes[2] == []
+    assert len(votes[1]) == 101 and votes[1][-1] == "100" and votes[2] == []  # ids, which survive a rename
     assert asked[0] == ("https://discord.com/api/v10/channels/c9/polls/m9/answers/1", "Bot bot-token", None)
 
 

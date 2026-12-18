@@ -134,10 +134,10 @@ function leaderboard(board) {
   return `**Bankrolls through week ${board.graded_through}**\n${block(lines)}`;
 }
 
-const NOT_PLAYING = "You're not on this league's pick'em list. Ask the commissioner to add your Discord username.";
+const NOT_PLAYING = "You're not on this league's pick'em list. Ask the commissioner to add your Discord user id.";
 
 function caller(board, interaction) {
-  const user = (interaction.member?.user ?? interaction.user).username.toLowerCase();
+  const user = (interaction.member?.user ?? interaction.user).id;
   return { user, owner: board.players[user] };
 }
 
@@ -187,5 +187,5 @@ async function voters(env, poll, answerId) {
     headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
   });
   if (!r.ok) throw new Error(`Discord refused the poll votes (HTTP ${r.status})`);
-  return (await r.json()).users.map((u) => u.username.toLowerCase());
+  return (await r.json()).users.map((u) => u.id);
 }

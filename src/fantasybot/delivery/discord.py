@@ -183,7 +183,7 @@ def channel_messages(token: str, channel_id: str, after: int) -> list[dict]:
 
 
 def poll_votes(token: str, channel_id: str, message_id: str, answer_ids: list[int]) -> dict[int, list[str]]:
-    """The Discord usernames that picked each answer (needs a bot that can read the channel)."""
+    """The Discord user ids that picked each answer (needs a bot that can read the channel); ids survive a rename."""
     out: dict[int, list[str]] = {}
     for answer_id in answer_ids:
         users: list[str] = []
@@ -194,7 +194,7 @@ def poll_votes(token: str, channel_id: str, message_id: str, answer_ids: list[in
             if r.status_code >= 400:
                 raise DiscordError(f"Discord refused the poll votes: HTTP {r.status_code} (is the bot in the server, with Read Message History?)")
             page = r.json().get("users") or []
-            users += [u["username"] for u in page]
+            users += [u["id"] for u in page]
             if len(page) < 100:
                 break
             after = page[-1]["id"]

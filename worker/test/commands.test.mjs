@@ -12,7 +12,7 @@ env.DISCORD_PUBLIC_KEY = Buffer.from(await crypto.subtle.exportKey("raw", keys.p
 
 const board = {
   league: "7G ESPN Fantasy Football", week: 15, start: 1000, stake: 100, locks_at: "2026-12-19T22:00:00+00:00",
-  players: { ansrud: "Owner 11", notkaag: "Owner 4" },
+  players: { "111": "Owner 11", "222": "Owner 4" },
   teams: { "Owner 11": "Trevor trevor lawrence Lawrence", "Owner 4": "Biggie H" },
   games: [{ sides: [{ team: "San Antonio Spurs", line: "-218", pct: 68.6 }, { team: "Dak4President", line: "+218", pct: 31.4 }] }],
   open_polls: [{ channel_id: "c", message_id: "m", sides: [
@@ -32,7 +32,7 @@ async function call(payload, { sign = true, fetched = [] } = {}) {
   globalThis.fetch = async (url, init = {}) => {
     fetched.push({ url: String(url), init });
     if (String(url).endsWith("board.json")) return Response.json(board);
-    if (String(url).includes("/answers/2")) return Response.json({ users: [{ username: "ANSRUD" }] });
+    if (String(url).includes("/answers/2")) return Response.json({ users: [{ id: "111", username: "renamed_since" }] });
     if (String(url).includes("/answers/")) return Response.json({ users: [] });
     return new Response(null, { status: 204 });
   };
@@ -50,8 +50,8 @@ async function call(payload, { sign = true, fetched = [] } = {}) {
   return { response, content: edit && JSON.parse(edit.init.body).content, fetched };
 }
 
-const command = (name, user = "ansrud", guild = ESPN_GUILD) =>
-  ({ type: 2, application_id: "app", token: "tok", guild_id: guild, member: { user: { username: user } }, data: { name } });
+const command = (name, user = "111", guild = ESPN_GUILD) =>
+  ({ type: 2, application_id: "app", token: "tok", guild_id: guild, member: { user: { id: user, username: "whatever" } }, data: { name } });
 
 test("answers Discord's ping and refuses unsigned requests", async () => {
   assert.equal((await (await call({ type: 1 })).response.json()).type, 1);
@@ -83,7 +83,7 @@ test("balance is private and shows the caller's bankroll and open picks", async 
 });
 
 test("a server not linked to a league gets nothing from any league", async () => {
-  const { response, fetched } = await call(command("odds", "ansrud", "999"));
+  const { response, fetched } = await call(command("odds", "111", "999"));
   assert.match((await response.json()).data.content, /isn't linked to a league/);
   assert.equal(fetched.length, 0);
 });

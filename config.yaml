@@ -45,17 +45,17 @@ leagues:
     context: |                 # inside jokes or rules for the writer (it sees this as commissioner notes)
       The Toilet Bowl decides last place, and last place has to do the 4-8-12-16 challenge. Call it exactly that and never
       describe what the challenge involves.
-    pickem:                    # weekly pick'em polls: Discord username -> league owner (as the platform shows the owner)
-      bennthebean: BennsBigCommunity
-      notkaag: BiggieJHutter
-      0xenfree_: owengray3
-      ansrud: BigSthaPlugg
-      hellbent___: TruckLover27
-      dougaccino: dougaccino
-      george.clooney: JDrizzy27
-      jinchin: ThugJug
-      kdizzynokizzy: KDM247
-      viceroyjc: Hunch0JC
+    pickem:                    # weekly pick'em polls: Discord user id -> league owner as the platform shows it; the comment is the username (Discord Developer Mode: right-click a member > Copy User ID)
+      "7171c0343a7e05edb475900d751670b5": BennsBigCommunity  # bennthebean
+      "5eb1818c211b2c73ce8bb505e0dfc3b0": BiggieJHutter  # notkaag
+      "d828ae1e18cb8c346930e3ab57a307cb": owengray3  # 0xenfree_
+      "0b4e25971a280ca1ce5c757fe5f59db0": BigSthaPlugg  # ansrud
+      "6d2283cd71fc2669a911c57d34da3419": TruckLover27  # hellbent___
+      "a76e665ecbcd8aba06e848d8a4df5b95": dougaccino  # dougaccino
+      "c0e4fe863c0d659f76faa43042a47442": JDrizzy27  # george.clooney
+      "9d508093f1e840b2d9413c3adeff14a5": ThugJug  # jinchin
+      "c803e8d141dde653757e65f226516ad8": KDM247  # kdizzynokizzy
+      "550bc037c78f4b5a58cc181bae797d18": Hunch0JC  # viceroyjc
     # reminders: ["Set your lineups before Thursday"]
 
   - name: 7G ESPN Fantasy Football
@@ -69,18 +69,18 @@ leagues:
     context: |
       The Toilet Bowl decides last place, and last place wears a butt plug.
     pickem:
-      controlz1683: Owner 7
-      bennthebean: Owner 3
-      dingdong113: Owner 12
-      notkaag: Owner 4
-      0xenfree_: Owner 1
-      ansrud: Owner 11
-      hellbent___: Owner 6
-      dougaccino: Owner 2
-      george.clooney: Owner 5
-      jinchin: Owner 10
-      tapleoca: Owner 8
-      biglouster: Owner 9
+      "389638883d8b1ca69bfcaf7d23a6824e": Owner 7  # controlz1683
+      "7171c0343a7e05edb475900d751670b5": Owner 3  # bennthebean
+      "bdf16561c651d0c3cbd1f8ae5894b1e9": Owner 12  # dingdong113
+      "5eb1818c211b2c73ce8bb505e0dfc3b0": Owner 4  # notkaag
+      "d828ae1e18cb8c346930e3ab57a307cb": Owner 1  # 0xenfree_
+      "0b4e25971a280ca1ce5c757fe5f59db0": Owner 11  # ansrud
+      "6d2283cd71fc2669a911c57d34da3419": Owner 6  # hellbent___
+      "a76e665ecbcd8aba06e848d8a4df5b95": Owner 2  # dougaccino
+      "c0e4fe863c0d659f76faa43042a47442": Owner 5  # george.clooney
+      "9d508093f1e840b2d9413c3adeff14a5": Owner 10  # jinchin
+      "1b28f65ee8e131ee4764b3fea8c6c372": Owner 8  # tapleoca
+      "6dcb2a7a0df7700a6da8e81258b4e796": Owner 9  # biglouster
     # prompts: { recap: prompts/recap_spicy.md }   # per-league prompt override
 
   - name: ESPN Basketball
