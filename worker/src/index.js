@@ -63,13 +63,15 @@ async function answer(interaction, env, league, command) {
     const r = await fetch(BOARD(league), { cf: { cacheTtl: 60 } });
     content = r.ok ? await command.run(await r.json(), interaction, env) : "No betting board for this league yet.";
   } catch (e) {
+    console.error(`/${interaction.data.name} failed:`, e.stack);
     content = `Something went wrong: ${e.message}`;
   }
-  await fetch(`${DISCORD}/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
+  const r = await fetch(`${DISCORD}/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ content: content.slice(0, 2000), allowed_mentions: { parse: [] } }),
   });
+  if (!r.ok) console.error(`Discord refused the /${interaction.data.name} reply: HTTP ${r.status} ${await r.text()}`);
 }
 
 const money = (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US")}`;
