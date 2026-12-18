@@ -1,0 +1,174 @@
+{
+ "league": "7G Dynasty League",
+ "season": 2026,
+ "week": 15,
+ "start": 1000,
+ "stake": 100,
+ "players": {
+  "bennthebean": "BennsBigCommunity",
+  "notkaag": "BiggieJHutter",
+  "0xenfree_": "owengray3",
+  "ansrud": "BigSthaPlugg",
+  "hellbent___": "TruckLover27",
+  "dougaccino": "dougaccino",
+  "george.clooney": "JDrizzy27",
+  "jinchin": "ThugJug",
+  "kdizzynokizzy": "KDM247",
+  "viceroyjc": "Hunch0JC"
+ },
+ "teams": {
+  "ThugJug": "Chuba Train",
+  "dougaccino": "A.B Lucas Vikings",
+  "BiggieJHutter": "BiggieJHutter",
+  "owengray3": "Gibby (iCarly)",
+  "JDrizzy27": "JDrizzy27",
+  "Hunch0JC": "Huncho’s Henchmen",
+  "KDM247": "VENGEANCE",
+  "BennsBigCommunity": "Big D Fan Club",
+  "BigSthaPlugg": "Ethical Ball",
+  "TruckLover27": "BearsFan27"
+ },
+ "games": [
+  {
+   "sides": [
+    {
+     "team": "Gibby (iCarly)",
+     "line": "+271",
+     "pct": 26.9
+    },
+    {
+     "team": "JDrizzy27",
+     "line": "-271",
+     "pct": 73.1
+    }
+   ]
+  },
+  {
+   "sides": [
+    {
+     "team": "BiggieJHutter",
+     "line": "-337",
+     "pct": 77.1
+    },
+    {
+     "team": "Huncho’s Henchmen",
+     "line": "+337",
+     "pct": 22.9
+    }
+   ]
+  },
+  {
+   "sides": [
+    {
+     "team": "BearsFan27",
+     "line": "+195",
+     "pct": 33.9
+    },
+    {
+     "team": "VENGEANCE",
+     "line": "-195",
+     "pct": 66.1
+    }
+   ]
+  },
+  {
+   "sides": [
+    {
+     "team": "Ethical Ball",
+     "line": "+324",
+     "pct": 23.6
+    },
+    {
+     "team": "Big D Fan Club",
+     "line": "-324",
+     "pct": 76.4
+    }
+   ]
+  }
+ ],
+ "locks_at": "2026-12-19T22:00:00+00:00",
+ "open_polls": [
+  {
+   "channel_id": "1559261389779111956",
+   "message_id": "1583316528567164989",
+   "sides": [
+    {
+     "owner": "owengray3",
+     "team": "Gibby (iCarly)",
+     "line": "+271",
+     "pct": 26.9,
+     "answer_id": 1
+    },
+    {
+     "owner": "JDrizzy27",
+     "team": "JDrizzy27",
+     "line": "-271",
+     "pct": 73.1,
+     "answer_id": 2
+    }
+   ]
+  },
+  {
+   "channel_id": "1559261389779111956",
+   "message_id": "1583316538163863573",
+   "sides": [
+    {
+     "owner": "BiggieJHutter",
+     "team": "BiggieJHutter",
+     "line": "-337",
+     "pct": 77.1,
+     "answer_id": 1
+    },
+    {
+     "owner": "Hunch0JC",
+     "team": "Huncho’s Henchmen",
+     "line": "+337",
+     "pct": 22.9,
+     "answer_id": 2
+    }
+   ]
+  },
+  {
+   "channel_id": "1559261389779111956",
+   "message_id": "1583316549882871980",
+   "sides": [
+    {
+     "owner": "TruckLover27",
+     "team": "BearsFan27",
+     "line": "+195",
+     "pct": 33.9,
+     "answer_id": 1
+    },
+    {
+     "owner": "KDM247",
+     "team": "VENGEANCE",
+     "line": "-195",
+     "pct": 66.1,
+     "answer_id": 2
+    }
+   ]
+  },
+  {
+   "channel_id": "1559261389779111956",
+   "message_id": "1583316558992773121",
+   "sides": [
+    {
+     "owner": "BigSthaPlugg",
+     "team": "Ethical Ball",
+     "line": "+324",
+     "pct": 23.6,
+     "answer_id": 1
+    },
+    {
+     "owner": "BennsBigCommunity",
+     "team": "Big D Fan Club",
+     "line": "-324",
+     "pct": 76.4,
+     "answer_id": 2
+    }
+   ]
+  }
+ ],
+ "graded_through": null,
+ "leaderboard": null
+}

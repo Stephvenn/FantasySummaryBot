@@ -1,0 +1,178 @@
+{
+ "league": "7G ESPN Fantasy Football",
+ "season": 2026,
+ "week": 15,
+ "start": 1000,
+ "stake": 100,
+ "players": {
+  "controlz1683": "Owner 7",
+  "bennthebean": "Owner 3",
+  "dingdong113": "Owner 12",
+  "notkaag": "Owner 4",
+  "0xenfree_": "Owner 1",
+  "ansrud": "Owner 11",
+  "hellbent___": "Owner 6",
+  "dougaccino": "Owner 2",
+  "george.clooney": "Owner 5",
+  "jinchin": "Owner 10",
+  "tapleoca": "Owner 8",
+  "biglouster": "Owner 9"
+ },
+ "teams": {
+  "Owner 4": "Biggie H",
+  "Owner 12": "CeeDeez nuts",
+  "Owner 1": "San Antonio Spurs",
+  "Owner 9": "St. Brown Town",
+  "Owner 5": "Patriots 2",
+  "Owner 7": "Dak4President",
+  "Owner 10": "LaTorta Time",
+  "Owner 6": "Welcome 2 the Loveland",
+  "Owner 11": "Trevor trevor lawrence Lawrence",
+  "Owner 8": "Tank for Jeremiah",
+  "Owner 3": "T Etty Jr Believer",
+  "Owner 2": "9 Vicious"
+ },
+ "games": [
+  {
+   "sides": [
+    {
+     "team": "St. Brown Town",
+     "line": "-437",
+     "pct": 81.4
+    },
+    {
+     "team": "Patriots 2",
+     "line": "+437",
+     "pct": 18.6
+    }
+   ]
+  },
+  {
+   "sides": [
+    {
+     "team": "San Antonio Spurs",
+     "line": "-218",
+     "pct": 68.6
+    },
+    {
+     "team": "Dak4President",
+     "line": "+218",
+     "pct": 31.4
+    }
+   ]
+  },
+  {
+   "sides": [
+    {
+     "team": "Trevor trevor lawrence Lawrence",
+     "line": "-183",
+     "pct": 64.6
+    },
+    {
+     "team": "Welcome 2 the Loveland",
+     "line": "+183",
+     "pct": 35.4
+    }
+   ]
+  },
+  {
+   "sides": [
+    {
+     "team": "Tank for Jeremiah",
+     "line": "+141",
+     "pct": 41.5
+    },
+    {
+     "team": "LaTorta Time",
+     "line": "-141",
+     "pct": 58.5
+    }
+   ]
+  }
+ ],
+ "locks_at": "2026-12-19T22:00:00+00:00",
+ "open_polls": [
+  {
+   "channel_id": "1559254479298236526",
+   "message_id": "1583316485902966814",
+   "sides": [
+    {
+     "owner": "Owner 9",
+     "team": "St. Brown Town",
+     "line": "-437",
+     "pct": 81.4,
+     "answer_id": 1
+    },
+    {
+     "owner": "Owner 5",
+     "team": "Patriots 2",
+     "line": "+437",
+     "pct": 18.6,
+     "answer_id": 2
+    }
+   ]
+  },
+  {
+   "channel_id": "1559254479298236526",
+   "message_id": "1583316496342450298",
+   "sides": [
+    {
+     "owner": "Owner 1",
+     "team": "San Antonio Spurs",
+     "line": "-218",
+     "pct": 68.6,
+     "answer_id": 1
+    },
+    {
+     "owner": "Owner 7",
+     "team": "Dak4President",
+     "line": "+218",
+     "pct": 31.4,
+     "answer_id": 2
+    }
+   ]
+  },
+  {
+   "channel_id": "1559254479298236526",
+   "message_id": "1583316506517831711",
+   "sides": [
+    {
+     "owner": "Owner 11",
+     "team": "Trevor trevor lawrence Lawrence",
+     "line": "-183",
+     "pct": 64.6,
+     "answer_id": 1
+    },
+    {
+     "owner": "Owner 6",
+     "team": "Welcome 2 the Loveland",
+     "line": "+183",
+     "pct": 35.4,
+     "answer_id": 2
+    }
+   ]
+  },
+  {
+   "channel_id": "1559254479298236526",
+   "message_id": "1583316516789686396",
+   "sides": [
+    {
+     "owner": "Owner 8",
+     "team": "Tank for Jeremiah",
+     "line": "+141",
+     "pct": 41.5,
+     "answer_id": 1
+    },
+    {
+     "owner": "Owner 10",
+     "team": "LaTorta Time",
+     "line": "-141",
+     "pct": 58.5,
+     "answer_id": 2
+    }
+   ]
+  }
+ ],
+ "graded_through": null,
+ "leaderboard": null
+}
