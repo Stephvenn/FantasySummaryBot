@@ -14,7 +14,7 @@ import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import board, callouts, pickem, trade_court
+from . import board, callouts, pickem, season_memory, trade_court
 from .analysis import gameday, reactions
 from .analysis.rebrands import rebrands
 from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
@@ -93,6 +93,8 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         pickem.lock_lines(facts, record["pickem"])
     if report in ("recap", "preview") and (renamed := renamed_since_last_post(facts, store, lg.name, season, report, week)):
         facts["rebrands"] = renamed
+    if report in ("wrapped", "preview", "recap"):
+        season_memory.add_to_facts(facts, provider, store, lg.name)
     if lg.pickem and report in ("recap", "gameday"):
         add_pickem(facts, lg, store, provider, season, week, report)
     read_callouts_at = add_callouts(facts, lg, store, season, week) if lg.pickem and report == "recap" else None

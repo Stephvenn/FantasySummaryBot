@@ -28,6 +28,16 @@ def _award_lines(aw: dict) -> list[str]:
     return [f(aw[k]) for k, f in fmt.items() if aw.get(k)]
 
 
+def _pickem_lines(pk: dict | None) -> list[str]:
+    if not pk or not pk.get("champion"):
+        return []
+    champ, chalk = pk["champion"], pk["chalk"]
+    lines = [f"Champion: {champ['team']} (${champ['bankroll']})",
+             f"The chalk finished with ${chalk['bankroll']}, ahead of {len(chalk['players_the_chalk_beat'])} of {len(pk['final_bankrolls'])} players"]
+    lines += [f"{label} week: {w['team']} in week {w['week']} ({w['net']:+})" for label, w in (("Best", pk.get("best_week")), ("Worst", pk.get("worst_week"))) if w]
+    return lines
+
+
 def write_fallback(facts: dict) -> str:
     lg = facts["league"]
     if facts["report"] == "draft":
@@ -71,6 +81,11 @@ def write_fallback(facts: dict) -> str:
         _section(lines, "Luck", (f"{r['team']}: {r['luck']:+} wins vs expected" for r in (facts.get("luck") or [])[:1] + (facts.get("luck") or [])[-1:]))
         _section(lines, "Trades in hindsight", (f"Week {t['week']}: " + " / ".join(f"{s['team']} {s['points_started_since']}" for s in t["sides"]) for t in facts.get("trades") or [] if any(s.get("points_started_since") for s in t["sides"])))
         _section(lines, "Best pickups", (f"{a['player']} ({a['team']}): {a['points_started']}" for a in (facts.get("waivers") or {}).get("best_adds") or []))
+        ledger = facts.get("all_time_rivalries") or {}
+        _section(lines, "All-time rivalries", [f"{r['record']}, last met {r['last_meeting']['result']} ({r['last_meeting']['season']} week {r['last_meeting']['week']})"
+                                               for r in ledger.get("most_played") or []][:3])
+        _section(lines, "Pick'em", _pickem_lines(facts.get("pickem_season")))
+        _section(lines, "Callouts", (f"Week {c['week']}: {c['from']} on {c['to']}: \"{c['claim']}\"" for c in (facts.get("callout_record") or {}).get("claims") or []))
         return "\n".join(x for x in lines if x)
 
     if facts["report"] == "gameday":

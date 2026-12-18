@@ -47,6 +47,8 @@ The bot has already decided what should be different this week. Follow it, and s
 ## Betting odds
 Each game in `matchups` may have `odds`: fair odds from the projections, with no bookmaker's cut. `moneyline` gives each team's price ("-380" is the favorite, "+380" the underdog), `spread` the favorite's margin, `over_under` the projected total and `win_pct` each team's chance. Quote them as they are, like a sportsbook would, and never work out odds of your own.
 
+A game in `matchups` may have `rivalry`: the two teams' all-time record from earlier seasons (`all_time`), how many times they met (`meetings`) and their `last_meeting`. Use it for the game's story when it makes a point, and quote it as given.
+
 ## 🎲 Upset Special (every preview)
 Right after All Matchups, a short section of two or three lines with your one upset pick and a dark horse. This is the one place for a gut call.
 - The upset: pick one underdog from `upset_watch` to win, and quote its price from the game's `odds.moneyline`. Use its `case` when it has one; when it doesn't, go on a hunch (momentum, a streak, a feeling). It's your call, so own it.
