@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from datetime import date
-from statistics import mean
+import math
+from statistics import NormalDist, mean
 
 from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
@@ -195,6 +196,20 @@ def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standing
     return rows
 
 
+def _projected_chance(provider: Provider, week: int, last_week: int, sd: float, historical: bool):
+    """The chance side `a` wins a game of `week`, from that week's projections, as the matchup lines price it."""
+    projected = {}
+    if not historical and week <= last_week and sd > 0:
+        projected = {side.team_id: side.projected for m in provider.matchups(week) for _, side in m.labeled_sides if side.projected}
+
+    def chance(g) -> float | None:
+        a, b = g.teams
+        if g.week != week or a.team not in projected or b.team not in projected:
+            return None
+        return NormalDist().cdf((projected[a.team] - projected[b.team]) / (sd * math.sqrt(2)))
+    return chance
+
+
 def build_facts(
     provider: Provider,
     report: str,
@@ -275,7 +290,9 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
     if info.sport == "nfl" and info.reg_season_weeks <= through and week <= info.last_week:
         final = postseason.final_standings(info, raw_teams, schedule)
         brs = postseason.brackets(provider, info, raw_teams, schedule, losers, through)
-        facts.update(postseason.sections(brs, names, {t.id: t.record for t in final}, postseason.spread(info, schedule)))
+        spread = postseason.spread(info, schedule)
+        facts.update(postseason.sections(brs, names, {t.id: t.record for t in final}, spread,
+                                         _projected_chance(provider, through + 1, info.last_week, spread.sd, historical)))
         if draft_lottery:
             facts["rookie_draft_order"] = postseason.rookie_draft_order(final, info.playoff_teams, (champ := brs[0].end) and champ.team)
     playoff_week = bool(brs) and week > info.reg_season_weeks

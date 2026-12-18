@@ -139,16 +139,4 @@ jobs:
           TOKEN: ${{ github.token }}
           RUN: ${{ github.run_number }}
           WORKFLOW: ${{ github.workflow }}
-        run: |
-          cd history
-          git add -A
-          if git diff --cached --quiet; then echo "No new history to save"; exit 0; fi
-          safe=(-c core.hooksPath=/dev/null -c user.name=fantasy-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com)
-          git "${safe[@]}" commit -q -m "Written posts from $WORKFLOW run $RUN"  # the review workflow looks for this line
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          for attempt in 1 2 3; do
-            git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" pull -q --rebase origin history 2>/dev/null || true
-            if git "${safe[@]}" -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD:history; then exit 0; fi
-            sleep 5
-          done
-          echo "Could not save history" >&2; exit 1
+        run: .github/scripts/save-history.sh "Written posts from $WORKFLOW run $RUN"  # the review workflow looks for this line

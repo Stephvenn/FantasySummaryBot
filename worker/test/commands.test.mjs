@@ -19,8 +19,8 @@ const board = {
     { team: "San Antonio Spurs", line: "-218", pct: 68.6, answer_id: 1 }, { team: "Dak4President", line: "+218", pct: 31.4, answer_id: 2 }] }],
   graded_through: 14,
   leaderboard: {
-    players: [{ team: "Biggie H", owner: "Owner 4", bankroll: 900, right: 0, picked: 1 },
-              { team: "Trevor trevor lawrence Lawrence", owner: "Owner 11", bankroll: 1441, right: 1, picked: 1 }],
+    players: [{ team: "Trevor trevor lawrence Lawrence", owner: "Owner 11", bankroll: 1441, right: 1, picked: 1 },
+              { team: "Biggie H", owner: "Owner 4", bankroll: 900, right: 0, picked: 1 }],
     chalk: { bankroll: 1046, right: 1, picked: 1 },
   },
   pick_history: { "Owner 11": [{ week: 14, points: 541, picked: 2, right: 1, picks: [
@@ -67,7 +67,7 @@ test("odds shows each side's line and what $100 pays", async () => {
   assert.match(content, /```\nPicks lock Sat 5:00 PM ET/);
 });
 
-test("leaderboard orders by bankroll and ends with the chalk", async () => {
+test("leaderboard keeps the board's bankroll order and ends with the chalk", async () => {
   const lines = (await call(command("leaderboard"))).content.split("\n");
   assert.match(lines[2], /^ 1 Trevor trevor law… +\$1,441 1\/1$/);
   assert.match(lines[3], /^ 2 Biggie H +\$900 0\/1$/);

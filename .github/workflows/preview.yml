@@ -82,7 +82,8 @@ jobs:
   # Waits here, outside the history lock the write and post jobs share, so a wait never holds up or cancels another run.
   wait:
     needs: [timing, write]
-    if: always() && needs.timing.outputs.post == 'true' && (needs.write.result == 'success' || needs.write.result == 'skipped')
+    # A failed write still goes on: each league posts what it has, so one league's failure never holds up another's.
+    if: always() && needs.timing.outputs.post == 'true' && needs.timing.result == 'success' && needs.write.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 345
     permissions: {}

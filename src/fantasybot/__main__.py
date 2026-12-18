@@ -94,8 +94,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         facts["rebrands"] = renamed
     if lg.pickem and report in ("recap", "gameday"):
         add_pickem(facts, lg, store, provider, season, week, report)
-    if lg.pickem and report == "recap":
-        add_callouts(facts, lg, store, season, week)
+    read_callouts_at = add_callouts(facts, lg, store, season, week) if lg.pickem and report == "recap" else None
     if args.dump_facts:
         print(json.dumps(facts, indent=2))
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
@@ -116,6 +115,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
             "variety": (context or {}).get("variety"),
             "notebook": notebook or ((context or {}).get("notebook") or {}).get("text"),
             "pickem": (record or {}).get("pickem"),
+            "callouts_read_at": read_callouts_at,
         }
         store.save(record)
         publish_board(store, lg, season)
@@ -242,21 +242,24 @@ def renamed_since_last_post(facts: dict, store: HistoryStore, league: str, seaso
     return rebrands(facts.get("standings") or [], earlier[-1]["facts"]["standings"]) if earlier else []
 
 
-def add_callouts(facts: dict, lg: LeagueConfig, store: HistoryStore, season: int, week: int) -> None:
-    """The week's /callout claims, read back from the league channel since the last posted recap."""
+def add_callouts(facts: dict, lg: LeagueConfig, store: HistoryStore, season: int, week: int) -> str | None:
+    """The /callout claims made since the last recap read them; returns when this read happened, for the next recap."""
     polls = ((store.load(lg.name, season, label_for("preview", week)) or {}).get("pickem") or {}).get("polls")
     token = os.environ.get("DISCORD_BOT_TOKEN")
     if not polls or not token:
-        return
-    posted = [r["posted_at"] for r in store.records(lg.name, season) if r["report"] == "recap" and r.get("posted_at") and (r.get("week") or 0) < week]
-    since = datetime.fromisoformat(posted[-1]) if posted else datetime.now(timezone.utc) - timedelta(days=7)
+        return None
+    read_at = now()
+    earlier = [r for r in store.records(lg.name, season) if r["report"] == "recap" and (r.get("week") or 0) < week]
+    last = earlier[-1].get("callouts_read_at") or earlier[-1].get("written_at") if earlier else None
+    since = datetime.fromisoformat(last) if last else datetime.now(timezone.utc) - timedelta(days=7)
     try:
         found = callouts.parse(channel_messages(token, polls[0]["channel_id"], callouts.snowflake(since)), bot_id(token))
     except DiscordError as e:
         print(f"[{lg.name}] callouts unavailable: {e}")
-        return
+        return None
     if found:
         facts["callouts"] = {"note": callouts.NOTE, "claims": found}
+    return read_at
 
 
 def add_pickem(facts: dict, lg: LeagueConfig, store: HistoryStore, provider, season: int, week: int, report: str) -> None:

@@ -112,7 +112,7 @@ def tally(posted: dict, votes: list[dict[int, list[str]]], players: dict[str, st
 
 
 def leaderboard(weeks: list[dict], teams: dict[str, str]) -> dict:
-    """The season so far: every week's points added up per owner, best first, and the chalk's total."""
+    """The season so far per owner, richest bankroll first (what /leaderboard shows), and the chalk's total."""
     totals: dict[str, dict] = {}
     chalk = {"points": 0, "right": 0, "picked": 0}
     for week in weeks:
@@ -125,7 +125,7 @@ def leaderboard(weeks: list[dict], teams: dict[str, str]) -> dict:
         for k in chalk:
             chalk[k] += week["chalk"][k]
     rows = [{"team": teams.get(o, o), **row, "bankroll": bankroll(row)} for o, row in totals.items()]
-    return {"players": sorted(rows, key=lambda r: (-r["points"], -r["right"], r["team"].lower())),
+    return {"players": sorted(rows, key=lambda r: (-r["bankroll"], -r["right"], r["team"].lower())),
             "chalk": {**chalk, "bankroll": bankroll(chalk)}}
 
 

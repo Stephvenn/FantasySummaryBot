@@ -27,16 +27,24 @@ def test_a_snowflake_marks_a_moment():
     assert callouts.snowflake(moment) >> 22 == int(moment.timestamp() * 1000) - 1420070400000
 
 
+def test_each_member_keeps_only_their_latest_callouts():
+    msgs = [_msg(i, BOT, f"📣 **Callout** from **Spam** to **Spurs**\n> claim {i}") for i in range(1, 6)]
+    msgs.append(_msg(6, BOT, "📣 **Callout** from **Dak** to **Spurs**\n> one"))
+    assert [c["claim"] for c in callouts.parse(msgs, BOT)] == ["claim 3", "claim 4", "claim 5", "one"]
+
+
 def test_the_recap_reads_callouts_since_the_last_recap(monkeypatch):
     preview = {"pickem": {"polls": [{"channel_id": "league"}]}}
     store = SimpleNamespace(load=lambda league, season, label: preview,
-                            records=lambda league, season: [{"report": "recap", "week": 14, "posted_at": "2026-12-15T16:00:00+00:00"}])
+                            records=lambda league, season: [{"report": "recap", "week": 14, "written_at": "2026-12-15T05:00:00+00:00",
+                                                             "callouts_read_at": "2026-12-15T04:58:00+00:00", "posted_at": "2026-12-15T16:00:00+00:00"}])
     asked = []
     monkeypatch.setenv("DISCORD_BOT_TOKEN", "t")
     monkeypatch.setattr(cli, "bot_id", lambda token: BOT)
     monkeypatch.setattr(cli, "channel_messages", lambda token, ch, after: asked.append((ch, after)) or [
         _msg(9, BOT, "📣 **Callout** from **Dak** to **Spurs**\n> Dak wins by 20")])
     facts = {}
-    cli.add_callouts(facts, SimpleNamespace(name="L"), store, 2026, 15)
-    assert asked == [("league", callouts.snowflake(datetime(2026, 12, 15, 16, tzinfo=timezone.utc)))]
+    read_at = cli.add_callouts(facts, SimpleNamespace(name="L"), store, 2026, 15)
+    assert asked == [("league", callouts.snowflake(datetime(2026, 12, 15, 4, 58, tzinfo=timezone.utc)))]  # not the later post time
+    assert read_at and datetime.fromisoformat(read_at) > datetime(2026, 12, 15, tzinfo=timezone.utc)
     assert facts["callouts"]["claims"][0]["claim"] == "Dak wins by 20"

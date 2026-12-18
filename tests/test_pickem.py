@@ -83,9 +83,18 @@ def test_the_season_adds_up_every_week():
     assert [r["bankroll"] for r in season["players"]] == [1000 + 600 - 200, 1000 + 541 - 400]
     table = pickem_table({"pickem": {"this_week": w2, "season": season}})
     lines = table.strip("`\n").splitlines()
-    assert lines[1].startswith(" 1 Biggie H") and "600" in lines[1]
-    assert lines[-1].lstrip().startswith("The chalk") and "369" in lines[-1]
+    assert lines[1].startswith(" 1 Biggie H") and "1,400" in lines[1] and "+400" in lines[1]
+    assert "-200" in lines[2]
+    assert lines[-1].lstrip().startswith("The chalk") and "969" in lines[-1] and "+46" in lines[-1]
     assert max(map(len, lines)) <= 38
+
+
+def test_the_recap_and_leaderboard_rank_by_bankroll_so_extra_picks_cost_money():
+    week = {"players": [{"team": "Picky", "owner": "A", "points": 300, "right": 2, "picked": 2},
+                        {"team": "Spray", "owner": "B", "points": 400, "right": 3, "picked": 5}],
+            "chalk": {"points": 0, "right": 0, "picked": 5}}
+    season = pickem.leaderboard([week], {})
+    assert [r["owner"] for r in season["players"]] == ["A", "B"]
 
 
 class FakeResp:

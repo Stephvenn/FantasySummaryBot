@@ -129,8 +129,7 @@ function odds(board) {
 function leaderboard(board) {
   const lb = board.leaderboard;
   if (!lb) return `No games graded yet. Everyone starts with ${money(board.start)}; week ${board.week}'s picks are graded in the recap.`;
-  const rows = [...lb.players].sort((a, b) => b.bankroll - a.bankroll);
-  const lines = rows.map((r, i) => `${String(i + 1).padStart(2)} ${pad(r.team, 18)} ${money(r.bankroll).padStart(7)} ${r.right}/${r.picked}`);
+  const lines = lb.players.map((r, i) => `${String(i + 1).padStart(2)} ${pad(r.team, 18)} ${money(r.bankroll).padStart(7)} ${r.right}/${r.picked}`);
   lines.push(`   ${pad("The chalk", 18)} ${money(lb.chalk.bankroll).padStart(7)} ${lb.chalk.right}/${lb.chalk.picked}`);
   return `**Bankrolls through week ${board.graded_through}**\n${block(lines)}`;
 }
