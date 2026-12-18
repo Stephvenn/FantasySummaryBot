@@ -12,18 +12,18 @@ env.DISCORD_PUBLIC_KEY = Buffer.from(await crypto.subtle.exportKey("raw", keys.p
 
 const board = {
   league: "7G ESPN Fantasy Football", week: 15, start: 1000, stake: 100, locks_at: "2026-12-19T22:00:00+00:00",
-  players: { "111": "Owner 11", "222": "Owner 4" },
-  teams: { "Owner 11": "Trevor trevor lawrence Lawrence", "Owner 4": "Biggie H" },
+  players: { "111": "6", "222": "4" },
+  teams: { "6": "Trevor trevor lawrence Lawrence", "4": "Biggie H" },
   games: [{ sides: [{ team: "San Antonio Spurs", line: "-218", pct: 68.6 }, { team: "Dak4President", line: "+218", pct: 31.4 }] }],
   open_polls: [{ channel_id: "c", message_id: "m", sides: [
     { team: "San Antonio Spurs", line: "-218", pct: 68.6, answer_id: 1 }, { team: "Dak4President", line: "+218", pct: 31.4, answer_id: 2 }] }],
   graded_through: 14,
   leaderboard: {
-    players: [{ team: "Trevor trevor lawrence Lawrence", owner: "Owner 11", bankroll: 1441, right: 1, picked: 1 },
-              { team: "Biggie H", owner: "Owner 4", bankroll: 900, right: 0, picked: 1 }],
+    players: [{ team: "Trevor trevor lawrence Lawrence", team_id: "6", bankroll: 1441, right: 1, picked: 1 },
+              { team: "Biggie H", team_id: "4", bankroll: 900, right: 0, picked: 1 }],
     chalk: { bankroll: 1046, right: 1, picked: 1 },
   },
-  pick_history: { "Owner 11": [{ week: 14, points: 541, picked: 2, right: 1, picks: [
+  pick_history: { "6": [{ week: 14, points: 541, picked: 2, right: 1, picks: [
     { team: "Patriots 2", line: "+440", result: "won", paid: 541 }, { team: "Biggie H", line: "-440", result: "lost", paid: 0 }] }] },
   tables: { from: "week 15 preview", bracket: "```\nQUARTERFINALS\n```", toilet_bowl: "```\nROUND 1\n```", odds: "```\nTitle odds\n```" },
 };

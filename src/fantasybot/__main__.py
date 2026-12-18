@@ -286,12 +286,11 @@ def add_pickem(facts: dict, lg: LeagueConfig, store: HistoryStore, provider, sea
     if (strangers := pickem.unmatched(votes, lg.pickem)):
         print(f"[{lg.name}] pick'em votes from Discord users missing from config.yaml's pickem list: {', '.join(strangers)}")
     league_teams = provider.teams()
-    teams = {t.owner: t.name for t in league_teams}
+    teams = {str(t.id): t.name for t in league_teams}
     if report == "gameday":
         facts["pickem_picks"] = pickem.picks(posted, votes, lg.pickem, teams)
         return
-    owner_of = {t.id: t.owner for t in league_teams}
-    scores = {owner_of[tid]: side.score for tid, side in provider.lineups(week).items() if tid in owner_of}
+    scores = {str(tid): side.score for tid, side in provider.lineups(week).items()}
     this_week = pickem.tally(posted, votes, lg.pickem, scores, teams)
     earlier = [r["facts"]["pickem"]["this_week"] for r in store.records(lg.name, season)
                if r["report"] == "recap" and (r.get("week") or 0) < week and "pickem" in (r.get("facts") or {})]

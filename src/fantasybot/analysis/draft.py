@@ -26,7 +26,7 @@ def draft_facts(draft: Draft, teams: dict[str, Team]) -> dict:
         "rounds": max((p.round for p in draft.picks), default=0),
         "picks_by_team": {
             name(tid): {
-                "owner": teams[tid].owner if tid in teams else "",
+                "team_id": str(tid),
                 "picks": [_label(p) for p in picks],
                 "positions": dict(Counter(p.position for p in picks if p.position)),
             }

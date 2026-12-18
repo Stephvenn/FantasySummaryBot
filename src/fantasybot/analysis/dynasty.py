@@ -104,7 +104,7 @@ def team_metrics(t: TeamAssets, starter_slots: int) -> dict:
     young = sorted((a for a in players if a.age and a.age <= YOUNG - 1), key=lambda a: -a.value)
     return {
         "team": t.name,
-        "owner": t.owner,
+        "team_id": str(t.team_id),
         "player_value": sum(a.value for a in players),
         "pick_value": sum(a.value for a in picks),
         "future_value": core_value(t.assets, starter_slots),

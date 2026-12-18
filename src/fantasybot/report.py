@@ -66,7 +66,7 @@ def _standings(info: LeagueInfo, teams: list[Team], prev: list[Team] | None, sta
         row = {
             "rank": i,
             "team": t.name,
-            "owner": t.owner,
+            "team_id": str(t.id),
             "record": t.record,
             "points_for": round(t.points_for, 2),
             "points_against": round(t.points_against, 2),
@@ -174,7 +174,7 @@ def _upcoming(matchups: list[Matchup], teams: dict[str, Team], results, standing
             hist = results.get(t.id, [])
             g[key] = {
                 "team": t.name,
-                "owner": t.owner,
+                "team_id": str(t.id),
                 "record": t.record,
                 "streak": streak(hist),
                 "avg_score": round(mean(r.score for r in hist), 1) if hist else None,

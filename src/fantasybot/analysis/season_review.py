@@ -240,7 +240,7 @@ def team_cards(teams: dict[str, Team], final_rank: dict[str, int], games: list[M
             best = max(best, streak)
         cards.append({
             "team": t.name,
-            "owner": t.owner,
+            "team_id": str(t.id),
             "champion": tid == champion,
             "regular_season_finish": final_rank.get(tid),
             "record": t.record,

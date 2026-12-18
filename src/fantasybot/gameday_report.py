@@ -89,7 +89,7 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
         "day": {"date": day.isoformat(), "name": f"{day:%A}", "first_kickoff": gd.when(cutoff),
                 "previous_game_day": f"{prev_day:%A}", "game_day_of_week": f"{days.index(day) + 1} of {len(days)}",
                 "is_last_game_day": day == days[-1]},
-        "standings": [{"rank": i, "team": t.name, "owner": t.owner, "record": t.record, "points_for": round(t.points_for, 2)}
+        "standings": [{"rank": i, "team": t.name, "team_id": str(t.id), "record": t.record, "points_for": round(t.points_for, 2)}
                       for i, t in enumerate(final, 1)],
         "standings_note": "Final regular-season standings, which set the seeds.",
         "nfl_games_today": sorted({f"{a} vs {b} ({gd.when(kicks[a])})" for a, b in opp.items() if a < b and kicks[a].astimezone(gd.EASTERN).date() == day}),

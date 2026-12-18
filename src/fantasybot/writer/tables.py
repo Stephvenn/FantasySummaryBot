@@ -244,10 +244,10 @@ def pickem_table(facts: dict) -> str:
     if not pk:
         return ""
     net = lambda r: r["points"] - STAKE * r["picked"]
-    week = {r["owner"]: net(r) for r in pk["this_week"]["players"]}
+    week = {r["team_id"]: net(r) for r in pk["this_week"]["players"]}
     lines = [f"{'':>{NAME_WIDTH + 3}} {'Bank':>6} {'Week':>5} Hit"]
     for i, r in enumerate(pk["season"]["players"], 1):
-        lines.append(f"{i:>2} {_name(r['team'])} {r['bankroll']:>6,} {week.get(r['owner'], 0):>+5,} {r['right']}/{r['picked']}")
+        lines.append(f"{i:>2} {_name(r['team'])} {r['bankroll']:>6,} {week.get(r['team_id'], 0):>+5,} {r['right']}/{r['picked']}")
     chalk = pk["season"]["chalk"]
     lines.append(f"   {_name('The chalk')} {chalk['bankroll']:>6,} {net(pk['this_week']['chalk']):>+5,} {chalk['right']}/{chalk['picked']}")
     return _block(lines)

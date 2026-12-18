@@ -5,10 +5,10 @@ from fantasybot.analysis.rebrands import rebrands
 
 
 def _table(*teams):
-    return [{"rank": i, "team": t, "owner": f"owner{i}", "record": "7-6"} for i, t in enumerate(teams, 1)]
+    return [{"rank": i, "team": t, "team_id": str(i), "record": "7-6"} for i, t in enumerate(teams, 1)]
 
 
-def test_a_rename_is_found_by_owner_and_placed_by_rank():
+def test_a_rename_is_found_by_team_id_and_placed_by_rank():
     before = _table("Hawk Tua", "Mid", "St. Brown Town ", "Low", "ThugJug", "Last")
     now = _table("VENGEANCE", "Mid", "st. brown  town", "Low", "ThugJug", "Witness Protection")
     found = rebrands(now, before)

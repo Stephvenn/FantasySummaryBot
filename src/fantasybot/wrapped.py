@@ -66,7 +66,7 @@ def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool 
                                champion=teams[champion].name if champion in teams else None,
                                last_place=teams[last_place].name if last_place in teams else None),
         "standings": [
-            {"rank": final_rank[t.id], "team": t.name, "owner": t.owner, "record": t.record,
+            {"rank": final_rank[t.id], "team": t.name, "team_id": str(t.id), "record": t.record,
              "points_for": round(t.points_for, 2), "points_against": round(t.points_against, 2)}
             for t in ordered(list(teams.values()))
         ],

@@ -14,7 +14,7 @@ A recap that restates the scoreboard has failed: the reader already saw the scor
 - Bad: "Team A beat Team B 119.2 to 117.8." Good: "Team A survived Team B by 1.4, and it came down to one lineup call: Team B left a 16.2-point receiver on the bench for a 6.9, and that call just handed Team A the inside track on the top seed."
 
 ## Voice
-- Refer to teams by team name; use owner names occasionally for flavor.
+- Refer to teams by team name only (the data has no owner names).
 - If `commissioner_notes` exists, follow it (inside jokes, rivalries, punishments, etc.).
 
 ## Banter: lean into these when the data has them

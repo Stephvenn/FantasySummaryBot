@@ -77,8 +77,8 @@ async function teamChoices(league, interaction) {
 
 function callout(board, interaction) {
   if (!board) return reply("No league data yet.", EPHEMERAL);
-  const { owner } = caller(board, interaction);
-  if (!owner) return reply(NOT_PLAYING, EPHEMERAL);
+  const { teamId } = caller(board, interaction);
+  if (!teamId) return reply(NOT_PLAYING, EPHEMERAL);
   if (!board.channel_id) return reply("Callouts open once this week's pick'em polls are up.", EPHEMERAL);
   if (interaction.channel_id !== board.channel_id) return reply(`Callouts only count in <#${board.channel_id}>.`, EPHEMERAL);
   const wanted = String(option(interaction, "target")).toLowerCase();
@@ -86,7 +86,7 @@ function callout(board, interaction) {
   if (!target) return reply("Pick a team from this league's list.", EPHEMERAL);
   const claim = String(option(interaction, "claim")).replace(/\s+/g, " ").trim().slice(0, 150);
   if (!claim) return reply("Say what you're calling out.", EPHEMERAL);
-  const by = board.teams[owner] ?? owner;
+  const by = board.teams[teamId] ?? teamId;
   return reply(`📣 **Callout** from **${by}** to **${target}**\n> ${claim}\n*The recap will settle it.*`);
 }
 
@@ -138,7 +138,7 @@ const NOT_PLAYING = "You're not on this league's pick'em list. Ask the commissio
 
 function caller(board, interaction) {
   const user = (interaction.member?.user ?? interaction.user).id;
-  return { user, owner: board.players[user] };
+  return { user, teamId: board.players[user] };
 }
 
 async function openPicks(board, env, user) {
@@ -153,21 +153,21 @@ async function openPicks(board, env, user) {
 }
 
 async function balance(board, interaction, env) {
-  const { user, owner } = caller(board, interaction);
-  if (!owner) return NOT_PLAYING;
-  const row = board.leaderboard?.players.find((r) => r.owner === owner);
-  const head = `**${board.teams[owner] ?? owner}**: ${money(row ? row.bankroll : board.start)}` + (row ? ` (${row.right}/${row.picked} right)` : "");
+  const { user, teamId } = caller(board, interaction);
+  if (!teamId) return NOT_PLAYING;
+  const row = board.leaderboard?.players.find((r) => r.team_id === teamId);
+  const head = `**${board.teams[teamId] ?? teamId}**: ${money(row ? row.bankroll : board.start)}` + (row ? ` (${row.right}/${row.picked} right)` : "");
   return [head, ...(await openPicks(board, env, user))].join("\n");
 }
 
 const MARK = { won: "✅", lost: "❌", push: "➖" };
 
 async function mypicks(board, interaction, env) {
-  const { user, owner } = caller(board, interaction);
-  if (!owner) return NOT_PLAYING;
-  const lines = [`**${board.teams[owner] ?? owner}'s picks**`];
+  const { user, teamId } = caller(board, interaction);
+  if (!teamId) return NOT_PLAYING;
+  const lines = [`**${board.teams[teamId] ?? teamId}'s picks**`];
   let bank = board.start;
-  for (const week of board.pick_history?.[owner] ?? []) {
+  for (const week of board.pick_history?.[teamId] ?? []) {
     bank += week.points - board.stake * week.picked;
     lines.push(`Week ${week.week}: ${week.right}/${week.picked} right, ${money(week.points - board.stake * week.picked)} → ${money(bank)}`);
     for (const p of week.picks) lines.push(`${MARK[p.result]} ${p.team} ${p.line}` + (p.result === "won" ? ` (+${money(p.paid - board.stake)})` : ""));

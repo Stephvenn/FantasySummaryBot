@@ -21,7 +21,7 @@ def payout(pct: float) -> int:
 
 
 def polls(facts: dict, week: int) -> list[dict]:
-    """One poll per matchup with odds: the question, and each side's owner, team, moneyline and win chance."""
+    """One poll per matchup with odds: the question, and each side's team id, team, moneyline and win chance."""
     out = []
     for g in facts.get("matchups") or []:
         odds = g.get("odds")
@@ -30,7 +30,7 @@ def polls(facts: dict, week: int) -> list[dict]:
         sides = []
         for key in ("home", "away"):
             team = g[key]["team"].strip()
-            sides.append({"owner": g[key]["owner"], "team": team, "line": odds["moneyline"][team],
+            sides.append({"team_id": g[key]["team_id"], "team": team, "line": odds["moneyline"][team],
                           "pct": float(odds["win_pct"][team].rstrip("%"))})
         stage = f" · {g['round']}" if g.get("round") else ""
         out.append({"question": f"Week {week} pick'em{stage}: who wins?", "sides": sides})
@@ -39,16 +39,16 @@ def polls(facts: dict, week: int) -> list[dict]:
 
 def lock_lines(facts: dict, posted: dict) -> None:
     """Quote the moneylines the polls locked, so the preview and the polls never disagree."""
-    locked = {s["owner"]: s for p in posted["polls"] for s in p["sides"]}
+    locked = {s["team_id"]: s for p in posted["polls"] for s in p["sides"]}
     for g in facts.get("matchups") or []:
         sides = [g.get("home") or {}, g.get("away") or {}]
-        if not g.get("odds") or not all(s.get("owner") in locked for s in sides):
+        if not g.get("odds") or not all(s.get("team_id") in locked for s in sides):
             continue
         for s in sides:
             name = s["team"].strip()
-            g["odds"]["moneyline"][name] = locked[s["owner"]]["line"]
-            g["odds"]["win_pct"][name] = pct_text(locked[s["owner"]]["pct"])
-        g["odds"]["favorite"] = max(sides, key=lambda s: locked[s["owner"]]["pct"])["team"].strip()
+            g["odds"]["moneyline"][name] = locked[s["team_id"]]["line"]
+            g["odds"]["win_pct"][name] = pct_text(locked[s["team_id"]]["pct"])
+        g["odds"]["favorite"] = max(sides, key=lambda s: locked[s["team_id"]]["pct"])["team"].strip()
 
 
 def answer(side: dict) -> str:
@@ -86,10 +86,10 @@ def tally(posted: dict, votes: list[dict[int, list[str]]], players: dict[str, st
     games, chalk, chalk_right = [], 0, 0
     for p, v in zip(posted["polls"], votes, strict=True):
         a, b = p["sides"]
-        diff = scores.get(a["owner"], 0.0) - scores.get(b["owner"], 0.0)
+        diff = scores.get(a["team_id"], 0.0) - scores.get(b["team_id"], 0.0)
         winner = None if diff == 0 else a if diff > 0 else b
         favorite = a if a["pct"] >= b["pct"] else b
-        game = {"teams": [teams.get(s["owner"], s["team"]) for s in (a, b)], "winner": teams.get(winner["owner"], winner["team"]) if winner else "TIE",
+        game = {"teams": [teams.get(s["team_id"], s["team"]) for s in (a, b)], "winner": teams.get(winner["team_id"], winner["team"]) if winner else "TIE",
                 "winner_line": winner["line"] if winner else None, "pays": payout(winner["pct"]) if winner else STAKE, "picked_winner": []}
         for side in (a, b):
             for owner in _pickers(v, side["answer_id"], players):
@@ -99,14 +99,14 @@ def tally(posted: dict, votes: list[dict[int, list[str]]], players: dict[str, st
                 right[owner] = right.get(owner, 0) + (winner is not None and won)
                 if winner is not None and won:
                     game["picked_winner"].append(teams.get(owner, owner))
-                slips.setdefault(owner, []).append({"team": teams.get(side["owner"], side["team"]), "line": side["line"],
+                slips.setdefault(owner, []).append({"team": teams.get(side["team_id"], side["team"]), "line": side["line"],
                                                     "result": "push" if winner is None else "won" if won else "lost",
                                                     "paid": game["pays"] if won else 0})
         if winner is None or favorite is winner:
             chalk += game["pays"]
             chalk_right += winner is not None
         games.append(game)
-    rows = [{"team": teams.get(o, o), "owner": o, "points": points[o], "right": right[o], "picked": picked[o], "picks": slips[o]} for o in picked]
+    rows = [{"team": teams.get(o, o), "team_id": o, "points": points[o], "right": right[o], "picked": picked[o], "picks": slips[o]} for o in picked]
     return {"games": games, "players": sorted(rows, key=lambda r: (-r["points"], -r["right"], r["team"].lower())),
             "chalk": {"points": chalk, "right": chalk_right, "picked": len(games)}}
 
@@ -117,7 +117,7 @@ def leaderboard(weeks: list[dict], teams: dict[str, str]) -> dict:
     chalk = {"points": 0, "right": 0, "picked": 0}
     for week in weeks:
         for r in week["players"]:
-            row = totals.setdefault(r["owner"], {"owner": r["owner"], "points": 0, "right": 0, "picked": 0, "weeks": 0})
+            row = totals.setdefault(r["team_id"], {"team_id": r["team_id"], "points": 0, "right": 0, "picked": 0, "weeks": 0})
             row["points"] += r["points"]
             row["right"] += r["right"]
             row["picked"] += r["picked"]
