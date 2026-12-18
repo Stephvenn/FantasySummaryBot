@@ -45,6 +45,15 @@ class SleeperProvider(CachingMixin):
     def _league(self) -> dict:
         return self._get(f"/league/{self.league_id}")
 
+    def earlier_league_ids(self, limit: int = 20) -> list[str]:
+        """The ids this league had in earlier seasons, newest first: Sleeper gives a renewed league a new id."""
+        out, seen, league = [], {str(self.league_id)}, self._league
+        while len(out) < limit and (prev := str((league or {}).get("previous_league_id") or "")) and prev != "0" and prev not in seen:
+            out.append(prev)
+            seen.add(prev)
+            league = self._get(f"/league/{prev}")
+        return out
+
     @cached_property
     def _sport(self) -> str:
         sport = str(self._league.get("sport") or "nfl").lower()

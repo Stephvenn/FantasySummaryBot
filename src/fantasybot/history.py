@@ -8,6 +8,7 @@ import re
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 from .analysis.insights import records_watch, season_efficiency
 from .analysis.variety import plan_week
@@ -54,8 +55,8 @@ class HistoryStore:
     def __init__(self, root: str | Path = "history"):
         self.root = Path(root)
 
-    def bind(self, lg) -> None:
-        """Tie this league's history folder to the league itself (platform, sport and id), not just its name."""
+    def bind(self, lg, earlier_ids: Callable[[], list[str]] = list) -> None:
+        """Tie this league's history folder to the league itself (platform, sport and id), or to its renewal by the platform."""
         folder = self.root / slug(lg.name)
         marker = folder / "league.json"
         identity = {"platform": lg.platform, "sport": lg.sport, "league_id": str(lg.league_id)}
@@ -63,7 +64,9 @@ class HistoryStore:
             saved = json.loads(marker.read_text())
         except (OSError, ValueError):
             saved = None
-        if saved is None:
+        renewed = saved is not None and saved != identity and {k: saved.get(k) for k in ("platform", "sport")} == \
+            {k: identity[k] for k in ("platform", "sport")} and str(saved.get("league_id")) in earlier_ids()
+        if saved is None or renewed:
             write_json_atomic(marker, identity, indent=1)
         elif saved != identity:
             raise RuntimeError(f"The saved history for {lg.name!r} belongs to a different league ({saved['platform']} {saved['league_id']}). "

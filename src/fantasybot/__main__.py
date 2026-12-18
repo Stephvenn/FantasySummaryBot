@@ -50,7 +50,7 @@ def check_webhook(lg: LeagueConfig, args, report: str | None) -> None:
 
 
 def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStore, provider, week: int | None = None) -> None:
-    store.bind(lg)
+    store.bind(lg, getattr(provider, "earlier_league_ids", list))
     week = resolve_week(provider, report, week or args.week)
     day = None
     if report == "gameday":

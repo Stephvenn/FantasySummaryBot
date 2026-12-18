@@ -73,6 +73,20 @@ def test_history_folder_is_bound_to_the_league_itself(tmp_path, monkeypatch):
         store.bind(renamed)
 
 
+def test_a_renewed_league_keeps_its_history_only_when_the_platform_links_the_two(tmp_path, monkeypatch):
+    cfg = make(tmp_path, monkeypatch, TWO)
+    store = HistoryStore(tmp_path / "history")
+    store.bind(cfg.leagues[0])
+    stranger = SimpleNamespace(name="Alpha League", platform="sleeper", sport="nfl", league_id="999")
+    with pytest.raises(RuntimeError, match="different league"):
+        store.bind(stranger, lambda: ["555"])
+    renewed = SimpleNamespace(name="Alpha League", platform="sleeper", sport="nfl", league_id="2027")
+    store.bind(renewed, lambda: [cfg.leagues[0].league_id])
+    store.bind(renewed)
+    with pytest.raises(RuntimeError, match="different league"):
+        store.bind(cfg.leagues[0])
+
+
 def test_one_leagues_history_never_feeds_anothers_context(tmp_path, monkeypatch):
     store = HistoryStore(tmp_path / "history")
 

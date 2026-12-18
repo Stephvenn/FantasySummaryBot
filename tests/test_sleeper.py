@@ -130,3 +130,12 @@ def test_weekly_awards_use_sleeper_projections(tmp_path):
     assert a["biggest_bust"] == {"player": "Player 20", "points": 60.0, "projected": 90.0, "team": "Team 2"}
     assert a["biggest_upset"]["based_on"] == "projection" and a["biggest_upset"]["underdog_by"] == 80.0
     assert any("scored 60.0 vs 90.0 projected" in g.get("loser_sunk_by", "") for g in swing_factors(games, teams))
+
+
+def test_earlier_league_ids_follow_the_renewal_chain(tmp_path):
+    from fantasybot.providers.sleeper import SleeperProvider
+
+    chain = {"/league/3": {"previous_league_id": "2"}, "/league/2": {"previous_league_id": "1"}, "/league/1": {"previous_league_id": None}}
+    assert SleeperProvider("3", cache_dir=tmp_path, get=chain.get).earlier_league_ids() == ["2", "1"]
+    loop = {"/league/3": {"previous_league_id": "2"}, "/league/2": {"previous_league_id": "3"}}
+    assert SleeperProvider("3", cache_dir=tmp_path, get=loop.get).earlier_league_ids() == ["2"]
