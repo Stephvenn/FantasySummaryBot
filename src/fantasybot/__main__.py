@@ -176,7 +176,14 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
 
 def publish_board(store: HistoryStore, lg: LeagueConfig, season: int) -> None:
     """The league's board.json on the history branch, which the Discord commands read."""
-    if lg.pickem and (data := board.build(store.records(lg.name, season), lg.pickem)):
+    if not lg.pickem:
+        return
+    try:
+        data = board.build(store.records(lg.name, season), lg.pickem)
+    except Exception as e:  # the commands' board must never stop a post from being saved and committed
+        print(f"[{lg.name}] board.json not updated: {type(e).__name__}: {e}")
+        return
+    if data:
         write_json_atomic(store.root / slug(lg.name) / "board.json", {"league": lg.name, **data}, indent=1, ensure_ascii=False)
 
 

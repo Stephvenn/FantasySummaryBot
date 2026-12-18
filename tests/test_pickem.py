@@ -166,3 +166,9 @@ def test_the_board_shows_the_locked_lines_open_polls_and_bankrolls():
     graded16 = {"report": "recap", "season": 2026, "week": 16, "facts": {"standings": standings, "pickem": {"season": season, "this_week": {"players": []}}}}
     assert boards.build([recap, preview, graded16], PLAYERS)["open_polls"] == []
     assert boards.build([], PLAYERS) is None
+
+
+def test_older_posts_tiny_odds_still_draw():
+    from fantasybot.writer.tables import odds_table
+    table = odds_table({"losers_bracket": {"last_place_odds_pct": [{"team": "Trevor", "pct": "under 1"}, {"team": "Tank", "pct": 33}]}})
+    assert "<1%" in table and "33.0%" in table

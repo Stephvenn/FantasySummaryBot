@@ -218,7 +218,8 @@ def odds_table(facts: dict) -> str:
             lines.append("")
         lines.append(title)
         for r in rows:
-            lines.append(f"{_name(r['team'])} {pct_text(r['pct']):>6} {r.get('odds', ''):>5}".rstrip())
+            shown = pct_text(r["pct"]) if isinstance(r["pct"], (int, float)) else f"<{str(r['pct']).split()[-1]}%"  # older posts saved "under 1"
+            lines.append(f"{_name(r['team'])} {shown:>6} {r.get('odds', ''):>5}".rstrip())
     return _block(lines)
 
 
