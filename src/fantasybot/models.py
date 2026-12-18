@@ -3,6 +3,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal
+
+Tiebreak = Literal["points_for", "head_to_head", "division_record", "points_against"]
+
+
+@dataclass(frozen=True)
+class Seeding:
+    """How the platform orders teams with the same record: its tiebreakers in turn, and each team's division (winners seeded first)."""
+    tiebreaks: tuple[Tiebreak, ...] = ("points_for",)
+    divisions: dict[str, str] = field(default_factory=dict)
+
+    def division_index(self, ids: list[str]) -> list[int]:
+        names = sorted(set(self.divisions.values()))
+        return [names.index(self.divisions[t]) for t in ids] if self.divisions else []
 
 
 @dataclass
@@ -26,6 +40,7 @@ class LeagueInfo:
     roster_size: int = 0
     final_week: int = 0
     faab_budget: int = 0
+    seeding: Seeding = field(default_factory=Seeding)
 
     @property
     def last_week(self) -> int:

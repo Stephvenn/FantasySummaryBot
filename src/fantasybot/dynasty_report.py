@@ -25,7 +25,7 @@ def dynasty_assets(
     schedule = provider.schedule()
     through = max(finished_weeks(schedule, info.current_week), default=0)
     teams = {t.id: t for t in as_of(provider.teams(), schedule, min(through, info.reg_season_weeks), info.median_wins)}
-    rank = {t.id: i for i, t in enumerate(ordered(list(teams.values())), 1)} if through else {}
+    rank = {t.id: i for i, t in enumerate(ordered(info, list(teams.values()), schedule, through), 1)} if through else {}
     rosters = provider.rosters()
     book = load_values(info, len(teams), provider.cache, dynasty=dynasty, source=source, rostered=roster_counts(rosters))
     picks = provider.future_picks()

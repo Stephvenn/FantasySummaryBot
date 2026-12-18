@@ -9,6 +9,7 @@ import numpy as np
 
 from ..models import LeagueInfo, Matchup, Team
 from .sim import incidence
+from .standings import head_to_head, rank, standings_order
 from .weekly import remaining_games, scores_by_team
 
 
@@ -55,6 +56,15 @@ def playoff_odds(
     rng = np.random.default_rng(SEED)
     wins = np.tile(np.array(start_wins, float), (sims, 1))
     pf = np.tile(np.array(start_pf, float), (sims, 1))
+    division = info.seeding.division_index([t.id for t in teams])
+    by_points = not division and info.seeding.tiebreaks[0] == "points_for"
+    if not by_points:
+        base_wins, games_between = head_to_head([t.id for t in teams], schedule, through_week)
+        h2h = np.tile(base_wins, (sims, 1, 1))
+        for games in by_week.values():
+            for x, y in games:
+                games_between[x, y] += 1
+                games_between[y, x] += 1
     points = info.scoring != "categories"
     if points:
         level = np.array([dist[t.id][0] for t in teams]) + rng.standard_normal((sims, count)) * np.array([dist[t.id][2] for t in teams])
@@ -73,6 +83,9 @@ def playoff_odds(
             won = rng.random((sims, len(games))) < (w[home] + 1) / (w[home] + w[away] + 2)
         h, a = incidence(home, count), incidence(away, count)
         wins += won @ h + ~won @ a
+        if not by_points:
+            h2h[:, home, away] += won
+            h2h[:, away, home] += ~won
         if points:
             pf += sa @ h + sb @ a
             half = len(games)
@@ -80,7 +93,11 @@ def playoff_odds(
                 cols = np.array(home + away)
                 top = np.argpartition(-np.hstack((sa, sb)), half - 1, axis=1)[:, :half]
                 wins[np.arange(sims)[:, None], cols[top]] += 1
-    order = np.lexsort((-pf, -wins))
+    if by_points:
+        order = np.lexsort((-pf, -wins))
+    else:
+        pa = [t.points_against for t in teams]
+        order = np.array([rank(wins[i], pf[i], pa, h2h[i], games_between, info.seeding, division) for i in range(sims)])
     made = np.bincount(order[:, :n_teams].ravel(), minlength=count)
     top_seed = np.bincount(order[:, 0], minlength=count)
 
@@ -97,6 +114,33 @@ def playoff_odds(
     return rows
 
 
+TOP_SEED, CLINCHED, OPEN, ELIMINATED = 2, 1, 0, -1
+STATUS = {TOP_SEED: "clinched_top_seed", CLINCHED: "clinched", OPEN: "", ELIMINATED: "eliminated"}
+
+
+def _settle(now: np.ndarray, best: np.ndarray, division: list[int], spots: int) -> np.ndarray:
+    """Each team's status code per row of banked (`now`) and reachable (`best`) wins, never placing a team ahead of one it could tie."""
+    count = now.shape[1]
+    others = ~np.eye(count, dtype=bool)
+    catch = (best[:, None, :] >= now[:, :, None]) & others
+    ahead = (now[:, None, :] > best[:, :, None]) & others
+    could = catch.sum(axis=2)
+    if division:
+        d = np.array(division)
+        mates = (d[:, None] == d[None, :]) & others
+        wins_division = ~(catch & mates).any(axis=2)
+        can_win_division = ~(ahead & mates).any(axis=2)
+        divisions_ahead = sum(ahead[:, :, d == x].any(axis=2) for x in set(division))
+        surely_out = ahead.sum(axis=2) - divisions_ahead
+        wildcards = spots - len(set(division))
+    else:
+        wins_division = can_win_division = np.zeros_like(could, dtype=bool)
+        surely_out = ahead.sum(axis=2)
+        wildcards = spots
+    return np.select([could == 0, wins_division | (could < wildcards), ~can_win_division & (surely_out >= wildcards)],
+                     [TOP_SEED, CLINCHED, ELIMINATED], OPEN)
+
+
 def clinch_status(info: LeagueInfo, teams: list[Team], schedule: list[Matchup], through_week: int) -> dict[str, str]:
     """Mathematical (not simulated) playoff status by team id: "clinched_top_seed", "clinched", "eliminated" or ""."""
     remaining = defaultdict(int)
@@ -106,20 +150,12 @@ def clinch_status(info: LeagueInfo, teams: list[Team], schedule: list[Matchup], 
     weeks_left = max(info.reg_season_weeks - through_week, 0)
     spots = min(info.playoff_teams, len(teams))
     if not weeks_left:
-        order = sorted(teams, key=lambda t: (t.wins + 0.5 * t.ties, t.points_for), reverse=True)
+        order = standings_order(teams, schedule, through_week, info.seeding)
         return {t.id: "clinched_top_seed" if i == 0 else "clinched" if i < spots else "eliminated" for i, t in enumerate(order)}
-    now = {t.id: t.wins + 0.5 * t.ties for t in teams}
-    best = {t.id: now[t.id] + remaining[t.id] + (weeks_left if info.median_wins else 0) for t in teams}
-    out = {}
-    for t in teams:
-        could_catch = sum(best[o.id] >= now[t.id] for o in teams if o.id != t.id)
-        surely_ahead = sum(now[o.id] > best[t.id] for o in teams if o.id != t.id)
-        out[t.id] = (
-            "clinched_top_seed" if could_catch == 0 else
-            "clinched" if could_catch < spots else
-            "eliminated" if surely_ahead >= spots else ""
-        )
-    return out
+    now = np.array([[t.wins + 0.5 * t.ties for t in teams]])
+    best = now + np.array([[remaining[t.id] + (weeks_left if info.median_wins else 0) for t in teams]])
+    codes = _settle(now, best, info.seeding.division_index([t.id for t in teams]), spots)[0]
+    return {t.id: STATUS[int(c)] for t, c in zip(teams, codes)}
 
 
 def playoff_alerts(before: dict[str, str], after: dict[str, str], names: dict[str, str]) -> list[str]:

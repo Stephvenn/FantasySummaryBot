@@ -10,7 +10,7 @@ from functools import cached_property
 from pathlib import Path
 from types import SimpleNamespace
 
-from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
+from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Seeding, Side, Team, Transaction
 from ..net import DiskCache, client, log_unavailable, redact
 from ..weeks import nfl_games_over
 from .base import CachingMixin, PartialResult
@@ -23,6 +23,11 @@ ESPN_SPORT_MODULES = {
     "nhl": "hockey",
 }
 BENCH_SLOTS = {"BE", "IR", "Bench"}
+# ESPN's seeding tiebreak orders, as espn_api's League.standings_weekly applies them.
+SEED_TIEBREAKS = {
+    "TOTAL_POINTS_SCORED": ("points_for", "head_to_head", "division_record", "points_against"),
+    "H2H_RECORD": ("head_to_head", "points_for", "division_record", "points_against"),
+}
 HEALTHY = {None, "", "ACTIVE", "NORMAL"}
 
 
@@ -136,8 +141,20 @@ class EspnProvider(CachingMixin):
             median_wins=bool(getattr(st, "median_scoring", False)),
             final_week=max((int(k) for k in getattr(st, "matchup_periods", None) or {}), default=0) or max((m["matchupPeriodId"] for m in self._raw_schedule), default=0) if self._is_football else 0,
             faab_budget=int(getattr(st, "acquisition_budget", 0) or 0) if getattr(st, "faab", False) else 0,
+            seeding=self._seeding(st),
             **self._lineup_format(st),
         )
+
+    def _seeding(self, st) -> Seeding:
+        """ESPN seeds by record, then the league's playoff seeding tiebreaker, with each division's winner ahead of the rest."""
+        rule = getattr(st, "playoff_seed_tie_rule", None) or "TOTAL_POINTS_SCORED"
+        if rule not in SEED_TIEBREAKS:
+            print(f"[seeding] ESPN playoff seeding rule {rule!r} isn't modelled: seeding by record, then points for")
+            return Seeding()
+        divisions = {str(t.team_id): getattr(t, "division_id", None) for t in self.league.teams}
+        if None in divisions.values() or len(set(divisions.values())) < 2:
+            return Seeding(SEED_TIEBREAKS[rule])
+        return Seeding(SEED_TIEBREAKS[rule], {t: str(d) for t, d in divisions.items()})
 
     @staticmethod
     def _lineup_format(st) -> dict:

@@ -60,11 +60,11 @@ def _standings(info: LeagueInfo, teams: list[Team], prev: list[Team] | None, sta
     prev_rank: dict[str, int] = {}
     prev_power: dict[str, int] = {}
     if prev:
-        prev_rank = {t.name: i for i, t in enumerate(ordered(prev), 1)}
+        prev_rank = {t.name: i for i, t in enumerate(ordered(info, prev, schedule, through - 1), 1)}
         prev_power = {r["team"]: r["rank"] for r in power_rankings(prev, schedule, through - 1, now)}
 
     rows = []
-    for i, t in enumerate(ordered(teams), 1):
+    for i, t in enumerate(ordered(info, teams, schedule, through), 1):
         pw = power.get(t.name, {})
         row = {
             "rank": i,

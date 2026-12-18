@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from .analysis.standings import standings_order
 from .analysis.weekly import results_by_team, scores_by_week, top_half
 from .history import SEASON_REPORTS
 from .models import LeagueInfo, Matchup, Team
@@ -71,5 +72,6 @@ def as_of(teams: list[Team], schedule: list[Matchup], last_week: int, median_win
     return out
 
 
-def ordered(teams: list[Team]) -> list[Team]:
-    return sorted(teams, key=lambda t: (t.wins + 0.5 * t.ties, t.points_for), reverse=True)
+def ordered(info: LeagueInfo, teams: list[Team], schedule: list[Matchup], through: int) -> list[Team]:
+    """`teams` (records as of week `through`) in the league's standings order, best first."""
+    return standings_order(teams, schedule, min(through, info.reg_season_weeks), info.seeding)

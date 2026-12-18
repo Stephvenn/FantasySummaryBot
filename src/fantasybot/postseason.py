@@ -23,7 +23,7 @@ FALLBACK_SD = 25.0
 
 def final_standings(info: LeagueInfo, raw_teams: list[Team], schedule: list[Matchup]) -> list[Team]:
     """The regular-season standings that set the seeds, best first."""
-    return ordered(as_of(raw_teams, schedule, info.reg_season_weeks, info.median_wins))
+    return ordered(info, as_of(raw_teams, schedule, info.reg_season_weeks, info.median_wins), schedule, info.reg_season_weeks)
 
 
 def bracket_scores(provider: Provider, info: LeagueInfo, through: int) -> tuple[dict[tuple[int, str], float], set[int]]:

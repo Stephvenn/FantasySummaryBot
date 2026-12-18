@@ -41,7 +41,7 @@ def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool 
     played_through = max(finished_weeks(schedule, reg), default=0)
     raw_teams = provider.teams()
     teams = {t.id: t for t in as_of(raw_teams, schedule, played_through, info.median_wins)}
-    final_rank = {t.id: i for i, t in enumerate(ordered(list(teams.values())), 1)}
+    final_rank = {t.id: i for i, t in enumerate(ordered(info, list(teams.values()), schedule, played_through), 1)}
     results = results_by_team(schedule, played_through)
     txs = [(w, tx) for w in weeks for tx in provider.transactions(w)]
     apps = appearances(games)
@@ -71,7 +71,7 @@ def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool 
         "standings": [
             {"rank": final_rank[t.id], "team": t.name, "team_id": str(t.id), "record": t.record,
              "points_for": round(t.points_for, 2), "points_against": round(t.points_against, 2)}
-            for t in ordered(list(teams.values()))
+            for t in ordered(info, list(teams.values()), schedule, played_through)
         ],
         "team_cards": team_cards(teams, final_rank, games, apps, results, champion),
         "season_highlights": season_highlights(games, teams),

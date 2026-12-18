@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 import requests
 
-from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Side, Team, Transaction
+from ..models import Draft, DraftBoard, DraftPick, FuturePick, LeagueInfo, RosterPlayer, Matchup, PlayerLine, Seeding, Side, Team, Transaction
 from ..net import DiskCache, client
 from ..weeks import nfl_games_over
 from .base import CachingMixin
@@ -157,7 +157,21 @@ class SleeperProvider(CachingMixin):
             roster_size=sum(s not in ("IR", "TAXI") for s in slots),
             final_week=self._final_week(int(playoff_start), int(settings.get("playoff_teams", 6)), settings.get("playoff_round_type") or 0),
             faab_budget=int(settings.get("waiver_budget") or 0) if settings.get("waiver_type") == 2 else 0,
+            seeding=self._seeding(settings),
         )
+
+    def _seeding(self, settings: dict) -> Seeding:
+        """Sleeper seeds by record, then points for, then points against, with each division's winner ahead of the rest."""
+        rule = Seeding(("points_for", "points_against"))
+        if settings.get("playoff_seed_type"):
+            print(f"[seeding] Sleeper playoff_seed_type {settings['playoff_seed_type']!r} isn't modelled: seeding by record, then points")
+        if int(settings.get("divisions") or 0) < 2:
+            return rule
+        divisions = {str(r["roster_id"]): (r.get("settings") or {}).get("division") for r in self._rosters}
+        if None in divisions.values():
+            print("[seeding] some Sleeper rosters have no division: seeding the whole league together")
+            return rule
+        return Seeding(rule.tiebreaks, {t: str(d) for t, d in divisions.items()})
 
     @staticmethod
     def _final_week(start: int, playoff_teams: int, round_type: int) -> int:
