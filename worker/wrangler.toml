@@ -4,3 +4,7 @@ compatibility_date = "2025-09-01"
 
 [triggers]
 crons = ["11 * * * *"]
+
+# Discord server id -> the league folder on the history branch. Each server only ever sees its own league.
+[vars]
+GUILDS = '{"1402669326120779826": "7g-espn-fantasy-football", "1559012511674531904": "7g-dynasty-league", "908480863354908763": "7g-espn-fantasy-football"}'

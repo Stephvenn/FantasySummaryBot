@@ -77,7 +77,8 @@ def test_the_season_adds_up_every_week():
     season = pickem.leaderboard([w1, w2], {"Owner 5": "New", "Owner 4": "Biggie H"})
     assert [(r["team"], r["points"], r["right"], r["picked"], r["weeks"]) for r in season["players"]] == [
         ("Biggie H", 600, 2, 2, 1), ("New", 541, 1, 4, 2)]
-    assert season["chalk"] == {"points": 369, "right": 3, "picked": 4}
+    assert season["chalk"] == {"points": 369, "right": 3, "picked": 4, "bankroll": 1000 + 369 - 400}
+    assert [r["bankroll"] for r in season["players"]] == [1000 + 600 - 200, 1000 + 541 - 400]
     table = pickem_table({"pickem": {"this_week": w2, "season": season}})
     lines = table.strip("`\n").splitlines()
     assert lines[1].startswith(" 1 Biggie H") and "600" in lines[1]
@@ -142,3 +143,20 @@ def test_a_recap_scores_the_previews_polls_and_adds_the_season(monkeypatch):
     gameday = {}
     cli.add_pickem(gameday, lg, store, provider, 2026, 16, "gameday")
     assert gameday["pickem_picks"][1] == {"Trevor": ["Biggie H", "Trevor"], "Tank": []}
+
+
+def test_the_board_shows_the_locked_lines_open_polls_and_bankrolls():
+    standings = [{"team": "Biggie H ", "owner": "Owner 4"}]
+    preview = {"report": "preview", "season": 2026, "week": 16, "facts": {"standings": standings},
+               "pickem": {"first_kickoff": "2026-12-26T18:00:00+00:00", **_posted()}}
+    season = {"players": [{"team": "Biggie H", "owner": "Owner 4", "points": 323, "right": 2, "picked": 2, "weeks": 1, "bankroll": 1123}],
+              "chalk": {"points": 0, "right": 0, "picked": 2, "bankroll": 800}}
+    recap = {"report": "recap", "season": 2026, "week": 15, "facts": {"standings": standings, "pickem": {"season": season}}}
+    board = pickem.board([recap, preview], PLAYERS)
+    assert board["week"] == 16 and board["locks_at"] == "2026-12-26T18:00:00+00:00"
+    assert board["games"][0]["sides"][1] == {"team": "Patriots 2", "line": "+440", "pct": 18.5}
+    assert len(board["open_polls"]) == 2 and board["graded_through"] == 15
+    assert board["leaderboard"]["players"][0]["bankroll"] == 1123 and board["teams"] == {"Owner 4": "Biggie H"}
+    graded16 = {"report": "recap", "season": 2026, "week": 16, "facts": {"standings": standings, "pickem": {"season": season}}}
+    assert pickem.board([recap, preview, graded16], PLAYERS)["open_polls"] == []
+    assert pickem.board([], PLAYERS) is None

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 STAKE = 100
+START = 1000
 ANSWER_LIMIT = 55
 NOTE = ("League members picked each game in a Discord poll before the week's first kickoff. A right pick scores what $100 "
         "returns at the posted fair odds (stake included), so every pick is worth the same on average and only beating the odds "
@@ -103,5 +104,40 @@ def leaderboard(weeks: list[dict], teams: dict[str, str]) -> dict:
             row["weeks"] += 1
         for k in chalk:
             chalk[k] += week["chalk"][k]
-    rows = [{"team": teams.get(o, o), **row} for o, row in totals.items()]
-    return {"players": sorted(rows, key=lambda r: (-r["points"], -r["right"], r["team"].lower())), "chalk": chalk}
+    rows = [{"team": teams.get(o, o), **row, "bankroll": bankroll(row)} for o, row in totals.items()]
+    return {"players": sorted(rows, key=lambda r: (-r["points"], -r["right"], r["team"].lower())),
+            "chalk": {**chalk, "bankroll": bankroll(chalk)}}
+
+
+def bankroll(row: dict) -> int:
+    """The season's starting money, less $100 for each pick, plus what the picks paid back."""
+    return START + row["points"] - STAKE * row["picked"]
+
+
+def _lines(preview: dict) -> list[dict]:
+    if preview.get("pickem"):
+        return [{"sides": [{k: s[k] for k in ("team", "line", "pct")} for s in p["sides"]]} for p in preview["pickem"]["polls"]]
+    return [{"sides": [{"team": g[k]["team"].strip(), "line": g["odds"]["moneyline"][g[k]["team"].strip()],
+                        "pct": float(g["odds"]["win_pct"][g[k]["team"].strip()].rstrip("%"))} for k in ("home", "away")],
+             "spread": g["odds"]["spread"], "over_under": g["odds"]["over_under"], "favorite": g["odds"]["favorite"]}
+            for g in preview["facts"].get("matchups") or [] if g.get("odds")]
+
+
+def board(records: list[dict], players: dict[str, str]) -> dict | None:
+    """What the Discord commands show for one league: this week's lines, the open polls and everyone's bankroll."""
+    weekly = [r for r in records if r["report"] in ("recap", "preview") and r.get("facts")]
+    if not weekly:
+        return None
+    preview = next((r for r in reversed(weekly) if r["report"] == "preview"), None)
+    graded = next((r for r in reversed(weekly) if r["report"] == "recap" and "pickem" in r["facts"]), None)
+    week = preview["week"] if preview else weekly[-1]["week"]
+    open_polls = bool(preview and preview.get("pickem")) and not any(r["report"] == "recap" and r["week"] == week for r in weekly)
+    return {
+        "season": weekly[-1]["season"], "week": week, "start": START, "stake": STAKE, "players": players,
+        "teams": {s["owner"]: s["team"].strip() for s in weekly[-1]["facts"].get("standings") or [] if s.get("owner")},
+        "games": _lines(preview) if preview else [],
+        "locks_at": (preview.get("pickem") or {}).get("first_kickoff") if preview else None,
+        "open_polls": preview["pickem"]["polls"] if open_polls else [],
+        "graded_through": graded["week"] if graded else None,
+        "leaderboard": graded["facts"]["pickem"]["season"] if graded else None,
+    }

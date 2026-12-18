@@ -21,7 +21,7 @@ from .config import PRIVATE_REPORTS, Config, LeagueConfig, load_config
 from .gameday_report import nfl_games, skip_reason, upcoming_day
 from .delivery.discord import DiscordError, poll_votes, post_poll, post_to_discord, validate_webhook
 from .history import HistoryStore, facts_hash, label_for, now, slug, sort_key
-from .net import budget
+from .net import budget, write_json_atomic
 from .report import build_facts
 from .season import past_weeks, resolve_week
 from .services import friendly_error, make_provider, usable_writers, write_message
@@ -113,6 +113,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
             "notebook": notebook or ((context or {}).get("notebook") or {}).get("text"),
         }
         store.save(record)
+        publish_board(store, lg, season)
 
     if args.out_dir:
         path = Path(args.out_dir) / slug(lg.name) / f"{label}.md"
@@ -169,6 +170,14 @@ def send_saved(cfg: Config, lg: LeagueConfig, report: str, label: str, record: d
             post_pickem(cfg, lg, record, args, store, provider)
         except DiscordError as e:
             send_review_note(lg, f"the pick'em polls for {label} didn't all post: {e}")
+    if not args.test:
+        publish_board(store, lg, record["season"])
+
+
+def publish_board(store: HistoryStore, lg: LeagueConfig, season: int) -> None:
+    """The league's board.json on the history branch, which the Discord commands read."""
+    if lg.pickem and (data := pickem.board(store.records(lg.name, season), lg.pickem)):
+        write_json_atomic(store.root / slug(lg.name) / "board.json", {"league": lg.name, **data}, indent=1, ensure_ascii=False)
 
 
 def post_pickem(cfg: Config, lg: LeagueConfig, record: dict, args, store: HistoryStore, provider) -> None:
