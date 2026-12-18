@@ -122,7 +122,7 @@ jobs:
           IN_PLAYOFFS_AFTER: ${{ inputs.playoffs_after }}
           IN_BACKFILL: ${{ inputs.backfill }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
-          IN_REPOST: ${{ inputs.repost }}
+          REPOST_INPUT: ${{ inputs.repost }}
           IN_REGENERATE: ${{ inputs.regenerate }}
         run: |
           args=()
@@ -138,7 +138,7 @@ jobs:
             if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
             if [ -n "$IN_PLAYOFFS_AFTER" ]; then args+=(--playoffs-after "$IN_PLAYOFFS_AFTER" --test); fi
             if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
-            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
+            if [ "$REPOST_INPUT" = "true" ]; then args+=(--repost); fi
             if [ "$IN_REGENERATE" = "true" ]; then args+=(--regenerate); fi
           fi
           python -m fantasybot --history-dir history "${args[@]}"

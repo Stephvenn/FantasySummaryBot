@@ -106,14 +106,14 @@ jobs:
           IN_LEAGUE: ${{ inputs.league }}
           IN_WEEK: ${{ inputs.week }}
           IN_DAY: ${{ inputs.day }}
-          IN_REPOST: ${{ inputs.repost }}
+          REPOST_INPUT: ${{ inputs.repost }}
         run: |
           args=(--post-only)
           if [ -n "$IN_REPORT" ]; then  # started by hand, or called by the preview workflow
             args+=(--league "$IN_LEAGUE" --report "$IN_REPORT")
             if [ -n "$IN_WEEK" ]; then args+=(--week "$IN_WEEK"); fi
             if [ -n "$IN_DAY" ]; then args+=(--day "$IN_DAY"); fi
-            if [ "$IN_REPOST" = "true" ]; then args+=(--repost); fi
+            if [ "$REPOST_INPUT" = "true" ]; then args+=(--repost); fi
           elif [ "$EVENT" = "workflow_run" ]; then
             # The scheduled write (only ever the dynasty outlook) just finished. Post now if 22:00 UTC on its Wednesday has passed;
             # otherwise the scheduled run will do it.
