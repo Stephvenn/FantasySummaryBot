@@ -1,0 +1,19 @@
+// Puts the slash commands in every server listed in wrangler.toml's GUILDS. Run: DISCORD_BOT_TOKEN=... node register.mjs
+import { readFileSync } from "node:fs";
+
+const APP = "1583304783689945111";
+const COMMANDS = [
+  { name: "odds", description: "This week's betting lines and what a $100 pick pays back" },
+  { name: "leaderboard", description: "Everyone's pick'em bankroll" },
+  { name: "balance", description: "Your bankroll and open picks (only you see it)" },
+];
+
+const guilds = Object.keys(JSON.parse(readFileSync(new URL("wrangler.toml", import.meta.url), "utf8").match(/^GUILDS = '(.*)'$/m)[1]));
+for (const guild of guilds) {
+  const r = await fetch(`https://discord.com/api/v10/applications/${APP}/guilds/${guild}/commands`, {
+    method: "PUT",
+    headers: { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(COMMANDS),
+  });
+  console.log(guild, r.status, r.ok ? (await r.json()).map((c) => c.name).join(", ") : await r.text());
+}
