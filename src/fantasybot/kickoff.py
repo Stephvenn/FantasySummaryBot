@@ -17,7 +17,7 @@ ALERT_WINDOW = timedelta(hours=1)
 WAIT_MAX = timedelta(hours=5, minutes=30)
 SETUP_TIME = timedelta(minutes=2)
 FALLBACK = time(16, 0)  # Wednesday, UTC: before any first kickoff the NFL schedules (Wednesday openers, Christmas)
-LAST_WEEK = 18
+FALLBACK_WEEKS = 18
 GAME_LENGTH = timedelta(hours=4)
 DAY_WRITE_LEAD = timedelta(hours=12)
 RECAP_POST = time(16, 0)
@@ -59,11 +59,17 @@ def _utc(ms: float) -> datetime:
     return datetime.fromtimestamp(ms / 1000, timezone.utc)
 
 
-def game_week(season: int, now: datetime) -> int | None:
+def nfl_weeks(games: list[dict] | None, season: int) -> int:
+    """The NFL regular season's length from nflverse schedule rows, or FALLBACK_WEEKS when they have none for `season`."""
+    weeks = [int(g["week"]) for g in games or [] if str(g.get("season")) == str(season) and g.get("game_type") == "REG" and str(g.get("week", "")).isdigit()]
+    return max(weeks, default=FALLBACK_WEEKS)
+
+
+def game_week(season: int, now: datetime, last_week: int) -> int | None:
     """The NFL week being played or about to be (weeks run Tuesday to Tuesday); None before or after the season."""
     if now < nfl_kickoff(season) - timedelta(days=9):
         return None
-    for week in range(1, LAST_WEEK + 1):
+    for week in range(1, last_week + 1):
         if now.timestamp() * 1000 < nfl_week_end_ms(season, week):
             return week
     return None
@@ -139,9 +145,9 @@ class RecapPlan:
         return self.deadline
 
 
-def finished_week(season: int, now: datetime) -> int | None:
+def finished_week(season: int, now: datetime, last_week: int) -> int | None:
     """The latest NFL week whose games are all over, or None before the first one ends."""
-    week = game_week(season, now)
+    week = game_week(season, now, last_week)
     if week is None:
         return None
     week = week if nfl_games_over(season, week, now) else week - 1
@@ -235,9 +241,6 @@ def check(cfg, store, now: datetime | None = None, games: list[dict] | None = No
     """The one post to write or post now: the preview first, then a game day, then last week's recap (it has no hard deadline)."""
     now = now or datetime.now(timezone.utc)
     season = nfl_season(now)
-    week = game_week(season, now)
-    if week is None:
-        return None, Decision(False, False, f"the {season} NFL season isn't on")
     if games is None:
         try:
             from .model.data import games as nflverse_games
@@ -246,6 +249,10 @@ def check(cfg, store, now: datetime | None = None, games: list[dict] | None = No
         except Exception as e:
             print(f"[kickoff] schedule unavailable: {type(e).__name__}: {e}")
             games = []
+    last_week = nfl_weeks(games, season)
+    week = game_week(season, now, last_week)
+    if week is None:
+        return None, Decision(False, False, f"the {season} NFL season isn't on")
     p = plan(season, week, games)
     d = decide(p, now, report_states(cfg, store, "preview", season, week))
     if d.write or d.post:
@@ -257,7 +264,7 @@ def check(cfg, store, now: datetime | None = None, games: list[dict] | None = No
         if dd.write or dd.post:
             return upcoming, dd
         reasons.append(dd.reason)
-    done = finished_week(season, now)
+    done = finished_week(season, now, last_week)
     if done:
         rp = recap_plan(season, done, games)
         rd = decide_recap(rp, now, report_states(cfg, store, "recap", season, done))

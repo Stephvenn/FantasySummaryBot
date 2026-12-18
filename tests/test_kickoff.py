@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from fantasybot.kickoff import decide, game_week, plan
+from fantasybot.kickoff import decide, game_week, nfl_weeks, plan
 
 
 def utc(*a):
@@ -50,9 +50,19 @@ def test_a_morning_kickoff_gets_its_post_two_hours_ahead():
 
 
 def test_the_week_follows_the_tuesday_to_tuesday_calendar():
-    assert game_week(2026, utc(2026, 11, 24, 11, 0)) == 11
-    assert game_week(2026, utc(2026, 11, 24, 13, 0)) == 12
-    assert game_week(2026, utc(2026, 7, 1)) is None and game_week(2026, utc(2027, 2, 1)) is None
+    assert game_week(2026, utc(2026, 11, 24, 11, 0), 18) == 11
+    assert game_week(2026, utc(2026, 11, 24, 13, 0), 18) == 12
+    assert game_week(2026, utc(2026, 7, 1), 18) is None and game_week(2026, utc(2027, 2, 1), 18) is None
+
+
+def test_the_season_length_comes_from_the_schedule():
+    week19 = [{"season": "2026", "game_type": "REG", "week": str(w), "gameday": "2027-01-17", "gametime": "13:00", "home_team": "H", "away_team": "A"} for w in (18, 19)]
+    week19.append({"season": "2026", "game_type": "WC", "week": "20", "gameday": "2027-01-23", "gametime": "13:00", "home_team": "H", "away_team": "A"})
+    assert nfl_weeks(week19, 2026) == 19
+    assert nfl_weeks(week19, 2027) == 18 and nfl_weeks([], 2026) == 18
+    in_week_19 = utc(2027, 1, 14)
+    assert game_week(2026, in_week_19, nfl_weeks(week19, 2026)) == 19
+    assert game_week(2026, in_week_19, nfl_weeks([], 2026)) is None
 
 
 def test_when_to_write_and_post():
@@ -108,8 +118,8 @@ WEEK15 = [{"season": "2026", "game_type": "REG", "week": "15", "gameday": "2026-
 def test_last_weeks_recap_is_written_once_monday_night_is_over_and_posted_tuesday_at_16_utc():
     from fantasybot.kickoff import decide_recap, finished_week, recap_plan
 
-    assert finished_week(2026, utc(2026, 12, 15, 5)) == 13 and finished_week(2026, utc(2026, 12, 15, 7)) == 14
-    assert finished_week(2026, utc(2026, 12, 17)) == 14 and finished_week(2026, utc(2026, 9, 12)) is None
+    assert finished_week(2026, utc(2026, 12, 15, 5), 18) == 13 and finished_week(2026, utc(2026, 12, 15, 7), 18) == 14
+    assert finished_week(2026, utc(2026, 12, 17), 18) == 14 and finished_week(2026, utc(2026, 9, 12), 18) is None
     p = recap_plan(2026, 14, WEEK15)
     assert (p.write_at, p.post_at, p.deadline) == (utc(2026, 12, 15, 6), utc(2026, 12, 15, 16), utc(2026, 12, 18, 1, 15))
     assert not decide_recap(p, utc(2026, 12, 15, 5, 59), {"A": "missing"}).write
