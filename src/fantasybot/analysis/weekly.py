@@ -259,6 +259,19 @@ def move_impact(transactions: list[Transaction], games: list[Matchup], teams: di
     return sorted(out, key=lambda x: -x["points"])
 
 
+def best_pickup(transactions: list[Transaction], games: list[Matchup], teams: dict[str, Team]) -> dict | None:
+    """The waiver or free-agent add who scored the most in his new team's starting lineup this week (trades don't count)."""
+    started = {(side.team_id, p.name): p for m in games for side in m.sides for p in side.lineup if p.starter}
+    best = None
+    for tx in transactions:
+        for player, tid in (() if tx.kind == "trade" else tx.adds):
+            p = started.get((tid, player))
+            if p and (best is None or p.points > best["points"]):
+                best = {"team": team_name(teams, tid).strip(), "player": player, "position": p.position, "points": round(p.points, 2),
+                        **({"faab": tx.bid} if tx.bid else {})}
+    return best
+
+
 def injured_starters(matchups: list[Matchup], teams: dict[str, Team]) -> list[dict]:
     out = []
     for m in matchups:

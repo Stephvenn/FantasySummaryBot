@@ -80,6 +80,14 @@ def standings_table(facts: dict) -> str:
     return _block(lines) if rows else ""
 
 
+def power_table(facts: dict) -> str:
+    """Power rankings with the week's movement, all-play record and scoring average."""
+    rows = sorted((r for r in facts.get("standings") or [] if r.get("power_rank")), key=lambda r: r["power_rank"])
+    lines = [f"{'#':>2} {'Team':<{NAME_WIDTH}} {'Move':>3} {'Rec':>5} {'AP':>5} {'Avg':>5}"]
+    lines += [f"{r['power_rank']:>2} {_name(r['team'])} {_move(r.get('power_change')):>3} {r['record']:>5} {r.get('all_play', ''):>5} {r.get('avg_score') or 0:>5.1f}" for r in rows]
+    return _block(lines) if rows else ""
+
+
 def _round_header(lines: list[str], games: list[dict], i: int) -> None:
     """A bracket game's round, above the first game of each round."""
     g = games[i]

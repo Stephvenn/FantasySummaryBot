@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections import defaultdict
 from statistics import mean
 
-from ..models import Matchup, Side, Team
+from ..models import Matchup, Side, Team, Transaction
 from .positions import best_lineup, known_slots
 from .season_review import luck
-from .weekly import remaining_games, results_by_team, scores_by_team
+from .weekly import best_pickup, remaining_games, results_by_team, scores_by_team
 
 CORE = ("QB", "RB", "WR", "TE")
 
@@ -34,6 +34,17 @@ def lineup_efficiency(games: list[Matchup], teams: dict[str, Team]) -> list[dict
             rows.append({"team": teams[side.team_id].name, "scored": round(actual, 1), "best_possible": round(best, 1),
                          "points_left": round(max(best - actual, 0), 1), "efficiency_pct": int(100 * min(actual / best, 1))})
     return sorted(rows, key=lambda r: (r["efficiency_pct"], -r["points_left"]))
+
+
+def bonus_awards(efficiency: list[dict], transactions: list[Transaction], games: list[Matchup], teams: dict[str, Team]) -> dict:
+    """The manager of the week (best lineup efficiency, then most points) and the best waiver pickup, when the data has them."""
+    out: dict = {}
+    if efficiency:
+        top = max(efficiency, key=lambda r: (r["efficiency_pct"], r["scored"]))
+        out["manager_of_the_week"] = {"team": top["team"].strip(), "efficiency_pct": top["efficiency_pct"], "scored": top["scored"], "best_possible": top["best_possible"]}
+    if (pickup := best_pickup(transactions, games, teams)):
+        out["best_pickup"] = pickup
+    return out
 
 
 def season_efficiency(prior_weeks: list[list[dict]], this_week: list[dict]) -> list[dict]:

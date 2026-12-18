@@ -8,6 +8,15 @@ const COMMANDS = [
   { name: "balance", description: "Your bankroll and open picks (only you see it)" },
   { name: "bracket", description: "The playoff bracket, the Toilet Bowl and everyone's title and last-place odds" },
   { name: "mypicks", description: "Every pick you've made this season and how it paid (only you see it)" },
+  { name: "standings", description: "The standings with records, points and playoff odds" },
+  { name: "power", description: "Power rankings and who moved" },
+  { name: "luck", description: "Who's been lucky, and how hard each schedule has been" },
+  { name: "awards", description: "This week's awards from the latest recap" },
+  {
+    name: "matchup",
+    description: "This week's matchups with lines, or one team's game; live scores on Sleeper leagues",
+    options: [{ type: 3, name: "team", description: "A team, to see just its game", required: false, autocomplete: true }],
+  },
   {
     name: "callout",
     description: "Put a claim on the record; the recap settles it (call out your own team for a vow)",

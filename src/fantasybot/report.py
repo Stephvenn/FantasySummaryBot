@@ -12,7 +12,7 @@ from .analysis.draft import draft_facts
 from .analysis.playoffs import clinch_status, playoff_alerts, playoff_odds
 from . import postseason
 from .gameday_report import gameday_facts
-from .analysis.insights import fraud_alerts, lineup_efficiency, position_edges, schedule_luck
+from .analysis.insights import bonus_awards, fraud_alerts, lineup_efficiency, position_edges, schedule_luck
 from .analysis.pickups import CLOSE_LOSS, free_agent_heroes
 from .analysis.odds import game_odds
 from .analysis.upsets import dark_horses, upset_watch
@@ -418,6 +418,8 @@ def _recap_sections(w: _Week, facts: dict) -> None:
         ("what_decided_each_game", lambda: {"what_decided_each_game": swing_factors(played, w.teams)}),
         ("lineup_blunders", lambda: {"lineup_blunders": lineup_blunders(played, w.teams)}),
         ("lineup_efficiency", efficiency),
+        ("bonus_awards", lambda: {"awards": {**facts["awards"], **bonus_awards(facts.get("lineup_efficiency_this_week") or [], w.txs, played, w.teams)}}
+         if "awards" in facts else {}),
         ("schedule_luck", luck),
         ("fraud_alert", lambda: {"fraud_alert": frauds} if (frauds := fraud_alerts(played, w.teams)) else {}),
         ("last_player_needs", needs),

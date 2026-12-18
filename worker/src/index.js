@@ -3,6 +3,8 @@ const DISPATCH = `https://api.github.com/repos/${REPO}/actions/workflows/preview
 const BOARD = (league) => `https://raw.githubusercontent.com/${REPO}/history/${league}/board.json`;
 const DISCORD = "https://discord.com/api/v10";
 const EPHEMERAL = 64;
+const MAX_CLOCK_SKEW_SECONDS = 300;
+const SLEEPER_MATCHUPS = (leagueId, week) => `https://api.sleeper.app/v1/league/${leagueId}/matchups/${week}`;
 
 export default {
   async fetch(request, env, ctx) {
@@ -42,6 +44,11 @@ const COMMANDS = {
   leaderboard: { run: leaderboard },
   balance: { run: balance, private: true },
   bracket: { run: bracket },
+  standings: { run: (board) => postTable("Standings", board.standings, "No standings yet.") },
+  power: { run: (board) => postTable("Power rankings", board.power, "No power rankings yet.", "Move = change since last week · AP = all-play record") },
+  luck: { run: (board) => postTable("Luck and schedule", board.luck, "No luck chart yet.", "Luck = wins above an average schedule · Pst = schedule faced, 1 = toughest · Nxt = schedule ahead") },
+  matchup: { run: matchup },
+  awards: { run: awards },
   mypicks: { run: mypicks, private: true },
 };
 
@@ -49,6 +56,8 @@ async function signedByDiscord(request, body, publicKey) {
   const signature = request.headers.get("X-Signature-Ed25519");
   const timestamp = request.headers.get("X-Signature-Timestamp");
   if (!signature || !timestamp || !publicKey) return false;
+  // Discord signs the timestamp with the body, so a captured request can only be replayed until its timestamp goes stale.
+  if (!(Math.abs(Date.now() / 1000 - Number(timestamp)) <= MAX_CLOCK_SKEW_SECONDS)) return false;
   const key = await crypto.subtle.importKey("raw", hex(publicKey), { name: "Ed25519" }, false, ["verify"]);
   return crypto.subtle.verify("Ed25519", key, hex(signature), new TextEncoder().encode(timestamp + body));
 }
@@ -70,7 +79,8 @@ const option = (interaction, name) => interaction.data.options?.find((o) => o.na
 
 async function teamChoices(league, interaction) {
   const board = await loadBoard(league);
-  const typed = String(option(interaction, "target")).toLowerCase();
+  const focused = interaction.data.options?.find((o) => o.focused) ?? interaction.data.options?.find((o) => o.name === "target");
+  const typed = String(focused?.value ?? "").toLowerCase();
   const teams = [...new Set(Object.values(board?.teams ?? {}))].filter((t) => t.toLowerCase().includes(typed));
   return teams.slice(0, 25).map((t) => ({ name: t.slice(0, 100), value: t.slice(0, 100) }));
 }
@@ -102,9 +112,20 @@ async function answer(interaction, env, league, command) {
   const r = await fetch(`${DISCORD}/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: content.slice(0, 2000), allowed_mentions: { parse: [] } }),
+    body: JSON.stringify({ content: fitReply(content), allowed_mentions: { parse: [] } }),
   });
   if (!r.ok) console.error(`Discord refused the /${interaction.data.name} reply: HTTP ${r.status} ${await r.text()}`);
+}
+
+const MAX_REPLY = 2000;
+const FENCE = "```";
+
+function fitReply(content) {
+  if (content.length <= MAX_REPLY) return content;
+  let kept = content.slice(0, MAX_REPLY - FENCE.length - 1);
+  const lineEnd = kept.lastIndexOf("\n");
+  if (lineEnd > 0) kept = kept.slice(0, lineEnd);
+  return (kept.split(FENCE).length - 1) % 2 ? `${kept}\n${FENCE}` : kept;
 }
 
 const money = (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US")}`;
@@ -142,12 +163,9 @@ function caller(board, interaction) {
 }
 
 async function openPicks(board, env, user) {
-  const open = [];
-  for (const poll of board.open_polls) {
-    for (const side of poll.sides) {
-      if ((await voters(env, poll, side.answer_id)).includes(user)) open.push(`${side.team} ${side.line}: $100 to win ${money(pays(side.pct) - 100)}`);
-    }
-  }
+  const sides = board.open_polls.flatMap((poll) => poll.sides.map((side) => ({ poll, side })));
+  const voted = await Promise.all(sides.map(({ poll, side }) => voters(env, poll, side.answer_id)));
+  const open = sides.filter((_, i) => voted[i].includes(user)).map(({ side }) => `${side.team} ${side.line}: $100 to win ${money(pays(side.pct) - 100)}`);
   if (open.length) return [`Open picks for week ${board.week}:`, ...open.map((o) => `- ${o}`)];
   return board.open_polls.length ? [`No picks yet for week ${board.week}. The polls lock ${when(board.locks_at)}.`] : [];
 }
@@ -180,6 +198,72 @@ function bracket(board) {
   const t = board.tables;
   if (!t) return "No bracket yet.";
   return [`**The bracket** (as of the ${t.from})`, t.bracket, t.toilet_bowl && `**Toilet Bowl**\n${t.toilet_bowl}`, t.odds].filter(Boolean).join("\n");
+}
+
+function postTable(title, entry, none, legend) {
+  if (!entry) return none;
+  return [`**${title}** (as of the ${entry.from})`, entry.table, legend].filter(Boolean).join("\n");
+}
+
+function awards(board) {
+  const a = board.awards;
+  if (!a) return "No recap yet, so no awards.";
+  const lines = [`**Week ${a.week} awards**`];
+  if (a.high_score) lines.push(`🏆 High score: ${a.high_score.team}, ${a.high_score.score}`);
+  if (a.low_score) lines.push(`🪦 Low score: ${a.low_score.team}, ${a.low_score.score}`);
+  if (a.closest_game) lines.push(`😬 Closest game: ${a.closest_game.winner} over ${a.closest_game.loser} by ${a.closest_game.margin}`);
+  if (a.biggest_blowout) lines.push(`💥 Blowout: ${a.biggest_blowout.winner} over ${a.biggest_blowout.loser} by ${a.biggest_blowout.margin}`);
+  const star = a.player_of_the_week;
+  if (star) lines.push(`⭐ Player of the week: ${star.player} (${star.position}), ${star.points} for ${star.team}`);
+  const boss = a.manager_of_the_week;
+  if (boss) lines.push(`🧠 Manager of the week: ${boss.team}, ${boss.efficiency_pct}% lineup efficiency`);
+  const pick = a.best_pickup;
+  if (pick) lines.push(`🔄 Best waiver pickup: ${pick.team} added ${pick.player} (${pick.position}), ${pick.points}` + (pick.faab ? ` for $${pick.faab} FAAB` : ""));
+  return lines.join("\n");
+}
+
+// Sleeper's public API needs no key; before kickoff every roster reads 0 points.
+async function liveScores(board, week) {
+  if (board.platform !== "sleeper" || !/^\d+$/.test(board.league_id ?? "")) return null;
+  try {
+    const r = await fetch(SLEEPER_MATCHUPS(board.league_id, week));
+    if (!r.ok) return null;
+    const scores = new Map((await r.json()).map((e) => [String(e.roster_id), Number(e.points) || 0]));
+    return [...scores.values()].some((p) => p > 0) ? scores : null;
+  } catch {
+    return null;
+  }
+}
+
+const NO_LIVE = {
+  sleeper: "No live scores yet, so these are the saved projections.",
+  espn: "Live scores aren't available for ESPN leagues, so these are the saved projections and lines.",
+};
+const score = (n) => n.toFixed(1).padStart(5);
+
+function gameDetail(game, week, scores) {
+  const { home, away } = game;
+  const side = (s) => `${s.team} (${s.record})` + (s.projected ? `  proj ${s.projected.toFixed(1)}` : "") + (s.line ? `  ${s.line}` : "");
+  const lines = [`**Week ${week}: ${home.team} vs ${away.team}**`, side(home), side(away)];
+  if (game.spread !== undefined) lines.push(`spread ${game.spread} · o/u ${game.over_under}`);
+  if (scores) lines.push(`**Live:** ${home.team} ${scores.get(home.team_id)?.toFixed(1)} - ${scores.get(away.team_id)?.toFixed(1)} ${away.team}`);
+  return lines.join("\n");
+}
+
+async function matchup(board, interaction) {
+  const m = board.matchups;
+  if (!m) return "No matchups yet.";
+  const scores = await liveScores(board, m.week);
+  const note = scores ? "" : NO_LIVE[board.platform] ?? NO_LIVE.espn;
+  const wanted = String(option(interaction, "team")).toLowerCase();
+  if (wanted) {
+    const game = m.games.find((g) => [g.home.team, g.away.team].some((t) => t.toLowerCase() === wanted));
+    if (!game) return "That team has no game this week. Pick one from this league's list.";
+    return [gameDetail(game, m.week, scores), note].filter(Boolean).join("\n");
+  }
+  if (!scores) return [`**Week ${m.week} matchups**`, m.table, note].join("\n");
+  const lines = m.games.map((g) => `${pad(g.home.team, 10)} ${score(scores.get(g.home.team_id) ?? 0)} - ${score(scores.get(g.away.team_id) ?? 0)} ${pad(g.away.team, 10)}`);
+  return `**Week ${m.week} live scores**\n${block(lines)}`;
 }
 
 async function voters(env, poll, answerId) {

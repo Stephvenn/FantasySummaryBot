@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .pickem import START, STAKE
-from .writer.tables import losers_table, odds_table, bracket_table
+from .writer.tables import bracket_table, losers_table, luck_table, matchups_table, odds_table, power_table, standings_table
 
 
 def _lines(preview: dict) -> list[dict]:
@@ -35,6 +35,12 @@ def build(records: list[dict], players: dict[str, str]) -> dict | None:
         "leaderboard": graded["facts"]["pickem"]["season"] if graded else None,
         "pick_history": _pick_history(weekly),
         "tables": _tables(weekly),
+        "platform": weekly[-1].get("platform"), "league_id": str(weekly[-1]["league_id"]) if weekly[-1].get("league_id") else None,
+        "standings": _post_table(weekly, "standings", standings_table, lambda f: all("rank" in r for r in f["standings"])),
+        "power": _post_table(weekly, "standings", power_table),
+        "luck": _post_table(weekly, "schedule_luck", luck_table),
+        "matchups": _matchups(weekly),
+        "awards": _awards(weekly),
     }
 
 
@@ -56,3 +62,44 @@ def _tables(weekly: list[dict]) -> dict | None:
         return None
     return {"from": f"week {latest['week']} {latest['report']}", "bracket": bracket_table(latest["facts"]),
             "toilet_bowl": losers_table(latest["facts"]), "odds": odds_table(latest["facts"])}
+
+
+def _post_table(weekly: list[dict], key: str, draw, usable=lambda facts: True) -> dict | None:
+    """A table drawn as the posts draw it, from the latest post whose facts have `key`, with the post it came from."""
+    latest = next((r for r in reversed(weekly) if r["facts"].get(key) and usable(r["facts"])), None)
+    table = draw(latest["facts"]) if latest else ""
+    return {"from": f"week {latest['week']} {latest['report']}", "table": table} if table else None
+
+
+def _side(side: dict, odds: dict | None) -> dict:
+    out = {"team_id": side["team_id"], "team": side["team"].strip(), "record": side["record"]}
+    if side.get("projected"):
+        out["projected"] = side["projected"]
+    if odds:
+        out["line"] = odds["moneyline"][side["team"].strip()]
+    return out
+
+
+def _matchups(weekly: list[dict]) -> dict | None:
+    """The week's games for /matchup: the newest preview's, or the latest recap's look ahead when that is newer."""
+    latest = weekly[-1]
+    preview = latest["report"] == "preview"
+    games = latest["facts"].get("matchups" if preview else "next_week_matchups")
+    if not games:
+        return None
+    rows = []
+    for g in games:
+        odds = g.get("odds")
+        rows.append({"home": _side(g["home"], odds), "away": _side(g["away"], odds),
+                     **({"spread": odds["spread"], "over_under": odds["over_under"]} if odds else {})})
+    facts = {"matchups": games} if preview else {"next_week_matchups": games}
+    return {"week": latest["week"] + (not preview), "games": rows, "table": matchups_table(facts)}
+
+
+def _awards(weekly: list[dict]) -> dict | None:
+    """The latest recap's awards, by team name."""
+    latest = next((r for r in reversed(weekly) if r["report"] == "recap" and r["facts"].get("awards")), None)
+    if not latest:
+        return None
+    keys = ("high_score", "low_score", "closest_game", "biggest_blowout", "player_of_the_week", "manager_of_the_week", "best_pickup")
+    return {"week": latest["week"], **{k: latest["facts"]["awards"][k] for k in keys if k in latest["facts"]["awards"]}}
