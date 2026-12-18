@@ -1088,5 +1088,92 @@
    }
   ]
  },
- "notebook": "Pick record: 29 right, 16 wrong this season\nStorylines:\n- (weeks 1-14) Chuba Train (named ThugJug until week 13) went from 3-0 to the 1 seed with a bye, 11-3, despite a 1.6-point loss to BiggieJHutter\n- (weeks 1-14) A.B Lucas Vikings (named dougaccino early) were the power rank #1 team most of the year, 10-4 and the 2 seed, but lost to 5-9 Big D Fan Club in week 14\n- (weeks 4-14) BiggieJHutter started 4-0 and fell apart. VENGEANCE (named Hawk Tua until week 12) went 5-1, then lost 7 straight and was eliminated in week 14. BearsFan27 finished 2-12\n- (week 14) Playoffs: Gibby (iCarly) vs JDrizzy27 and BiggieJHutter vs Huncho's Henchmen in the quarterfinals. Title odds: Vikings 42%, Chuba Train 39%\n- (week 14) Toilet Bowl: last place does the 4-8-12-16 challenge. BearsFan27 has 42% last-place odds. Round 1 is BearsFan27 vs VENGEANCE and Ethical Ball vs Big D Fan Club, final in week 16\nRunning bits:\n- (weeks 8-14) \"What They Needed\": the free agent who would have flipped a loss\n- (weeks 10-13) Fraud Alert: a team wins with a low score\nPicks:\n- (week 15) BiggieJHutter over Huncho's Henchmen, pending\n- (week 15) JDrizzy27 over Gibby (iCarly), pending\n- (week 15) Big D Fan Club over Ethical Ball, pending\n- (week 15) VENGEANCE over BearsFan27, pending"
+ "notebook": "Pick record: 29 right, 16 wrong this season\nStorylines:\n- (weeks 1-14) Chuba Train (named ThugJug until week 13) went from 3-0 to the 1 seed with a bye, 11-3, despite a 1.6-point loss to BiggieJHutter\n- (weeks 1-14) A.B Lucas Vikings (named dougaccino early) were the power rank #1 team most of the year, 10-4 and the 2 seed, but lost to 5-9 Big D Fan Club in week 14\n- (weeks 4-14) BiggieJHutter started 4-0 and fell apart. VENGEANCE (named Hawk Tua until week 12) went 5-1, then lost 7 straight and was eliminated in week 14. BearsFan27 finished 2-12\n- (week 14) Playoffs: Gibby (iCarly) vs JDrizzy27 and BiggieJHutter vs Huncho's Henchmen in the quarterfinals. Title odds: Vikings 42%, Chuba Train 39%\n- (week 14) Toilet Bowl: last place does the 4-8-12-16 challenge. BearsFan27 has 42% last-place odds. Round 1 is BearsFan27 vs VENGEANCE and Ethical Ball vs Big D Fan Club, final in week 16\nRunning bits:\n- (weeks 8-14) \"What They Needed\": the free agent who would have flipped a loss\n- (weeks 10-13) Fraud Alert: a team wins with a low score\nPicks:\n- (week 15) BiggieJHutter over Huncho's Henchmen, pending\n- (week 15) JDrizzy27 over Gibby (iCarly), pending\n- (week 15) Big D Fan Club over Ethical Ball, pending\n- (week 15) VENGEANCE over BearsFan27, pending",
+ "pickem": {
+  "first_kickoff": "2026-12-19T22:00:00+00:00",
+  "hours": 43,
+  "posted_midweek": "2026-12-18T02:54:22.128203+00:00",
+  "polls": [
+   {
+    "channel_id": "1559261389779111956",
+    "message_id": "1583316528567164989",
+    "sides": [
+     {
+      "owner": "owengray3",
+      "team": "Gibby (iCarly)",
+      "line": "+271",
+      "pct": 26.9,
+      "answer_id": 1
+     },
+     {
+      "owner": "JDrizzy27",
+      "team": "JDrizzy27",
+      "line": "-271",
+      "pct": 73.1,
+      "answer_id": 2
+     }
+    ]
+   },
+   {
+    "channel_id": "1559261389779111956",
+    "message_id": "1583316538163863573",
+    "sides": [
+     {
+      "owner": "BiggieJHutter",
+      "team": "BiggieJHutter",
+      "line": "-337",
+      "pct": 77.1,
+      "answer_id": 1
+     },
+     {
+      "owner": "Hunch0JC",
+      "team": "Huncho’s Henchmen",
+      "line": "+337",
+      "pct": 22.9,
+      "answer_id": 2
+     }
+    ]
+   },
+   {
+    "channel_id": "1559261389779111956",
+    "message_id": "1583316549882871980",
+    "sides": [
+     {
+      "owner": "TruckLover27",
+      "team": "BearsFan27",
+      "line": "+195",
+      "pct": 33.9,
+      "answer_id": 1
+     },
+     {
+      "owner": "KDM247",
+      "team": "VENGEANCE",
+      "line": "-195",
+      "pct": 66.1,
+      "answer_id": 2
+     }
+    ]
+   },
+   {
+    "channel_id": "1559261389779111956",
+    "message_id": "1583316558992773121",
+    "sides": [
+     {
+      "owner": "BigSthaPlugg",
+      "team": "Ethical Ball",
+      "line": "+324",
+      "pct": 23.6,
+      "answer_id": 1
+     },
+     {
+      "owner": "BennsBigCommunity",
+      "team": "Big D Fan Club",
+      "line": "-324",
+      "pct": 76.4,
+      "answer_id": 2
+     }
+    ]
+   }
+  ]
+ }
 }
