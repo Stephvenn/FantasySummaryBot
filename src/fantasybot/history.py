@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -38,6 +39,11 @@ def sort_key(report: str, week: int | None, day: str | None = None) -> tuple[int
 
 def facts_hash(facts: dict) -> str:
     return hashlib.sha256(json.dumps(facts, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def merge_records(upstream: dict, mine: dict) -> dict:
+    """This run's record, keeping each field only the other run filled in (posted_at, pickem, sent_chunks)."""
+    return mine | {k: v for k, v in upstream.items() if mine.get(k) is None}
 
 
 def now() -> str:
@@ -163,3 +169,10 @@ class HistoryStore:
         if plan := plan_week(report, week, facts or {}, before, league, season, ctx):
             ctx["variety"] = plan
         return ctx
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] != ["merge"] or len(sys.argv) != 4:
+        sys.exit("usage: python -m fantasybot.history merge UPSTREAM_FILE MINE_FILE")
+    merged = merge_records(*(json.loads(Path(f).read_text()) for f in sys.argv[2:]))
+    print(json.dumps(merged, indent=1, ensure_ascii=False))
