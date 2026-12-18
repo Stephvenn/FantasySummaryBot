@@ -5,16 +5,16 @@
  "start": 1000,
  "stake": 100,
  "players": {
-  "bennthebean": "BennsBigCommunity",
-  "notkaag": "BiggieJHutter",
-  "0xenfree_": "owengray3",
-  "ansrud": "BigSthaPlugg",
-  "hellbent___": "TruckLover27",
-  "dougaccino": "dougaccino",
-  "george.clooney": "JDrizzy27",
-  "jinchin": "ThugJug",
-  "kdizzynokizzy": "KDM247",
-  "viceroyjc": "Hunch0JC"
+  "7171c0343a7e05edb475900d751670b5": "BennsBigCommunity",
+  "5eb1818c211b2c73ce8bb505e0dfc3b0": "BiggieJHutter",
+  "d828ae1e18cb8c346930e3ab57a307cb": "owengray3",
+  "0b4e25971a280ca1ce5c757fe5f59db0": "BigSthaPlugg",
+  "6d2283cd71fc2669a911c57d34da3419": "TruckLover27",
+  "a76e665ecbcd8aba06e848d8a4df5b95": "dougaccino",
+  "c0e4fe863c0d659f76faa43042a47442": "JDrizzy27",
+  "9d508093f1e840b2d9413c3adeff14a5": "ThugJug",
+  "c803e8d141dde653757e65f226516ad8": "KDM247",
+  "550bc037c78f4b5a58cc181bae797d18": "Hunch0JC"
  },
  "teams": {
   "ThugJug": "Chuba Train",
