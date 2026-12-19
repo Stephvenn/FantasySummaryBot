@@ -7,7 +7,7 @@ from statistics import mean
 
 from ..models import Matchup, Side, Team, Transaction
 from .positions import best_lineup, known_slots
-from .season_review import luck
+from .season_review import luck, record
 from .weekly import best_pickup, remaining_games, results_by_team, scores_by_team
 
 CORE = ("QB", "RB", "WR", "TE")
@@ -163,7 +163,7 @@ def schedule_luck(teams: dict[str, Team], schedule: list[Matchup], through: int,
         rs = results.get(tid, [])
         faced = [avg[x.opp_id] for x in rs if x.opp_id in avg]
         coming = [avg[o] for o in ahead.get(tid, []) if o in avg]
-        rows.append({**r, "team": r["team"].strip(), "record": f"{sum(x.outcome == 'W' for x in rs)}-{sum(x.outcome == 'L' for x in rs)}",
+        rows.append({**r, "team": r["team"].strip(), "record": record(rs),
                      "faced_avg": round(mean(faced), 1) if faced else None, "ahead_avg": round(mean(coming), 1) if coming else None})
         if len(ahead_roster.get(tid, [])) == len(ahead.get(tid, [])) and ahead_roster.get(tid):
             rows[-1]["ahead_strength_pct"] = round(100 * mean(ahead_roster[tid]))

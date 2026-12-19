@@ -35,7 +35,7 @@ def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool 
     schedule = provider.schedule()
     reg = info.reg_season_weeks
     weeks = range(1, min(info.last_week, info.current_week) + 1)
-    games: list[Matchup] = [m for w in weeks for m in provider.matchups(w) if m.started]
+    games: list[Matchup] = [m for w in weeks for m in provider.matchups(w) if m.final]
     if not games:
         raise LookupError("no games played yet; nothing to wrap up")
     played_through = max(finished_weeks(schedule, reg), default=0)
@@ -83,5 +83,7 @@ def wrapped_facts(provider: Provider, losers: bool = False, draft_lottery: bool 
         "trades": trade_review(txs, apps, teams),
         "waivers": waiver_review(txs, apps, teams),
         "draft_in_hindsight": draft_review(draft, apps, teams),
-    } | ({"rookie_draft_order": postseason.rookie_draft_order(
+    } | ({"records_note": "This league also gives a win or a loss each week for beating the weekly median. The standings count those; "
+                          "luck, schedule_swaps and rivalries count head-to-head games only, so their records are smaller."}
+         if info.median_wins else {}) | ({"rookie_draft_order": postseason.rookie_draft_order(
         postseason.final_standings(info, raw_teams, schedule), info.playoff_teams, champion)} if draft_lottery and brs else {})

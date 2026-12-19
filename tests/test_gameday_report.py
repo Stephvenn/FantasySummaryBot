@@ -71,6 +71,28 @@ def test_an_exact_tie_goes_the_way_the_bracket_sends_it(facts):
     assert game(facts, "Team 8", "Team 5")["decided"] == {"winner": "Team 5", "loser": "Team 8"}
 
 
+def test_a_decided_game_gives_the_loser_no_chance_and_no_title_odds(facts):
+    assert game(facts, "Team 2", "Team 3")["chance_to_win_pct"] == {"Team 2": 100, "Team 3": 0}
+    assert game(facts, "Team 8", "Team 5")["chance_to_win_pct"] == {"Team 8": 0, "Team 5": 100}
+    assert "Team 3" not in {r["team"] for r in facts["bracket"]["title_odds_pct"]}
+    assert "Team 5" not in {r["team"] for r in facts["losers_bracket"]["last_place_odds_pct"]}
+
+
+def test_a_lead_the_trailing_team_cant_answer_is_certain_even_with_the_leader_still_playing():
+    lineups = dict(WEEK2, t1=[p("A1", "KC", 50.2), p("B1", "PHI", projected=1.0)], t4=[p("A4", "KC", 50.0)])
+    f = gameday_facts(_league_with(lineups), LeagueConfig(name="Test", platform="espn", league_id="1", losers_bracket=True), 2, MON, GAMES)
+    m = game(f, "Team 1", "Team 4")
+    assert m["decided"] == {"winner": "Team 1", "loser": "Team 4"} and m["chance_to_win_pct"] == {"Team 1": 100, "Team 4": 0}
+    assert "Team 4" not in {r["team"] for r in f["bracket"]["title_odds_pct"]}
+
+
+def _league_with(lineups):
+    lg = league()
+    sides = {t: Side(t, sum(x.points for x in lineup), lineup=lineup) for t, lineup in lineups.items()}
+    lg.lineups = lambda week: sides if week == 2 else {}
+    return lg
+
+
 def test_the_where_it_stands_table_marks_the_decided_games(facts):
     out = render_tables("# Monday Check-In", facts)
     block = out.split("## 📍 Where It Stands")[1]

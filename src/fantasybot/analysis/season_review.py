@@ -90,6 +90,12 @@ def lineup_management(games: list[Matchup], teams: dict[str, Team]) -> list[dict
     return sorted(rows, key=lambda r: r["bench_points_left"])
 
 
+def record(rs: list[Result]) -> str:
+    """W-L, with a -T only when there was a tie."""
+    w, losses, t = (sum(r.outcome == o for r in rs) for o in "WLT")
+    return f"{w}-{losses}" + (f"-{t}" if t else "")
+
+
 def luck(teams: dict[str, Team], schedule: list[Matchup], through_week: int) -> list[dict]:
     """Actual wins versus the wins an average schedule would give (all-play win rate x games)."""
     ap = all_play(schedule, through_week)
@@ -148,7 +154,7 @@ def rivalries(results: dict[str, list[Result]], teams: dict[str, Team]) -> dict:
             opp, ls = max(losses, key=lambda x: (len(x[1]), sum(r.opp_score - r.score for r in x[1])))
             nemesis[teams[tid].name] = f"{team_name(teams, opp)} ({len(ls)} loss{'es' if len(ls) > 1 else ''})"
     repeat = [
-        f"{teams[a].name} vs {team_name(teams, b)}: {sum(r.outcome == 'W' for r in rs)}-{sum(r.outcome == 'L' for r in rs)}"
+        f"{teams[a].name} vs {team_name(teams, b)}: {record(rs)}"
         for (a, b), rs in series.items() if len(rs) > 1 and a < b and a in teams
     ]
     return {"nemesis": nemesis, "season_series": repeat}

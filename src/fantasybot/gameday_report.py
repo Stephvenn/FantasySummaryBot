@@ -95,7 +95,7 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
         "nfl_games_today": sorted({f"{a} vs {b} ({gd.when(kicks[a])})" for a, b in opp.items() if a < b and kicks[a].astimezone(gd.EASTERN).date() == day}),
     }
     pairs, matchups = [], []
-    standings: dict[str, gd.Standing] = {}
+    chances: dict[tuple[str, str], float] = {}
     banked = {tid: gd.stand(side, kicks, cutoff, k).banked for tid, side in sides.items()}
     brackets_now = postseason.brackets(provider, info, raw_teams, schedule, bool(league and league.losers_bracket), week, (week, banked))
     for br in brackets_now:
@@ -107,8 +107,21 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
             sa, sb = sides[a.team], sides[b.team]
             na, nb = (gd.stand(s, kicks, cutoff, k) for s in (sa, sb))
             ba, bb = (gd.stand(s, kicks, prev_start, k) for s in (sa, sb))
-            standings[a.team], standings[b.team] = na, nb
-            p, p_before = gd.chance(na, nb), gd.chance(ba, bb)
+
+            def settled(x: gd.Standing, y: gd.Standing) -> float | None:
+                # On a tie the bracket sends the lower seed number on: the better seed in the playoffs, the worse one
+                # (toward last place, so it loses) in the Toilet Bowl.
+                if not gd.decided(x, y):
+                    return None
+                if x.banked != y.banked:
+                    return float(x.banked > y.banked)
+                return float((a.seed < b.seed) == (br.kind == "winners"))
+
+            p = settled(na, nb)
+            p = gd.chance(na, nb) if p is None else p
+            p_before = settled(ba, bb)
+            p_before = gd.chance(ba, bb) if p_before is None else p_before
+            chances[a.team, b.team] = p
             pairs.append((sa, sb, p))
             row = {
                 "bracket": "playoffs" if br.kind == "winners" else "toilet bowl",
@@ -119,10 +132,7 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
                 "chance_to_win_pct_before_last_game_day": {names[a.team]: pct_value(100 * p_before), names[b.team]: pct_value(100 - 100 * p_before)},
             }
             if gd.decided(na, nb):
-                # On a tie the bracket sends the lower seed number on: the better seed in the playoffs, the worse one
-                # (toward last place, so it loses) in the Toilet Bowl.
-                a_wins = na.banked > nb.banked if na.banked != nb.banked else (a.seed < b.seed) == (br.kind == "winners")
-                win, lose = (a, b) if a_wins else (b, a)
+                win, lose = (a, b) if p == 1.0 else (b, a)
                 row["decided"] = {"winner": names[win.team], "loser": names[lose.team]}
             else:
                 lead, trail = (na, nb) if na.banked >= nb.banked else (nb, na)
@@ -137,9 +147,7 @@ def gameday_facts(provider: Provider, league: LeagueConfig | None, week: int, da
 
     def now_chance(g: bracket.Game) -> float | None:
         a, b = g.teams
-        if g.week != week or a.team not in standings or b.team not in standings:
-            return None
-        return gd.chance(standings[a.team], standings[b.team])
+        return chances.get((a.team, b.team)) if g.week == week else None
 
     facts.update(postseason.sections(brackets_now, names, {t.id: t.record for t in final}, postseason.spread(info, schedule), now_chance))
     return facts

@@ -19,6 +19,8 @@ def _result(facts: dict, team: str) -> str | None:
         sides = {g["home"]["team"].strip(): g["away"], g["away"]["team"].strip(): g["home"]}
         if team in sides:
             opp = sides[team]["team"].strip()
+            if not g["margin"]:
+                return f"tied {opp}"
             if g["winner"].strip() == team:
                 return f"won by {g['margin']:.1f} over {opp}"
             return f"lost by {g['margin']:.1f} to {opp}"

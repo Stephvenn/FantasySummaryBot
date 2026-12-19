@@ -61,7 +61,7 @@ def _standings(info: LeagueInfo, teams: list[Team], prev: list[Team] | None, sta
     prev_power: dict[str, int] = {}
     if prev:
         prev_rank = {t.name: i for i, t in enumerate(ordered(prev), 1)}
-        prev_power = {r["team"]: r["rank"] for r in power_rankings(prev, schedule, through - 1)}
+        prev_power = {r["team"]: r["rank"] for r in power_rankings(prev, schedule, through - 1, now)}
 
     rows = []
     for i, t in enumerate(ordered(teams), 1):
@@ -310,7 +310,7 @@ def _week_facts(provider: Provider, report: str, week: int, reminders: list[str]
         week_games, labels = [m for m, _ in pairs], [label for _, label in pairs]
         if (idle := postseason.resting(brs, week, names)):
             facts["on_bye_this_week"] = idle
-    elif not historical and week >= info.current_week:
+    elif report == "preview" and not historical and week >= info.current_week:
         week_games = apply_to_matchups(provider.matchups(week), txs)
     else:
         week_games = provider.matchups(week)
