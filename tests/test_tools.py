@@ -450,3 +450,79 @@ def test_chat_wrapped_reads_the_leagues_own_saved_season(cfg, monkeypatch):
     facts = tools.Tools(cfg).season_wrapped()
     assert facts["pickem_season"] == {"champion": "x"}
     assert [league for league, _ in seen] == [cfg.leagues[0].name]
+
+
+def test_an_unauthorized_dashboard_post_is_refused_before_its_body_is_read(cfg):
+    class Body:
+        def read(self, n=-1):
+            raise AssertionError("read the body of a request with no token")
+
+    class Fake(server.ChatHandler):
+        port, token = 8765, "secret"
+
+        def __init__(self, token, length):
+            self.headers = {"Host": "127.0.0.1:8765", "X-Chat-Token": token, "Content-Length": length}
+            self.path, self.rfile, self.sent = "/api/summary", Body(), None
+
+        def _send(self, status, body, ctype):
+            self.sent = status
+
+    Fake.cfg, Fake.tools = cfg, tools.Tools(cfg)
+    for length in ("-1", "10"):
+        h = Fake("wrong", length)
+        h.do_POST()
+        assert h.sent == 403
+
+
+def test_malformed_mcp_calls_get_an_error_not_a_crash():
+    scope = tools.Scope("L", "nfl")
+    for params in (["x"], {"name": ["list"], "arguments": {}}, {"name": "watchlist", "arguments": "abc"}):
+        reply = tools.handle(tools.Tools(SimpleNamespace(leagues=[])), {"id": 1, "method": "tools/call", "params": params}, scope)
+        assert reply["error"]["code"] == -32602
+
+
+def test_one_player_sent_as_a_bare_string_is_looked_up_as_one_name():
+    lg = SimpleNamespace(name="L", watchlist=[])
+    t = tools.Tools(SimpleNamespace(leagues=[lg], league=lambda n: lg))
+    t._league = lambda name: SimpleNamespace(lg=lg)
+    t._personal = lambda league, team=None: SimpleNamespace(watchlist=lambda names: {"looked_up": names})
+    reply = tools.handle(t, {"id": 1, "method": "tools/call", "params": {"name": "watchlist", "arguments": {"players": "Puka Nacua"}}},
+                         tools.Scope("L", "nfl"))
+    assert json.loads(reply["result"]["content"][0]["text"]) == {"looked_up": ["Puka Nacua"]}
+
+
+def test_naming_the_same_player_twice_trades_him_once():
+    from fantasybot.analysis.dynasty import Asset, TeamAssets
+
+    def team(tid, name, players):
+        return TeamAssets(tid, name, assets=[Asset(n, v, v, pos, 25) for n, v, pos in players])
+
+    assets = {"a": team("a", "Mine", [("Jahmyr Gibbs", 6000, "RB"), ("Bench Guy", 500, "WR")]),
+              "b": team("b", "Theirs", [("Puka Nacua", 9000, "WR"), ("Other", 400, "TE")])}
+    twice = evaluate_trade(assets, "Mine", ["Jahmyr Gibbs", "gibbs"], "Theirs", ["Puka Nacua"], 2)
+    once = evaluate_trade(assets, "Mine", ["Jahmyr Gibbs"], "Theirs", ["Puka Nacua"], 2)
+    assert twice["fairness"] == once["fairness"] and len(twice["your_side"]["sends"]) == 1
+
+
+def test_a_lineup_is_judged_in_projected_points_only_when_the_platform_projects():
+    from fantasybot.analysis.personal import lineup_check
+    from fantasybot.models import PlayerLine, Side
+    lineup = [PlayerLine("Starter WR", "WR", projected=14.2, starter=True, slot="WR"),
+              PlayerLine("Deep Backup WR", "WR", projected=0.0, starter=False, slot="BE")]
+    assert lineup_check(Side("t1", lineup=lineup), 1, {"Starter WR": 4200, "Deep Backup WR": 300})["suggested_swaps"] == []
+
+
+def test_in_a_three_team_trade_no_team_is_said_to_have_sent_picks_it_never_had():
+    import fantasybot.dynasty_report as dr
+    from fantasybot.analysis.dynasty import TeamAssets
+    from fantasybot.models import Team, Transaction
+
+    teams = {i: Team(id=i, name=f"Team {i}", owner="") for i in "ABC"}
+    info = SimpleNamespace(sport="nfl", dynasty=True, starter_slots=2, ppr=1.0)
+    tx = Transaction("trade", ["A", "B", "C"], adds=[("Player X", "A")], drops=[("Player X", "C")],
+                     picks=[("2027 round 1 pick (originally Team A)", "B"), ("2027 round 2 pick (originally Team B)", "C")])
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(dr, "dynasty_assets", lambda *a, **k: (info, teams, {i: TeamAssets(i, f"Team {i}") for i in "ABC"}))
+        mp.setattr(dr, "projections", lambda *a, **k: [])
+        sides = dr.move_analysis(SimpleNamespace(cache=None), [tx], teams, dynasty=True)["moves"][0]["sides"]
+    assert not any(s.get("picks_sent") for s in sides)

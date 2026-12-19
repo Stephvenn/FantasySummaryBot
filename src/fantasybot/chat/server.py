@@ -171,6 +171,14 @@ class ChatHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
+    def _body(self, limit: int) -> bytes:
+        """The request body, at most `limit` bytes; a missing, negative or garbled Content-Length reads nothing."""
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise ValueError("bad Content-Length") from None
+        return self.rfile.read(min(size, limit)) if size > 0 else b""
+
     def _authorized(self, header: str = "X-Chat-Token", prefix: str = "") -> bool:
         return self._host_ok() and secrets.compare_digest(self.headers.get(header, ""), prefix + self.token)
 
@@ -282,7 +290,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         if not (self._host_ok() and scope):
             return self._send(HTTPStatus.UNAUTHORIZED, b"unauthorized", "text/plain")
         try:
-            msg = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1_000_000)))
+            msg = json.loads(self._body(1_000_000))
         except ValueError:
             return self._send(HTTPStatus.BAD_REQUEST, b"bad request", "text/plain")
         batch = msg if isinstance(msg, list) else [msg]
@@ -295,8 +303,10 @@ class ChatHandler(BaseHTTPRequestHandler):
         if self.path == "/mcp":
             return self._mcp()
         if self.path.startswith("/api/") and self.path != "/api/chat":
+            if not self._authorized():  # before reading a byte of the body
+                return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
             try:
-                body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64_000)) or b"{}")
+                body = json.loads(self._body(64_000) or b"{}")
             except ValueError:
                 return self._send(HTTPStatus.BAD_REQUEST, b"bad request", "text/plain")
             return self._dashboard(self.path.removeprefix("/api/"), body if isinstance(body, dict) else {})
@@ -304,7 +314,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             return self._send(HTTPStatus.FORBIDDEN, b"forbidden", "text/plain")
         budget.new_run()
         try:
-            body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64_000)))
+            body = json.loads(self._body(64_000))
             message = str(body.get("message") or "").strip()[:MAX_MESSAGE]
             session = str(body.get("session") or "")
             league_name = str(body.get("league") or "")

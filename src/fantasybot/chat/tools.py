@@ -279,7 +279,11 @@ def _call(tools: Tools, name: str, args: dict, scope: Scope | None) -> tuple[str
         return json.dumps([x for x in tools.list_leagues() if x["league"] == scope.league]), False
     if "league" in SPECS[name][1]["properties"]:
         args["league"] = scope.league
-    allowed = set(SPECS[name][1]["properties"])
+    props = SPECS[name][1]["properties"]
+    for k, spec in props.items():
+        if spec.get("type") == "array" and isinstance(args.get(k), str):
+            args[k] = [args[k]]  # one name sent bare, not a list of its letters
+    allowed = set(props)
     fn: Callable = getattr(tools, name)
     try:
         out = fn(**{k: v for k, v in args.items() if k in allowed and v is not None})
@@ -295,6 +299,9 @@ def handle(tools: Tools, msg: dict, scope: Scope | None) -> dict | None:
     method, mid, params = msg.get("method"), msg.get("id"), msg.get("params") or {}
     if mid is None:
         return None
+    if not isinstance(params, dict) or (method == "tools/call" and not (isinstance(params.get("name", ""), str)
+                                                                         and isinstance(params.get("arguments") or {}, dict))):
+        return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "invalid params"}}
     if method == "initialize":
         result = {"protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": {"tools": {}},
                   "serverInfo": {"name": "fantasy", "version": "1.0"}}

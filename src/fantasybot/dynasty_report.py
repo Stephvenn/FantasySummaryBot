@@ -156,7 +156,8 @@ def move_analysis(provider: Provider, txs: list, teams: dict, source: str = "fan
             got = [who(n) for n, t in tx.adds if t == tid and not _minor(n)]
             gave = [who(n) for n, t in tx.drops if t == tid and not _minor(n)]
             picks_in = [p for p, t in tx.picks if t == tid]
-            picks_out = [p for p, t in tx.picks if t != tid] if tx.kind == "trade" else []
+            # Who sent a pick is only certain between two teams; in a bigger trade only the receiver is known.
+            picks_out = [p for p, t in tx.picks if t != tid] if tx.kind == "trade" and len(tx.team_ids) == 2 else []
             if got or gave or picks_in or picks_out:
                 sides.append(side(tid, got, gave, picks_in, picks_out))
         if not sides:

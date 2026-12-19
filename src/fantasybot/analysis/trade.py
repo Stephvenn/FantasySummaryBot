@@ -100,8 +100,9 @@ def evaluate_trade(
     a, b = find_team(assets, team_a), find_team(assets, team_b)
     if a.team_id == b.team_id:
         raise LookupError("both sides of the trade are the same team")
-    gives = [find_asset(a, q) for q in give]
-    gets = [find_asset(b, q) for q in get]
+    # The same player named twice ("Jahmyr Gibbs", "gibbs") is one player in the deal.
+    gives = list({id(x): x for x in (find_asset(a, q) for q in give)}.values())
+    gets = list({id(x): x for x in (find_asset(b, q) for q in get)}.values())
     moved = _apply(assets, a.team_id, gives, b.team_id, gets)
     before = {r["team"]: r for r in outlook(assets, starter_slots)}
     after = {r["team"]: r for r in outlook(moved, starter_slots)}

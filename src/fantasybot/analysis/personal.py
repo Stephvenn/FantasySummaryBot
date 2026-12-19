@@ -12,10 +12,11 @@ SIT = {"Out", "IR", "Doubtful", "Suspended", "PUP", "NA", "Inactive", "O", "D", 
 MAX_BID_PCT = 30
 
 
-def _worth(p, values: dict[str, int]) -> tuple[float | None, str]:
-    """Projected points when the platform has them (ESPN), else this-season consensus value (None if unknown)."""
-    if p.projected:
-        return float(p.projected), "projected points"
+def _worth(p, values: dict[str, int], projected: bool) -> tuple[float | None, str]:
+    """Projected points when the platform projects the lineup (ESPN), where 0.0 is a real projection; else this-season
+    consensus value (None if unknown). One lineup is always judged in one unit, never points against value."""
+    if projected:
+        return float(p.projected or 0.0), "projected points"
     return (float(values[p.name]) if values.get(p.name) else None), "this-season value"
 
 
@@ -32,13 +33,15 @@ def lineup_check(side: Side, starter_slots: int, values: dict[str, int]) -> dict
     starters = [p for p in side.lineup if p.starter]
     bench = [p for p in side.lineup if not p.starter and playing(p)]
     swaps, open_spots = [], list(starters)
+    projected = any(p.projected for p in side.lineup)
+    worth = lambda p: _worth(p, values, projected)  # noqa: E731
     for s in sorted(open_spots, key=lambda p: playing(p)):
         options = [b for b in bench if _fits(s, b)]
         if not options:
             continue
-        b = max(options, key=lambda x: _worth(x, values)[0] or 0)
-        b_worth, basis = _worth(b, values)
-        s_worth = _worth(s, values)[0]
+        b = max(options, key=lambda x: worth(x)[0] or 0)
+        b_worth, basis = worth(b)
+        s_worth = worth(s)[0]
         if not playing(s) or (b_worth is not None and s_worth is not None and b_worth > s_worth * 1.1):
             reason = ("on bye" if s.bye else s.injury_status) if not playing(s) else f"{basis}: {b_worth:.1f} vs {s_worth:.1f}"
             swaps.append({"start": f"{b.name} ({b.position})", "instead_of": f"{s.name} ({s.slot or s.position})", "why": reason})
