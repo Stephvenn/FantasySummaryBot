@@ -39,7 +39,7 @@ const board = {
   tables: { from: "week 15 preview", bracket: "```\nQUARTERFINALS\n```", toilet_bowl: "```\nROUND 1\n```", odds: "```\nTitle odds\n```" },
 };
 
-async function call(payload, { sign = true, fetched = [], timestamp = String(Math.floor(Date.now() / 1000)), sleeper } = {}) {
+async function call(payload, { sign = true, fetched = [], timestamp = String(Math.floor(Date.now() / 1000)), sleeper, signature: forged } = {}) {
   globalThis.fetch = async (url, init = {}) => {
     fetched.push({ url: String(url), init });
     if (String(url).endsWith("board.json")) return Response.json(board);
@@ -52,7 +52,7 @@ async function call(payload, { sign = true, fetched = [], timestamp = String(Mat
   const signature = Buffer.from(await crypto.subtle.sign("Ed25519", keys.privateKey, new TextEncoder().encode(timestamp + body))).toString("hex");
   const request = new Request("https://w.example/", {
     method: "POST", body,
-    headers: { "X-Signature-Ed25519": sign ? signature : "00".repeat(64), "X-Signature-Timestamp": timestamp },
+    headers: { "X-Signature-Ed25519": forged ?? (sign ? signature : "00".repeat(64)), "X-Signature-Timestamp": timestamp },
   });
   const waits = [];
   const response = await worker.fetch(request, env, { waitUntil: (p) => waits.push(p) });
@@ -247,4 +247,41 @@ test("matchup suggests this league's teams as you type", async () => {
   board.teams["9"] = "Dak4President";
   assert.deepEqual((await (await call(typing)).response.json()).data.choices, [{ name: "Dak4President", value: "Dak4President" }]);
   delete board.teams["9"];
+});
+
+
+test("a garbled signature header is refused as unsigned, not a crash", async () => {
+  for (const signature of ["a", "zz", "abc"]) assert.equal((await call({ type: 1 }, { signature })).response.status, 401);
+});
+
+test("odds pays what the recap grades, rounding an exact half to even like Python", async () => {
+  const saved = board.games;
+  board.games = [{ sides: [{ team: "Even", line: "+213", pct: 32 }, { team: "Odd", line: "-213", pct: 68 }] }];
+  try {
+    assert.match((await call(command("odds"))).content, /Even\s+\+213\s+pays \$312/);
+  } finally {
+    board.games = saved;
+  }
+});
+
+test("the luck legend explains Nxt only when the table has that column", async () => {
+  assert.doesNotMatch((await call(command("luck"))).content, /Nxt/);
+  const saved = board.luck;
+  board.luck = { ...saved, table: saved.table.replace("Pst", "Pst Nxt") };
+  try {
+    assert.match((await call(command("luck"))).content, /Nxt = schedule ahead/);
+  } finally {
+    board.luck = saved;
+  }
+});
+
+test("a team name with backticks can't break out of the code block", async () => {
+  const saved = board.games;
+  board.games = [{ sides: [{ team: "```Hax", line: "+100", pct: 50 }, { team: "Other", line: "-100", pct: 50 }] }];
+  try {
+    const content = (await call(command("odds"))).content;
+    assert.equal(content.split("```").length, 3);
+  } finally {
+    board.games = saved;
+  }
 });

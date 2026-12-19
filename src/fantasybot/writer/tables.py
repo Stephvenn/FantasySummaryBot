@@ -43,7 +43,7 @@ def _move(change: int | None) -> str:
 
 
 def _block(lines: list[str]) -> str:
-    return "```\n" + "\n".join(lines) + "\n```" if lines else ""
+    return "```\n" + "\n".join(line.replace("`", "'") for line in lines) + "\n```" if lines else ""  # a backtick in a name would end the block
 
 
 STATUS_MARK = {"clinched_top_seed": " ✓1", "clinched": " ✓", "eliminated": " ✗"}

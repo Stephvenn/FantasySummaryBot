@@ -77,3 +77,18 @@ def test_manager_of_the_week_is_the_most_efficient_lineup_and_the_best_pickup_is
     assert out["best_pickup"] == {"team": "Aces", "player": "Ace Add", "position": "WR", "points": 22.0, "faab": 7}
     assert best_pickup(txs[2:], games, TEAMS) is None
     assert bonus_awards([], [Transaction(kind="waiver", team_ids=["1"], adds=[("Nobody", "1")])], games, TEAMS) == {}
+
+
+def test_a_pickem_preview_gives_matchup_its_lines_from_the_polls():
+    preview = _preview(14)
+    preview["facts"]["matchups"] = [SIDES()]  # the odds now live on the polls
+    preview["pickem"] = {"polls": [{"channel_id": "c", "message_id": "m", "sides": [{"team_id": "1", "team": "Biggie H", "line": "-130", "pct": 56.5, "answer_id": 1},
+                                              {"team_id": "2", "team": "San Antonio Spurs", "line": "+110", "pct": 43.5, "answer_id": 2}]}]}
+    game = boards.build([_recap(13), preview], {})["matchups"]["games"][0]
+    assert game["home"]["line"] == "-130" and game["away"]["line"] == "+110" and "spread" not in game
+
+
+def test_a_team_name_with_backticks_stays_inside_its_table():
+    standings = [_standing("1", "```Hax", 1, "9-4", 1530.2, 1, 0, 99.0)]
+    table = boards.build([{**_recap(13), "facts": {**_recap(13)["facts"], "standings": standings}}], {})["standings"]["table"]
+    assert table.count("```") == 2

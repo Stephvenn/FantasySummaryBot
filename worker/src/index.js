@@ -46,7 +46,11 @@ const COMMANDS = {
   bracket: { run: bracket },
   standings: { run: (board) => postTable("Standings", board.standings, "No standings yet.") },
   power: { run: (board) => postTable("Power rankings", board.power, "No power rankings yet.", "Move = change since last week · AP = all-play record") },
-  luck: { run: (board) => postTable("Luck and schedule", board.luck, "No luck chart yet.", "Luck = wins above an average schedule · Pst = schedule faced, 1 = toughest · Nxt = schedule ahead") },
+  luck: {
+    run: (board) =>
+      postTable("Luck and schedule", board.luck, "No luck chart yet.",
+        "Luck = wins above an average schedule · Pst = schedule faced, 1 = toughest" + (board.luck?.table.includes("Nxt") ? " · Nxt = schedule ahead" : "")),
+  },
   matchup: { run: matchup },
   awards: { run: awards },
   mypicks: { run: mypicks, private: true },
@@ -58,11 +62,14 @@ async function signedByDiscord(request, body, publicKey) {
   if (!signature || !timestamp || !publicKey) return false;
   // Discord signs the timestamp with the body, so a captured request can only be replayed until its timestamp goes stale.
   if (!(Math.abs(Date.now() / 1000 - Number(timestamp)) <= MAX_CLOCK_SKEW_SECONDS)) return false;
+  const sig = hex(signature);
+  if (!sig) return false; // a garbled signature is an unsigned request (401), not a crash (500)
   const key = await crypto.subtle.importKey("raw", hex(publicKey), { name: "Ed25519" }, false, ["verify"]);
-  return crypto.subtle.verify("Ed25519", key, hex(signature), new TextEncoder().encode(timestamp + body));
+  return crypto.subtle.verify("Ed25519", key, sig, new TextEncoder().encode(timestamp + body));
 }
 
 function hex(text) {
+  if (!/^(?:[0-9a-fA-F]{2})+$/.test(text)) return null;
   return new Uint8Array(text.match(/../g).map((b) => parseInt(b, 16)));
 }
 
@@ -129,11 +136,17 @@ function fitReply(content) {
 }
 
 const money = (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US")}`;
-const pays = (pct) => Math.round(10000 / Math.min(Math.max(pct, 1), 99));
+// Python's round() goes to the even number on an exact half, and the recap grades with it: 10000 / 32 pays $312, not $313.
+const roundHalfEven = (x) => {
+  const r = Math.round(x);
+  return Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r;
+};
+const pays = (pct) => roundHalfEven(10000 / Math.min(Math.max(pct, 1), 99));
 const when = (iso) =>
   new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET";
 const pad = (text, width) => (text.length > width ? text.slice(0, width - 1) + "…" : text.padEnd(width));
-const block = (lines) => "```\n" + lines.join("\n") + "\n```";
+// A team name with backticks would close the code block early.
+const block = (lines) => "```\n" + lines.map((l) => l.replaceAll("`", "'")).join("\n") + "\n```";
 
 function odds(board) {
   if (!board.games.length) return `No lines for week ${board.week} yet.`;

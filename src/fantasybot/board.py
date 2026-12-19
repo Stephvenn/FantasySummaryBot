@@ -87,11 +87,15 @@ def _matchups(weekly: list[dict]) -> dict | None:
     games = latest["facts"].get("matchups" if preview else "next_week_matchups")
     if not games:
         return None
+    # Since the pick'em took over the odds, a preview keeps its lines in its polls rather than on each game.
+    polled = {s["team"].strip(): s["line"] for p in ((latest.get("pickem") or {}).get("polls") or []) for s in p.get("sides", [])} if preview else {}
     rows = []
     for g in games:
         odds = g.get("odds")
+        if not odds and all(g[k]["team"].strip() in polled for k in ("home", "away")):
+            odds = {"moneyline": {g[k]["team"].strip(): polled[g[k]["team"].strip()] for k in ("home", "away")}}
         rows.append({"home": _side(g["home"], odds), "away": _side(g["away"], odds),
-                     **({"spread": odds["spread"], "over_under": odds["over_under"]} if odds else {})})
+                     **({"spread": odds["spread"], "over_under": odds["over_under"]} if odds and "spread" in odds else {})})
     facts = {"matchups": games} if preview else {"next_week_matchups": games}
     return {"week": latest["week"] + (not preview), "games": rows, "table": matchups_table(facts)}
 
