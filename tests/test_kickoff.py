@@ -162,3 +162,16 @@ def test_an_hourly_check_always_writes_the_preview_at_least_an_hour_before_it_po
         p = plan(2026, 11, game)
         first_check = p.write_at + timedelta(minutes=(11 - p.write_at.minute) % 60)
         assert p.post_at - first_check >= timedelta(hours=1), minute
+
+
+def test_with_no_schedule_the_preview_still_posts_before_a_wednesday_night_opener():
+    real_kickoff = plan(2026, 1, GAMES).kickoff
+    blind = plan(2026, 1, [])
+    assert not blind.known and blind.deadline < real_kickoff and blind.post_at < real_kickoff
+    assert plan(2026, 12, []).deadline < plan(2026, 12, GAMES).kickoff
+
+
+def test_a_preview_nobody_wrote_by_kickoff_is_given_up_not_written():
+    p = plan(2026, 11, GAMES)
+    d = decide(p, p.kickoff + timedelta(hours=1), {"L": "missing"})
+    assert not d.write and not d.post and "gave up writing" in d.reason

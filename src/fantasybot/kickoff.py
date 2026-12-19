@@ -16,8 +16,7 @@ WRITE_LEAD = timedelta(hours=2)  # at least one hourly check lands in the hour b
 ALERT_WINDOW = timedelta(hours=1)
 WAIT_MAX = timedelta(hours=5, minutes=30)
 SETUP_TIME = timedelta(minutes=2)
-WRITE_UNTIL = timedelta(hours=12)
-FALLBACK = time(17, 0)
+FALLBACK = time(16, 0)  # Wednesday, UTC: before any first kickoff the NFL schedules (Wednesday openers, Christmas)
 LAST_WEEK = 18
 GAME_LENGTH = timedelta(hours=4)
 DAY_WRITE_LEAD = timedelta(hours=12)
@@ -43,7 +42,7 @@ class Plan:
 
     @property
     def write_until(self) -> datetime:
-        return self.kickoff + WRITE_UNTIL
+        return self.kickoff  # a preview written after its games start can never be posted
 
     @property
     def deadline(self) -> datetime:
@@ -75,8 +74,8 @@ def first_kickoff(season: int, week: int, games: list[dict] | None) -> tuple[dat
     starts = kickoffs(games or [], season, week).values()
     if starts:
         return min(starts), True
-    thursday = (nfl_kickoff(season) + timedelta(days=7 * (week - 1))).date()
-    return datetime.combine(thursday, FALLBACK, timezone.utc), False
+    wednesday = (nfl_kickoff(season) + timedelta(days=7 * (week - 1) - 1)).date()
+    return datetime.combine(wednesday, FALLBACK, timezone.utc), False
 
 
 def plan(season: int, week: int, games: list[dict] | None) -> Plan:
@@ -198,7 +197,7 @@ def decide_recap(p: RecapPlan, now: datetime, states: dict[str, str]) -> Decisio
 
 def decide(p: Plan, now: datetime, states: dict[str, str]) -> Decision:
     """`states` maps each league that wants a preview this week to 'missing', 'written' or 'posted'."""
-    return _decide_window(p, now, states, f"week {p.week}: first kickoff {p.kickoff:%a %b %d %H:%M} UTC{'' if p.known else ' (schedule unavailable: the usual Thursday timing)'}", "preview")
+    return _decide_window(p, now, states, f"week {p.week}: first kickoff {p.kickoff:%a %b %d %H:%M} UTC{'' if p.known else ' (schedule unavailable: assuming an early Wednesday kickoff)'}", "preview")
 
 
 def _state(record: dict | None) -> str:

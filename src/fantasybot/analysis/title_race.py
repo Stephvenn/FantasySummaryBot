@@ -121,8 +121,7 @@ def simulate(season: Season, n: int = 4000) -> dict[int, Odds]:
         h, a = incidence(home, count), incidence(away, count)
         won = sh > sa
         wins += won @ h + ~won @ a
-        if not now:
-            pf += sh @ h + sa @ a
+        pf += sh @ h + sa @ a  # ESPN's pointsFor counts only finished weeks, so this week's points go in too
     order = np.lexsort((-pf, -wins))
     place = np.empty_like(order)
     place[np.arange(n)[:, None], order] = np.arange(1, count + 1)

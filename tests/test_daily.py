@@ -172,3 +172,11 @@ def test_how_likely_the_other_side_is_to_say_yes():
     assert _acceptance(deal(51, [30, 28, 25], [0.20, 0.18], -120)).startswith("possible")
     assert _acceptance(deal(50, [32, 30], [0.05, 0.06], 50)).startswith("a hard sell")
     assert _acceptance(deal(50, [32, 30], [0.20, 0.17], -200, perceived=0.9)).startswith("unlikely")
+
+
+def test_a_tie_on_wins_is_broken_by_points_that_include_this_week():
+    from fantasybot.analysis import title_race as tr
+    team = lambda i, n, w, pf, now: tr.Team(i, n, w, pf, {}, [], now)  # noqa: E731
+    teams = {1: team(1, "A", 5, 1000.0, 600.0), 2: team(2, "B", 5, 995.0, 900.0), 3: team(3, "C", 0, 0.0, 0.0), 4: team(4, "D", 0, 0.0, 0.0)}
+    odds = tr.simulate(tr.Season(teams, schedule=[], current=[(1, 3), (2, 4)], playoff_teams=1), n=2000)
+    assert odds[2].playoffs > 0.95
