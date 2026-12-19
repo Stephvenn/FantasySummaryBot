@@ -245,3 +245,13 @@ def test_the_sleeper_board_carries_pick_names_for_the_live_draft(tmp_path):
     }
     board = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: routes[path]).upcoming_draft()
     assert board.players == {"99": ("Bijan Robinson", "RB")}
+
+
+def test_a_finished_draft_read_without_a_board_ends_on_its_own_last_round(sleeper, league, tmp_path):
+    """A finished Sleeper draft has no board; its set number of rounds, not the roster size, says when it's over."""
+    sent = Sent()
+    provider = FakeProvider(sleeper, ROUND1 + ROUND2 + ROUND3, board=False)
+    picks = provider.draft().picks
+    provider.draft = lambda: Draft("snake", picks, rounds=3)
+    assert session(league, tmp_path).poll(provider, sent, lambda *_: None)
+    assert "That's the draft" in sent.calls[-1][1] and "opens with" not in sent.calls[-1][1]

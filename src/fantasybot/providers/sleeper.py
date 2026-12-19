@@ -277,7 +277,7 @@ class SleeperProvider(CachingMixin):
             return None
         d = drafts[0]
         teams_n = (d.get("settings") or {}).get("teams") or len(self._rosters) or 1
-        out = Draft(kind=d.get("type", "snake"))
+        out = Draft(kind=d.get("type", "snake"), rounds=int((d.get("settings") or {}).get("rounds") or 0))
         for p in sorted(self._get(f"/draft/{d['draft_id']}/picks") or [], key=lambda p: p["pick_no"]):
             meta = p.get("metadata") or {}
             name = f"{meta.get('first_name', '')} {meta.get('last_name', '')}".strip()

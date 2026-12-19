@@ -41,6 +41,13 @@ rebase_onto_upstream() {
 }
 
 for attempt in 1 2 3 4 5; do
+  git "${auth[@]}" ls-remote --exit-code -q origin history >/dev/null; found=$?
+  if [ "$found" = 2 ]; then
+    # The first save ever: there is no history branch to rebase onto yet, so this commit starts it.
+    if git "${safe[@]}" "${auth[@]}" push -q origin HEAD:history && git "${auth[@]}" fetch -q origin history \
+      && git merge-base --is-ancestor HEAD origin/history; then exit 0; fi
+    sleep $((attempt * 3)); continue
+  fi
   git "${auth[@]}" fetch -q origin history || { sleep 5; continue; }
   if ! rebase_onto_upstream; then
     git rebase --abort 2>/dev/null; echo "Rebase failed on attempt $attempt" >&2; sleep 5; continue

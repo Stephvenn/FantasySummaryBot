@@ -84,7 +84,7 @@ def read_draft(provider) -> LiveDraft | None:
     done = provider.draft()
     if done is None or not done.picks:
         return None
-    rounds = max(max(p.round for p in done.picks), provider.info().roster_size)
+    rounds = done.rounds or max(max(p.round for p in done.picks), provider.info().roster_size)
     picks = [LivePick(p.overall, p.round, str(p.team_id), "", p.player, p.position) for p in sorted(done.picks, key=lambda p: p.overall)]
     return LiveDraft(done.kind, teams, rounds, 0, [p.team_id for p in picks[:teams]] if len(picks) >= teams else [], picks)
 

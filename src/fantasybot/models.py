@@ -161,6 +161,7 @@ class DraftPick:
 class Draft:
     kind: str
     picks: list[DraftPick] = field(default_factory=list)
+    rounds: int = 0  # how many rounds the draft was set to, when the platform says
 
 
 @dataclass

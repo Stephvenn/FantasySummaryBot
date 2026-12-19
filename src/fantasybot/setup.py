@@ -38,7 +38,11 @@ def add_league_text(text: str, entry: str) -> str:
         return text.rstrip("\n") + "\n\nleagues:\n" + entry
     if "[" in lines[start]:
         lines[start] = "leagues:\n"
-    end = next((i for i in range(start + 1, len(lines)) if re.match(r"\S", lines[i])), len(lines))
+    # A list written at column 0 ("- name: ...") belongs to `leagues:` too; the new entry takes the list's own indent.
+    item = next((re.match(r"( *)- ", line) for line in lines[start + 1:] if re.match(r" *- ", line)), None)
+    if item and not item.group(1):
+        entry = "".join(line[2:] if line.startswith("  ") else line for line in entry.splitlines(keepends=True))
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"\S", lines[i]) and not lines[i].startswith(("- ", "#"))), len(lines))
     while end - 1 > start and not lines[end - 1].strip():
         end -= 1
     while end - 1 > start and lines[end - 1].startswith("#"):

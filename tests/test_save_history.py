@@ -74,3 +74,15 @@ def test_clashing_saves_keep_the_other_runs_posted_at_and_this_runs_board(tmp_pa
     assert json.loads((saved / "history" / RECORD).read_text()) == {
         "label": "week01-recap", "message": "rewritten", "posted_at": "2026-09-10T12:00:00+00:00"}
     assert json.loads((saved / "history" / BOARD).read_text()) == {"week": 2}
+
+
+def test_the_first_save_ever_starts_the_history_branch(tmp_path):
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "init", "-q", "--bare", str(origin))
+    workdir = tmp_path / "run"
+    (workdir / "history").mkdir(parents=True)
+    git(workdir / "history", "init", "-q", "-b", "history")  # the workflows' "Start history branch" step
+    git(workdir / "history", "remote", "add", "origin", str(origin))
+    write(workdir / "history", RECORD, {"label": "week01-recap", "posted_at": "2026-09-10T12:00:00+00:00"})
+    subprocess.run(["bash", str(SCRIPT), "save"], cwd=workdir, check=True, env=ENV, timeout=60)
+    assert "history" in git(tmp_path, "--git-dir", str(origin), "branch", "--list")

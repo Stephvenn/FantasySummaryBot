@@ -155,3 +155,12 @@ def test_the_short_command_reaches_the_wizard(repo, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         cli.main(["setup", "--config", str(repo / "config.yaml")])
     assert "Found 'Sunday Funday'" in capsys.readouterr().out
+
+
+def test_a_league_list_written_at_column_zero_stays_valid_yaml():
+    import yaml
+    from fantasybot.config import LeagueConfig
+    from fantasybot.setup import add_league_text, league_entry
+    text = "leagues:\n- name: Old League\n  platform: sleeper\n  league_id: '1'\n"
+    out = yaml.safe_load(add_league_text(text, league_entry(LeagueConfig(name="New League", platform="espn", league_id="2"))))
+    assert [lg["name"] for lg in out["leagues"]] == ["Old League", "New League"]
