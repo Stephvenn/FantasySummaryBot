@@ -14,6 +14,8 @@ All numbers are computed in code. The AI only turns them into prose, and tables 
 
 ## Setup (about 10 minutes)
 
+**Easiest path, no terminal needed:** open the [setup page](https://stephvenn.github.io/FantasySummaryBot/setup/) (or `docs/setup/index.html` from a download of this repo). It walks you through copying the repo to your own GitHub account, writes `config.yaml` for your one league, and lists the secrets to add, one step at a time. Everything stays in your browser. The manual steps below are for people who prefer them or have several leagues.
+
 1. **Discord webhook:** in Discord, open Channel settings → Integrations → Webhooks → New Webhook, then copy the URL.
 2. **An AI writer.** Pick one or both; the bot uses the first one that's set up (see `writer.provider` in `config.yaml`):
    - **Claude (recommended):** with a Claude Pro/Max plan, run `claude setup-token` in a terminal and copy the token it prints. Locally, your normal Claude Code login works with no token.

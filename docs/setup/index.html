@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Set up FantasySummaryBot</title>
+<style>
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --ink: #1d1d1f; --ink-2: #5f5f66; --ink-3: #6e6e73;
+  --line: rgba(0,0,0,.10); --line-strong: rgba(0,0,0,.18); --fill: rgba(120,120,128,.12); --fill-hover: rgba(120,120,128,.20);
+  --accent: #0066cc; --accent-fill: #0071e3; --accent-soft: rgba(0,113,227,.10);
+  --good: #17692d; --good-soft: rgba(23,105,45,.10); --bad: #c4281f; --bad-soft: rgba(196,40,31,.09);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000; --surface: #1c1c1e; --ink: #f5f5f7; --ink-2: #a1a1a6; --ink-3: #8e8e93;
+    --line: rgba(255,255,255,.12); --line-strong: rgba(255,255,255,.22); --fill: rgba(120,120,128,.24); --fill-hover: rgba(120,120,128,.36);
+    --accent: #3d9bff; --accent-fill: #0a6ee0; --accent-soft: rgba(10,132,255,.16);
+    --good: #32d74b; --good-soft: rgba(50,215,75,.14); --bad: #ff6961; --bad-soft: rgba(255,105,97,.14);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--accent); }
+code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+code, kbd { background: var(--fill); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 940px; margin: 0 auto; padding: 24px 16px 64px; }
+header h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+header p { margin: 0 0 8px; color: var(--ink-2); max-width: 62ch; }
+.privacy { font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; max-width: 70ch; }
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; margin-top: 24px; align-items: start; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; gap: 16px; } }
+
+nav details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+nav summary { list-style: none; padding: 12px 14px; font-weight: 600; cursor: pointer; border-radius: 10px; }
+nav summary::-webkit-details-marker { display: none; }
+@media (min-width: 761px) { nav { position: sticky; top: 16px; } nav summary { cursor: default; pointer-events: none; } }
+nav progress { display: block; width: calc(100% - 28px); margin: 0 14px 8px; height: 6px; accent-color: var(--accent-fill); }
+nav ol { list-style: none; margin: 0; padding: 0 6px 8px; }
+nav li button {
+  display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; background: none; color: var(--ink);
+  font: inherit; padding: 8px; border-radius: 8px; cursor: pointer; min-height: 40px;
+}
+nav li button:hover { background: var(--fill); }
+nav li button[aria-current="step"] { background: var(--accent-soft); font-weight: 600; }
+.mark {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); color: var(--ink-2);
+  display: grid; place-items: center; font-size: 12px; font-weight: 600;
+}
+li.done .mark { background: var(--good); border-color: var(--good); color: #fff; }
+@media (prefers-color-scheme: dark) { li.done .mark { color: #000; } }
+
+main { min-width: 0; }
+section.step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+section.step[hidden] { display: none; }
+section.step h2 { font-size: 20px; line-height: 1.25; margin: 0 0 4px; }
+section.step h2:focus { outline: none; }
+.lead { color: var(--ink-2); margin: 0 0 16px; }
+h3 { font-size: 13px; margin: 20px 0 6px; text-transform: none; }
+ol.how { padding-left: 22px; margin: 6px 0 12px; }
+ol.how li { margin: 6px 0; padding-left: 2px; }
+label, .label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 4px; }
+.hint { font-size: 13px; color: var(--ink-2); margin: 3px 0 0; }
+input[type=text], input[type=password], input[type=url], textarea {
+  width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong);
+  border-radius: 8px; padding: 9px 11px; min-height: 40px;
+}
+textarea { min-height: 84px; resize: vertical; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 15px; margin: 12px 0 0; }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent-fill); }
+.choice { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 15px; margin: 10px 0 0; }
+.choice input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent-fill); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; min-height: 40px; padding: 8px 16px;
+  border-radius: 8px; border: 0; background: var(--fill); color: var(--ink); cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: var(--fill-hover); }
+.btn.primary { background: var(--accent-fill); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; filter: none; }
+.btn.small { min-height: 32px; padding: 4px 11px; font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.status { font-size: 14px; margin: 8px 0 0; min-height: 1.2em; }
+.status.ok { color: var(--good); } .status.bad { color: var(--bad); }
+.note { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: 14px; }
+.warn { background: var(--bad-soft); border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: 14px; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 12px 0 0; padding: 12px; background: var(--good-soft); border-radius: 8px; }
+dl.facts dt { color: var(--ink-2); } dl.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+pre {
+  margin: 8px 0; padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: auto;
+  max-height: 340px; white-space: pre; tab-size: 2;
+}
+details.more { margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
+details.more summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+details.more[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.scroll { overflow-x: auto; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; }
+th { font-size: 12px; color: var(--ink-2); border-bottom-color: var(--line-strong); }
+.secret { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0; }
+.secret h3 { margin: 0 0 2px; }
+.secret .name { font-size: 14px; }
+.pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 480px) { section.step { padding: 16px 14px; } header h1 { font-size: 23px; } }
+@media (prefers-reduced-motion: no-preference) { .btn, nav li button { transition: background .12s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Set up FantasySummaryBot</h1>
+  <p>This page gets a bot writing your fantasy league's recaps and previews into a Discord channel. It takes about 20 minutes, costs nothing, and you only need a web browser. Go one step at a time. Your progress is saved, so you can close this and come back.</p>
+  <p class="privacy">Your keys and links stay in this browser. The only places this page sends anything are Sleeper (to look up your league's public details) and, when you press "Send a test message", your own Discord channel. Nothing is sent to anyone else. What you type is saved in this browser so a reload picks up where you left off; the last step has a button that erases it.</p>
+  <noscript><p class="warn">This page needs JavaScript turned on to work.</p></noscript>
+</header>
+
+<div class="layout">
+<nav aria-label="Your progress">
+  <details id="progress" open>
+    <summary id="progressLabel">Your progress</summary>
+    <progress id="bar" max="7" value="0" aria-labelledby="progressLabel"></progress>
+    <ol id="steps"></ol>
+  </details>
+</nav>
+
+<main>
+
+<section class="step" id="step-github" data-title="Your GitHub copy" hidden>
+  <h2 tabindex="-1">Make your own copy on GitHub</h2>
+  <p class="lead">The bot runs on GitHub, which is free. You will make your own copy of it there.</p>
+  <ol class="how">
+    <li>Do you have a GitHub account? If not, <a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">make one here</a> (free; pick a username and verify your email), then come back.</li>
+    <li>Press the button below to make your copy. On the page that opens, leave everything as it is, don't rename it, and click the green <strong>Create fork</strong> button.<br>
+      <a class="btn primary" style="margin-top:8px" data-gh="fork" href="https://github.com/Stephvenn/FantasySummaryBot/fork" target="_blank" rel="noopener noreferrer">Make my copy (opens GitHub)</a></li>
+    <li>When the new page shows your copy, type your username below. It is the first part of the address: <code>github.com/<em>username</em>/FantasySummaryBot</code>.</li>
+  </ol>
+  <label for="user">Your GitHub username</label>
+  <input type="text" id="user" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="userMsg">
+  <p class="status" id="userMsg" role="status"></p>
+  <label class="check"><input type="checkbox" id="forked"> <span>I made my copy (fork).</span></label>
+</section>
+
+<section class="step" id="step-league" data-title="Your league" hidden>
+  <h2 tabindex="-1">Paste your league's link</h2>
+  <p class="lead">Open your league on Sleeper or ESPN in a browser, copy the address from the top of the window, and paste it here.</p>
+  <label for="leagueLink">Your league's link</label>
+  <input type="text" id="leagueLink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://sleeper.com/leagues/..." aria-describedby="leagueHint leagueMsg">
+  <p class="hint" id="leagueHint">It looks like <code>sleeper.com/leagues/123456789012345678</code> or <code>fantasy.espn.com/football/league?leagueId=123456</code>.</p>
+  <div class="row"><button class="btn primary" id="leagueCheck" type="button">Check my league</button></div>
+  <p class="status" id="leagueMsg" role="status"></p>
+  <div id="leagueFound" hidden>
+    <dl class="facts" id="leagueFacts"></dl>
+    <div id="sleeperNote" class="note" hidden></div>
+    <label for="leagueName">League name <span style="font-weight:400;color:var(--ink-2)">(used in posts)</span></label>
+    <input type="text" id="leagueName" autocomplete="off" aria-describedby="leagueNameMsg">
+    <p class="hint" id="leagueNameMsg"></p>
+  </div>
+  <div id="espnBlock" hidden>
+    <div class="note">ESPN doesn't let a web page look inside a league, so this page can't show you its details. That is fine. The bot reads it later.</div>
+    <fieldset style="border:0;padding:0;margin:14px 0 0">
+      <legend class="label" style="padding:0">Can anyone see your league without logging in?</legend>
+      <p class="hint" style="margin:0 0 4px">Test: open your league link in a private (incognito) window. If you see the league without logging in, it is public.</p>
+      <label class="choice"><input type="radio" name="espnPrivacy" value="public"> <span>Yes, it is public</span></label>
+      <label class="choice"><input type="radio" name="espnPrivacy" value="private"> <span>No, it makes me log in (private)</span></label>
+    </fieldset>
+    <div id="cookieBlock" hidden>
+      <h3>Two codes from your ESPN login</h3>
+      <p class="hint" style="margin:0 0 6px">For a private league, the bot needs to prove it is you. ESPN keeps two short codes in your browser for that. You copy them once. They are like a spare key, so don't share them with anyone.</p>
+      <ol class="how">
+        <li>On a computer, open <a href="https://fantasy.espn.com" target="_blank" rel="noopener noreferrer">fantasy.espn.com</a> in Chrome, Edge or Firefox, and make sure you are logged in and can see your league.</li>
+        <li>Open the browser's tools: press <kbd>F12</kbd> (on a Mac: <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>I</kbd>).</li>
+        <li>Chrome and Edge: click the tab called <strong>Application</strong> (if you don't see it, click the <strong>&raquo;</strong> arrow). Firefox: click <strong>Storage</strong>.</li>
+        <li>On the left, open <strong>Cookies</strong>, then click <strong>https://fantasy.espn.com</strong>.</li>
+        <li>In the list, find the row named <code>espn_s2</code>. Double-click its long Value, copy it (<kbd>Ctrl</kbd>+<kbd>C</kbd>, or <kbd>Command</kbd>+<kbd>C</kbd> on a Mac) and paste it into the first box below.</li>
+        <li>Do the same for the row named <code>SWID</code>. Its value looks like <code>{1A2B3C4D-...}</code>, braces included.</li>
+      </ol>
+      <label for="espnS2">espn_s2</label>
+      <input type="password" id="espnS2" autocomplete="off" spellcheck="false" aria-describedby="cookieMsg">
+      <label for="swid">SWID</label>
+      <input type="password" id="swid" autocomplete="off" spellcheck="false" aria-describedby="cookieMsg">
+      <label class="check"><input type="checkbox" id="showCookies"> <span>Show what I typed</span></label>
+      <p class="status" id="cookieMsg" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="step-discord" data-title="Discord" hidden>
+  <h2 tabindex="-1">Tell the bot where to post</h2>
+  <p class="lead">A webhook is a private link that lets the bot post into one Discord channel. You make it in Discord.</p>
+  <ol class="how">
+    <li>In Discord, on a computer or in the browser, find the channel the posts should go to. You need to be allowed to manage that channel's settings.</li>
+    <li>Hover the channel name and click the gear (<strong>Edit Channel</strong>).</li>
+    <li>Click <strong>Integrations</strong>, then <strong>Webhooks</strong>, then <strong>New Webhook</strong>.</li>
+    <li>Click the new webhook, then <strong>Copy Webhook URL</strong>, and paste it below.</li>
+  </ol>
+  <label for="webhook">Webhook link</label>
+  <input type="password" id="webhook" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." aria-describedby="webhookMsg">
+  <label class="check"><input type="checkbox" id="showWebhook"> <span>Show what I typed</span></label>
+  <p class="status" id="webhookMsg" role="status"></p>
+  <div class="row"><button class="btn" id="webhookTest" type="button" disabled>Send a test message</button></div>
+  <p class="hint">The test sends one short message to that channel, from your browser straight to Discord. You can delete it after.</p>
+  <p class="status" id="webhookTestMsg" role="status"></p>
+</section>
+
+<section class="step" id="step-writer" data-title="The writer" hidden>
+  <h2 tabindex="-1">Pick the AI that writes the posts</h2>
+  <p class="lead">The bot's numbers come from your league. An AI turns them into the written post. Pick one.</p>
+  <fieldset style="border:0;padding:0;margin:0">
+    <legend class="sr">AI writer</legend>
+    <label class="choice"><input type="radio" name="writer" value="gemini"> <span><strong>Google Gemini</strong> (recommended). Free, and it needs only a Google account.</span></label>
+    <label class="choice"><input type="radio" name="writer" value="claude"> <span><strong>Claude</strong>. Only if you pay for a Claude plan (Pro or Max). Needs a few steps in a terminal.</span></label>
+  </fieldset>
+  <div id="geminiBlock" hidden>
+    <h3>Get your free Gemini key</h3>
+    <ol class="how">
+      <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a> and sign in with a Google account.</li>
+      <li>Click <strong>Create API key</strong>. If it asks, pick <strong>Create API key in new project</strong>.</li>
+      <li>Click the copy button next to the key (it starts with <code>AIza</code>) and paste it below.</li>
+    </ol>
+    <label for="geminiKey">Gemini API key</label>
+    <input type="password" id="geminiKey" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="geminiMsg">
+    <label class="check"><input type="checkbox" id="showGemini"> <span>Show what I typed</span></label>
+    <p class="status" id="geminiMsg" role="status"></p>
+  </div>
+  <div id="claudeBlock" hidden>
+    <h3>Get your Claude token</h3>
+    <ol class="how">
+      <li>Install Claude Code from <a href="https://claude.com/product/claude-code" target="_blank" rel="noopener noreferrer">claude.com/product/claude-code</a> and log in with your Claude plan.</li>
+      <li>Open a terminal (on a Mac, the Terminal app) and run <code>claude setup-token</code>.</li>
+      <li>Follow the sign-in it opens. It then prints a long token. Copy it and paste it below.</li>
+    </ol>
+    <label for="claudeToken">Claude token</label>
+    <input type="password" id="claudeToken" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="claudeMsg">
+    <label class="check"><input type="checkbox" id="showClaude"> <span>Show what I typed</span></label>
+    <p class="status" id="claudeMsg" role="status"></p>
+    <p class="hint">Claude posts use part of your plan's usage. Gemini's free tier is plenty for one league.</p>
+  </div>
+</section>
+
+<section class="step" id="step-config" data-title="Your settings file" hidden>
+  <h2 tabindex="-1">Save your league's settings in your copy</h2>
+  <p class="lead">The bot reads one settings file, <code>config.yaml</code>. This page wrote yours. You will paste it into your copy.</p>
+  <div id="configNeeds" class="warn" hidden>Finish the earlier steps first (your league, and the AI writer). The file is built from them.</div>
+  <div id="configBody">
+    <label for="myTeam">Your team's name or nickname <span style="font-weight:400;color:var(--ink-2)">(optional)</span></label>
+    <input type="text" id="myTeam" list="teamOptions" autocomplete="off" aria-describedby="myTeamHint">
+    <datalist id="teamOptions"></datalist>
+    <p class="hint" id="myTeamHint">The bot uses it to know which team is yours.</p>
+    <label for="context">Inside jokes or rules <span style="font-weight:400;color:var(--ink-2)">(optional)</span></label>
+    <textarea id="context" aria-describedby="contextHint" placeholder="Example: Last place has to wear a jersey of the winning team for a week. Call Dave 'the Commissioner' and tease him about his kicker."></textarea>
+    <p class="hint" id="contextHint">Write it in plain words. The writer reads it as notes from the commissioner and works it into the posts.</p>
+
+    <h3>Your file</h3>
+    <pre id="configOut" tabindex="0" aria-label="Your config.yaml"></pre>
+    <div class="row"><button class="btn primary" id="copyConfig" type="button">Copy the file</button><span class="status" id="copyConfigMsg" role="status"></span></div>
+
+    <h3>Put it in your copy</h3>
+    <ol class="how">
+      <li><a class="btn primary needs-user" data-gh="editConfig" href="#" target="_blank" rel="noopener noreferrer">Open config.yaml in my copy</a><br>A GitHub page with a text editor opens.</li>
+      <li>Click once inside the text, then select everything: <kbd>Ctrl</kbd>+<kbd>A</kbd> (on a Mac, <kbd>Command</kbd>+<kbd>A</kbd>).</li>
+      <li>Paste: <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>Command</kbd>+<kbd>V</kbd>). <strong>Replace everything.</strong> The file that came with the copy lists someone else's leagues, and none of that should stay.</li>
+      <li>Click the green <strong>Commit changes...</strong> button at the top right, then <strong>Commit changes</strong> in the box that appears.</li>
+    </ol>
+    <label class="check"><input type="checkbox" id="configSaved"> <span>I pasted it over everything and committed.</span></label>
+  </div>
+</section>
+
+<section class="step" id="step-secrets" data-title="Your secrets" hidden>
+  <h2 tabindex="-1">Give your copy its keys</h2>
+  <p class="lead">GitHub keeps passwords in a locked place called secrets. The bot reads them there. Add each one below.</p>
+  <div class="note">These values stay in this browser. This page never sends them anywhere. You paste them into GitHub yourself, and the only thing it sends on its own is the Discord test message to your own webhook.</div>
+  <ol class="how">
+    <li><a class="btn primary needs-user" data-gh="newSecret" href="#" target="_blank" rel="noopener noreferrer">Open GitHub's "New secret" page</a></li>
+    <li>For each row below: press <strong>Copy name</strong> and paste it into GitHub's <strong>Name</strong> box. Press <strong>Copy value</strong> and paste it into the <strong>Secret</strong> box. Click <strong>Add secret</strong>.</li>
+    <li>Tick the row, then go back to GitHub's "New secret" page for the next one.</li>
+  </ol>
+  <div id="secretRows"></div>
+</section>
+
+<section class="step" id="step-run" data-title="Turn it on" hidden>
+  <h2 tabindex="-1">Turn it on and try it</h2>
+  <p class="lead">GitHub switches off the bot in a new copy until you say it is OK.</p>
+  <h3>1. Switch it on</h3>
+  <ol class="how">
+    <li><a class="btn primary needs-user" data-gh="actions" href="#" target="_blank" rel="noopener noreferrer">Open the Actions tab of my copy</a></li>
+    <li>Click the green button that says <strong>I understand my workflows, go ahead and enable them</strong>.</li>
+  </ol>
+  <label class="check"><input type="checkbox" id="actionsEnabled"> <span>I clicked it, and the Actions page now lists workflows.</span></label>
+  <h3>2. Try it without posting (a dry run)</h3>
+  <ol class="how">
+    <li><a class="btn primary needs-user" data-gh="manual" href="#" target="_blank" rel="noopener noreferrer">Open "Write and post now (manual)"</a></li>
+    <li>Click <strong>Run workflow</strong> (a grey button on the right). Leave <strong>dry_run</strong> ticked and leave everything else as it is. Click the green <strong>Run workflow</strong> button.</li>
+    <li>Wait about 3 to 5 minutes, refresh the page, and click the newest run. A green tick means it worked. To read the post, click the job named <strong>post</strong>, then the step named <strong>Run</strong>.</li>
+    <li>A red X means something is off. Click into it and read the red lines. The usual causes are a secret with the wrong name, a key pasted with an extra space, or a settings file that wasn't fully replaced. Redo that step and run it again.</li>
+    <li>If the log says <code>league is not in season; skipping</code>, that is fine. The bot found your league and read your settings, and it just has nothing to write about yet. Your AI key is only tested when there is a post to write, so the first real post is its test.</li>
+  </ol>
+  <label class="check"><input type="checkbox" id="dryRunOk"> <span>The dry run finished with a green tick (a post in the log, or "not in season").</span></label>
+  <h3>3. Post for real</h3>
+  <ol class="how">
+    <li>On the same page, click <strong>Run workflow</strong> again, but this time <strong>untick dry_run</strong>, then run it.</li>
+    <li>In a few minutes the post shows up in your Discord channel. If the league isn't in season yet, there is nothing to post; tick the box below and carry on. The bot will post by itself when the season starts.</li>
+  </ol>
+  <label class="check"><input type="checkbox" id="realPostOk"> <span>A post showed up in my Discord channel, or the league is not in season yet.</span></label>
+</section>
+
+<section class="step" id="step-done" data-title="You're done" hidden>
+  <h2 tabindex="-1">You're done</h2>
+  <p class="lead" id="doneLead"></p>
+  <div id="doneUnfinished" class="warn" hidden>Some steps on the left aren't ticked yet. The bot won't work until they are.</div>
+  <h3>When posts will appear</h3>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Post</th><th scope="col">When</th></tr></thead>
+    <tbody>
+      <tr><td>Weekly recap</td><td>Tuesday around 11am Eastern, after the week's games are done.</td></tr>
+      <tr><td>Weekly preview</td><td>About 2 hours before the week's first game, usually Thursday.</td></tr>
+      <tr><td>Playoff game-day post</td><td>10am Eastern on each playoff game day.</td></tr>
+      <tr><td>Season Wrapped</td><td>With the championship recap, at the end of the season.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint">These times are for football leagues. GitHub often starts scheduled jobs late, so a post can arrive an hour or more after its time. Nothing posts in the off-season.</p>
+  <h3>If posts stop</h3>
+  <ul>
+    <li>Open the Actions tab of your copy. GitHub pauses a copy that has had no activity for two months, and a banner offers to turn it back on.</li>
+    <li>A red X on a run means a secret is missing or wrong. Open the run and read the red lines.</li>
+    <li>Sleeper gives your league a new link every season. When it renews, run this page again with the new link.</li>
+  </ul>
+  <h3>Clean up</h3>
+  <p class="hint">This browser still has the keys you typed. If this is a shared computer, erase them now. You can do that any time, and your copy on GitHub is not affected.</p>
+  <div class="row"><button class="btn" id="wipe" type="button">Erase what I typed and start over</button></div>
+</section>
+
+<div class="pager">
+  <button class="btn" id="back" type="button">Back</button>
+  <span><span class="status" id="nextMsg" style="margin-right:10px"></span><button class="btn primary" id="next" type="button">Next</button></span>
+</div>
+
+</main>
+</div>
+</div>
+
+<script src="setup.js"></script>
+<script>
+"use strict";
+(function () {
+  const S = globalThis.Setup;
+  const KEY = "fantasysummarybot-setup-v1";
+  const STEPS = ["github", "league", "discord", "writer", "config", "secrets", "run", "done"];
+  const $ = (id) => document.getElementById(id);
+
+  const store = (() => {
+    try { const t = "__t"; localStorage.setItem(t, t); localStorage.removeItem(t); return localStorage; } catch (e) { return null; }
+  })();
+  const blank = () => ({
+    step: 0, user: "", forked: false, leagueLink: "", platform: "", sport: "", id: "", leagueName: "", season: "", teams: 0,
+    leagueOk: false, teamOptions: [], espnPrivacy: "", espnS2: "", swid: "", webhook: "", webhookTested: false, writer: "",
+    geminiKey: "", claudeToken: "", myTeam: "", context: "", configSaved: false, added: {}, actionsEnabled: false,
+    dryRunOk: false, realPostOk: false,
+  });
+  let state = blank();
+  try { Object.assign(state, JSON.parse((store && store.getItem(KEY)) || "{}")); } catch (e) { /* start fresh */ }
+  const save = () => { if (store) try { store.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } };
+
+  const sections = STEPS.map((s) => $("step-" + s));
+  const links = () => S.githubLinks(state.user || "YOUR-USERNAME");
+
+  function leagueNameOk() { return S.validLeagueName(state.leagueName); }
+  function cookiesOk() { return state.espnPrivacy === "public" || (!!state.espnS2.trim() && S.swidLooksRight(S.normalizeSwid(state.swid))); }
+  function writerKey() { return state.writer === "claude" ? state.claudeToken.trim() : state.geminiKey.trim(); }
+  function configReady() { return state.leagueOk && leagueNameOk() && !!state.writer; }
+  function rows() {
+    return S.secretsNeeded({ ...state, platform: state.platform, espnPrivate: state.espnPrivacy === "private" });
+  }
+  const DONE = {
+    github: () => !!state.user && state.forked,
+    league: () => state.leagueOk && leagueNameOk() && (state.platform !== "espn" || (!!state.espnPrivacy && cookiesOk())),
+    discord: () => S.isWebhook(state.webhook),
+    writer: () => !!state.writer && !!writerKey(),
+    config: () => configReady() && state.configSaved,
+    secrets: () => rows().every((r) => r.value && state.added[r.name]),
+    run: () => state.actionsEnabled && state.dryRunOk && state.realPostOk,
+    done: () => STEPS.slice(0, -1).every((s) => DONE[s]()),
+  };
+
+  function setStatus(el, text, kind) { el.textContent = text; el.className = "status" + (kind ? " " + kind : ""); }
+
+  // ---- navigation ----
+  function renderNav() {
+    const ol = $("steps");
+    ol.textContent = "";
+    let count = 0;
+    STEPS.forEach((s, i) => {
+      const done = DONE[s]();
+      if (done && s !== "done") count++;
+      const li = document.createElement("li");
+      if (done) li.className = "done";
+      const b = document.createElement("button");
+      b.type = "button";
+      if (i === state.step) b.setAttribute("aria-current", "step");
+      const mark = document.createElement("span");
+      mark.className = "mark";
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = done ? "✓" : String(i + 1);
+      const label = document.createElement("span");
+      label.textContent = sections[i].dataset.title + (done ? " (done)" : "");
+      b.append(mark, label);
+      b.addEventListener("click", () => go(i));
+      li.append(b);
+      ol.append(li);
+    });
+    $("bar").value = count;
+    $("progressLabel").textContent = `Your progress: ${count} of ${STEPS.length - 1} done`;
+    $("back").hidden = state.step === 0;
+    const last = state.step === STEPS.length - 1;
+    $("next").hidden = last;
+    const ok = DONE[STEPS[state.step]]();
+    $("next").disabled = !ok;
+    $("next").textContent = last ? "" : "Next: " + sections[state.step + 1].dataset.title;
+    $("nextMsg").textContent = !ok && !last ? "Finish this step to continue." : "";
+  }
+
+  function go(i, focus = true) {
+    state.step = Math.max(0, Math.min(STEPS.length - 1, i));
+    save();
+    sections.forEach((el, n) => { el.hidden = n !== state.step; });
+    refresh();
+    if (focus) {
+      const h = sections[state.step].querySelector("h2");
+      h.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    }
+  }
+
+  function refresh() {
+    renderNav();
+    const s = STEPS[state.step];
+    if (s === "config") renderConfig();
+    if (s === "secrets") renderSecrets();
+    if (s === "done") renderDone();
+  }
+
+  function setLinks() {
+    const l = links();
+    document.querySelectorAll("[data-gh]").forEach((a) => {
+      if (a.dataset.gh === "fork") return;
+      a.href = state.user ? l[a.dataset.gh] : "#";
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a.needs-user");
+    if (a && !state.user) {
+      e.preventDefault();
+      go(0);
+      setStatus($("userMsg"), "Type your GitHub username here first, so the links go to your copy.", "bad");
+      $("user").focus();
+    }
+  });
+
+  // ---- step 1 ----
+  function bindText(id, key, after) {
+    const el = $(id);
+    el.value = state[key] || "";
+    el.addEventListener("input", () => { state[key] = el.value; save(); if (after) after(); refresh(); });
+  }
+  function bindCheck(id, key) {
+    const el = $(id);
+    el.checked = !!state[key];
+    el.addEventListener("change", () => { state[key] = el.checked; save(); refresh(); });
+  }
+  function userMsg() {
+    const raw = $("user").value.trim();
+    const user = S.parseGithubUser(raw);
+    state.user = user;
+    if (!raw) setStatus($("userMsg"), "", "");
+    else if (user) setStatus($("userMsg"), `Your copy will be at github.com/${user}/${S.REPO}`, "ok");
+    else setStatus($("userMsg"), "That doesn't look like a GitHub username. Use letters, numbers and dashes only.", "bad");
+    setLinks();
+  }
+  $("user").value = state.user;
+  $("user").addEventListener("input", () => { userMsg(); save(); refresh(); });
+  bindCheck("forked", "forked");
+
+  // ---- step 2 ----
+  function showLeague(facts, sleeperNote) {
+    const dl = $("leagueFacts");
+    dl.textContent = "";
+    facts.forEach(([k, v]) => {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      dl.append(dt, dd);
+    });
+    $("leagueFound").hidden = false;
+    const note = $("sleeperNote");
+    note.hidden = !sleeperNote;
+    note.textContent = sleeperNote || "";
+  }
+  function leagueNameMsg() {
+    const msg = $("leagueNameMsg");
+    if (!state.leagueName.trim()) { msg.textContent = "Give your league a name."; return; }
+    const safe = S.safeLeagueName(state.leagueName);
+    msg.textContent = S.validLeagueName(state.leagueName) ? "" : `"${state.leagueName.trim()}" can't be used as it is (the bot reserves it). It will be saved as "${safe}".`;
+  }
+  async function fetchJson(url) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+  async function checkLeague() {
+    const msg = $("leagueMsg");
+    const parsed = S.parseLeagueLink($("leagueLink").value);
+    state.leagueLink = $("leagueLink").value.trim();
+    state.leagueOk = false; state.teamOptions = [];
+    $("leagueFound").hidden = true; $("espnBlock").hidden = true;
+    if (!parsed.ok) {
+      const why = {
+        empty: "Paste your league's link first.",
+        "not-a-link": "That doesn't look like a link. Copy the whole address from the top of your browser.",
+        "no-sleeper-id": "That Sleeper link has no league number. Open your league in Sleeper and copy the address from there.",
+        "no-espn-id": "That ESPN link has no leagueId in it. Open your league on ESPN and copy the address from there.",
+        "unknown-espn-sport": `This page doesn't know the ESPN sport "${parsed.word || ""}". Football, basketball, baseball, hockey and women's basketball work.`,
+        "unknown-site": "That isn't a Sleeper or ESPN link. This page handles sleeper.com and fantasy.espn.com links.",
+      }[parsed.reason];
+      setStatus(msg, why, "bad"); save(); refresh(); return;
+    }
+    state.platform = parsed.platform; state.id = parsed.id;
+    if (parsed.platform === "espn") {
+      state.sport = parsed.sport;
+      state.leagueOk = true;
+      if (!state.leagueName) state.leagueName = "";
+      showLeague([["Website", "ESPN"], ["Sport", S.SPORT_WORDS[parsed.sport]], ["League number", parsed.id]]);
+      $("espnBlock").hidden = false;
+      $("leagueName").value = state.leagueName;
+      leagueNameMsg();
+      setStatus(msg, "Got it. Two more questions below.", "ok");
+      syncEspn(); save(); refresh(); return;
+    }
+    setStatus(msg, "Looking up your league on Sleeper...", "");
+    $("leagueCheck").disabled = true;
+    try {
+      const league = await fetchJson(`https://api.sleeper.app/v1/league/${parsed.id}`);
+      if (!league) { setStatus(msg, "Sleeper doesn't know a league with that number. Check that you copied the whole link.", "bad"); return; }
+      let users = [];
+      try { users = await fetchJson(`https://api.sleeper.app/v1/league/${parsed.id}/users`); } catch (e) { /* team names are optional */ }
+      const d = S.describeSleeper(league, users.length);
+      if (!d.supported) { setStatus(msg, `This bot handles Sleeper football and basketball. Yours is "${d.sport}".`, "bad"); return; }
+      state.sport = d.sport; state.season = d.season; state.teams = d.teams; state.leagueOk = true;
+      state.leagueName = d.name || state.leagueName;
+      state.teamOptions = users.map((u) => (u.metadata && u.metadata.team_name) || u.display_name).filter(Boolean);
+      let note = "";
+      if (d.status === "complete") note = "This league's season is over. Sleeper gives each season a new league number, so paste the new link once your league renews for next season.";
+      showLeague([["Website", "Sleeper"], ["League", d.name], ["Season", String(d.season)], ["Sport", d.sportWord], ["Teams", String(d.teams)]], note);
+      $("leagueName").value = state.leagueName;
+      leagueNameMsg();
+      setStatus(msg, "Found it. Is this your league? If not, paste a different link.", "ok");
+    } catch (e) {
+      setStatus(msg, "Couldn't reach Sleeper from this page. Check your internet and try again.", "bad");
+    } finally {
+      $("leagueCheck").disabled = false; save(); refresh();
+    }
+  }
+  function syncEspn() {
+    document.querySelectorAll("input[name=espnPrivacy]").forEach((r) => { r.checked = r.value === state.espnPrivacy; });
+    $("cookieBlock").hidden = state.espnPrivacy !== "private";
+    cookieMsg();
+  }
+  function cookieMsg() {
+    if (state.espnPrivacy !== "private") return;
+    const msg = $("cookieMsg");
+    const s2 = state.espnS2.trim(), sw = S.normalizeSwid(state.swid);
+    if (!s2 && !state.swid.trim()) { setStatus(msg, "", ""); return; }
+    if (state.swid.trim() && !S.swidLooksRight(sw)) setStatus(msg, "SWID should look like {1A2B3C4D-1234-1234-1234-123456789ABC}, with the braces.", "bad");
+    else if (!s2) setStatus(msg, "The espn_s2 box is still empty.", "bad");
+    else if (!state.swid.trim()) setStatus(msg, "The SWID box is still empty.", "bad");
+    else setStatus(msg, "Both look right.", "ok");
+  }
+  $("leagueLink").value = state.leagueLink;
+  $("leagueCheck").addEventListener("click", checkLeague);
+  $("leagueLink").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkLeague(); } });
+  $("leagueName").addEventListener("input", (e) => { state.leagueName = e.target.value; leagueNameMsg(); save(); refresh(); });
+  document.querySelectorAll("input[name=espnPrivacy]").forEach((r) => r.addEventListener("change", () => { state.espnPrivacy = r.value; syncEspn(); save(); refresh(); }));
+  bindText("espnS2", "espnS2", cookieMsg);
+  bindText("swid", "swid", cookieMsg);
+  function showToggle(box, ...inputs) { $(box).addEventListener("change", (e) => inputs.forEach((i) => { $(i).type = e.target.checked ? "text" : "password"; })); }
+  showToggle("showCookies", "espnS2", "swid");
+  function restoreLeague() {
+    if (!state.leagueOk) return;
+    if (state.platform === "espn") {
+      showLeague([["Website", "ESPN"], ["Sport", S.SPORT_WORDS[state.sport]], ["League number", state.id]]);
+      $("espnBlock").hidden = false;
+      setStatus($("leagueMsg"), "Got it. Two more questions below.", "ok");
+    } else {
+      showLeague([["Website", "Sleeper"], ["League", state.leagueName], ["Season", String(state.season)], ["Sport", S.SPORT_WORDS[state.sport] || state.sport], ["Teams", String(state.teams)]]);
+      setStatus($("leagueMsg"), "Found it. Is this your league? If not, paste a different link.", "ok");
+    }
+    $("leagueName").value = state.leagueName;
+    leagueNameMsg(); syncEspn();
+  }
+
+  // ---- step 3 ----
+  function webhookMsg() {
+    const raw = $("webhook").value.trim();
+    state.webhook = raw;
+    $("webhookTest").disabled = !S.isWebhook(raw);
+    if (!raw) setStatus($("webhookMsg"), "", "");
+    else if (S.isWebhook(raw)) setStatus($("webhookMsg"), "That looks like a Discord webhook link.", "ok");
+    else setStatus($("webhookMsg"), "That isn't a Discord webhook link. It starts with https://discord.com/api/webhooks/", "bad");
+  }
+  $("webhook").value = state.webhook;
+  $("webhook").addEventListener("input", () => { webhookMsg(); state.webhookTested = false; save(); refresh(); });
+  showToggle("showWebhook", "webhook");
+  $("webhookTest").addEventListener("click", async () => {
+    const out = $("webhookTestMsg");
+    if (!S.isWebhook(state.webhook)) return;
+    $("webhookTest").disabled = true;
+    setStatus(out, "Sending...", "");
+    try {
+      const r = await fetch(state.webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: "Fantasy Summary",
+          content: "Setup test from FantasySummaryBot. If you can read this, the link works. You can delete this message.",
+          allowed_mentions: { parse: [] },
+        }),
+      });
+      if (r.ok) { state.webhookTested = true; setStatus(out, "Sent. Look in your Discord channel for the test message.", "ok"); }
+      else if (r.status === 404 || r.status === 401) setStatus(out, "Discord says that webhook doesn't exist any more. Make a new one and paste it here.", "bad");
+      else if (r.status === 429) setStatus(out, "Discord asks you to wait a moment. Try again in a minute.", "bad");
+      else setStatus(out, `Discord answered with an error (${r.status}). Check the link and try again.`, "bad");
+    } catch (e) {
+      setStatus(out, "Couldn't reach Discord from this page. Check your internet and try again. If the message shows up in your channel anyway, you can carry on.", "bad");
+    } finally { $("webhookTest").disabled = !S.isWebhook(state.webhook); save(); }
+  });
+
+  // ---- step 4 ----
+  function syncWriter() {
+    document.querySelectorAll("input[name=writer]").forEach((r) => { r.checked = r.value === state.writer; });
+    $("geminiBlock").hidden = state.writer !== "gemini";
+    $("claudeBlock").hidden = state.writer !== "claude";
+  }
+  document.querySelectorAll("input[name=writer]").forEach((r) => r.addEventListener("change", () => { state.writer = r.value; syncWriter(); save(); refresh(); }));
+  function geminiMsg() {
+    const v = state.geminiKey.trim();
+    setStatus($("geminiMsg"), !v ? "" : /^AIza[\w-]{30,}$/.test(v) ? "That looks like a Gemini key." : "Gemini keys usually start with AIza and have no spaces. Check you copied all of it.", /^AIza[\w-]{30,}$/.test(v) ? "ok" : v ? "bad" : "");
+  }
+  function claudeMsg() {
+    const v = state.claudeToken.trim();
+    setStatus($("claudeMsg"), !v ? "" : /^sk-ant-\S{20,}$/.test(v) ? "That looks like a Claude token." : "Claude tokens usually start with sk-ant- and have no spaces. Check you copied all of it.", /^sk-ant-\S{20,}$/.test(v) ? "ok" : "bad");
+  }
+  bindText("geminiKey", "geminiKey", geminiMsg);
+  bindText("claudeToken", "claudeToken", claudeMsg);
+  showToggle("showGemini", "geminiKey");
+  showToggle("showClaude", "claudeToken");
+
+  // ---- step 5 ----
+  function configText() {
+    return S.buildConfig({ name: state.leagueName, platform: state.platform, id: state.id, sport: state.sport, writer: state.writer, myTeam: state.myTeam, context: state.context });
+  }
+  function renderConfig() {
+    const ready = configReady();
+    $("configNeeds").hidden = ready;
+    $("configBody").hidden = !ready;
+    const list = $("teamOptions");
+    list.textContent = "";
+    state.teamOptions.forEach((t) => { const o = document.createElement("option"); o.value = t; list.append(o); });
+    if (ready) $("configOut").textContent = configText();
+  }
+  bindText("myTeam", "myTeam");
+  bindText("context", "context");
+  bindCheck("configSaved", "configSaved");
+  async function copy(text, msgEl) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      const t = document.createElement("textarea");
+      t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.append(t); t.select();
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      t.remove();
+    }
+    setStatus(msgEl, ok ? "Copied." : "Couldn't copy. Select the text and copy it by hand.", ok ? "ok" : "bad");
+    if (ok) setTimeout(() => { if (msgEl.textContent === "Copied.") msgEl.textContent = ""; }, 2500);
+    return ok;
+  }
+  $("copyConfig").addEventListener("click", () => copy(configText(), $("copyConfigMsg")));
+
+  // ---- step 6 ----
+  function renderSecrets() {
+    const host = $("secretRows");
+    host.textContent = "";
+    rows().forEach((r) => {
+      const box = document.createElement("div");
+      box.className = "secret";
+      const h = document.createElement("h3");
+      h.textContent = r.what;
+      const name = document.createElement("p");
+      name.className = "name";
+      name.append("Name: ");
+      const code = document.createElement("code");
+      code.textContent = r.name;
+      name.append(code);
+      const val = document.createElement("p");
+      val.className = "hint";
+      val.textContent = r.value ? `Value: saved from earlier (ends in ...${r.value.slice(-4)})` : "Value: not entered yet. Go back and finish that step.";
+      const msg = document.createElement("span");
+      msg.className = "status"; msg.setAttribute("role", "status");
+      const bar = document.createElement("div");
+      bar.className = "row";
+      const cn = document.createElement("button"); cn.type = "button"; cn.className = "btn small"; cn.textContent = "Copy name";
+      cn.addEventListener("click", () => copy(r.name, msg));
+      const cv = document.createElement("button"); cv.type = "button"; cv.className = "btn small"; cv.textContent = "Copy value"; cv.disabled = !r.value;
+      cv.addEventListener("click", () => copy(r.value, msg));
+      bar.append(cn, cv, msg);
+      const lab = document.createElement("label");
+      lab.className = "check";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!state.added[r.name]; cb.disabled = !r.value;
+      cb.addEventListener("change", () => { state.added[r.name] = cb.checked; save(); renderNav(); });
+      const span = document.createElement("span"); span.textContent = "I added this secret on GitHub.";
+      lab.append(cb, span);
+      box.append(h, name, val, bar, lab);
+      host.append(box);
+    });
+  }
+
+  // ---- step 7 ----
+  bindCheck("actionsEnabled", "actionsEnabled");
+  bindCheck("dryRunOk", "dryRunOk");
+  bindCheck("realPostOk", "realPostOk");
+
+  // ---- step 8 ----
+  function renderDone() {
+    const name = state.leagueName ? S.safeLeagueName(state.leagueName) : "your league";
+    $("doneLead").textContent = `The bot is set up to write ${name} posts into your Discord channel, on its own, from your copy on GitHub. You don't need to do anything each week.`;
+    $("doneUnfinished").hidden = DONE.done();
+  }
+  $("wipe").addEventListener("click", () => {
+    if (!confirm("Erase everything this page saved in this browser and start over? Your copy on GitHub is not changed.")) return;
+    if (store) try { store.removeItem(KEY); } catch (e) { /* nothing to remove */ }
+    location.reload();
+  });
+
+  $("back").addEventListener("click", () => go(state.step - 1));
+  $("next").addEventListener("click", () => { if (DONE[STEPS[state.step]]()) go(state.step + 1); });
+
+  // On wide screens the progress list is always open; on phones it folds away.
+  const wide = window.matchMedia("(min-width: 761px)");
+  const fold = () => { if (wide.matches) $("progress").open = true; };
+  wide.addEventListener("change", fold); fold();
+  if (!wide.matches) $("progress").open = false;
+  document.addEventListener("click", (e) => { if (e.target.closest("#steps button") && !wide.matches) $("progress").open = false; });
+
+  userMsg();
+  webhookMsg();
+  geminiMsg();
+  claudeMsg();
+  syncWriter();
+  restoreLeague();
+  setLinks();
+  go(state.step, false);
+})();
+</script>
+</body>
+</html>
