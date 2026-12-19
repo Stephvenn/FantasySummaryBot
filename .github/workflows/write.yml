@@ -104,6 +104,9 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          # The pick'em's Discord ids (private.yaml's text) and the key that hides them in board.json.
+          LEAGUE_PRIVATE: ${{ secrets.LEAGUE_PRIVATE }}
+          PICKEM_ID_KEY: ${{ secrets.PICKEM_ID_KEY }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}   # reads the pick'em poll votes
           # An ESPN league on a different ESPN account would add, e.g.:
           # ESPN_S2_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.ESPN_S2_7G_ESPN_FANTASY_FOOTBALL }}

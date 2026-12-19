@@ -2,8 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import os
+
 from .pickem import START, STAKE
 from .writer.tables import bracket_table, losers_table, luck_table, matchups_table, odds_table, power_table, standings_table
+
+
+def hidden_players(players: dict[str, str]) -> dict[str, str] | None:
+    """The Discord id -> team id map with each id replaced by its keyed hash, or None without PICKEM_ID_KEY (board.json is public)."""
+    key = os.environ.get("PICKEM_ID_KEY")
+    if not key:
+        print("PICKEM_ID_KEY is not set: board.json leaves out its players, so /balance and /mypicks won't know anyone")
+        return None
+    return {hmac.new(key.encode(), user.encode(), hashlib.sha256).hexdigest()[:32]: team for user, team in players.items()}
 
 
 def _lines(preview: dict) -> list[dict]:
@@ -15,7 +28,7 @@ def _lines(preview: dict) -> list[dict]:
             for g in preview["facts"].get("matchups") or [] if g.get("odds")]
 
 
-def build(records: list[dict], players: dict[str, str]) -> dict | None:
+def build(records: list[dict], players: dict[str, str] | None) -> dict | None:
     """What the Discord commands show for one league: this week's lines, the open polls and everyone's bankroll."""
     weekly = [r for r in records if r["report"] in ("recap", "preview") and r.get("facts")]
     if not weekly:
@@ -25,7 +38,8 @@ def build(records: list[dict], players: dict[str, str]) -> dict | None:
     week = preview["week"] if preview else weekly[-1]["week"]
     open_polls = bool(preview and preview.get("pickem")) and not any(r["report"] == "recap" and r["week"] == week for r in weekly)
     return {
-        "season": weekly[-1]["season"], "week": week, "start": START, "stake": STAKE, "players": players,
+        "season": weekly[-1]["season"], "week": week, "start": START, "stake": STAKE,
+        **({"players": players} if players is not None else {}),
         "teams": {s["team_id"]: s["team"].strip() for s in weekly[-1]["facts"].get("standings") or [] if s.get("team_id")},
         "games": _lines(preview) if preview else [],
         "locks_at": (preview.get("pickem") or {}).get("first_kickoff") if preview else None,

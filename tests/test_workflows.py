@@ -51,3 +51,16 @@ def test_jobs_that_never_post_to_a_league_get_no_league_webhook(workflow):
 @pytest.mark.parametrize("workflow", POSTING)
 def test_posting_workflows_hand_over_the_single_league_webhook(workflow):
     assert SHARED in webhooks(workflow), f"{workflow} must pass DISCORD_WEBHOOK_URL so a one-league fork needs no workflow edits"
+
+
+PICKEM_READERS = ("write.yml", "post.yml", "manual.yml")
+
+
+def secret_steps(workflow: str, name: str) -> int:
+    return len(re.findall(rf"^\s*{name}:\s*\$\{{\{{\s*secrets\.{name}\s*\}}\}}", (WORKFLOWS / workflow).read_text(), re.M))
+
+
+@pytest.mark.parametrize("name", ["LEAGUE_PRIVATE", "PICKEM_ID_KEY"])
+@pytest.mark.parametrize("workflow", sorted(p.name for p in WORKFLOWS.glob("*.yml")))
+def test_pickem_secrets_reach_only_the_jobs_that_read_the_pickem(workflow, name):
+    assert secret_steps(workflow, name) == (1 if workflow in PICKEM_READERS else 0)

@@ -92,6 +92,9 @@ jobs:
           PYTHONPATH: src
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          # The pick'em's Discord ids (private.yaml's text) and the key that hides them in board.json.
+          LEAGUE_PRIVATE: ${{ secrets.LEAGUE_PRIVATE }}
+          PICKEM_ID_KEY: ${{ secrets.PICKEM_ID_KEY }}
           # One webhook per league (each in its own Discord server). The suffix is the
           # league's `name` from config.yaml, uppercased, with spaces/dashes as underscores.
           DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE }}

@@ -18,7 +18,7 @@ export default {
     // Each server sees only its own league.
     const league = JSON.parse(env.GUILDS)[interaction.guild_id];
     if (interaction.type === 4) return Response.json({ type: 8, data: { choices: league ? await teamChoices(league, interaction) : [] } });
-    if (league && interaction.data.name === "callout") return callout(await loadBoard(league), interaction);
+    if (league && interaction.data.name === "callout") return callout(await loadBoard(league), interaction, env);
     const command = COMMANDS[interaction.data.name];
     if (!league || !command) return reply("This server isn't linked to a league.", EPHEMERAL);
     ctx.waitUntil(answer(interaction, env, league, command));
@@ -92,9 +92,9 @@ async function teamChoices(league, interaction) {
   return teams.slice(0, 25).map((t) => ({ name: t.slice(0, 100), value: t.slice(0, 100) }));
 }
 
-function callout(board, interaction) {
+async function callout(board, interaction, env) {
   if (!board) return reply("No league data yet.", EPHEMERAL);
-  const { teamId } = caller(board, interaction);
+  const { teamId } = await caller(board, interaction, env);
   if (!teamId) return reply(NOT_PLAYING, EPHEMERAL);
   if (!board.channel_id) return reply("Callouts open once this week's pick'em polls are up.", EPHEMERAL);
   if (interaction.channel_id !== board.channel_id) return reply(`Callouts only count in <#${board.channel_id}>.`, EPHEMERAL);
@@ -170,9 +170,18 @@ function leaderboard(board) {
 
 const NOT_PLAYING = "You're not on this league's pick'em list. Ask the commissioner to add your Discord user id.";
 
-function caller(board, interaction) {
+async function hashedId(user, key) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(user));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+
+// board.json is public, so it keys players by an HMAC of the Discord id; boards built before that still use the raw id.
+async function caller(board, interaction, env) {
   const user = (interaction.member?.user ?? interaction.user).id;
-  return { user, teamId: board.players[user] };
+  const players = board.players ?? {};
+  const hashed = env.PICKEM_ID_KEY ? players[await hashedId(user, env.PICKEM_ID_KEY)] : undefined;
+  return { user, teamId: hashed ?? (Object.hasOwn(players, user) ? players[user] : undefined) };
 }
 
 async function openPicks(board, env, user) {
@@ -184,7 +193,7 @@ async function openPicks(board, env, user) {
 }
 
 async function balance(board, interaction, env) {
-  const { user, teamId } = caller(board, interaction);
+  const { user, teamId } = await caller(board, interaction, env);
   if (!teamId) return NOT_PLAYING;
   const row = board.leaderboard?.players.find((r) => r.team_id === teamId);
   const head = `**${board.teams[teamId] ?? teamId}**: ${money(row ? row.bankroll : board.start)}` + (row ? ` (${row.right}/${row.picked} right)` : "");
@@ -194,7 +203,7 @@ async function balance(board, interaction, env) {
 const MARK = { won: "✅", lost: "❌", push: "➖" };
 
 async function mypicks(board, interaction, env) {
-  const { user, teamId } = caller(board, interaction);
+  const { user, teamId } = await caller(board, interaction, env);
   if (!teamId) return NOT_PLAYING;
   const lines = [`**${board.teams[teamId] ?? teamId}'s picks**`];
   let bank = board.start;

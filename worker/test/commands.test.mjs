@@ -93,6 +93,41 @@ test("balance is private and shows the caller's bankroll and open picks", async 
   assert.match((await call(command("balance", "stranger"))).content, /not on this league's pick'em list/);
 });
 
+async function hashed(user, key) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return Buffer.from(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(user))).toString("hex").slice(0, 32);
+}
+
+test("the hash matches the Python bot's (key test-key, user 111)", async () => {
+  assert.equal(await hashed("111", "test-key"), "029fc7499f1e1705bf6a95c6cba3e3cd");
+});
+
+test("a hashed board finds the caller by the keyed hash of their id, and the raw id is not a key", async () => {
+  const saved = { players: board.players };
+  env.PICKEM_ID_KEY = "test-key";
+  board.players = { [await hashed("111", "test-key")]: "6" };
+  try {
+    assert.match((await call(command("balance"))).content, /\*\*Trevor trevor lawrence Lawrence\*\*: \$1,441/);
+    assert.match((await call(command("balance", "stranger"))).content, /not on this league's pick'em list/);
+    board.players = { "111": "6" };
+    assert.match((await call(command("balance", "stranger"))).content, /not on this league's pick'em list/);
+    delete board.players;
+    assert.match((await call(command("balance"))).content, /not on this league's pick'em list/);
+  } finally {
+    board.players = saved.players;
+    delete env.PICKEM_ID_KEY;
+  }
+});
+
+test("a board built before the keyed hashes still matches the raw id", async () => {
+  env.PICKEM_ID_KEY = "test-key";
+  try {
+    assert.match((await call(command("balance"))).content, /\*\*Trevor trevor lawrence Lawrence\*\*/);
+  } finally {
+    delete env.PICKEM_ID_KEY;
+  }
+});
+
 test("a server not linked to a league gets nothing from any league", async () => {
   const { response, fetched } = await call(command("odds", "111", "999"));
   assert.match((await response.json()).data.content, /isn't linked to a league/);

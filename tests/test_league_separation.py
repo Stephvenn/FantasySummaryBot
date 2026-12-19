@@ -139,3 +139,50 @@ def test_parallel_writes_give_each_league_its_own_process(tmp_path, monkeypatch)
     assert done.value.code == 1
     assert [cmd[cmd.index("--league") + 1] for cmd in started] == ["One", "Two", "Three"]
     assert all(cmd.count("--league") == 1 and "--parallel" not in cmd and "--write-only" in cmd for cmd in started)
+
+
+def private_config(tmp_path, monkeypatch, in_config="", file=None, env=None):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("LEAGUE_PRIVATE", raising=False)
+    body = "".join(f"  - name: {n}\n    platform: sleeper\n    league_id: '{i}'\n{in_config if n == 'Alpha League' else ''}" for n, i in (("Alpha League", "1"), ("Beta League", "2")))
+    (tmp_path / "config.yaml").write_text("leagues:\n" + body)
+    if file:
+        (tmp_path / "private.yaml").write_text(file)
+    if env:
+        monkeypatch.setenv("LEAGUE_PRIVATE", env)
+    return load_config("config.yaml")
+
+
+def test_each_league_gets_only_its_own_private_pickem(tmp_path, monkeypatch):
+    cfg = private_config(tmp_path, monkeypatch, file='Alpha League:\n  pickem:\n    "111": 1\nBeta League:\n  pickem:\n    "222": 2\n')
+    assert [lg.pickem for lg in cfg.leagues] == [{"111": "1"}, {"222": "2"}]
+
+
+def test_a_league_with_no_private_entry_has_no_pickem(tmp_path, monkeypatch):
+    cfg = private_config(tmp_path, monkeypatch, file='Alpha League:\n  pickem:\n    "111": 1\n')
+    assert cfg.leagues[1].pickem == {}
+
+
+def test_the_secret_wins_over_the_file(tmp_path, monkeypatch):
+    cfg = private_config(tmp_path, monkeypatch, file='Alpha League:\n  pickem:\n    "111": 1\n', env='Alpha League:\n  pickem:\n    "999": 5\n')
+    assert cfg.leagues[0].pickem == {"999": "5"}
+
+
+@pytest.mark.parametrize("text, message", [
+    ('Gamma League:\n  pickem:\n    "1": 1\n', "not a league"),
+    ('alpha league:\n  pickem:\n    "1": 1\n', "not a league"),
+    ('Alpha League:\n  context: hi\n', "may only set pickem"),
+    ('Alpha League:\n  nope: 1\n', "may only set pickem"),
+])
+def test_bad_private_settings_are_refused(tmp_path, monkeypatch, text, message):
+    with pytest.raises(SystemExit, match=message):
+        private_config(tmp_path, monkeypatch, env=text)
+
+
+def test_a_pickem_in_both_places_is_refused(tmp_path, monkeypatch):
+    with pytest.raises(SystemExit, match="Keep it in one place"):
+        private_config(tmp_path, monkeypatch, in_config='    pickem:\n      "1": 1\n', file='Alpha League:\n  pickem:\n    "2": 2\n')
+
+
+def test_a_pickem_in_config_alone_still_works(tmp_path, monkeypatch):
+    assert private_config(tmp_path, monkeypatch, in_config='    pickem:\n      "1": 1\n').leagues[0].pickem == {"1": "1"}

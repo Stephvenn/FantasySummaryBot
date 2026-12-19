@@ -92,3 +92,25 @@ def test_a_team_name_with_backticks_stays_inside_its_table():
     standings = [_standing("1", "```Hax", 1, "9-4", 1530.2, 1, 0, 99.0)]
     table = boards.build([{**_recap(13), "facts": {**_recap(13)["facts"], "standings": standings}}], {})["standings"]["table"]
     assert table.count("```") == 2
+
+
+def test_board_players_are_keyed_hashes_never_discord_ids(monkeypatch):
+    import hashlib
+    import hmac
+
+    monkeypatch.setenv("PICKEM_ID_KEY", "k" * 64)
+    hidden = boards.hidden_players({"7171c0343a7e05edb475900d751670b5": "3"})
+    assert hidden == {hmac.new(b"k" * 64, b"7171c0343a7e05edb475900d751670b5", hashlib.sha256).hexdigest()[:32]: "3"}
+    assert "7171c0343a7e05edb475900d751670b5" not in str(boards.build([_recap(13), _preview(14)], hidden))
+
+
+def test_board_leaves_out_players_without_the_key(monkeypatch, capsys):
+    monkeypatch.delenv("PICKEM_ID_KEY", raising=False)
+    assert boards.hidden_players({"7171c0343a7e05edb475900d751670b5": "3"}) is None
+    assert "PICKEM_ID_KEY is not set" in capsys.readouterr().out
+    assert "players" not in boards.build([_recap(13), _preview(14)], None)
+
+
+def test_the_hash_matches_the_workers(monkeypatch):
+    monkeypatch.setenv("PICKEM_ID_KEY", "test-key")
+    assert boards.hidden_players({"111": "6"}) == {"029fc7499f1e1705bf6a95c6cba3e3cd": "6"}

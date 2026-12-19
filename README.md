@@ -28,6 +28,7 @@ All numbers are computed in code. The AI only turns them into prose, and tables 
    - one `DISCORD_WEBHOOK_<LEAGUE_NAME>` per league (see below), or `DISCORD_WEBHOOK_URL` when you have a single league: used only by the post workflow
    - `CLAUDE_CODE_OAUTH_TOKEN` and/or `GEMINI_API_KEY`: used only by the write workflow
    - `ESPN_S2` and `ESPN_SWID` (ESPN private leagues only): used by both
+   - `LEAGUE_PRIVATE` and `PICKEM_ID_KEY` (pick'em only): see [Private league settings](#private-league-settings)
 6. **Edit [config.yaml](config.yaml):** set `platform`, `league_id` and `sport`, and optionally add `context` (inside jokes, rivalries) and `reminders`. For a new league, `fantasybot setup` does this step and the workflow lines for you (see [Adding a league](#adding-a-league)).
 7. **Test it:** go to Actions → Write and post now (manual) → Run workflow, leaving **dry_run** checked. The post appears in the run log. Run it again unchecked to post for real.
 
@@ -38,6 +39,22 @@ You can add as many leagues as you like, and mix ESPN and Sleeper. Add one entry
 - **Leagues are kept strictly separate.** With more than one league, each needs its own channel and its own `DISCORD_WEBHOOK_<LEAGUE_NAME>` secret. `DISCORD_WEBHOOK_URL` is only used when there is a single league, so a missing secret fails loudly instead of posting into another league's channel. League names can't be `Personal`, `Test` or `URL`, or start with `Personal`, and no two can share a secret name, history folder or league id. A league's saved history is tied to its platform and league id, so renaming a league onto a different one is refused.
 - **Setting up a channel per league:** create a webhook in each channel, then add a secret named `DISCORD_WEBHOOK_<LEAGUE_NAME>`. The league name is uppercased, with spaces and dashes turned into underscores, so `7G Dynasty League` becomes `DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE`. Then add a matching line to the workflow's `Run` step. GitHub only gives a workflow the secrets it names explicitly.
 - **ESPN leagues under different ESPN accounts:** use `ESPN_S2_<LEAGUE_NAME>` and `ESPN_SWID_<LEAGUE_NAME>` the same way.
+
+## Private league settings
+
+This repo is public, so the pick'em's Discord user ids stay out of it. A league's `pickem` (weekly pick'em polls: Discord user id -> team id on the platform, an ESPN team number or a Sleeper roster id) goes in `private.yaml` next to `config.yaml`, which git ignores. It is keyed by the exact league name, and only `pickem` is allowed:
+
+```yaml
+7G Dynasty League:
+  pickem:
+    "7171c0343a7e05edb475900d751670b5": 3  # bennthebean (Discord Developer Mode: right-click a member > Copy User ID)
+```
+
+- **Locally**, the bot reads `private.yaml` by itself.
+- **On GitHub**, the same text is the `LEAGUE_PRIVATE` secret: `gh secret set LEAGUE_PRIVATE < private.yaml`. If both exist, the secret wins. Only the write, post and manual workflows get it, because only they read the pick'em. Each league sees only its own entry, a league name that isn't in `config.yaml` is an error, and a league that sets `pickem` in both places is refused. A fork can still put `pickem` straight in `config.yaml`.
+- **The commands' board.** `board.json` on the `history` branch is public too, so it lists players by a keyed hash of their Discord id, not the id. The key is the `PICKEM_ID_KEY` secret (any long random string, for example `python -c "import secrets; print(secrets.token_hex(32))"`), set on GitHub (`gh secret set PICKEM_ID_KEY`) and on the Worker, with the same value. Without it on GitHub, `board.json` leaves out its players and `/balance` and `/mypicks` don't know anyone.
+- **The Worker.** After setting the secret on GitHub, run `npx wrangler secret put PICKEM_ID_KEY` and then `npx wrangler deploy` in `worker/`. Boards built before the change still list raw ids, and the Worker accepts those until the next save rebuilds them.
+- Ids already committed to the `history` branch's older `board.json` files stay in that branch's git history.
 
 ## Adding a league
 

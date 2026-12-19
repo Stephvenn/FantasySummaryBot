@@ -383,3 +383,13 @@ def test_a_timeout_kills_the_whole_process_group_instead_of_hanging():
         claude_code._run(["sh", "-c", "sleep 30 & sleep 30"], input="", timeout=1)
     assert time.time() - start < 8
     assert claude_code._run(["sh", "-c", "cat"], input="hello", timeout=5).stdout == "hello"
+
+
+def test_the_id_key_and_private_league_settings_are_redacted_and_kept_from_children(monkeypatch):
+    from fantasybot.net import env_without_secrets, redact
+
+    monkeypatch.setenv("PICKEM_ID_KEY", "abcdef0123456789")
+    monkeypatch.setenv("LEAGUE_PRIVATE", "Alpha:\n  pickem:\n    '123456789': 1")
+    assert "abcdef0123456789" not in redact("key abcdef0123456789")
+    child = env_without_secrets(keep=("CLAUDE_CODE_OAUTH_TOKEN",))
+    assert "PICKEM_ID_KEY" not in child and "LEAGUE_PRIVATE" not in child

@@ -4,6 +4,7 @@ __pycache__/
 .cache/
 backfill/
 .env
+private.yaml
 .pytest_cache/
 history/
 *.egg-info/

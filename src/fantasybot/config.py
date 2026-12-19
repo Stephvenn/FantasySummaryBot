@@ -183,15 +183,40 @@ def find_config(path: str | Path) -> Path:
     return p if p.exists() or p.is_absolute() else REPO_ROOT / p
 
 
+PRIVATE_KEYS = ("pickem",)
+
+
+def load_private(folder: Path, names: list[str]) -> dict[str, dict]:
+    """Per-league `pickem` (Discord ids) from private.yaml and the LEAGUE_PRIVATE secret (which wins), keyed by exact league name."""
+    merged: dict[str, dict] = {}
+    file = folder / "private.yaml"
+    for source, text in (("private.yaml", file.read_text() if file.is_file() else ""), ("LEAGUE_PRIVATE", os.environ.get("LEAGUE_PRIVATE", ""))):
+        data = yaml.safe_load(text) if text.strip() else {}
+        if not isinstance(data, dict):
+            raise SystemExit(f"{source} must map each league name to its settings")
+        for name, entry in data.items():
+            if name not in names:
+                raise SystemExit(f"{source} has settings for {name!r}, which is not a league in config.yaml. Options: {names}")
+            if not isinstance(entry, dict) or set(entry) - set(PRIVATE_KEYS):
+                raise SystemExit(f"{source}: {name!r} may only set {', '.join(PRIVATE_KEYS)}")
+            merged[name] = entry
+    return merged
+
+
 def load_config(path: str | Path = "config.yaml") -> Config:
     path = find_config(path).resolve()
     load_env_file(path.parent / ".env")
     raw = yaml.safe_load(path.read_text()) or {}
+    private = load_private(path.parent, [lg["name"] for lg in raw.get("leagues") or []])
     writer = raw.get("writer") or {}
     discord = raw.get("discord") or {}
     leagues = []
     for lg in raw.get("leagues") or []:
         lg = dict(lg)
+        for key, value in private.get(lg["name"], {}).items():
+            if lg.get(key):
+                raise SystemExit(f"{lg['name']}: {key} is set in config.yaml and in the private settings. Keep it in one place.")
+            lg[key] = value
         lg["league_id"] = str(lg["league_id"])
         lg["reminders"] = [str(r) for r in lg.get("reminders") or [] if r]
         lg["undroppable"] = [str(x) for x in lg.get("undroppable") or [] if x]
