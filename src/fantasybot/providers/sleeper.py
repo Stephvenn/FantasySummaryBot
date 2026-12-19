@@ -202,7 +202,8 @@ class SleeperProvider(CachingMixin):
                     home=sides[0],
                     away=sides[1] if len(sides) > 1 else None,
                     is_playoff=week > info.reg_season_weeks,
-                    final=self._sport != "nfl" or nfl_games_over(info.season, week),
+                    final=nfl_games_over(info.season, week) if self._sport == "nfl"
+                    else week < info.current_week or self._league.get("status") == "complete",
                 )
             )
         return matchups
@@ -347,7 +348,8 @@ class SleeperProvider(CachingMixin):
         """Each team's own picks for the next 3 rookie drafts, adjusted for every traded pick."""
         settings = self._league.get("settings", {})
         rounds = int(settings.get("draft_rounds") or 4)
-        first = self.info().season + 1
+        # After the offseason renewal the league is in its new season, and that season's rookie draft is still to come.
+        first = self.info().season + (0 if self._league.get("status") in ("pre_draft", "drafting") else 1)
         owner = {
             (season, rnd, str(r["roster_id"])): str(r["roster_id"])
             for season in range(first, first + 3)

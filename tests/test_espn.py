@@ -161,3 +161,20 @@ def test_final_week_comes_from_the_settings_before_espn_builds_the_playoff_match
     league = make_league()
     league.settings.matchup_periods = {str(w): [w] for w in range(1, 18)}
     assert EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path).info().final_week == 17
+
+
+def test_a_future_week_gets_its_own_pairings_not_this_weeks_box_scores(tmp_path):
+    league = make_league()
+    league.box_scores = lambda week: pytest.fail("espn-api answers a future week with the current week's box scores")
+    games = EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path).matchups(3)
+    assert games == []
+
+
+def test_a_two_week_playoff_round_is_final_only_after_its_second_week(tmp_path, monkeypatch):
+    from fantasybot.providers import espn
+    league = make_league()
+    league.settings.matchup_periods = {"1": [1, 2], "2": [3, 4]}
+    asked = []
+    monkeypatch.setattr(espn, "nfl_games_over", lambda season, week: asked.append(week) or False)
+    EspnProvider("1", sport="nfl", season=2026, league=league, cache_dir=tmp_path).schedule()
+    assert asked == [2, 4]

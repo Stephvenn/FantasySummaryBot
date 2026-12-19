@@ -28,7 +28,9 @@ def dynasty_assets(
     rank = {t.id: i for i, t in enumerate(ordered(list(teams.values())), 1)} if through else {}
     rosters = provider.rosters()
     book = load_values(info, len(teams), provider.cache, dynasty=dynasty, source=source, rostered=roster_counts(rosters))
-    assets = build_assets(teams, rosters, provider.future_picks(), book, rank, next_draft=info.season + 1)
+    picks = provider.future_picks()
+    next_draft = min((pk.season for held in picks.values() for pk in held), default=info.season + 1)
+    assets = build_assets(teams, rosters, picks, book, rank, next_draft=next_draft)
     return info, teams, assets
 
 

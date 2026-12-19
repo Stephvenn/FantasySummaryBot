@@ -139,3 +139,30 @@ def test_earlier_league_ids_follow_the_renewal_chain(tmp_path):
     assert SleeperProvider("3", cache_dir=tmp_path, get=chain.get).earlier_league_ids() == ["2", "1"]
     loop = {"/league/3": {"previous_league_id": "2"}, "/league/2": {"previous_league_id": "3"}}
     assert SleeperProvider("3", cache_dir=tmp_path, get=loop.get).earlier_league_ids() == ["2"]
+
+
+def test_in_the_offseason_the_coming_rookie_draft_keeps_its_picks(tmp_path):
+    """Once Sleeper renews the league, that season's rookie draft is still ahead: its picks, traded ones too, still count."""
+    from conftest import fake_routes
+    from fantasybot.providers.sleeper import SleeperProvider
+    r = fake_routes()
+    r["/league/111"] = {**r["/league/111"], "season": "2027", "status": "pre_draft"}
+    r["/league/111/traded_picks"] = [{"season": "2027", "round": 1, "roster_id": 4, "owner_id": 1}]
+    picks = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: r[path]).future_picks()
+    assert sorted({p.season for held in picks.values() for p in held}) == [2027, 2028, 2029]
+    assert any((p.season, p.round, p.original_team_id) == (2027, 1, "4") for p in picks["1"])
+    assert not any(p.season == 2027 and p.round == 1 for p in picks["4"])
+
+
+def test_a_basketball_week_still_being_played_is_not_final(tmp_path):
+    from conftest import fake_routes
+    from fantasybot.providers.sleeper import SleeperProvider
+    from fantasybot.season import default_week
+    r = fake_routes()
+    r["/league/111"] = {**r["/league/111"], "sport": "nba", "settings": {**r["/league/111"]["settings"], "leg": 3}}
+    r["/state/nba"] = {"week": 3}
+    r["/players/nba"] = r["/players/nfl"]
+    p = SleeperProvider("111", cache_dir=tmp_path, get=lambda path: r[path])
+    sched = p.schedule()
+    assert not any(m.final for m in sched if m.week == 3) and all(m.final for m in sched if m.week == 2)
+    assert default_week("recap", p.info(), sched) == 2

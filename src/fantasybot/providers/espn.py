@@ -226,7 +226,7 @@ class EspnProvider(CachingMixin):
                     home=Side(team_id=str(home.get("teamId")), score=self._score(home)),
                     away=Side(team_id=str(away.get("teamId")), score=self._score(away)) if away else None,
                     is_playoff=m.get("playoffTierType", "NONE") != "NONE",
-                    final=self._games_over(m["matchupPeriodId"]) if self._is_football else (m.get("winner") or "UNDECIDED") != "UNDECIDED",
+                    final=self._games_over(self._last_nfl_week(m["matchupPeriodId"])) if self._is_football else (m.get("winner") or "UNDECIDED") != "UNDECIDED",
                 )
             )
         return out
@@ -234,11 +234,19 @@ class EspnProvider(CachingMixin):
     def _scores_only(self, week: int) -> list[Matchup]:
         return [m for m in self.schedule() if m.week == week]
 
+    def _last_nfl_week(self, period: int) -> int:
+        """The last NFL week of a matchup period: the same number unless the league plays two-week playoff rounds."""
+        weeks = (getattr(self.league.settings, "matchup_periods", None) or {}).get(str(period)) or [period]
+        return max(int(w) for w in weeks)
+
     def _games_over(self, week: int) -> bool:
         return nfl_games_over(self.league.year, week)
 
     def matchups(self, week: int) -> list[Matchup]:
         if self._categories:
+            return self._scores_only(week)
+        if self._is_football and week > self.info().current_week:
+            # espn-api quietly answers a future week with the current one's box scores; the schedule has the real pairings.
             return self._scores_only(week)
         games = self.cached_matchups(week, lambda: self._fetch_matchups(week))
         if self._is_football:
