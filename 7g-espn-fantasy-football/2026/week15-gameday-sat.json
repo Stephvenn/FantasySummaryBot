@@ -1,0 +1,1256 @@
+{
+ "league": "7G ESPN Fantasy Football",
+ "league_id": "792227136",
+ "platform": "espn",
+ "season": 2026,
+ "report": "gameday",
+ "week": 15,
+ "day": "2026-12-19",
+ "label": "week15-gameday-sat",
+ "facts": {
+  "report": "gameday",
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "espn",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "week": 15,
+   "scoring": "points",
+   "is_playoffs": true,
+   "dynasty": false
+  },
+  "day": {
+   "date": "2026-12-19",
+   "name": "Saturday",
+   "first_kickoff": "Saturday 5pm",
+   "previous_game_day": "Thursday",
+   "game_day_of_week": "2 of 4",
+   "is_last_game_day": false
+  },
+  "standings": [
+   {
+    "rank": 1,
+    "team": "Biggie H",
+    "team_id": "4",
+    "record": "11-3",
+    "points_for": 1829.02
+   },
+   {
+    "rank": 2,
+    "team": "CeeDeez nuts",
+    "team_id": "12",
+    "record": "11-3",
+    "points_for": 1737.94
+   },
+   {
+    "rank": 3,
+    "team": "San Antonio Spurs",
+    "team_id": "1",
+    "record": "9-5",
+    "points_for": 1814.74
+   },
+   {
+    "rank": 4,
+    "team": "St. Brown Town",
+    "team_id": "9",
+    "record": "9-5",
+    "points_for": 1610.74
+   },
+   {
+    "rank": 5,
+    "team": "Patriots 2",
+    "team_id": "5",
+    "record": "9-5",
+    "points_for": 1530.78
+   },
+   {
+    "rank": 6,
+    "team": "Dak4President",
+    "team_id": "7",
+    "record": "7-7",
+    "points_for": 1705.3
+   },
+   {
+    "rank": 7,
+    "team": "LaTorta Time",
+    "team_id": "10",
+    "record": "6-8",
+    "points_for": 1541.0
+   },
+   {
+    "rank": 8,
+    "team": "Welcome 2 the Loveland",
+    "team_id": "6",
+    "record": "6-8",
+    "points_for": 1472.88
+   },
+   {
+    "rank": 9,
+    "team": "Trevor trevor lawrence Lawrence",
+    "team_id": "11",
+    "record": "5-9",
+    "points_for": 1838.3
+   },
+   {
+    "rank": 10,
+    "team": "Tank for Jeremiah",
+    "team_id": "8",
+    "record": "4-10",
+    "points_for": 1447.06
+   },
+   {
+    "rank": 11,
+    "team": "T Etty Jr Believer",
+    "team_id": "3",
+    "record": "4-10",
+    "points_for": 1438.52
+   },
+   {
+    "rank": 12,
+    "team": "9 Vicious",
+    "team_id": "2",
+    "record": "3-11",
+    "points_for": 1412.54
+   }
+  ],
+  "standings_note": "Final regular-season standings, which set the seeds.",
+  "nfl_games_today": [
+   "BUF vs CHI (Saturday night)",
+   "PHI vs SEA (Saturday 5pm)"
+  ],
+  "matchups": [
+   {
+    "bracket": "playoffs",
+    "round": 1,
+    "teams": [
+     {
+      "team": "St. Brown Town",
+      "seed": "4",
+      "points_so_far": 0.0,
+      "starters_left": 9,
+      "projected_final": 130.7,
+      "players_left": [
+       {
+        "player": "Rome Odunze",
+        "position": "WR",
+        "plays": "Saturday night",
+        "projected": 12.8
+       },
+       {
+        "player": "Stefon Diggs",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 11.2
+       },
+       {
+        "player": "Trey McBride",
+        "position": "TE",
+        "plays": "Sunday 4:05pm",
+        "projected": 15.2
+       },
+       {
+        "player": "Blake Corum",
+        "position": "RB",
+        "plays": "Sunday 4:25pm",
+        "projected": 19.5
+       },
+       {
+        "player": "Amon-Ra St. Brown",
+        "position": "WR",
+        "plays": "Sunday night",
+        "projected": 17.5
+       },
+       {
+        "player": "Jared Goff",
+        "position": "QB",
+        "plays": "Sunday night",
+        "projected": 15.0
+       },
+       {
+        "player": "Jake Bates",
+        "position": "K",
+        "plays": "Sunday night",
+        "projected": 8.6
+       },
+       {
+        "player": "Kenneth Walker III",
+        "position": "RB",
+        "plays": "Monday night",
+        "projected": 22.6
+       },
+       {
+        "player": "Chiefs D/ST",
+        "position": "D/ST",
+        "plays": "Monday night",
+        "projected": 8.3
+       }
+      ],
+      "playing_today": [
+       "Rome Odunze"
+      ],
+      "points_since_last_post": 0.0
+     },
+     {
+      "team": "Patriots 2",
+      "seed": "5",
+      "points_so_far": 0.0,
+      "starters_left": 9,
+      "projected_final": 102.0,
+      "players_left": [
+       {
+        "player": "Dalton Kincaid",
+        "position": "TE",
+        "plays": "Saturday night",
+        "projected": 7.8
+       },
+       {
+        "player": "Bijan Robinson",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 19.4
+       },
+       {
+        "player": "Zay Flowers",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 13.9
+       },
+       {
+        "player": "Marvin Harrison Jr.",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 8.9
+       },
+       {
+        "player": "Tyler Allgeier",
+        "position": "RB",
+        "plays": "Sunday 4:05pm",
+        "projected": 9.7
+       },
+       {
+        "player": "Dak Prescott",
+        "position": "QB",
+        "plays": "Sunday 4:25pm",
+        "projected": 16.6
+       },
+       {
+        "player": "Matt Gay",
+        "position": "K",
+        "plays": "Sunday 4:25pm",
+        "projected": 9.4
+       },
+       {
+        "player": "Aaron Jones Sr.",
+        "position": "RB",
+        "plays": "Sunday night",
+        "projected": 10.4
+       },
+       {
+        "player": "Lions D/ST",
+        "position": "D/ST",
+        "plays": "Sunday night",
+        "projected": 5.9
+       }
+      ],
+      "playing_today": [
+       "Dalton Kincaid"
+      ],
+      "points_since_last_post": 0.0
+     }
+    ],
+    "chance_to_win_pct": {
+     "St. Brown Town": 81.6,
+     "Patriots 2": 18.4
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "St. Brown Town": 81.6,
+     "Patriots 2": 18.4
+    },
+    "needs": {
+     "trailing": "Patriots 2",
+     "behind_by": 0.0,
+     "leader_projected_left": 130.7,
+     "trailing_projected_left": 102.0,
+     "trailing_needs_from_players_left": 130.7
+    }
+   },
+   {
+    "bracket": "playoffs",
+    "round": 1,
+    "teams": [
+     {
+      "team": "San Antonio Spurs",
+      "seed": "3",
+      "points_so_far": 21.8,
+      "starters_left": 7,
+      "projected_final": 131.9,
+      "players_left": [
+       {
+        "player": "Jaxon Smith-Njigba",
+        "position": "WR",
+        "plays": "Saturday 5pm",
+        "projected": 21.1
+       },
+       {
+        "player": "DeVonta Smith",
+        "position": "WR",
+        "plays": "Saturday 5pm",
+        "projected": 14.7
+       },
+       {
+        "player": "Caleb Williams",
+        "position": "QB",
+        "plays": "Saturday night",
+        "projected": 16.8
+       },
+       {
+        "player": "Jaylen Warren",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 15.6
+       },
+       {
+        "player": "Jacory Croskey-Merritt",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 13.6
+       },
+       {
+        "player": "Jason Sanders",
+        "position": "K",
+        "plays": "Sunday 4:05pm",
+        "projected": 13.2
+       },
+       {
+        "player": "Ashton Jeanty",
+        "position": "RB",
+        "plays": "Sunday 4:25pm",
+        "projected": 15.1
+       }
+      ],
+      "playing_today": [
+       "Jaxon Smith-Njigba",
+       "DeVonta Smith",
+       "Caleb Williams"
+      ],
+      "points_since_last_post": 21.8,
+      "biggest_swings_since_last_post": [
+       {
+        "player": "49ers D/ST",
+        "position": "D/ST",
+        "points": 8.0,
+        "projected": 8.8,
+        "vs_projection": -0.8
+       },
+       {
+        "player": "George Kittle",
+        "position": "TE",
+        "points": 13.8,
+        "projected": 14.1,
+        "vs_projection": -0.3
+       }
+      ]
+     },
+     {
+      "team": "Dak4President",
+      "seed": "6",
+      "points_so_far": 4.3,
+      "starters_left": 8,
+      "projected_final": 123.0,
+      "players_left": [
+       {
+        "player": "James Cook III",
+        "position": "RB",
+        "plays": "Saturday night",
+        "projected": 17.9
+       },
+       {
+        "player": "D'Andre Swift",
+        "position": "RB",
+        "plays": "Saturday night",
+        "projected": 14.2
+       },
+       {
+        "player": "Cairo Santos",
+        "position": "K",
+        "plays": "Saturday night",
+        "projected": 9.4
+       },
+       {
+        "player": "Tony Pollard",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 19.9
+       },
+       {
+        "player": "Steelers D/ST",
+        "position": "D/ST",
+        "plays": "Sunday 1pm",
+        "projected": 7.4
+       },
+       {
+        "player": "Jordan Love",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 20.3
+       },
+       {
+        "player": "Cade Otton",
+        "position": "TE",
+        "plays": "Sunday 1pm",
+        "projected": 9.2
+       },
+       {
+        "player": "Justin Jefferson",
+        "position": "WR",
+        "plays": "Sunday night",
+        "projected": 20.3
+       }
+      ],
+      "playing_today": [
+       "James Cook III",
+       "D'Andre Swift",
+       "Cairo Santos"
+      ],
+      "points_since_last_post": 4.3,
+      "biggest_swings_since_last_post": [
+       {
+        "player": "Ladd McConkey",
+        "position": "WR",
+        "points": 4.3,
+        "projected": 12.8,
+        "vs_projection": -8.5
+       }
+      ]
+     }
+    ],
+    "chance_to_win_pct": {
+     "San Antonio Spurs": 61.0,
+     "Dak4President": 39.0
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "San Antonio Spurs": 51.8,
+     "Dak4President": 48.2
+    },
+    "needs": {
+     "trailing": "Dak4President",
+     "behind_by": 17.5,
+     "leader_projected_left": 110.1,
+     "trailing_projected_left": 118.7,
+     "trailing_needs_from_players_left": 127.6
+    }
+   },
+   {
+    "bracket": "toilet bowl",
+    "round": 1,
+    "teams": [
+     {
+      "team": "Trevor trevor lawrence Lawrence",
+      "seed": "L4",
+      "points_so_far": 0.0,
+      "starters_left": 9,
+      "projected_final": 130.2,
+      "players_left": [
+       {
+        "player": "Josh Jacobs",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 17.7
+       },
+       {
+        "player": "Cam Little",
+        "position": "K",
+        "plays": "Sunday 1pm",
+        "projected": 9.7
+       },
+       {
+        "player": "Ja'Marr Chase",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 21.5
+       },
+       {
+        "player": "Cam Ward",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 18.1
+       },
+       {
+        "player": "Garrett Wilson",
+        "position": "WR",
+        "plays": "Sunday 4:05pm",
+        "projected": 13.3
+       },
+       {
+        "player": "Broncos D/ST",
+        "position": "D/ST",
+        "plays": "Sunday 4:25pm",
+        "projected": 7.6
+       },
+       {
+        "player": "Pat Bryant",
+        "position": "WR",
+        "plays": "Sunday 4:25pm",
+        "projected": 11.7
+       },
+       {
+        "player": "Tyler Higbee",
+        "position": "TE",
+        "plays": "Sunday 4:25pm",
+        "projected": 8.3
+       },
+       {
+        "player": "Jahmyr Gibbs",
+        "position": "RB",
+        "plays": "Sunday night",
+        "projected": 22.1
+       }
+      ],
+      "playing_today": [],
+      "points_since_last_post": 0.0
+     },
+     {
+      "team": "Welcome 2 the Loveland",
+      "seed": "L5",
+      "points_so_far": 0.0,
+      "starters_left": 9,
+      "projected_final": 118.6,
+      "players_left": [
+       {
+        "player": "Makai Lemon",
+        "position": "WR",
+        "plays": "Saturday 5pm",
+        "projected": 7.7
+       },
+       {
+        "player": "Zach Charbonnet",
+        "position": "RB",
+        "plays": "Saturday 5pm",
+        "projected": 19.8,
+        "status": "questionable"
+       },
+       {
+        "player": "Luther Burden III",
+        "position": "WR",
+        "plays": "Saturday night",
+        "projected": 12.3
+       },
+       {
+        "player": "Tyler Bass",
+        "position": "K",
+        "plays": "Saturday night",
+        "projected": 9.5
+       },
+       {
+        "player": "Chase Brown",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 15.4
+       },
+       {
+        "player": "Tee Higgins",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 15.0
+       },
+       {
+        "player": "Joe Burrow",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 21.9
+       },
+       {
+        "player": "Buccaneers D/ST",
+        "position": "D/ST",
+        "plays": "Sunday 1pm",
+        "projected": 7.8
+       },
+       {
+        "player": "Chig Okonkwo",
+        "position": "TE",
+        "plays": "Sunday 1pm",
+        "projected": 9.2
+       }
+      ],
+      "playing_today": [
+       "Makai Lemon",
+       "Zach Charbonnet",
+       "Luther Burden III",
+       "Tyler Bass"
+      ],
+      "lineup_alarms": [
+       "Zach Charbonnet (RB) is listed questionable"
+      ],
+      "points_since_last_post": 0.0
+     }
+    ],
+    "chance_to_win_pct": {
+     "Trevor trevor lawrence Lawrence": 63.7,
+     "Welcome 2 the Loveland": 36.3
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "Trevor trevor lawrence Lawrence": 63.7,
+     "Welcome 2 the Loveland": 36.3
+    },
+    "needs": {
+     "trailing": "Welcome 2 the Loveland",
+     "behind_by": 0.0,
+     "leader_projected_left": 130.2,
+     "trailing_projected_left": 118.6,
+     "trailing_needs_from_players_left": 130.2
+    }
+   },
+   {
+    "bracket": "toilet bowl",
+    "round": 1,
+    "teams": [
+     {
+      "team": "Tank for Jeremiah",
+      "seed": "L3",
+      "points_so_far": 12.2,
+      "starters_left": 8,
+      "projected_final": 121.0,
+      "players_left": [
+       {
+        "player": "DJ Moore",
+        "position": "WR",
+        "plays": "Saturday night",
+        "projected": 13.0
+       },
+       {
+        "player": "Jonathan Taylor",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 20.2
+       },
+       {
+        "player": "Pat Freiermuth",
+        "position": "TE",
+        "plays": "Sunday 1pm",
+        "projected": 7.6
+       },
+       {
+        "player": "Spencer Shrader",
+        "position": "K",
+        "plays": "Sunday 1pm",
+        "projected": 11.5
+       },
+       {
+        "player": "Raheim Sanders",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 12.5
+       },
+       {
+        "player": "Jets D/ST",
+        "position": "D/ST",
+        "plays": "Sunday 4:05pm",
+        "projected": 7.5
+       },
+       {
+        "player": "Jonah Coleman",
+        "position": "RB",
+        "plays": "Sunday 4:25pm",
+        "projected": 18.2
+       },
+       {
+        "player": "Patrick Mahomes",
+        "position": "QB",
+        "plays": "Monday night",
+        "projected": 18.2
+       }
+      ],
+      "playing_today": [
+       "DJ Moore"
+      ],
+      "points_since_last_post": 12.2,
+      "biggest_swings_since_last_post": [
+       {
+        "player": "Quentin Johnston",
+        "position": "WR",
+        "points": 12.2,
+        "projected": 9.1,
+        "vs_projection": 3.1
+       }
+      ]
+     },
+     {
+      "team": "LaTorta Time",
+      "seed": "L6",
+      "points_so_far": 50.8,
+      "starters_left": 7,
+      "projected_final": 114.5,
+      "players_left": [
+       {
+        "player": "Jakobi Meyers",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 9.3
+       },
+       {
+        "player": "Nico Collins",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 12.1
+       },
+       {
+        "player": "Drew Stevens",
+        "position": "K",
+        "plays": "Sunday 1pm",
+        "projected": 10.8
+       },
+       {
+        "player": "Raiders D/ST",
+        "position": "D/ST",
+        "plays": "Sunday 4:25pm",
+        "projected": 3.4
+       },
+       {
+        "player": "Sam LaPorta",
+        "position": "TE",
+        "plays": "Sunday night",
+        "projected": 9.5
+       },
+       {
+        "player": "Jordan Mason",
+        "position": "RB",
+        "plays": "Sunday night",
+        "projected": 9.0
+       },
+       {
+        "player": "Rashee Rice",
+        "position": "WR",
+        "plays": "Monday night",
+        "projected": 9.6
+       }
+      ],
+      "playing_today": [],
+      "points_since_last_post": 50.8,
+      "biggest_swings_since_last_post": [
+       {
+        "player": "Christian McCaffrey",
+        "position": "RB",
+        "points": 28.2,
+        "projected": 21.4,
+        "vs_projection": 6.8
+       },
+       {
+        "player": "Brock Purdy",
+        "position": "QB",
+        "points": 22.6,
+        "projected": 23.0,
+        "vs_projection": -0.4
+       }
+      ]
+     }
+    ],
+    "chance_to_win_pct": {
+     "Tank for Jeremiah": 59.3,
+     "LaTorta Time": 40.7
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "Tank for Jeremiah": 62.1,
+     "LaTorta Time": 37.9
+    },
+    "needs": {
+     "trailing": "Tank for Jeremiah",
+     "behind_by": 38.6,
+     "leader_projected_left": 63.7,
+     "trailing_projected_left": 108.8,
+     "trailing_needs_from_players_left": 102.3
+    }
+   }
+  ],
+  "game_to_watch": {
+   "game": "BUF vs CHI",
+   "kickoff": "Saturday night",
+   "starters": [
+    {
+     "team": "Dak4President",
+     "against": "San Antonio Spurs",
+     "player": "James Cook III",
+     "position": "RB",
+     "projected": 17.9
+    },
+    {
+     "team": "San Antonio Spurs",
+     "against": "Dak4President",
+     "player": "Caleb Williams",
+     "position": "QB",
+     "projected": 16.8
+    },
+    {
+     "team": "Dak4President",
+     "against": "San Antonio Spurs",
+     "player": "D'Andre Swift",
+     "position": "RB",
+     "projected": 14.2
+    },
+    {
+     "team": "Tank for Jeremiah",
+     "against": "LaTorta Time",
+     "player": "DJ Moore",
+     "position": "WR",
+     "projected": 13.0
+    },
+    {
+     "team": "St. Brown Town",
+     "against": "Patriots 2",
+     "player": "Rome Odunze",
+     "position": "WR",
+     "projected": 12.8
+    },
+    {
+     "team": "Welcome 2 the Loveland",
+     "against": "Trevor trevor lawrence Lawrence",
+     "player": "Luther Burden III",
+     "position": "WR",
+     "projected": 12.3
+    }
+   ]
+  },
+  "bracket": {
+   "rules": "The playoff bracket, seeded best first. The winner of each game advances and the loser is eliminated. The top seeds get the round-one byes, and the bracket is fixed (no reseeding). The winner of the final is the champion. On an exact tie, the better seed (lower number) advances.",
+   "seeds": [
+    {
+     "seed": "1",
+     "team": "Biggie H",
+     "record": "11-3"
+    },
+    {
+     "seed": "2",
+     "team": "CeeDeez nuts",
+     "record": "11-3"
+    },
+    {
+     "seed": "3",
+     "team": "San Antonio Spurs",
+     "record": "9-5"
+    },
+    {
+     "seed": "4",
+     "team": "St. Brown Town",
+     "record": "9-5"
+    },
+    {
+     "seed": "5",
+     "team": "Patriots 2",
+     "record": "9-5"
+    },
+    {
+     "seed": "6",
+     "team": "Dak4President",
+     "record": "7-7"
+    }
+   ],
+   "round_one_byes": [
+    {
+     "seed": "1",
+     "team": "Biggie H"
+    },
+    {
+     "seed": "2",
+     "team": "CeeDeez nuts"
+    }
+   ],
+   "games": [
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "4",
+       "team": "St. Brown Town"
+      },
+      {
+       "seed": "5",
+       "team": "Patriots 2"
+      }
+     ],
+     "status": "upcoming",
+     "round_name": "Quarterfinals"
+    },
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "3",
+       "team": "San Antonio Spurs",
+       "score": 21.8
+      },
+      {
+       "seed": "6",
+       "team": "Dak4President",
+       "score": 4.3
+      }
+     ],
+     "status": "in progress",
+     "round_name": "Quarterfinals"
+    },
+    {
+     "round": 2,
+     "week": 16,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "1",
+       "team": "Biggie H"
+      },
+      {
+       "from": "winner of week 15: 4 St. Brown Town vs 5 Patriots 2",
+       "feeder": {
+        "round": 1,
+        "game": 1,
+        "verb": "winner"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Semifinals"
+    },
+    {
+     "round": 2,
+     "week": 16,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "2",
+       "team": "CeeDeez nuts"
+      },
+      {
+       "from": "winner of week 15: 3 San Antonio Spurs vs 6 Dak4President",
+       "feeder": {
+        "round": 1,
+        "game": 2,
+        "verb": "winner"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Semifinals"
+    },
+    {
+     "round": 3,
+     "week": 17,
+     "is_final_round": true,
+     "teams": [
+      {
+       "from": "winner of week 16: 1 Biggie H vs (winner of week 15: 4 St. Brown Town vs 5 Patriots 2)",
+       "feeder": {
+        "round": 2,
+        "game": 1,
+        "verb": "winner"
+       }
+      },
+      {
+       "from": "winner of week 16: 2 CeeDeez nuts vs (winner of week 15: 3 San Antonio Spurs vs 6 Dak4President)",
+       "feeder": {
+        "round": 2,
+        "game": 2,
+        "verb": "winner"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Championship"
+    }
+   ],
+   "eliminated": [],
+   "still_alive": [
+    "Biggie H",
+    "CeeDeez nuts",
+    "San Antonio Spurs",
+    "St. Brown Town",
+    "Patriots 2",
+    "Dak4President"
+   ],
+   "title_odds_pct": [
+    {
+     "team": "Biggie H",
+     "pct": 39.4,
+     "odds": "+154"
+    },
+    {
+     "team": "CeeDeez nuts",
+     "pct": 22.6,
+     "odds": "+342"
+    },
+    {
+     "team": "San Antonio Spurs",
+     "pct": 19.0,
+     "odds": "+427"
+    },
+    {
+     "team": "St. Brown Town",
+     "pct": 9.37,
+     "odds": "+967"
+    },
+    {
+     "team": "Dak4President",
+     "pct": 8.22,
+     "odds": "+1116"
+    },
+    {
+     "team": "Patriots 2",
+     "pct": 1.4,
+     "odds": "+7025"
+    }
+   ]
+  },
+  "losers_bracket": {
+   "rules": "The Toilet Bowl. The teams that missed the playoffs play this bracket, seeded worst first (L1 finished last in the regular season). The LOSER of each game advances; the winner is safe and out of it. The worst seeds get the round-1 byes. The loser of the final round finishes last in the league. On an exact tie, the worse seed (lower L number) advances. These are the only Toilet Bowl games: ignore the platform's own consolation matchups, which don't count.",
+   "seeds": [
+    {
+     "seed": "L1",
+     "team": "9 Vicious",
+     "record": "3-11"
+    },
+    {
+     "seed": "L2",
+     "team": "T Etty Jr Believer",
+     "record": "4-10"
+    },
+    {
+     "seed": "L3",
+     "team": "Tank for Jeremiah",
+     "record": "4-10"
+    },
+    {
+     "seed": "L4",
+     "team": "Trevor trevor lawrence Lawrence",
+     "record": "5-9"
+    },
+    {
+     "seed": "L5",
+     "team": "Welcome 2 the Loveland",
+     "record": "6-8"
+    },
+    {
+     "seed": "L6",
+     "team": "LaTorta Time",
+     "record": "6-8"
+    }
+   ],
+   "round_one_byes": [
+    {
+     "seed": "L1",
+     "team": "9 Vicious"
+    },
+    {
+     "seed": "L2",
+     "team": "T Etty Jr Believer"
+    }
+   ],
+   "games": [
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "L4",
+       "team": "Trevor trevor lawrence Lawrence"
+      },
+      {
+       "seed": "L5",
+       "team": "Welcome 2 the Loveland"
+      }
+     ],
+     "status": "upcoming",
+     "round_name": "Toilet Bowl round 1"
+    },
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "L3",
+       "team": "Tank for Jeremiah",
+       "score": 12.2
+      },
+      {
+       "seed": "L6",
+       "team": "LaTorta Time",
+       "score": 50.78
+      }
+     ],
+     "status": "in progress",
+     "round_name": "Toilet Bowl round 1"
+    },
+    {
+     "round": 2,
+     "week": 16,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "L1",
+       "team": "9 Vicious"
+      },
+      {
+       "from": "loser of week 15: L4 Trevor trevor lawrence Lawrence vs L5 Welcome 2 the Loveland",
+       "feeder": {
+        "round": 1,
+        "game": 1,
+        "verb": "loser"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Toilet Bowl round 2"
+    },
+    {
+     "round": 2,
+     "week": 16,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "L2",
+       "team": "T Etty Jr Believer"
+      },
+      {
+       "from": "loser of week 15: L3 Tank for Jeremiah vs L6 LaTorta Time",
+       "feeder": {
+        "round": 1,
+        "game": 2,
+        "verb": "loser"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Toilet Bowl round 2"
+    },
+    {
+     "round": 3,
+     "week": 17,
+     "is_final_round": true,
+     "teams": [
+      {
+       "from": "loser of week 16: L1 9 Vicious vs (loser of week 15: L4 Trevor trevor lawrence Lawrence vs L5 Welcome 2 the Loveland)",
+       "feeder": {
+        "round": 2,
+        "game": 1,
+        "verb": "loser"
+       }
+      },
+      {
+       "from": "loser of week 16: L2 T Etty Jr Believer vs (loser of week 15: L3 Tank for Jeremiah vs L6 LaTorta Time)",
+       "feeder": {
+        "round": 2,
+        "game": 2,
+        "verb": "loser"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Toilet Bowl final"
+    }
+   ],
+   "safe": [],
+   "still_alive": [
+    "9 Vicious",
+    "T Etty Jr Believer",
+    "Tank for Jeremiah",
+    "Trevor trevor lawrence Lawrence",
+    "Welcome 2 the Loveland",
+    "LaTorta Time"
+   ],
+   "last_place_odds_pct": [
+    {
+     "team": "9 Vicious",
+     "pct": 35.8,
+     "odds": "+179"
+    },
+    {
+     "team": "T Etty Jr Believer",
+     "pct": 28.5,
+     "odds": "+251"
+    },
+    {
+     "team": "Welcome 2 the Loveland",
+     "pct": 14.1,
+     "odds": "+610"
+    },
+    {
+     "team": "LaTorta Time",
+     "pct": 10.3,
+     "odds": "+875"
+    },
+    {
+     "team": "Tank for Jeremiah",
+     "pct": 10.1,
+     "odds": "+886"
+    },
+    {
+     "team": "Trevor trevor lawrence Lawrence",
+     "pct": 1.26,
+     "odds": "+7846"
+    }
+   ]
+  },
+  "commissioner_notes": "The Toilet Bowl decides last place, and last place wears a butt plug.",
+  "pickem_picks": [
+   {
+    "St. Brown Town": [
+     "Trevor trevor lawrence Lawrence",
+     "San Antonio Spurs",
+     "Welcome 2 the Loveland",
+     "Biggie H"
+    ],
+    "Patriots 2": [
+     "LaTorta Time",
+     "Patriots 2"
+    ]
+   },
+   {
+    "San Antonio Spurs": [
+     "Trevor trevor lawrence Lawrence",
+     "San Antonio Spurs",
+     "LaTorta Time"
+    ],
+    "Dak4President": [
+     "Welcome 2 the Loveland",
+     "Biggie H"
+    ]
+   },
+   {
+    "Trevor trevor lawrence Lawrence": [
+     "Trevor trevor lawrence Lawrence",
+     "San Antonio Spurs",
+     "LaTorta Time",
+     "Biggie H"
+    ],
+    "Welcome 2 the Loveland": [
+     "Welcome 2 the Loveland"
+    ]
+   },
+   {
+    "Tank for Jeremiah": [
+     "Trevor trevor lawrence Lawrence"
+    ],
+    "LaTorta Time": [
+     "San Antonio Spurs",
+     "LaTorta Time",
+     "Welcome 2 the Loveland",
+     "Biggie H"
+    ]
+   }
+  ]
+ },
+ "facts_hash": "5f82ffe45174334a",
+ "message": "# ⏱️ Saturday Check-In\n\nThe Spurs got 21.8 on the board Thursday and Dak4President is 17.5 back, but the Saturday night slate has plenty of Dak points waiting.\n\n## 📍 Where It Stands\n\n```\nPlayoffs · Round 1\nSt. Brown …   0.0  9 left  81.6%\nPatriots 2    0.0  9 left  18.4%\n\nPlayoffs · Round 1\nSan Antoni…  21.8  7 left  61.0%\nDak4Presid…   4.3  8 left  39.0%\n\nToilet Bowl · Round 1\nTrevor tre…   0.0  9 left  63.7%\nWelcome 2 …   0.0  9 left  36.3%\n\nToilet Bowl · Round 1\nTank for J…  12.2  8 left  59.3%\nLaTorta Ti…  50.8  7 left  40.7%\n```\n\n**Spurs vs Dak4President:** San Antonio leads 21.8 to 4.3 and has a 61.0% chance, up from 51.8%. Dak4President has 8 starters left and projects 118.7 from them, but needs about 127.6. Ladd McConkey's 4.3 against a 12.8 projection did the damage. I took Dak at the open, so I'm sweating.\n\n**St. Brown Town vs Patriots 2:** Nobody has scored yet. St. Brown Town has an 81.6% chance, unchanged, and projects 130.7 to 102.0. Rome Odunze and Dalton Kincaid open it tonight.\n\n**Trevor's team vs Welcome 2 the Loveland:** Also 0-0. Trevor's team has a 63.7% chance to escape, and Loveland sits at 36.3%. Remember the loser moves toward last place.\n\nTank for Jeremiah vs LaTorta Time: LaTorta Time leads 50.8 to 12.2 after Christian McCaffrey's 28.2 (6.8 over projection). Tank for Jeremiah still has a 59.3% chance, down from 62.1%. Tank for Jeremiah has 8 starters left to LaTorta Time's 7, and needs about 102.3 from them. I picked LaTorta Time, and Mahomes on Monday night is Tank for Jeremiah's hope.\n\n## 📺 Game to Watch\n\nBUF vs CHI, Saturday night. Dak4President has James Cook III and D'Andre Swift in it, and the Spurs have Caleb Williams. Tank for Jeremiah's DJ Moore, St. Brown Town's Rome Odunze and Loveland's Luther Burden III are also in the game.\n\n## 🚨 Lineup Alarms\n\n- Welcome 2 the Loveland: Zach Charbonnet (RB) is listed questionable. Check before the 5pm kickoff.\n\n## 🏆 Title Odds\n\n```\nTitle odds\nBiggie H     39.4%  +154\nCeeDeez nu…  22.6%  +342\nSan Antoni…  19.0%  +427\nSt. Brown …  9.37%  +967\nDak4Presid…  8.22% +1116\nPatriots 2   1.40% +7025\n\nLast-place odds\n9 Vicious    35.8%  +179\nT Etty Jr …  28.5%  +251\nWelcome 2 …  14.1%  +610\nLaTorta Ti…  10.3%  +875\nTank for J…  10.1%  +886\nTrevor tre…  1.26% +7846\n```\n\nBiggie H is the favorite at 39.4%. Patriots 2 is the long shot at 1.4%, and those odds look like a typo.\n\nThe St. Brown Town/Patriots 2 winner gets Biggie H. The Spurs/Dak4President winner gets CeeDeez nuts.\n\nIn the Toilet Bowl, 9 Vicious is closest to last place at 35.8%, with T Etty Jr Believer at 28.5%. Last place wears a butt plug.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-12-19T03:13:05+00:00",
+ "posted_at": null,
+ "variety": null,
+ "notebook": "Pick record: 29 right, 21 wrong this season\nStorylines:\n- (weeks 1-14) Trevor trevor lawrence Lawrence held the #1 power rank all year but went 5-9 and was eliminated. Unluckiest team (-4.5 wins), with a 190.38 league-record score in Week 10 and a 0.94-point loss to Tank for Jeremiah in Week 13.\n- (weeks 6-14) Dak4President went from 1-5 to the 6 seed at 7-7 on a five-game win streak. It plays the Spurs in the quarterfinals.\n- (weeks 1-14) Biggie H won 8 straight, lost to CeeDeez nuts in Week 10, and clinched the #1 seed with a 40% title shot.\n- (week 14) Toilet Bowl: 9 Vicious (33% last-place odds, lost 7 straight) and T Etty Jr Believer have byes. Last place wears a butt plug.\nRunning bits:\n- (week 14) Fraud Alert: CeeDeez nuts won with 104.2, a score nine of the other 11 teams beat.\nPicks:\n- (week 15) Dak4President over San Antonio Spurs, open\n- (week 15) St. Brown Town over Patriots 2, open\n- (week 15) Trevor's team over Welcome 2 the Loveland, open\n- (week 15) LaTorta Time over Tank for Jeremiah, open\n- (week 15) Over/unders: Spurs-Dak over, St. Brown-Patriots under, Trevor-Loveland over, Tank-LaTorta under, all open",
+ "pickem": null,
+ "trade_court": null,
+ "callouts_read_at": null
+}

@@ -1,0 +1,1221 @@
+{
+ "league": "7G Dynasty League",
+ "league_id": "1401004659988004864",
+ "platform": "sleeper",
+ "season": 2026,
+ "report": "gameday",
+ "week": 15,
+ "day": "2026-12-19",
+ "label": "week15-gameday-sat",
+ "facts": {
+  "report": "gameday",
+  "league": {
+   "name": "7G Fantasy",
+   "platform": "sleeper",
+   "sport": "nfl",
+   "season": 2026,
+   "regular_season_weeks": 14,
+   "playoff_teams": 6,
+   "week": 15,
+   "scoring": "points",
+   "is_playoffs": true,
+   "dynasty": true
+  },
+  "day": {
+   "date": "2026-12-19",
+   "name": "Saturday",
+   "first_kickoff": "Saturday 5pm",
+   "previous_game_day": "Thursday",
+   "game_day_of_week": "2 of 4",
+   "is_last_game_day": false
+  },
+  "standings": [
+   {
+    "rank": 1,
+    "team": "Chuba Train",
+    "team_id": "9",
+    "record": "11-3",
+    "points_for": 2161.98
+   },
+   {
+    "rank": 2,
+    "team": "A.B Lucas Vikings",
+    "team_id": "6",
+    "record": "10-4",
+    "points_for": 2199.6
+   },
+   {
+    "rank": 3,
+    "team": "BiggieJHutter",
+    "team_id": "1",
+    "record": "9-5",
+    "points_for": 2031.82
+   },
+   {
+    "rank": 4,
+    "team": "Gibby (iCarly)",
+    "team_id": "4",
+    "record": "8-6",
+    "points_for": 1891.98
+   },
+   {
+    "rank": 5,
+    "team": "JDrizzy27",
+    "team_id": "7",
+    "record": "8-6",
+    "points_for": 1843.9
+   },
+   {
+    "rank": 6,
+    "team": "Huncho’s Henchmen",
+    "team_id": "5",
+    "record": "7-7",
+    "points_for": 1887.84
+   },
+   {
+    "rank": 7,
+    "team": "VENGEANCE",
+    "team_id": "2",
+    "record": "6-8",
+    "points_for": 1861.7
+   },
+   {
+    "rank": 8,
+    "team": "Big D Fan Club",
+    "team_id": "3",
+    "record": "5-9",
+    "points_for": 1700.66
+   },
+   {
+    "rank": 9,
+    "team": "Ethical Ball",
+    "team_id": "8",
+    "record": "4-10",
+    "points_for": 1739.88
+   },
+   {
+    "rank": 10,
+    "team": "BearsFan27",
+    "team_id": "10",
+    "record": "2-12",
+    "points_for": 1632.24
+   }
+  ],
+  "standings_note": "Final regular-season standings, which set the seeds.",
+  "nfl_games_today": [
+   "BUF vs CHI (Saturday night)",
+   "PHI vs SEA (Saturday 5pm)"
+  ],
+  "matchups": [
+   {
+    "bracket": "playoffs",
+    "round": 1,
+    "teams": [
+     {
+      "team": "Gibby (iCarly)",
+      "seed": "4",
+      "points_so_far": 0.0,
+      "starters_left": 10,
+      "projected_final": 116.3,
+      "players_left": [
+       {
+        "player": "Zach Charbonnet",
+        "position": "RB",
+        "plays": "Saturday 5pm",
+        "projected": 14.6,
+        "status": "questionable"
+       },
+       {
+        "player": "Luther Burden III",
+        "position": "WR",
+        "plays": "Saturday night",
+        "projected": 13.8
+       },
+       {
+        "player": "Jayden Daniels",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 18.0
+       },
+       {
+        "player": "Dalton Schultz",
+        "position": "TE",
+        "plays": "Sunday 1pm",
+        "projected": 7.5
+       },
+       {
+        "player": "Bhayshul Tuten",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 13.8
+       },
+       {
+        "player": "Cam Little",
+        "position": "K",
+        "plays": "Sunday 1pm",
+        "projected": 8.2
+       },
+       {
+        "player": "Ashton Jeanty",
+        "position": "RB",
+        "plays": "Sunday 4:25pm",
+        "projected": 13.6
+       },
+       {
+        "player": "Tre Tucker",
+        "position": "WR",
+        "plays": "Sunday 4:25pm",
+        "projected": 9.1
+       },
+       {
+        "player": "Denver Broncos",
+        "position": "DEF",
+        "plays": "Sunday 4:25pm",
+        "projected": 8.5
+       },
+       {
+        "player": "Josh Downs",
+        "position": "WR",
+        "plays": "Monday night",
+        "projected": 9.2
+       }
+      ],
+      "playing_today": [
+       "Zach Charbonnet",
+       "Luther Burden III"
+      ],
+      "lineup_alarms": [
+       "Zach Charbonnet (RB) is listed questionable"
+      ],
+      "points_since_last_post": 0.0
+     },
+     {
+      "team": "JDrizzy27",
+      "seed": "5",
+      "points_so_far": 38.2,
+      "starters_left": 7,
+      "projected_final": 128.9,
+      "players_left": [
+       {
+        "player": "Rome Odunze",
+        "position": "WR",
+        "plays": "Saturday night",
+        "projected": 13.8
+       },
+       {
+        "player": "J.J. McCarthy",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 14.8
+       },
+       {
+        "player": "Cam Skattebo",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 12.1
+       },
+       {
+        "player": "Ollie Gordon II",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 9.8,
+        "status": "questionable"
+       },
+       {
+        "player": "Evan McPherson",
+        "position": "K",
+        "plays": "Sunday 1pm",
+        "projected": 9.0
+       },
+       {
+        "player": "CeeDee Lamb",
+        "position": "WR",
+        "plays": "Sunday 4:25pm",
+        "projected": 19.4
+       },
+       {
+        "player": "Travis Kelce",
+        "position": "TE",
+        "plays": "Monday night",
+        "projected": 11.8
+       }
+      ],
+      "playing_today": [
+       "Rome Odunze"
+      ],
+      "lineup_alarms": [
+       "Ollie Gordon II (RB) is listed questionable",
+       "1 empty starting spot(s)"
+      ],
+      "points_since_last_post": 38.2,
+      "biggest_swings_since_last_post": [
+       {
+        "player": "Brock Purdy",
+        "position": "QB",
+        "points": 22.6,
+        "projected": 22.8,
+        "vs_projection": -0.2
+       },
+       {
+        "player": "Mike Evans",
+        "position": "WR",
+        "points": 15.6,
+        "projected": 15.5,
+        "vs_projection": 0.1
+       }
+      ]
+     }
+    ],
+    "chance_to_win_pct": {
+     "Gibby (iCarly)": 31.4,
+     "JDrizzy27": 68.6
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "Gibby (iCarly)": 54.1,
+     "JDrizzy27": 45.9
+    },
+    "needs": {
+     "trailing": "Gibby (iCarly)",
+     "behind_by": 38.2,
+     "leader_projected_left": 90.7,
+     "trailing_projected_left": 116.3,
+     "trailing_needs_from_players_left": 128.9
+    }
+   },
+   {
+    "bracket": "playoffs",
+    "round": 1,
+    "teams": [
+     {
+      "team": "BiggieJHutter",
+      "seed": "3",
+      "points_so_far": 0.0,
+      "starters_left": 10,
+      "projected_final": 159.8,
+      "players_left": [
+       {
+        "player": "Jaxon Smith-Njigba",
+        "position": "WR",
+        "plays": "Saturday 5pm",
+        "projected": 23.6
+       },
+       {
+        "player": "Mason Rudolph",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 12.7
+       },
+       {
+        "player": "Chase Brown",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 17.3
+       },
+       {
+        "player": "Ja'Marr Chase",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 19.8
+       },
+       {
+        "player": "Tony Pollard",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 18.5
+       },
+       {
+        "player": "Ka'imi Fairbairn",
+        "position": "K",
+        "plays": "Sunday 1pm",
+        "projected": 9.2
+       },
+       {
+        "player": "Breece Hall",
+        "position": "RB",
+        "plays": "Sunday 4:05pm",
+        "projected": 12.0
+       },
+       {
+        "player": "Geno Smith",
+        "position": "QB",
+        "plays": "Sunday 4:05pm",
+        "projected": 18.2
+       },
+       {
+        "player": "Brock Bowers",
+        "position": "TE",
+        "plays": "Sunday 4:25pm",
+        "projected": 16.7
+       },
+       {
+        "player": "Kansas City Chiefs",
+        "position": "DEF",
+        "plays": "Monday night",
+        "projected": 11.9
+       }
+      ],
+      "playing_today": [
+       "Jaxon Smith-Njigba"
+      ],
+      "points_since_last_post": 0.0
+     },
+     {
+      "team": "Huncho’s Henchmen",
+      "seed": "6",
+      "points_so_far": 10.0,
+      "starters_left": 8,
+      "projected_final": 131.6,
+      "players_left": [
+       {
+        "player": "Cam Ward",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 18.3
+       },
+       {
+        "player": "Derrick Henry",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 13.4
+       },
+       {
+        "player": "Juwan Johnson",
+        "position": "TE",
+        "plays": "Sunday 1pm",
+        "projected": 7.0
+       },
+       {
+        "player": "DK Metcalf",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 10.7
+       },
+       {
+        "player": "Baker Mayfield",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 18.3
+       },
+       {
+        "player": "George Pickens",
+        "position": "WR",
+        "plays": "Sunday 4:25pm",
+        "projected": 13.8
+       },
+       {
+        "player": "Amon-Ra St. Brown",
+        "position": "WR",
+        "plays": "Sunday night",
+        "projected": 18.1
+       },
+       {
+        "player": "Kenneth Walker III",
+        "position": "RB",
+        "plays": "Monday night",
+        "projected": 22.0
+       }
+      ],
+      "playing_today": [],
+      "points_since_last_post": 10.0,
+      "biggest_swings_since_last_post": [
+       {
+        "player": "Cameron Dicker",
+        "position": "K",
+        "points": 0.0,
+        "projected": 7.6,
+        "vs_projection": -7.6
+       },
+       {
+        "player": "San Francisco 49ers",
+        "position": "DEF",
+        "points": 10.0,
+        "projected": 8.0,
+        "vs_projection": 2.0
+       }
+      ]
+     }
+    ],
+    "chance_to_win_pct": {
+     "BiggieJHutter": 82.5,
+     "Huncho’s Henchmen": 17.5
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "BiggieJHutter": 76.7,
+     "Huncho’s Henchmen": 23.3
+    },
+    "needs": {
+     "trailing": "BiggieJHutter",
+     "behind_by": 10.0,
+     "leader_projected_left": 121.6,
+     "trailing_projected_left": 159.8,
+     "trailing_needs_from_players_left": 131.6
+    }
+   },
+   {
+    "bracket": "toilet bowl",
+    "round": 1,
+    "teams": [
+     {
+      "team": "BearsFan27",
+      "seed": "L1",
+      "points_so_far": 0.0,
+      "starters_left": 10,
+      "projected_final": 134.8,
+      "players_left": [
+       {
+        "player": "Tyler Bass",
+        "position": "K",
+        "plays": "Saturday night",
+        "projected": 8.2
+       },
+       {
+        "player": "Bijan Robinson",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 17.7
+       },
+       {
+        "player": "Carnell Tate",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 16.2
+       },
+       {
+        "player": "Parker Washington",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 12.1
+       },
+       {
+        "player": "Stefon Diggs",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 11.8
+       },
+       {
+        "player": "New York Jets",
+        "position": "DEF",
+        "plays": "Sunday 4:05pm",
+        "projected": 8.1
+       },
+       {
+        "player": "Bo Nix",
+        "position": "QB",
+        "plays": "Sunday 4:25pm",
+        "projected": 17.0
+       },
+       {
+        "player": "Blake Corum",
+        "position": "RB",
+        "plays": "Sunday 4:25pm",
+        "projected": 19.7
+       },
+       {
+        "player": "Tyler Higbee",
+        "position": "TE",
+        "plays": "Sunday 4:25pm",
+        "projected": 8.0
+       },
+       {
+        "player": "Fernando Mendoza",
+        "position": "QB",
+        "plays": "Sunday 4:25pm",
+        "projected": 16.1
+       }
+      ],
+      "playing_today": [
+       "Tyler Bass"
+      ],
+      "points_since_last_post": 0.0
+     },
+     {
+      "team": "VENGEANCE",
+      "seed": "L4",
+      "points_so_far": 0.0,
+      "starters_left": 10,
+      "projected_final": 148.2,
+      "players_left": [
+       {
+        "player": "Seattle Seahawks",
+        "position": "DEF",
+        "plays": "Saturday 5pm",
+        "projected": 11.9
+       },
+       {
+        "player": "James Cook III",
+        "position": "RB",
+        "plays": "Saturday night",
+        "projected": 19.4
+       },
+       {
+        "player": "Dalton Kincaid",
+        "position": "TE",
+        "plays": "Saturday night",
+        "projected": 9.6
+       },
+       {
+        "player": "DJ Moore",
+        "position": "WR",
+        "plays": "Saturday night",
+        "projected": 14.2
+       },
+       {
+        "player": "Zay Flowers",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 16.6
+       },
+       {
+        "player": "Spencer Shrader",
+        "position": "K",
+        "plays": "Sunday 1pm",
+        "projected": 10.1
+       },
+       {
+        "player": "Kedon Slovis",
+        "position": "QB",
+        "plays": "Sunday 4:05pm",
+        "projected": 14.8
+       },
+       {
+        "player": "Javonte Williams",
+        "position": "RB",
+        "plays": "Sunday 4:25pm",
+        "projected": 14.7
+       },
+       {
+        "player": "Justin Jefferson",
+        "position": "WR",
+        "plays": "Sunday night",
+        "projected": 18.9
+       },
+       {
+        "player": "Patrick Mahomes",
+        "position": "QB",
+        "plays": "Monday night",
+        "projected": 17.9
+       }
+      ],
+      "playing_today": [
+       "James Cook III",
+       "Dalton Kincaid",
+       "DJ Moore",
+       "Seattle Seahawks"
+      ],
+      "points_since_last_post": 0.0
+     }
+    ],
+    "chance_to_win_pct": {
+     "BearsFan27": 32.9,
+     "VENGEANCE": 67.1
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "BearsFan27": 32.9,
+     "VENGEANCE": 67.1
+    },
+    "needs": {
+     "trailing": "VENGEANCE",
+     "behind_by": 0.0,
+     "leader_projected_left": 134.8,
+     "trailing_projected_left": 148.2,
+     "trailing_needs_from_players_left": 134.8
+    }
+   },
+   {
+    "bracket": "toilet bowl",
+    "round": 1,
+    "teams": [
+     {
+      "team": "Ethical Ball",
+      "seed": "L2",
+      "points_so_far": 8.6,
+      "starters_left": 9,
+      "projected_final": 120.7,
+      "players_left": [
+       {
+        "player": "Caleb Williams",
+        "position": "QB",
+        "plays": "Saturday night",
+        "projected": 18.7
+       },
+       {
+        "player": "KC Concepcion Jr.",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 11.2
+       },
+       {
+        "player": "Anthony Richardson Sr.",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 17.7
+       },
+       {
+        "player": "Washington Commanders",
+        "position": "DEF",
+        "plays": "Sunday 1pm",
+        "projected": 8.2
+       },
+       {
+        "player": "Jonah Coleman",
+        "position": "RB",
+        "plays": "Sunday 4:25pm",
+        "projected": 16.1
+       },
+       {
+        "player": "Pat Bryant",
+        "position": "WR",
+        "plays": "Sunday 4:25pm",
+        "projected": 11.8
+       },
+       {
+        "player": "Matt Gay",
+        "position": "K",
+        "plays": "Sunday 4:25pm",
+        "projected": 8.5
+       },
+       {
+        "player": "Sam LaPorta",
+        "position": "TE",
+        "plays": "Sunday night",
+        "projected": 9.6
+       },
+       {
+        "player": "Rashee Rice",
+        "position": "WR",
+        "plays": "Monday night",
+        "projected": 10.3
+       }
+      ],
+      "playing_today": [
+       "Caleb Williams"
+      ],
+      "points_since_last_post": 8.6,
+      "biggest_swings_since_last_post": [
+       {
+        "player": "Omarion Hampton",
+        "position": "RB",
+        "points": 8.6,
+        "projected": 12.1,
+        "vs_projection": -3.5
+       }
+      ]
+     },
+     {
+      "team": "Big D Fan Club",
+      "seed": "L3",
+      "points_so_far": 0.0,
+      "starters_left": 10,
+      "projected_final": 137.8,
+      "players_left": [
+       {
+        "player": "Chicago Bears",
+        "position": "DEF",
+        "plays": "Saturday night",
+        "projected": 4.7
+       },
+       {
+        "player": "Bryce Young",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 19.1
+       },
+       {
+        "player": "Travis Etienne Jr.",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 11.0
+       },
+       {
+        "player": "Josh Jacobs",
+        "position": "RB",
+        "plays": "Sunday 1pm",
+        "projected": 16.6
+       },
+       {
+        "player": "Tetairoa McMillan",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 16.5
+       },
+       {
+        "player": "Nico Collins",
+        "position": "WR",
+        "plays": "Sunday 1pm",
+        "projected": 14.6
+       },
+       {
+        "player": "Isaiah Likely",
+        "position": "TE",
+        "plays": "Sunday 1pm",
+        "projected": 13.3
+       },
+       {
+        "player": "Joe Burrow",
+        "position": "QB",
+        "plays": "Sunday 1pm",
+        "projected": 22.9
+       },
+       {
+        "player": "T.J. Hockenson",
+        "position": "TE",
+        "plays": "Sunday night",
+        "projected": 11.6,
+        "status": "questionable"
+       },
+       {
+        "player": "Jake Bates",
+        "position": "K",
+        "plays": "Sunday night",
+        "projected": 7.5
+       }
+      ],
+      "playing_today": [
+       "Chicago Bears"
+      ],
+      "lineup_alarms": [
+       "T.J. Hockenson (TE) is listed questionable"
+      ],
+      "points_since_last_post": 0.0
+     }
+    ],
+    "chance_to_win_pct": {
+     "Ethical Ball": 27.5,
+     "Big D Fan Club": 72.5
+    },
+    "chance_to_win_pct_before_last_game_day": {
+     "Ethical Ball": 32.2,
+     "Big D Fan Club": 67.8
+    },
+    "needs": {
+     "trailing": "Big D Fan Club",
+     "behind_by": 8.6,
+     "leader_projected_left": 112.1,
+     "trailing_projected_left": 137.8,
+     "trailing_needs_from_players_left": 120.7
+    }
+   }
+  ],
+  "game_to_watch": {
+   "game": "BUF vs CHI",
+   "kickoff": "Saturday night",
+   "starters": [
+    {
+     "team": "VENGEANCE",
+     "against": "BearsFan27",
+     "player": "James Cook III",
+     "position": "RB",
+     "projected": 19.4
+    },
+    {
+     "team": "Ethical Ball",
+     "against": "Big D Fan Club",
+     "player": "Caleb Williams",
+     "position": "QB",
+     "projected": 18.7
+    },
+    {
+     "team": "VENGEANCE",
+     "against": "BearsFan27",
+     "player": "DJ Moore",
+     "position": "WR",
+     "projected": 14.2
+    },
+    {
+     "team": "Gibby (iCarly)",
+     "against": "JDrizzy27",
+     "player": "Luther Burden III",
+     "position": "WR",
+     "projected": 13.8
+    },
+    {
+     "team": "JDrizzy27",
+     "against": "Gibby (iCarly)",
+     "player": "Rome Odunze",
+     "position": "WR",
+     "projected": 13.8
+    },
+    {
+     "team": "VENGEANCE",
+     "against": "BearsFan27",
+     "player": "Dalton Kincaid",
+     "position": "TE",
+     "projected": 9.6
+    }
+   ]
+  },
+  "bracket": {
+   "rules": "The playoff bracket, seeded best first. The winner of each game advances and the loser is eliminated. The top seeds get the round-one byes, and the bracket is fixed (no reseeding). The winner of the final is the champion. On an exact tie, the better seed (lower number) advances.",
+   "seeds": [
+    {
+     "seed": "1",
+     "team": "Chuba Train",
+     "record": "11-3"
+    },
+    {
+     "seed": "2",
+     "team": "A.B Lucas Vikings",
+     "record": "10-4"
+    },
+    {
+     "seed": "3",
+     "team": "BiggieJHutter",
+     "record": "9-5"
+    },
+    {
+     "seed": "4",
+     "team": "Gibby (iCarly)",
+     "record": "8-6"
+    },
+    {
+     "seed": "5",
+     "team": "JDrizzy27",
+     "record": "8-6"
+    },
+    {
+     "seed": "6",
+     "team": "Huncho’s Henchmen",
+     "record": "7-7"
+    }
+   ],
+   "round_one_byes": [
+    {
+     "seed": "1",
+     "team": "Chuba Train"
+    },
+    {
+     "seed": "2",
+     "team": "A.B Lucas Vikings"
+    }
+   ],
+   "games": [
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "4",
+       "team": "Gibby (iCarly)",
+       "score": 0.0
+      },
+      {
+       "seed": "5",
+       "team": "JDrizzy27",
+       "score": 38.18
+      }
+     ],
+     "status": "in progress",
+     "round_name": "Quarterfinals"
+    },
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "3",
+       "team": "BiggieJHutter",
+       "score": 0.0
+      },
+      {
+       "seed": "6",
+       "team": "Huncho’s Henchmen",
+       "score": 10.0
+      }
+     ],
+     "status": "in progress",
+     "round_name": "Quarterfinals"
+    },
+    {
+     "round": 2,
+     "week": 16,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "1",
+       "team": "Chuba Train"
+      },
+      {
+       "from": "winner of week 15: 4 Gibby (iCarly) vs 5 JDrizzy27",
+       "feeder": {
+        "round": 1,
+        "game": 1,
+        "verb": "winner"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Semifinals"
+    },
+    {
+     "round": 2,
+     "week": 16,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "2",
+       "team": "A.B Lucas Vikings"
+      },
+      {
+       "from": "winner of week 15: 3 BiggieJHutter vs 6 Huncho’s Henchmen",
+       "feeder": {
+        "round": 1,
+        "game": 2,
+        "verb": "winner"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Semifinals"
+    },
+    {
+     "round": 3,
+     "week": 17,
+     "is_final_round": true,
+     "teams": [
+      {
+       "from": "winner of week 16: 1 Chuba Train vs (winner of week 15: 4 Gibby (iCarly) vs 5 JDrizzy27)",
+       "feeder": {
+        "round": 2,
+        "game": 1,
+        "verb": "winner"
+       }
+      },
+      {
+       "from": "winner of week 16: 2 A.B Lucas Vikings vs (winner of week 15: 3 BiggieJHutter vs 6 Huncho’s Henchmen)",
+       "feeder": {
+        "round": 2,
+        "game": 2,
+        "verb": "winner"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Championship"
+    }
+   ],
+   "eliminated": [],
+   "still_alive": [
+    "Chuba Train",
+    "A.B Lucas Vikings",
+    "BiggieJHutter",
+    "Gibby (iCarly)",
+    "JDrizzy27",
+    "Huncho’s Henchmen"
+   ],
+   "title_odds_pct": [
+    {
+     "team": "A.B Lucas Vikings",
+     "pct": 40.4,
+     "odds": "+148"
+    },
+    {
+     "team": "Chuba Train",
+     "pct": 39.9,
+     "odds": "+151"
+    },
+    {
+     "team": "BiggieJHutter",
+     "pct": 12.6,
+     "odds": "+697"
+    },
+    {
+     "team": "JDrizzy27",
+     "pct": 3.66,
+     "odds": "+2629"
+    },
+    {
+     "team": "Gibby (iCarly)",
+     "pct": 2.28,
+     "odds": "+4296"
+    },
+    {
+     "team": "Huncho’s Henchmen",
+     "pct": 1.24,
+     "odds": "+7961"
+    }
+   ]
+  },
+  "losers_bracket": {
+   "rules": "The Toilet Bowl. The teams that missed the playoffs play this bracket, seeded worst first (L1 finished last in the regular season). The LOSER of each game advances; the winner is safe and out of it. The worst seeds get the round-1 byes. The loser of the final round finishes last in the league. On an exact tie, the worse seed (lower L number) advances. These are the only Toilet Bowl games: ignore the platform's own consolation matchups, which don't count.",
+   "seeds": [
+    {
+     "seed": "L1",
+     "team": "BearsFan27",
+     "record": "2-12"
+    },
+    {
+     "seed": "L2",
+     "team": "Ethical Ball",
+     "record": "4-10"
+    },
+    {
+     "seed": "L3",
+     "team": "Big D Fan Club",
+     "record": "5-9"
+    },
+    {
+     "seed": "L4",
+     "team": "VENGEANCE",
+     "record": "6-8"
+    }
+   ],
+   "round_one_byes": [],
+   "games": [
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "L1",
+       "team": "BearsFan27"
+      },
+      {
+       "seed": "L4",
+       "team": "VENGEANCE"
+      }
+     ],
+     "status": "upcoming",
+     "round_name": "Toilet Bowl round 1"
+    },
+    {
+     "round": 1,
+     "week": 15,
+     "is_final_round": false,
+     "teams": [
+      {
+       "seed": "L2",
+       "team": "Ethical Ball",
+       "score": 8.6
+      },
+      {
+       "seed": "L3",
+       "team": "Big D Fan Club",
+       "score": 0.0
+      }
+     ],
+     "status": "in progress",
+     "round_name": "Toilet Bowl round 1"
+    },
+    {
+     "round": 2,
+     "week": 16,
+     "is_final_round": true,
+     "teams": [
+      {
+       "from": "loser of week 15: L1 BearsFan27 vs L4 VENGEANCE",
+       "feeder": {
+        "round": 1,
+        "game": 1,
+        "verb": "loser"
+       }
+      },
+      {
+       "from": "loser of week 15: L2 Ethical Ball vs L3 Big D Fan Club",
+       "feeder": {
+        "round": 1,
+        "game": 2,
+        "verb": "loser"
+       }
+      }
+     ],
+     "status": "waiting on an earlier round",
+     "round_name": "Toilet Bowl final"
+    }
+   ],
+   "safe": [],
+   "still_alive": [
+    "BearsFan27",
+    "Ethical Ball",
+    "Big D Fan Club",
+    "VENGEANCE"
+   ],
+   "last_place_odds_pct": [
+    {
+     "team": "BearsFan27",
+     "pct": 39.7,
+     "odds": "+152"
+    },
+    {
+     "team": "Ethical Ball",
+     "pct": 34.1,
+     "odds": "+193"
+    },
+    {
+     "team": "Big D Fan Club",
+     "pct": 13.9,
+     "odds": "+619"
+    },
+    {
+     "team": "VENGEANCE",
+     "pct": 12.3,
+     "odds": "+716"
+    }
+   ]
+  },
+  "commissioner_notes": "The Toilet Bowl decides last place, and last place has to do the 4-8-12-16 challenge. Call it exactly that and never\ndescribe what the challenge involves.",
+  "pickem_picks": [
+   {
+    "Gibby (iCarly)": [
+     "Gibby (iCarly)",
+     "Chuba Train",
+     "Huncho’s Henchmen"
+    ],
+    "JDrizzy27": [
+     "Ethical Ball",
+     "VENGEANCE",
+     "BearsFan27"
+    ]
+   },
+   {
+    "BiggieJHutter": [
+     "Ethical Ball",
+     "Gibby (iCarly)",
+     "Chuba Train",
+     "VENGEANCE",
+     "BearsFan27"
+    ],
+    "Huncho’s Henchmen": [
+     "Huncho’s Henchmen"
+    ]
+   },
+   {
+    "BearsFan27": [
+     "Ethical Ball",
+     "BearsFan27"
+    ],
+    "VENGEANCE": [
+     "Gibby (iCarly)",
+     "Chuba Train",
+     "VENGEANCE",
+     "Huncho’s Henchmen"
+    ]
+   },
+   {
+    "Ethical Ball": [
+     "Ethical Ball",
+     "BearsFan27",
+     "Huncho’s Henchmen"
+    ],
+    "Big D Fan Club": [
+     "Gibby (iCarly)",
+     "Chuba Train",
+     "VENGEANCE"
+    ]
+   }
+  ]
+ },
+ "facts_hash": "5641c7c5e195a855",
+ "message": "# ⏱️ Saturday Check-In\n\nJDrizzy27 flipped the script on Gibby: a 54.1% chance to win before Thursday is now 31.4%, and Gibby hasn't scored yet.\n\n## 📍 Where It Stands\n\n```\nPlayoffs · Round 1\nGibby (iCa…   0.0 10 left  31.4%\nJDrizzy27    38.2  7 left  68.6%\n\nPlayoffs · Round 1\nBiggieJHut…   0.0 10 left  82.5%\nHuncho’s H…  10.0  8 left  17.5%\n\nToilet Bowl · Round 1\nBearsFan27    0.0 10 left  32.9%\nVENGEANCE     0.0 10 left  67.1%\n\nToilet Bowl · Round 1\nEthical Ba…   8.6  9 left  27.5%\nBig D Fan …   0.0 10 left  72.5%\n```\n\n**JDrizzy27 vs Gibby (iCarly):** JDrizzy27 has 38.2 on the board and a 68.6% chance to win, up from 45.9%. Brock Purdy (22.6) and Mike Evans (15.6) did the work, right on their projections. Gibby is at 0.0 with 10 starters left and needs about 128.9 from them. My JDrizzy pick is looking fine.\n\n**BiggieJHutter vs Huncho's Henchmen:** Huncho's leads 10.0 to 0.0, but BiggieJHutter has 10 starters left against 8 and an 82.5% chance, up from 76.7%. Cameron Dicker put up 0.0 on a 7.6 projection, and the 49ers defense gave back 10.0. BiggieJHutter needs about 131.6 from its guys left.\n\n**Toilet Bowl:** Ethical Ball leads Big D Fan Club 8.6 to 0.0, but Big D has a 72.5% chance to escape, up from 67.8%. In the other game VENGEANCE has a 67.1% chance to escape BearsFan27, and nobody has scored yet.\n\n## 📺 Game to Watch\n\nBUF vs CHI, Saturday night. VENGEANCE has James Cook III (19.4 projected), DJ Moore (14.2) and Dalton Kincaid (9.6) in it. Ethical Ball has Caleb Williams (18.7). Gibby has Luther Burden III (13.8) and JDrizzy27 has Rome Odunze (13.8). VENGEANCE has the most riding on it.\n\n## 🚨 Lineup Alarms\n\n- Gibby (iCarly): Zach Charbonnet (RB) is questionable and kicks off at 5pm Saturday. Check before then.\n- JDrizzy27: Ollie Gordon II (RB) is questionable, and there is 1 empty starting spot. Fill it.\n- Big D Fan Club: T.J. Hockenson (TE) is questionable.\n\n## 🏆 Title Odds\n\n```\nTitle odds\nA.B Lucas …  40.4%  +148\nChuba Train  39.9%  +151\nBiggieJHut…  12.6%  +697\nJDrizzy27    3.66% +2629\nGibby (iCa…  2.28% +4296\nHuncho’s H…  1.24% +7961\n\nLast-place odds\nBearsFan27   39.7%  +152\nEthical Ba…  34.1%  +193\nBig D Fan …  13.9%  +619\nVENGEANCE    12.3%  +716\n```\n\nA.B Lucas Vikings (40.4%) and Chuba Train (39.9%) are basically level and on byes. JDrizzy27 is at 3.66% and Huncho's Henchmen are the long shot at 1.24%.\n\nThe Gibby/JDrizzy27 winner faces Chuba Train next. The BiggieJHutter/Huncho's winner gets the Vikings.\n\nIn the Toilet Bowl, BearsFan27 is closest to last place at 39.7%, with Ethical Ball at 34.1%. Last place does the 4-8-12-16 challenge.",
+ "writer": "claude",
+ "model": "sonnet",
+ "written_at": "2026-12-19T03:12:54+00:00",
+ "posted_at": null,
+ "variety": null,
+ "notebook": "Pick record: 29 right, 16 wrong this season\nStorylines:\n- (weeks 1-14) Chuba Train (named ThugJug until week 13) went from 3-0 to the 1 seed with a bye, 11-3, despite a 1.6-point loss to BiggieJHutter\n- (weeks 1-14) A.B Lucas Vikings (named dougaccino early) were the power rank #1 team most of the year, 10-4 and the 2 seed, but lost to 5-9 Big D Fan Club in week 14\n- (weeks 4-14) BiggieJHutter started 4-0 and fell apart. VENGEANCE (named Hawk Tua until week 12) went 5-1, then lost 7 straight and was eliminated in week 14. BearsFan27 finished 2-12\n- (week 14) Playoffs: Gibby (iCarly) vs JDrizzy27 and BiggieJHutter vs Huncho's Henchmen in the quarterfinals. Title odds: Vikings 42%, Chuba Train 39%\n- (week 14) Toilet Bowl: last place does the 4-8-12-16 challenge. BearsFan27 has 42% last-place odds. Round 1 is BearsFan27 vs VENGEANCE and Ethical Ball vs Big D Fan Club, final in week 16\nRunning bits:\n- (weeks 8-14) \"What They Needed\": the free agent who would have flipped a loss\n- (weeks 10-13) Fraud Alert: a team wins with a low score\nPicks:\n- (week 15) BiggieJHutter over Huncho's Henchmen, pending\n- (week 15) JDrizzy27 over Gibby (iCarly), pending\n- (week 15) Big D Fan Club over Ethical Ball, pending\n- (week 15) VENGEANCE over BearsFan27, pending",
+ "pickem": null,
+ "trade_court": null,
+ "callouts_read_at": null
+}

@@ -178,5 +178,116 @@
   "bracket": "```\nQUARTERFINALS · WK 15\n  1 Chuba Train       ─── bye\n  2 A.B Lucas …       ─── bye\n\n  4 Gibby (iCa…       ─┐ QF game 1\n  5 JDrizzy27         ─┴─\n\n  3 BiggieJHut…       ─┐ QF game 2\n  6 Huncho’s H…       ─┴─\n\nSEMIFINALS · WK 16\n  1 Chuba Train       ─┐ SF game 1\n Winner of QF game 1  ─┴─\n\n  2 A.B Lucas …       ─┐ SF game 2\n Winner of QF game 2  ─┴─\n\nCHAMPIONSHIP · WK 17\n Winner of SF game 1  ─┐\n Winner of SF game 2  ─┴─\n```",
   "toilet_bowl": "```\nROUND 1 · WK 15\n L1 BearsFan27        ─┐ rd 1 game 1\n L4 VENGEANCE         ─┴─\n\n L2 Ethical Ba…       ─┐ rd 1 game 2\n L3 Big D Fan …       ─┴─\n\nFINAL · WK 16\n Loser of rd 1 game 1 ─┐\n Loser of rd 1 game 2 ─┴─\n```",
   "odds": "```\nTitle odds\nA.B Lucas …  42.0%\nChuba Train  39.0%\nBiggieJHut…  10.0%\nGibby (iCa…  4.00%\nHuncho’s H…  3.00%\nJDrizzy27    2.00%\n\nLast-place odds\nBearsFan27   42.0%\nBig D Fan …  27.0%\nEthical Ba…  21.0%\nVENGEANCE    11.0%\n```"
+ },
+ "platform": "sleeper",
+ "league_id": "1401004659988004864",
+ "standings": {
+  "from": "week 15 preview",
+  "table": "```\n # Team          Rec     PF  Pwr\n 1 Chuba Train  11-3 2162.0    2 ✓1\n 2 A.B Lucas …  10-4 2199.6    1 ✓\n 3 BiggieJHut…   9-5 2031.8    3 ✓\n 4 Gibby (iCa…   8-6 1892.0  7▼1 ✓\n 5 JDrizzy27     8-6 1843.9  5▼1 ✓\n 6 Huncho’s H…   7-7 1887.8  6▲1 ✓\n 7 VENGEANCE     6-8 1861.7  4▲1 ✗\n 8 Big D Fan …   5-9 1700.7    9 ✗\n 9 Ethical Ba…  4-10 1739.9    8 ✗\n10 BearsFan27   2-12 1632.2   10 ✗\n```"
+ },
+ "power": {
+  "from": "week 15 preview",
+  "table": "```\n # Team        Move   Rec    AP   Avg\n 1 A.B Lucas …      10-4 98-28 157.1\n 2 Chuba Train      11-3 92-34 154.4\n 3 BiggieJHut…       9-5 76-50 145.1\n 4 VENGEANCE    ▲1   6-8 61-65 133.0\n 5 JDrizzy27    ▼1   8-6 62-64 131.7\n 6 Huncho’s H…  ▲1   7-7 62-64 134.8\n 7 Gibby (iCa…  ▼1   8-6 59-67 135.1\n 8 Ethical Ba…      4-10 43-83 124.3\n 9 Big D Fan …       5-9 42-84 121.5\n10 BearsFan27       2-12 35-91 116.6\n```"
+ },
+ "luck": {
+  "from": "week 14 recap",
+  "table": "```\nTeam         Rec Luck         Pst\nGibby (iCa…  8-6 +1.4    |███   9\nJDrizzy27    8-6 +1.1    |██    3\nChuba Train 11-3 +0.8    |██    6\nBiggieJHut…  9-5 +0.6    |█     8\nBig D Fan …  5-9 +0.3    |█     2\nHuncho’s H…  7-7 +0.1    |      5\nVENGEANCE    6-8 -0.8  ░░|      4\nEthical Ba… 4-10 -0.8  ░░|      7\nA.B Lucas … 10-4 -0.9  ░░|     10\nBearsFan27  2-12 -1.9 ░░░|      1\n```"
+ },
+ "matchups": {
+  "week": 15,
+  "games": [
+   {
+    "home": {
+     "team_id": "4",
+     "team": "Gibby (iCarly)",
+     "record": "8-6",
+     "projected": 114.2,
+     "line": "+271"
+    },
+    "away": {
+     "team_id": "7",
+     "team": "JDrizzy27",
+     "record": "8-6",
+     "projected": 128.9,
+     "line": "-271"
+    }
+   },
+   {
+    "home": {
+     "team_id": "1",
+     "team": "BiggieJHutter",
+     "record": "9-5",
+     "projected": 160.9,
+     "line": "-337"
+    },
+    "away": {
+     "team_id": "5",
+     "team": "Huncho’s Henchmen",
+     "record": "7-7",
+     "projected": 125.1,
+     "line": "+337"
+    }
+   },
+   {
+    "home": {
+     "team_id": "10",
+     "team": "BearsFan27",
+     "record": "2-12",
+     "projected": 134.6,
+     "line": "+195"
+    },
+    "away": {
+     "team_id": "2",
+     "team": "VENGEANCE",
+     "record": "6-8",
+     "projected": 141.4,
+     "line": "-195"
+    }
+   },
+   {
+    "home": {
+     "team_id": "8",
+     "team": "Ethical Ball",
+     "record": "4-10",
+     "projected": 121.2,
+     "line": "+324"
+    },
+    "away": {
+     "team_id": "3",
+     "team": "Big D Fan Club",
+     "record": "5-9",
+     "projected": 138.8,
+     "line": "-324"
+    }
+   }
+  ],
+  "table": "```\nQuarterfinals\nGibby (iCa…  8-6 v 8-6  JDrizzy27\nBiggieJHut…  9-5 v 7-7  Huncho’s H…\n\nToilet Bowl round 1\nBearsFan27  2-12 v 6-8  VENGEANCE\nEthical Ba… 4-10 v 5-9  Big D Fan …\n```"
+ },
+ "awards": {
+  "week": 14,
+  "high_score": {
+   "team": "BiggieJHutter",
+   "score": 172.28
+  },
+  "low_score": {
+   "team": "BearsFan27",
+   "score": 108.3
+  },
+  "closest_game": {
+   "winner": "BiggieJHutter",
+   "loser": "Chuba Train",
+   "margin": 1.64
+  },
+  "biggest_blowout": {
+   "winner": "Ethical Ball",
+   "loser": "JDrizzy27",
+   "margin": 36.7
+  },
+  "player_of_the_week": {
+   "player": "Jaxon Smith-Njigba",
+   "position": "WR",
+   "points": 42.1,
+   "team": "BiggieJHutter"
+  }
  }
 }

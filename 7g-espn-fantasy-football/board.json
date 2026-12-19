@@ -182,5 +182,116 @@
   "bracket": "```\nQUARTERFINALS · WK 15\n  1 Biggie H          ─── bye\n  2 CeeDeez nu…       ─── bye\n\n  4 St. Brown …       ─┐ QF game 1\n  5 Patriots 2        ─┴─\n\n  3 San Antoni…       ─┐ QF game 2\n  6 Dak4Presid…       ─┴─\n\nSEMIFINALS · WK 16\n  1 Biggie H          ─┐ SF game 1\n Winner of QF game 1  ─┴─\n\n  2 CeeDeez nu…       ─┐ SF game 2\n Winner of QF game 2  ─┴─\n\nCHAMPIONSHIP · WK 17\n Winner of SF game 1  ─┐\n Winner of SF game 2  ─┴─\n```",
   "toilet_bowl": "```\nROUND 1 · WK 15\n L1 9 Vicious         ─── bye\n L2 T Etty Jr …       ─── bye\n\n L4 Trevor tre…       ─┐ rd 1 game 1\n L5 Welcome 2 …       ─┴─\n\n L3 Tank for J…       ─┐ rd 1 game 2\n L6 LaTorta Ti…       ─┴─\n\nROUND 2 · WK 16\n L1 9 Vicious         ─┐ rd 2 game 1\n Loser of rd 1 game 1 ─┴─\n\n L2 T Etty Jr …       ─┐ rd 2 game 2\n Loser of rd 1 game 2 ─┴─\n\nFINAL · WK 17\n Loser of rd 2 game 1 ─┐\n Loser of rd 2 game 2 ─┴─\n```",
   "odds": "```\nTitle odds\nBiggie H     40.0%\nCeeDeez nu…  22.0%\nSan Antoni…  19.0%\nDak4Presid…  9.00%\nSt. Brown …  7.00%\nPatriots 2   3.00%\n\nLast-place odds\n9 Vicious    33.0%\nT Etty Jr …  27.0%\nWelcome 2 …  18.0%\nTank for J…  14.0%\nLaTorta Ti…  7.00%\nTrevor tre…    <1%\n```"
+ },
+ "platform": "espn",
+ "league_id": "792227136",
+ "standings": {
+  "from": "week 15 preview",
+  "table": "```\n # Team          Rec     PF  Pwr\n 1 Biggie H     11-3 1829.0  2▲1 ✓1\n 2 CeeDeez nu…  11-3 1737.9    4 ✓\n 3 San Antoni…   9-5 1814.7    1 ✓\n 4 St. Brown …   9-5 1610.7  6▼1 ✓\n 5 Patriots 2    9-5 1530.8  8▼1 ✓\n 6 Dak4Presid…   7-7 1705.3  5▲1 ✓\n 7 LaTorta Ti…   6-8 1541.0  7▲1 ✗\n 8 Welcome 2 …   6-8 1472.9 12▼2 ✗\n 9 Trevor tre…   5-9 1838.3  3▼1 ✗\n10 Tank for J…  4-10 1447.1 10▼1 ✗\n11 T Etty Jr …  4-10 1438.5  9▲2 ✗\n12 9 Vicious    3-11 1412.5 11▲1 ✗\n```"
+ },
+ "power": {
+  "from": "week 15 preview",
+  "table": "```\n # Team        Move   Rec    AP   Avg\n 1 San Antoni…       9-5 110-44 129.6\n 2 Biggie H     ▲1  11-3 102-52 130.6\n 3 Trevor tre…  ▼1   5-9 105-49 131.3\n 4 CeeDeez nu…      11-3 97-57 124.1\n 5 Dak4Presid…  ▲1   7-7 77-77 121.8\n 6 St. Brown …  ▼1   9-5 82-72 115.1\n 7 LaTorta Ti…  ▲1   6-8 67-87 110.1\n 8 Patriots 2   ▼1   9-5 72-82 109.3\n 9 T Etty Jr …  ▲2  4-10 53-101 102.8\n10 Tank for J…  ▼1  4-10 56-98 103.4\n11 9 Vicious    ▲1  3-11 52-102 100.9\n12 Welcome 2 …  ▼2   6-8 51-103 105.2\n```"
+ },
+ "luck": {
+  "from": "week 14 recap",
+  "table": "```\nTeam         Rec Luck         Pst\nPatriots 2   9-5 +2.5    |███   4\nCeeDeez nu… 11-3 +2.2    |███  10\nBiggie H    11-3 +1.7    |███   9\nSt. Brown …  9-5 +1.5    |███   6\nWelcome 2 …  6-8 +1.4    |███   7\nDak4Presid…  7-7 +0.0    |      8\nLaTorta Ti…  6-8 -0.1    |      5\nT Etty Jr … 4-10 -0.8  ░░|      2\nSan Antoni…  9-5 -1.0  ░░|     12\nTank for J… 4-10 -1.1  ░░|      1\n9 Vicious   3-11 -1.7 ░░░|      3\nTrevor tre…  5-9 -4.5 ░░░|     11\n```"
+ },
+ "matchups": {
+  "week": 15,
+  "games": [
+   {
+    "home": {
+     "team_id": "9",
+     "team": "St. Brown Town",
+     "record": "9-5",
+     "projected": 121.4,
+     "line": "-437"
+    },
+    "away": {
+     "team_id": "5",
+     "team": "Patriots 2",
+     "record": "9-5",
+     "projected": 102.2,
+     "line": "+437"
+    }
+   },
+   {
+    "home": {
+     "team_id": "1",
+     "team": "San Antonio Spurs",
+     "record": "9-5",
+     "projected": 118.8,
+     "line": "-218"
+    },
+    "away": {
+     "team_id": "7",
+     "team": "Dak4President",
+     "record": "7-7",
+     "projected": 131.7,
+     "line": "+218"
+    }
+   },
+   {
+    "home": {
+     "team_id": "11",
+     "team": "Trevor trevor lawrence Lawrence",
+     "record": "5-9",
+     "projected": 130.7,
+     "line": "-183"
+    },
+    "away": {
+     "team_id": "6",
+     "team": "Welcome 2 the Loveland",
+     "record": "6-8",
+     "projected": 118.1,
+     "line": "+183"
+    }
+   },
+   {
+    "home": {
+     "team_id": "8",
+     "team": "Tank for Jeremiah",
+     "record": "4-10",
+     "projected": 110.9,
+     "line": "+141"
+    },
+    "away": {
+     "team_id": "10",
+     "team": "LaTorta Time",
+     "record": "6-8",
+     "projected": 109.2,
+     "line": "-141"
+    }
+   }
+  ],
+  "table": "```\nQuarterfinals\nSt. Brown …  9-5 v 9-5  Patriots 2\nSan Antoni…  9-5 v 7-7  Dak4Presid…\n\nToilet Bowl round 1\nTrevor tre…  5-9 v 6-8  Welcome 2 …\nTank for J… 4-10 v 6-8  LaTorta Ti…\n```"
+ },
+ "awards": {
+  "week": 14,
+  "high_score": {
+   "team": "Biggie H",
+   "score": 168.58
+  },
+  "low_score": {
+   "team": "Patriots 2",
+   "score": 81.04
+  },
+  "closest_game": {
+   "winner": "St. Brown Town",
+   "loser": "Tank for Jeremiah",
+   "margin": 2.62
+  },
+  "biggest_blowout": {
+   "winner": "Biggie H",
+   "loser": "Welcome 2 the Loveland",
+   "margin": 68.4
+  },
+  "player_of_the_week": {
+   "player": "Jaxon Smith-Njigba",
+   "position": "WR",
+   "points": 42.1,
+   "team": "San Antonio Spurs"
+  }
  }
 }
