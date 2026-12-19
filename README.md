@@ -47,7 +47,7 @@ This repo is public, so the pick'em's Discord user ids stay out of it. A league'
 ```yaml
 7G Dynasty League:
   pickem:
-    "7171c0343a7e05edb475900d751670b5": 3  # bennthebean (Discord Developer Mode: right-click a member > Copy User ID)
+    "123456789012345678": 3  # their username (Discord Developer Mode: right-click a member > Copy User ID)
 ```
 
 - **Locally**, the bot reads `private.yaml` by itself.

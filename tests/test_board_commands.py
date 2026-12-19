@@ -99,14 +99,14 @@ def test_board_players_are_keyed_hashes_never_discord_ids(monkeypatch):
     import hmac
 
     monkeypatch.setenv("PICKEM_ID_KEY", "k" * 64)
-    hidden = boards.hidden_players({"7171c0343a7e05edb475900d751670b5": "3"})
-    assert hidden == {hmac.new(b"k" * 64, b"7171c0343a7e05edb475900d751670b5", hashlib.sha256).hexdigest()[:32]: "3"}
-    assert "7171c0343a7e05edb475900d751670b5" not in str(boards.build([_recap(13), _preview(14)], hidden))
+    hidden = boards.hidden_players({"123456789012345678": "3"})
+    assert hidden == {hmac.new(b"k" * 64, b"123456789012345678", hashlib.sha256).hexdigest()[:32]: "3"}
+    assert "123456789012345678" not in str(boards.build([_recap(13), _preview(14)], hidden))
 
 
 def test_board_leaves_out_players_without_the_key(monkeypatch, capsys):
     monkeypatch.delenv("PICKEM_ID_KEY", raising=False)
-    assert boards.hidden_players({"7171c0343a7e05edb475900d751670b5": "3"}) is None
+    assert boards.hidden_players({"123456789012345678": "3"}) is None
     assert "PICKEM_ID_KEY is not set" in capsys.readouterr().out
     assert "players" not in boards.build([_recap(13), _preview(14)], None)
 
