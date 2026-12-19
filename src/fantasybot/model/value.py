@@ -11,7 +11,7 @@ from ..net import DiskCache
 from ..values import PlayerValue, ValueBook, ordinal
 from .data import week1_rosters
 from .features import SeasonData, season_games
-from .project import HISTORY_FROM, current_season, projections, rows_by_season, season_data
+from .project import HISTORY_FROM, current_season, data_season, projections, rows_by_season, season_data
 
 SCALE = 10_000
 YEARS = 4
@@ -229,9 +229,9 @@ def calibration(rec: float, cache: DiskCache, last: int, weeks_in: int = 0, team
 
 
 def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict, calib: dict[str, list[float]],
-                   rostered: dict[str, int] | None = None) -> list[dict]:
+                   rostered: dict[str, int] | None = None, season: int | None = None) -> list[dict]:
     """Each player's rest-of-season and dynasty points above replacement."""
-    season = current_season()
+    season = season or current_season()
     rows = []
     for p in proj:
         games = p.get("future_games") or p["preseason_games"]
@@ -253,14 +253,14 @@ def _season_values(proj: list[dict], info: LeagueInfo, teams: int, curves: dict,
 def model_book(info: LeagueInfo, teams: int, cache: DiskCache, dynasty: bool = True, rostered: dict[str, int] | None = None) -> ValueBook:
     """A ValueBook from the model, keyed by this league's platform player ids."""
     proj = projections(info.ppr, cache)
-    season = current_season()
+    season = data_season(cache)
     curves = cache.get_or_fetch(f"model-age-curves-v7-rec{info.ppr}", lambda: age_curves(*season_data(range(HISTORY_FROM, season), info.ppr, cache), season - 1),
                                 max_age=7 * 24 * 3600)
     curves = {pos: {int(a): v for a, v in c.items()} for pos, c in curves.items()}
-    weeks_in = max((p["games_played"] for p in proj), default=0)
-    calib = cache.get_or_fetch(f"model-calibration-v11-rec{info.ppr}-wk{weeks_in}",
+    weeks_in = max((p.get("weeks_played", p["games_played"]) for p in proj), default=0)  # the week, not one player's games
+    calib = cache.get_or_fetch(f"model-calibration-v12-rec{info.ppr}-wk{weeks_in}",
                                lambda: calibration(info.ppr, cache, season - 1, weeks_in), max_age=7 * 24 * 3600)
-    vals = _season_values(proj, info, teams, curves, calib, rostered)
+    vals = _season_values(proj, info, teams, curves, calib, rostered, season)
     top_ros = max((v["ros_par"] for v in vals), default=1) or 1
     top_dyn = max((v["dynasty_par"] for v in vals), default=1) or 1
     id_field = "espn" if info.platform == "espn" else "sleeper"

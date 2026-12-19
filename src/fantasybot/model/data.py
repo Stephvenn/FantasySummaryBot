@@ -114,9 +114,16 @@ def depth_chart(season: int, kickoff: str, cache: DiskCache) -> dict[str, int]:
             if not before:
                 return out
             day = before[-1]
+            # pos_rank counts down a whole position group (2025's WRs run 1, 2, 3... across all three receiver spots), so
+            # each player's depth is his place among the players at his own lineup spot (pos_slot).
+            spots: dict[tuple, list[tuple[int, str]]] = {}
             for r in rows:
                 if r["dt"][:10] == day and r["gsis_id"] and r["pos_abb"] in ("QB", "RB", "WR", "TE", "FB", "LWR", "RWR", "SWR", "SLWR", "HB"):
-                    out[r["gsis_id"]] = min(out.get(r["gsis_id"], 9), int(_num(r["pos_rank"]) or 9))
+                    spot = (r.get("team"), r["pos_abb"], r.get("pos_slot") or r["pos_abb"])
+                    spots.setdefault(spot, []).append((int(_num(r["pos_rank"]) or 9), r["gsis_id"]))
+            for players in spots.values():
+                for depth, (_, pid) in enumerate(sorted(players), 1):
+                    out[pid] = min(out.get(pid, 9), depth)
             return out
         weeks = sorted({int(_num(r["week"])) for r in rows if r["game_type"] == "REG"}) or [0]
         for r in rows:
@@ -125,7 +132,7 @@ def depth_chart(season: int, kickoff: str, cache: DiskCache) -> dict[str, int]:
         return out
     settled = (datetime.fromisoformat(kickoff) + timedelta(days=7)).timestamp()
     max_age = time.time() - settled if time.time() > settled else _max_age(season)
-    return cache.get_or_fetch(f"nflverse-depth-v2-{season}", fetch, max_age=max_age, service="nflverse")
+    return cache.get_or_fetch(f"nflverse-depth-v3-{season}", fetch, max_age=max_age, service="nflverse")
 
 
 def latest_status(season: int, cache: DiskCache) -> dict[str, dict]:

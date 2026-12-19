@@ -10,7 +10,7 @@ from .features import ACTIVE, Row, SeasonData, attach_outcomes, build_rows, seas
 from .fit import POSITIONS as POSITIONS_, Projector
 
 HISTORY_FROM = 2010
-TRAIN_FROM = 2013
+TRAIN_FROM = 2016  # older roster files list only players who played, which would leak who stayed healthy
 PRIOR_GAMES = 3
 PRIOR_WEEKS = 4
 NOW_INACTIVE_SHARE = 0.3
@@ -21,6 +21,17 @@ MAX_AGE = 20 * 3600
 def current_season(today: date | None = None) -> int:
     today = today or date.today()
     return today.year if today.month >= 3 else today.year - 1
+
+
+def data_season(cache: DiskCache, today: date | None = None) -> int:
+    """The newest season nflverse has rosters for: from March the new season, once its files exist, else the last one."""
+    season = current_season(today)
+    try:
+        if week1_rosters(season, cache):
+            return season
+    except Exception as e:  # a season not published yet is a 404
+        print(f"[model] {season} data isn't out yet ({type(e).__name__}); using {season - 1}")
+    return season - 1
 
 
 def _kickoff(sched: list[dict], season: int) -> str:
@@ -92,7 +103,7 @@ def _entry(pid: str, name: str, pos: str, rookie: bool, ids: dict, info: dict, p
         "team": st.get("team") or info.get("team", ""), "status": st.get("status") or info.get("status", ""),
         "age": _age_now(info.get("birth", "")),
         "preseason_ppg": round(pre_ppg, 2), "preseason_games": round(pre_share * season_games(season), 1),
-        "games_played": played, "points": round(pts, 1), "ppg": round(ppg, 2), "games_left": round(left, 1),
+        "games_played": played, "weeks_played": weeks_played, "points": round(pts, 1), "ppg": round(ppg, 2), "games_left": round(left, 1),
         "future_ppg": round(blend_ppg(pre_ppg, pts, played, FUTURE_PRIOR_GAMES), 2),
         "rest_of_season": round(ppg * left, 1),
     }
@@ -115,5 +126,5 @@ def _age_now(birth: str) -> float | None:
 
 def projections(rec: float, cache: DiskCache) -> list[dict]:
     """Cached for a day: training takes a few seconds and the data changes weekly."""
-    season = current_season()
-    return cache.get_or_fetch(f"model-projections-v7-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)
+    season = data_season(cache)
+    return cache.get_or_fetch(f"model-projections-v8-{season}-rec{rec}", lambda: project(season, rec, cache), max_age=MAX_AGE)

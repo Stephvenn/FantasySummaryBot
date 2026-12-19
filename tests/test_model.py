@@ -168,3 +168,30 @@ def test_rookies_group_by_draft_slot():
     assert age_group(True, 22.0, 64) == "rookie, rounds 2-3"
     assert age_group(True, 22.0, 180) == "rookie, later picks" and age_group(True, 22.0, None) == "rookie, later picks"
     assert age_group(False, 30.0, 5) == "29 and up"
+
+
+def test_a_2025_style_depth_chart_ranks_each_receiver_spot_on_its_own(monkeypatch, tmp_path):
+    """2025's file counts WRs 1, 2, 3... across all three receiver spots; each spot's first name is a starter."""
+    from fantasybot.model import data
+    from fantasybot.net import DiskCache
+    row = lambda pid, pos, slot, rank: {"dt": "2025-09-01T00:00:00", "team": "ARI", "gsis_id": pid, "pos_abb": pos, "pos_slot": slot, "pos_rank": rank}  # noqa: E731
+    rows = [row("wr1", "WR", "1", "1"), row("wr2", "WR", "2", "2"), row("wr3", "WR", "8", "3"),
+            row("wr4", "WR", "1", "4"), row("wr5", "WR", "2", "5"), row("qb1", "QB", "9", "1"), row("qb2", "QB", "9", "2")]
+    monkeypatch.setattr(data, "_rows", lambda path: rows)
+    depth = data.depth_chart(2025, "2025-09-04", DiskCache(tmp_path))
+    assert depth == {"wr1": 1, "wr2": 1, "wr3": 1, "wr4": 2, "wr5": 2, "qb1": 1, "qb2": 2}
+
+
+def test_before_the_new_seasons_files_exist_the_model_uses_last_season(monkeypatch, tmp_path):
+    from datetime import date
+    from fantasybot.model import project
+    from fantasybot.net import DiskCache
+
+    def rosters(season, cache):
+        if season == 2027:
+            raise RuntimeError("404 Not Found")
+        return {"p": {}}
+
+    monkeypatch.setattr(project, "week1_rosters", rosters)
+    assert project.data_season(DiskCache(tmp_path), date(2027, 3, 15)) == 2026
+    assert project.data_season(DiskCache(tmp_path), date(2026, 10, 1)) == 2026
