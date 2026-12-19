@@ -100,7 +100,7 @@ def nba_board(cfg: Config, league: str | None) -> dict:
     rows = [r for r in (_row(raw, season) for raw in _fetch_players(league_obj, season)) if r]
 
     teams = {t.team_id: t.team_name for t in league_obj.teams}
-    mine = next((t.team_id for t in league_obj.teams if (lg.my_team or "").lower() in t.team_name.lower()), None)
+    mine = next((t.team_id for t in league_obj.teams if lg.my_team and lg.my_team.lower() in t.team_name.lower()), None)
     settings = league_obj.espn_request.league_get(params={"view": ["mDraftDetail", "mSettings"]})
     names = {r["id"]: r["name"] for r in rows}
     picks = [{"overall": k["overallPickNumber"], "round": k["roundId"], "team": teams.get(k["teamId"], ""), "team_id": k["teamId"],
@@ -110,7 +110,13 @@ def nba_board(cfg: Config, league: str | None) -> dict:
     for r in rows:
         r["available"] = r["available"] and r["id"] not in taken
 
-    n, slots = len(teams), 13
+    n = len(teams)
+    try:
+        from .stream import _bench_size
+
+        slots = _bench_size(settings) or 13  # every roster spot but injured reserve is a draft round
+    except (KeyError, TypeError, ValueError):
+        slots = 13
     rows.sort(key=lambda r: -r["total"])
     replacement = rows[min(n * slots, len(rows)) - 1]["total"] if rows else 0
     for i, r in enumerate(rows):

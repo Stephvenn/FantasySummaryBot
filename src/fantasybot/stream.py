@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from .analysis.names import match, player_key
+from .analysis.names import player_key
 from .analysis.streaming import (BIG_MINUTES, DECIDED, MAX_MINUTES, OUT, OUT_NEXT_WEEK, RETURN_CONFIDENCE, SHORT_GAME, Player, Stint, back_from_injury, expected_minutes,
                                  acquisition_cost, future_week_weights, game_spread, keeper_value, minutes_gained, plan_moves, play_prob, points_per_minute,
                                  replacement_level, side_spread, stream_games, this_week_weight, tier, roles, week_spread, week_total, win_chance)
@@ -339,6 +339,21 @@ def _future_games(p: Player, status: str | None, has_date: bool, weeks: list[lis
     return out
 
 
+def lopsided_note(win_now: float, this_weight: float) -> str:
+    """Why the plan leans toward next week in a lopsided week, a big lead or a deficit the plan can hardly close."""
+    standing = (f"You're a strong favourite this week ({win_now:.0%} to win)" if win_now >= 0.5
+                else f"You're a long shot this week ({win_now:.0%} to win)")
+    return (f"{standing}, so extra points this week count for {this_weight:.0%} of what they would in a toss-up: "
+            "these moves lean toward next week" + (", and can wait until Sunday" if this_weight < 0.15 else ""))
+
+
+def _named(name: str, players: list) -> list:
+    """The players `name` means: the same name (accents and suffixes aside), else a name containing it ("Wembanyama").
+    Never the closest spelling, which would let "Jalen Green" protect Jaylen Brown."""
+    key = player_key(name)
+    return [p for p in players if player_key(p.name) == key] or ([p for p in players if key in player_key(p.name)] if key else [])
+
+
 def streaming_plan(cfg: Config, league: str | None = None, fetched: tuple[dict, list[dict]] | None = None) -> dict:
     """`fetched`: (league data, most-owned players) when the caller already downloaded them."""
     lg = pick_league(cfg, league)
@@ -394,10 +409,11 @@ def streaming_plan(cfg: Config, league: str | None = None, fetched: tuple[dict, 
     protected: dict[int, str] = {pid: "top %d player" % lg.keep_top for pid in mine if pid in top}
     unmatched = []
     for name in lg.undroppable:
-        hit = match(name, [everyone[pid] for pid in mine], lambda p: p.name)
+        # Exact (accent- and suffix-blind) names first: a fuzzy match lets "Jalen Green" protect Jaylen Brown.
+        hit = _named(name, [everyone[pid] for pid in mine])
         if hit:
             protected[hit[0].id] = "on your undroppable list"
-        elif not match(name, [everyone[pid] for pid in on_ir if pid in everyone], lambda p: p.name):
+        elif not _named(name, [everyone[pid] for pid in on_ir if pid in everyone]):
             unmatched.append(name)
     for pid in mine:
         if not by_row[pid]["droppable"]:
@@ -471,9 +487,7 @@ def streaming_plan(cfg: Config, league: str | None = None, fetched: tuple[dict, 
                   "win_chance": {"now": round(win_now, 4), "with_plan": round(win_plan, 4)}, "decided": win_now >= DECIDED,
                   "this_week_weight": round(this_weight, 2)}
         if this_weight < 0.5:
-            note = (f"You're a strong favourite this week ({win_now:.0%} to win), so extra points this week count for {this_weight:.0%} of what they would "
-                    "in a toss-up: these moves lean toward next week")
-            notes.append(note + (", and can wait until Sunday" if this_weight < 0.15 else ""))
+            notes.append(lopsided_note(win_now, this_weight))
     to_ir_names = [everyone[pid].name for pid in to_ir]
     real_open = max(0, _bench_size(data) - (len(roster) - len(on_ir)))
     _tag_moves(result["moves"], first, real_open, to_ir_names)

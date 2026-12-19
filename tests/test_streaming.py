@@ -676,3 +676,18 @@ def test_only_as_many_stream_spots_as_acquisitions_a_week():
     assert [pid for pid, r in out.items() if r == "core"] == [1, 2, 3, 4, 5]
     assert sorted(pid for pid, r in out.items() if r == "stream") == [8, 9, 10, 11]
     assert out[6] == out[7] == "bubble" and out[12] == "bubble"
+
+
+def test_a_lopsided_week_is_described_the_right_way_round():
+    from fantasybot.stream import lopsided_note
+    assert lopsided_note(0.97, 0.1).startswith("You're a strong favourite this week (97% to win)")
+    assert lopsided_note(0.01, 0.1).startswith("You're a long shot this week (1% to win)")
+
+
+def test_an_undroppable_name_protects_only_that_player():
+    from types import SimpleNamespace as P
+    from fantasybot.stream import _named
+    roster = [P(name=n) for n in ("Jalen Brunson", "Jaylen Brown", "Dillon Brooks", "Victor Wembanyama")]
+    assert _named("Jalen Green", roster) == [] and _named("Jaylen Wells", roster) == []
+    assert [p.name for p in _named("jaylen brown", roster)] == ["Jaylen Brown"]
+    assert [p.name for p in _named("Wembanyama", roster)] == ["Victor Wembanyama"]
