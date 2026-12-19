@@ -480,3 +480,48 @@ def test_the_style_guide_example_lines_are_never_copied():
     assert any("example line" in s for s in style_tells("Their D/ST needed 13 touchdowns. Faith is a virtue."))
     assert any("example line" in s for s in style_tells("3-11 is still 3-11."))
     assert not any("example line" in s for s in style_tells("3-11 and still counting the days."))
+
+
+def _renamed(old, new, f=None):
+    import json
+    return json.loads(json.dumps(f or facts()).replace(old, new))
+
+
+def test_a_player_named_like_a_banned_word_keeps_their_sentence():
+    f = {**facts(), "games": [{"home": {"team": "Hawk Tua", "top_player": "Tank Bigsby (RB) 60.0"}, "away": {"team": "ThugJug"}}]}
+    text = "# Week 3\n\nTank Bigsby put up 60.0 and carried Hawk Tua past ThugJug."
+    assert not guard_problems(text, f) and finalize(text, f) == text
+
+
+def test_a_basketball_team_with_a_football_acronym_in_its_name_is_not_cut():
+    f = _renamed("BearsFan27", "NFL Rejects", facts(sport="nba"))
+    text = "# Week 3\n\nHawk Tua beat NFL Rejects by 70.0."
+    assert finalize(text, f) == text
+    assert guard_problems("# Week 3\n\nHawk Tua plays like an NFL team.", f)
+
+
+def test_a_team_named_with_underscores_is_a_name_not_a_field():
+    f = _renamed("BearsFan27", "big_daddy_dan", {**facts(), "odds": {"win_pct": {"Hawk Tua": 60, "BearsFan27": 40}}})
+    text = "# Week 4\n\nHawk Tua is favored over big_daddy_dan this week."
+    assert not field_name_leaks(text, f) and finalize(text, f) == text
+
+
+def test_filler_stripping_leaves_team_names_alone():
+    f = _renamed("BearsFan27", "Truly Outrageous", _renamed("ThugJug", "the night shift"))
+    text = "# Week 3\n\nHawk Tua beat Truly Outrageous by 70.0. the night shift won by 0.5."
+    assert finalize(text, f) == text and not post_problems(text, f)["style"]
+    assert finalize("# Week 3\n\nTruly, Hawk Tua won.", f) == "# Week 3\n\nHawk Tua won."
+
+
+@pytest.mark.parametrize("text", [
+    "Hawk Tua has topped 110 in two straight weeks.",  # Hawk Tua is on W3: this is about scoring, not a streak
+    "ThugJug ate a cursed 0.5-point loss.",
+    "Hawk Tua has scored 110 or more in weeks 1-5.",  # a range, not a 1-5 record
+])
+def test_true_sentences_are_not_called_contradictions(text):
+    assert unsupported_claims(text, facts()) == []
+
+
+def test_a_short_team_name_inside_another_word_is_not_that_team():
+    f = _renamed("ThugJug", "Ice")
+    assert unsupported_claims("That makes it twice now that the league leader has stayed unbeaten.", f) == []

@@ -57,7 +57,8 @@ STREAK_PATTERNS = (
     re.compile(r"\b(?:(?P<w>won|winning|wins)|(?P<l>lost|dropped|losing|losses))\s+" + _N + r"\s+(?:straight|consecutive|in a row|games in a row)", re.I),
     re.compile(_N + r"\s+(?:straight|consecutive)\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))", re.I),
     re.compile(_N + r"\s+(?:(?P<w>wins?)|(?P<l>losses|defeats))\s+in a row", re.I),
-    re.compile(r"(?<!won )(?<!lost )(?<!dropped )\b" + _N + r"\s+(?:straight|in a row)\b", re.I),
+    # A bare "three straight" or "three in a row", but not "three straight weeks" of scoring, which says nothing about winning.
+    re.compile(r"(?<!won )(?<!lost )(?<!dropped )\b" + _N + r"\s+(?:straight|in a row)\b(?!\s+(?:weeks?|games? (?:with|of|over|above|under)|times|seasons?)\b)", re.I),
 )
 
 
@@ -77,7 +78,7 @@ def streak_mentions(sentence: str) -> list[tuple[int, str | None]]:
 
 RECORD = re.compile(r"(?<![\d.-])(\d{1,2})-(\d{1,2})(?:-(\d{1,2}))?(?!\d)(?!\.\d)(?!-\d)")
 LUCKY = re.compile(r"\bluckiest\b", re.I)
-CURSED = re.compile(r"\b(unluckiest|most cursed|cursed)\b", re.I)
+CURSED = re.compile(r"\b(unluckiest|most cursed)\b", re.I)
 
 
 def _norm(text: str) -> str:
@@ -124,7 +125,12 @@ def ungrounded_terms(text: str, facts: dict) -> list[str]:
 
 
 def _teams_in(text: str, teams: list[str]) -> list[str]:
-    return [t for t in teams if _norm(t) in _norm(text)]
+    """Teams named in `text` as whole words, so a team called "Ice" isn't found in "twice"."""
+    low = _norm(text)
+    return [t for t in teams if re.search(r"(?<!\w)" + re.escape(_norm(t)) + r"(?!\w)", low)]
+
+
+NOT_A_RECORD = re.compile(r"\b(?:weeks?|wks?|games?|rounds?|days?|periods?|picks?|rows?|top|seeds?)\s*$", re.I)
 
 
 PRONOUN = re.compile(r"\b(they|their|they're|them|it|its|he|she)\b", re.I)
@@ -153,7 +159,10 @@ def unsupported_claims(text: str, facts: dict) -> list[str]:
             wl = re.match(r"(\d+)-(\d+)", records.get(team, ""))
             if wl:
                 games = int(wl.group(1)) + int(wl.group(2))
-                for w, l, t in RECORD.findall(clause):
+                for m in RECORD.finditer(clause):
+                    w, l, t = m.groups()
+                    if NOT_A_RECORD.search(clause[:m.start()]):  # "weeks 1-2" is a range
+                        continue
                     if f"{w}-{l}" != f"{wl.group(1)}-{wl.group(2)}" and int(w) + int(l) + int(t or 0) == games and int(w) <= 18 and int(l) <= 18:
                         wrong.append(f'"{sentence.strip()}" ({team} is {records.get(team)}, not {w}-{l})')
                         break
@@ -232,7 +241,12 @@ def style_tells(text: str, facts: dict | None = None) -> list[str]:
     limit = 3 + len((facts or {}).get("playoff_alerts") or [])
     if bold > limit:
         found.append(f"{bold} bold phrases: keep bold to at most {limit}")
-    for m in BANNED.finditer(p):
+    from .guards import _team_names  # guards builds on this module
+
+    unnamed = p
+    for n in _team_names(facts or {}):
+        unnamed = unnamed.replace(_norm(n), " ")
+    for m in BANNED.finditer(unnamed):
         found.append(f'the word "{m.group(0)}"')
     for m in NOT_X_Y.finditer(p):
         found.append(f'a "not X, it\'s Y" frame: "{m.group(0)[:60]}"')
@@ -286,11 +300,26 @@ def strip_em_dashes(text: str) -> str:
 FILLER = re.compile(r"\b(quietly|genuinely|truly|deeply|incredibly)\b,?[ \t]*", re.I)
 
 
-def strip_filler(text: str) -> str:
-    """Safety net: the empty intensifiers the style rules ban are removed, and the next word keeps a capital if one started the sentence."""
+def strip_filler(text: str, names: list[str] = ()) -> str:
+    """Safety net: the empty intensifiers the style rules ban are removed (never from inside a name), and the next word
+    keeps the capital when the removed word started a sentence."""
     def fix(part: str) -> str:
-        out = FILLER.sub("", part)
-        return re.sub(r"(^|[.!?]\s+|\n)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out) if out != part else out
+        saved: list[str] = []
+
+        def mask(m: re.Match) -> str:
+            saved.append(m.group(0))
+            return f"\x00{len(saved) - 1}\x00"
+
+        for n in sorted(names, key=len, reverse=True):
+            part = re.sub(re.escape(n), mask, part)
+
+        def drop(m: re.Match) -> str:
+            starts = re.search(r"(?:^|[.!?]\s+|\n)[*_#>\s]*$", part[:m.start()]) is not None
+            return "\x01" if starts and m.group(1)[0].isupper() else ""
+
+        out = FILLER.sub(drop, part)
+        out = re.sub("\x01([a-z])", lambda m: m.group(1).upper(), out).replace("\x01", "")
+        return re.sub("\x00(\\d+)\x00", lambda m: saved[int(m.group(1))], out)
 
     return outside_fences(text, fix)
 
@@ -329,7 +358,25 @@ def _fact_keys(facts: dict | None) -> set[str]:
 
     if facts:
         walk(facts)
-    return keys
+    return keys - _string_values(facts)
+
+
+def _string_values(facts) -> set[str]:
+    """Every string the facts hold: a team called big_daddy_dan is a name, not a field."""
+    out: set[str] = set()
+
+    def walk(v):
+        if isinstance(v, str):
+            out.add(v.strip())
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+
+    walk(facts)
+    return out
 
 
 def _known_keys(facts: dict | None) -> set[str]:

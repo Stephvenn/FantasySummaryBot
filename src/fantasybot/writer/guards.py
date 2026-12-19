@@ -53,6 +53,9 @@ BOX_SCORE_WORDS = (r"minutes", r"assists?", r"shooting", r"games this week", r"f
 
 
 PLAYER_KEYS = {"player", "name", "free_agent"}
+# A capitalized run of two or more words, as names appear inside the facts' prose ("Tank Bigsby (RB) 60.0", "added Tank Dell").
+NAME_RUN = re.compile(r"\b[A-Z][\w.'\u2019-]*(?: (?:[A-Z][\w.'\u2019-]*|\d+))+")
+NOTE_KEYS = ("note", "notes", "context", "commissioner_notes")
 
 
 def _team_names(facts: dict) -> list[str]:
@@ -66,19 +69,22 @@ def _team_names(facts: dict) -> list[str]:
             for k, x in v.items():
                 if k in PLAYER_KEYS and isinstance(x, str) and len(x.strip()) >= 5:
                     names.add(x.strip())
-                walk(x)
+                if not k.endswith(NOTE_KEYS):
+                    walk(x)
         elif isinstance(v, (list, tuple)):
             for x in v:
                 walk(x)
+        elif isinstance(v, str):
+            names.update(m for m in NAME_RUN.findall(v) if len(m) >= 5)
 
     walk(facts)
     return sorted(names, key=len, reverse=True)
 
 
-def _without_names(sentence: str, names: list[str]) -> str:
-    s = _norm(sentence)
+def _without_names(sentence: str, names: list[str], keep_case: bool = False) -> str:
+    s = sentence.replace("\u2019", "'").replace("\u2018", "'") if keep_case else _norm(sentence)
     for n in names:
-        s = s.replace(_norm(n), " ")
+        s = re.sub(re.escape(_norm(n)), " ", s, flags=re.I) if keep_case else s.replace(_norm(n), " ")
     return s
 
 
@@ -110,7 +116,8 @@ def sentence_problems(sentence: str, facts: dict, names: list[str]) -> list[str]
             out.append("uses dynasty or rebuilding language in a redraft league")
     if sport == "nba":
         pats = FOOTBALL_WORDS + (BOX_SCORE_WORDS if report in ("recap", "preview", "wrapped") else ())
-        if any(re.search(r"\b" + w + r"\b", sentence if w.isupper() and len(w) <= 4 else s, re.I if not (w.isupper() and len(w) <= 4) else 0) for w in pats):
+        cased = _without_names(sentence, names, keep_case=True)
+        if any(re.search(r"\b" + w + r"\b", cased if w.isupper() and len(w) <= 4 else s, re.I if not (w.isupper() and len(w) <= 4) else 0) for w in pats):
             out.append("uses football words or box-score stats in a basketball post")
     elif sport == "nfl":
         if _any([r"\b" + w + r"\b" for w in BASKETBALL_WORDS], s):
