@@ -12,6 +12,7 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 POSTING = ("post.yml", "manual.yml")
 NOT_POSTING = ("write.yml", "review.yml", "preview.yml", "ci.yml")
 OWN = {"PERSONAL", "TEST"}
+SHARED = "URL"
 
 
 def webhooks(workflow: str) -> set[str]:
@@ -38,10 +39,15 @@ def test_every_posting_league_has_its_webhook(workflow):
 @pytest.mark.parametrize("workflow", POSTING)
 def test_no_webhook_for_a_league_that_is_gone(workflow):
     known = {lg.env_key for lg in load_config(ROOT / "config.yaml").leagues}
-    stale = webhooks(workflow) - known
+    stale = webhooks(workflow) - known - {SHARED}
     assert not stale, f"{workflow} hands out webhooks for leagues not in config.yaml: {sorted(stale)}"
 
 
 @pytest.mark.parametrize("workflow", NOT_POSTING)
 def test_jobs_that_never_post_to_a_league_get_no_league_webhook(workflow):
     assert not webhooks(workflow), f"{workflow} must not see a league's webhook"
+
+
+@pytest.mark.parametrize("workflow", POSTING)
+def test_posting_workflows_hand_over_the_single_league_webhook(workflow):
+    assert SHARED in webhooks(workflow), f"{workflow} must pass DISCORD_WEBHOOK_URL so a one-league fork needs no workflow edits"

@@ -107,6 +107,8 @@ jobs:
           DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE: ${{ secrets.DISCORD_WEBHOOK_7G_DYNASTY_LEAGUE }}
           DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL: ${{ secrets.DISCORD_WEBHOOK_7G_ESPN_FANTASY_FOOTBALL }}
           DISCORD_WEBHOOK_ESPN_BASKETBALL: ${{ secrets.DISCORD_WEBHOOK_ESPN_BASKETBALL }}
+          # The one webhook for a config.yaml with a single league (ignored when there are several).
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           # Your test server, for rehearsals (DISCORD_WEBHOOK_TEST, else your private server).
           DISCORD_WEBHOOK_TEST: ${{ secrets.DISCORD_WEBHOOK_TEST }}
           DISCORD_WEBHOOK_PERSONAL: ${{ secrets.DISCORD_WEBHOOK_PERSONAL }}
