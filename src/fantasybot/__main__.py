@@ -69,7 +69,7 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     if (sending or args.write_only) and record and record.get("posted_at") and not args.repost and not args.test:
         print(f"[{lg.name}] {label} already posted {record['posted_at']}; skipping (use --repost to send again)")
         return
-    if args.if_missing and record and record.get("message"):
+    if args.if_missing and record and record.get("message") and not record.get("dry_run"):
         print(f"[{lg.name}] {label} is already written ({record.get('written_at')}); skipping")
         return
 
@@ -83,8 +83,9 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
         return
 
     if args.post_only:
-        if not record or not record.get("message"):
-            raise LookupError(f"no written post is saved for {label}: the overnight write job may have failed (run it again, or write it now with --write-only)")
+        if not record or not record.get("message") or record.get("dry_run"):
+            raise LookupError(f"no written post is saved for {label}: the overnight write job may have failed (run it again, or write it now with --write-only)"
+                              + (" (only a dry run's draft is saved)" if record and record.get("dry_run") else ""))
         send_saved(cfg, lg, report, label, record, args, store, provider)
         return
 
@@ -105,10 +106,15 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
     digest, writers = facts_hash(facts), usable_writers(cfg, args)
 
     reusable = record and record.get("message") and record.get("facts_hash") == digest and record.get("writer") == (writers or ["template"])[0]
-    reused = bool(reusable and not args.regenerate)
+    # Part of the saved text is already in the channel: finish it as written rather than send its start again with new words.
+    half_sent = bool(record and record.get("message") and record.get("sent_chunks") and not record.get("posted_at") and not args.test)
+    reused = bool(half_sent or (reusable and not args.regenerate))
     if reused:
         message = record["message"]
-        print(f"[{lg.name}] {label}: data unchanged, reusing saved text (no AI call)")
+        print(f"[{lg.name}] {label}: " + ("finishing a post that was cut off partway, with the text it started with" if half_sent and (args.regenerate or not reusable)
+                                          else "data unchanged, reusing saved text (no AI call)"))
+        if record.pop("dry_run", None) and not args.dry_run:
+            store.save(record)
     else:
         liked = read_reactions(lg, store, season, week) if report == "recap" else None
         context = store.context(lg.name, season, report, week, cfg.previous_posts, facts, day, liked)
@@ -123,7 +129,13 @@ def run_one(cfg: Config, lg: LeagueConfig, report: str, args, store: HistoryStor
             "pickem": (record or {}).get("pickem"),
             "trade_court": (record or {}).get("trade_court"),
             "callouts_read_at": read_callouts_at,
+            # Kept so reactions on the messages already posted can still be read.
+            "message_ids": (record or {}).get("message_ids") if (record or {}).get("posted_at") else None,
+            "channel_id": (record or {}).get("channel_id") if (record or {}).get("posted_at") else None,
         }
+        record = {k: v for k, v in record.items() if v is not None or k in ("posted_at", "day", "model", "variety", "notebook", "pickem", "trade_court", "callouts_read_at")}
+        if args.dry_run:
+            record["dry_run"] = True  # a draft to reuse if the data holds, never a written post the timed jobs can count on
         store.save(record)
         publish_board(store, lg, season)
 

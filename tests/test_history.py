@@ -229,3 +229,29 @@ def test_a_season_notebook_can_be_built_from_every_post_so_far(cfg, tmp_path, mo
     assert "NOTEBOOK GUIDE" in system and user.index("the draft post") < user.index("week 1 post") < user.index("week 2 post")
     assert "private" not in user and "never posted" not in user
     assert record["label"] == "week02-recap" and notes == "Picks:\n- (week 1) Team 1 over Team 2, right"
+
+
+def test_a_post_cut_off_partway_is_finished_with_its_own_text_even_when_regenerated(run, tmp_path):
+    main, ai_calls, posts = run
+    main("--report", "recap", "--write-only")
+    store = HistoryStore(tmp_path / "history")
+    rec = store.load("Test League", 2026, "week03-recap")
+    store.save({**rec, "message": "first half\n\nsecond half", "sent_chunks": 1, "message_ids": ["m1"], "channel_id": "c"})
+    main("--report", "recap", "--write-only", "--regenerate")
+    after = store.load("Test League", 2026, "week03-recap")
+    assert len(ai_calls) == 1 and after["message"] == "first half\n\nsecond half" and after["sent_chunks"] == 1
+
+
+def test_a_dry_run_draft_never_counts_as_a_written_post(run, tmp_path):
+    from fantasybot.kickoff import _state
+    main, ai_calls, posts = run
+    main("--report", "recap", "--dry-run")
+    store = HistoryStore(tmp_path / "history")
+    assert _state(store.load("Test League", 2026, "week03-recap")) == "missing"
+    with pytest.raises(SystemExit):
+        main("--report", "recap", "--post-only")
+    assert posts == []
+    main("--report", "recap", "--write-only", "--if-missing")  # the timed write still runs (and reuses the draft if nothing changed)
+    assert _state(store.load("Test League", 2026, "week03-recap")) == "written" and len(ai_calls) == 1
+    main("--report", "recap", "--post-only")
+    assert posts == ["post for recap 3"]

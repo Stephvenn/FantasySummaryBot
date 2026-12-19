@@ -202,7 +202,7 @@ def decide(p: Plan, now: datetime, states: dict[str, str]) -> Decision:
 
 def _state(record: dict | None) -> str:
     record = record or {}
-    return "posted" if record.get("posted_at") else "written" if record.get("message") else "missing"
+    return "posted" if record.get("posted_at") else "written" if record.get("message") and not record.get("dry_run") else "missing"
 
 
 def regular_season_weeks(store, league: str, season: int) -> int | None:
