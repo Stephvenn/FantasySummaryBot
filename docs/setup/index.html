@@ -118,7 +118,7 @@ th { font-size: 12px; color: var(--ink-2); border-bottom-color: var(--line-stron
 <header>
   <h1>Set up FantasySummaryBot</h1>
   <p>This page gets a bot writing your fantasy league's recaps and previews into a Discord channel. It takes about 20 minutes, costs nothing, and you only need a web browser. Go one step at a time. Your progress is saved, so you can close this and come back.</p>
-  <p class="privacy">Your keys and links stay in this browser. The only places this page sends anything are Sleeper (to look up your league's public details) and, when you press "Send a test message", your own Discord channel. Nothing is sent to anyone else. What you type is saved in this browser so a reload picks up where you left off; the last step has a button that erases it.</p>
+  <p class="privacy">Your keys and links stay in this browser. The only places this page sends anything are Sleeper (to look up your league's public details) and, when you press "Send a test message", your own Discord channel. Nothing is sent to anyone else. Your progress is saved in this browser so you can pick up where you left off. Keys, cookies and the webhook link are kept only until you close this tab, so if you come back later you'll paste them again. The last step has a button that erases everything.</p>
   <noscript><p class="warn">This page needs JavaScript turned on to work.</p></noscript>
 </header>
 
@@ -355,9 +355,13 @@ th { font-size: 12px; color: var(--ink-2); border-bottom-color: var(--line-stron
   const STEPS = ["github", "league", "discord", "writer", "config", "secrets", "run", "done"];
   const $ = (id) => document.getElementById(id);
 
-  const store = (() => {
-    try { const t = "__t"; localStorage.setItem(t, t); localStorage.removeItem(t); return localStorage; } catch (e) { return null; }
-  })();
+  const usable = (name) => {
+    try { const s = globalThis[name], t = "__t"; s.setItem(t, t); s.removeItem(t); return s; } catch (e) { return null; }
+  };
+  const store = usable("localStorage");
+  // Keys, cookies and the webhook last only as long as the tab, never in storage other pages on this origin outlive.
+  const vault = usable("sessionStorage");
+  const SECRET = ["espnS2", "swid", "webhook", "geminiKey", "claudeToken"];
   const blank = () => ({
     step: 0, user: "", forked: false, leagueLink: "", platform: "", sport: "", id: "", leagueName: "", season: "", teams: 0,
     leagueOk: false, teamOptions: [], espnPrivacy: "", espnS2: "", swid: "", webhook: "", webhookTested: false, writer: "",
@@ -365,8 +369,17 @@ th { font-size: 12px; color: var(--ink-2); border-bottom-color: var(--line-stron
     dryRunOk: false, realPostOk: false,
   });
   let state = blank();
-  try { Object.assign(state, JSON.parse((store && store.getItem(KEY)) || "{}")); } catch (e) { /* start fresh */ }
-  const save = () => { if (store) try { store.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } };
+  const read = (s) => { try { return JSON.parse((s && s.getItem(KEY)) || "{}"); } catch (e) { return {}; } };
+  const keep = (s, value) => { if (s) try { s.setItem(KEY, JSON.stringify(value)); } catch (e) { /* storage full or blocked */ } };
+  const kept = read(store);
+  SECRET.forEach((k) => delete kept[k]);
+  Object.assign(state, kept, read(vault));
+  const save = () => {
+    const open = { ...state }, hidden = {};
+    SECRET.forEach((k) => { hidden[k] = open[k]; delete open[k]; });
+    keep(store, open);
+    keep(vault, hidden);
+  };
 
   const sections = STEPS.map((s) => $("step-" + s));
   const links = () => S.githubLinks(state.user || "YOUR-USERNAME");
@@ -745,7 +758,7 @@ th { font-size: 12px; color: var(--ink-2); border-bottom-color: var(--line-stron
   }
   $("wipe").addEventListener("click", () => {
     if (!confirm("Erase everything this page saved in this browser and start over? Your copy on GitHub is not changed.")) return;
-    if (store) try { store.removeItem(KEY); } catch (e) { /* nothing to remove */ }
+    [store, vault].forEach((s) => { if (s) try { s.removeItem(KEY); } catch (e) { /* nothing to remove */ } });
     location.reload();
   });
 
